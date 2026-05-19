@@ -2,6 +2,9 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d';
 import { useGraph } from '../hooks/useApi';
 import type { GraphData, EntityDetails } from '../hooks/useApi';
+import { useGraphConfig } from '../hooks/useGraphConfig'
+import type { GraphConfig } from '../types/graph'
+import GraphConfigDrawer from './GraphConfigDrawer'
 
 // =============================================================================
 // Types & Interfaces
@@ -68,11 +71,12 @@ const ENTITY_COLORS_BRIGHT: Record<string, string> = {
 const getNodeColor = (type: string): string => ENTITY_COLORS[type] || ENTITY_COLORS.DEFAULT;
 const getNodeColorBright = (type: string): string => ENTITY_COLORS_BRIGHT[type] || ENTITY_COLORS_BRIGHT.DEFAULT;
 
-const getNodeRadius = (mentions: number): number => {
-    const base = 6;
-    const scale = Math.log2((mentions || 1) + 1) * 4;
-    return Math.min(28, Math.max(base, base + scale));
-};
+function hexToRgba(hex: string, opacity: number): string {
+  const r = parseInt(hex.slice(1, 3), 16)
+  const g = parseInt(hex.slice(3, 5), 16)
+  const b = parseInt(hex.slice(5, 7), 16)
+  return `rgba(${r}, ${g}, ${b}, ${opacity})`
+}
 
 // =============================================================================
 // Component
@@ -96,13 +100,22 @@ export function GraphViewer() {
     const containerRef = useRef<HTMLDivElement>(null);
     const [dimensions, setDimensions] = useState({ width: 800, height: 600 });
 
+    const { config, setConfig, setPreset, resetToDefaults, isLoaded } = useGraphConfig()
+    const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+
+    const getNodeRadius = (mentions: number): number => {
+        const base = config.baseRadius
+        const scale = Math.log2((mentions || 1) + 1) * config.radiusScale
+        return Math.min(config.maxRadius, Math.max(base, base + scale))
+    }
+
     // -------------------------------------------------------------------------
     // Data Fetching
     // -------------------------------------------------------------------------
 
     const loadGraph = useCallback(async () => {
         setHasInitialized(false);
-        const data = await getGraphData(1000);
+        const data = await getGraphData();
         if (data) {
             setGraphData(data);
         }
@@ -311,10 +324,10 @@ export function GraphViewer() {
         ctx.fill();
 
         // Label
-        const showLabel = isSelected || isHovered || globalScale > 0.8;
+        const showLabel = config.showLabels && (isSelected || isHovered || globalScale > config.labelThreshold)
         if (showLabel) {
-            const label = node.name.length > 20 ? node.name.substring(0, 18) + '...' : node.name;
-            const fontSize = Math.max(10, Math.min(14, 12 / globalScale));
+            const label = node.name.length > 20 ? node.name.substring(0, 18) + '...' : node.name
+            const fontSize = Math.max(10, Math.min(16, config.fontSize / globalScale))
             ctx.font = `${isSelected || isHovered ? '600' : '500'} ${fontSize}px Inter, sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
@@ -330,7 +343,7 @@ export function GraphViewer() {
             ctx.fillStyle = '#F9FAFB';
             ctx.fillText(label, x, labelY);
         }
-    }, [selectedNode, hoveredNode]);
+    }, [selectedNode, hoveredNode, config]);
 
     const nodePointerAreaPaint = useCallback((node: ForceNode, color: string, ctx: CanvasRenderingContext2D, globalScale: number) => {
         const radius = getNodeRadius(node.mentions);
@@ -346,10 +359,10 @@ export function GraphViewer() {
         
         // Also include the label area in the hit zone
         // Labels are shown when: selected, hovered, or globalScale > 0.8
-        const showLabel = selectedNode?.id === node.id || hoveredNode?.id === node.id || globalScale > 0.8;
+        const showLabel = config.showLabels && (selectedNode?.id === node.id || hoveredNode?.id === node.id || globalScale > config.labelThreshold)
         if (showLabel) {
-            const label = node.name.length > 20 ? node.name.substring(0, 18) + '...' : node.name;
-            const fontSize = Math.max(10, Math.min(14, 12 / globalScale));
+            const label = node.name.length > 20 ? node.name.substring(0, 18) + '...' : node.name
+            const fontSize = Math.max(10, Math.min(16, config.fontSize / globalScale))
             ctx.font = `500 ${fontSize}px Inter, sans-serif`;
             const textWidth = ctx.measureText(label).width;
             const padding = 4;
@@ -363,7 +376,7 @@ export function GraphViewer() {
                 fontSize + padding * 2 + 4
             );
         }
-    }, [selectedNode, hoveredNode]);
+    }, [selectedNode, hoveredNode, config]);
 
     // -------------------------------------------------------------------------
     // Render
@@ -468,6 +481,13 @@ export function GraphViewer() {
                                 </svg>
                             )}
                         </button>
+                        <div style={{ width: 1, background: 'var(--color-border)', margin: '4px 2px' }} />
+                        <button onClick={() => setIsDrawerOpen(!isDrawerOpen)} className="btn btn-secondary" style={{ padding: 'var(--space-2)', minWidth: 36 }} title="Graph Configuration" type="button">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <circle cx="12" cy="12" r="3"/>
+                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                            </svg>
+                        </button>
                     </div>
                 </div>
             )}
@@ -499,7 +519,7 @@ export function GraphViewer() {
             )}
 
             {/* Loading State */}
-            {loading && !graphData && (
+            {(!isLoaded || loading) && !graphData && (
                 <div className="card" style={{ textAlign: 'center', padding: 'var(--space-12)' }}>
                     <div className="spinner" style={{ margin: '0 auto var(--space-4)' }} />
                     <p>Loading knowledge graph...</p>
@@ -517,7 +537,7 @@ export function GraphViewer() {
                             flex: selectedNode ? '1 1 65%' : '1 1 100%',
                             padding: 0, 
                             overflow: 'hidden',
-                            background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)',
+                            background: config.backgroundColor,
                             position: 'relative',
                             minHeight: 600,
                             borderRadius: 'var(--radius-lg)',
@@ -537,24 +557,24 @@ export function GraphViewer() {
                                 
                                 linkSource="source"
                                 linkTarget="target"
-                                linkColor={() => 'rgba(148, 163, 184, 0.35)'}
-                                linkWidth={1.5}
-                                linkDirectionalArrowLength={8}
-                                linkDirectionalArrowRelPos={0.85}
-                                linkDirectionalArrowColor={() => 'rgba(226, 232, 240, 0.8)'}
-                                linkCurvature={0.15}
+                                linkColor={() => hexToRgba(config.linkColor, config.linkOpacity)}
+                                linkWidth={config.linkWidth}
+                                linkDirectionalArrowLength={config.arrowLength}
+                                linkDirectionalArrowRelPos={config.arrowRelPos}
+                                linkDirectionalArrowColor={() => hexToRgba(config.arrowColor, config.arrowOpacity)}
+                                linkCurvature={config.linkCurvature}
                                 
-                                d3AlphaDecay={0.02}
-                                d3VelocityDecay={0.35}
-                                cooldownTicks={120}
-                                warmupTicks={30}
+                                d3AlphaDecay={config.alphaDecay}
+                                d3VelocityDecay={config.velocityDecay}
+                                cooldownTicks={config.cooldownTicks}
+                                warmupTicks={config.warmupTicks}
                                 onEngineStop={handleEngineStop}
                                 
-                                enableNodeDrag={true}
-                                enableZoomInteraction={true}
-                                enablePanInteraction={true}
-                                minZoom={0.2}
-                                maxZoom={12}
+                                enableNodeDrag={config.enableNodeDrag}
+                                enableZoomInteraction={config.enableZoom}
+                                enablePanInteraction={config.enablePan}
+                                minZoom={config.minZoom}
+                                maxZoom={config.maxZoom}
                                 
                                 onNodeClick={handleNodeClick}
                                 onNodeHover={handleNodeHover}
@@ -688,6 +708,15 @@ export function GraphViewer() {
                     </p>
                 </div>
             )}
+
+            <GraphConfigDrawer
+                isOpen={isDrawerOpen}
+                onClose={() => setIsDrawerOpen(false)}
+                config={config}
+                onConfigChange={(partial: Partial<GraphConfig>) => setConfig(partial)}
+                onPresetSelect={(name: string) => setPreset(name)}
+                onResetToDefaults={resetToDefaults}
+            />
         </div>
     );
 }
