@@ -9,7 +9,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 
-import { GraphConfig, DEFAULT_PRESET, PRESETS } from '../types/graph'
+import { type GraphConfig, DEFAULT_PRESET, PRESETS } from '../types/graph'
 
 /** localStorage key used to persist graph config. */
 const STORAGE_KEY = 'thr-graph-config'
@@ -84,19 +84,27 @@ function saveToStorage(config: GraphConfig): void {
  */
 export function useGraphConfig() {
 	const [config, setConfigState] = useState<GraphConfig>(loadFromStorage)
-	const [isLoaded, setIsLoaded] = useState(false)
+	// The lazy initialiser above runs synchronously on the first render, so by
+	// the time this component is mounted the localStorage read is already
+	// complete. We therefore initialise `isLoaded` to `true` and avoid the
+	// `setIsLoaded(true)` call inside a useEffect (which would trigger a
+	// cascading render and trip the react-hooks/set-state-in-effect rule).
+	const [isLoaded] = useState(true)
 	const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-	// Mark as loaded after the first render (lazy initialiser already read storage)
-	useEffect(() => {
-		setIsLoaded(true)
-	}, [])
+	// The debounce effect below also fires once on mount with the just-loaded
+	// config. We don't want to write that value straight back to localStorage
+	// (the user hasn't changed anything), so we suppress the first invocation
+	// with this ref. Updating a ref is allowed inside an effect.
+	const isInitialMountRef = useRef(true)
 
 	// ── Debounced persist ──────────────────────────────────────────────────
 	// Whenever config changes (after initial load), schedule a debounced write
 	// to localStorage. The cleanup cancels the timer on unmount or re-render.
 	useEffect(() => {
-		if (!isLoaded) return
+		if (isInitialMountRef.current) {
+			isInitialMountRef.current = false
+			return
+		}
 
 		if (saveTimerRef.current !== null) {
 			clearTimeout(saveTimerRef.current)
@@ -113,7 +121,7 @@ export function useGraphConfig() {
 				saveTimerRef.current = null
 			}
 		}
-	}, [config, isLoaded])
+	}, [config])
 
 	/**
 	 * Merge a partial configuration update into the current state.

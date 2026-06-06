@@ -6,27 +6,40 @@ All settings can be overridden via environment variables or .env file.
 """
 
 from functools import lru_cache
-from typing import List, Optional
+from typing import Any
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings.sources import TomlConfigSettingsSource
+
+# Populated by provider modules for env-var-based availability checks.
+CONFIG_ENV_FIELD_MAP: dict[str, str] = {}
 
 
 class RAGConfig(BaseSettings):
     """
     Configuration for Triple-Hybrid-RAG.
-    
+
     All settings can be overridden via environment variables.
     Prefix: RAG_ for most settings, or use the exact variable name.
     """
-    
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
+        toml_file="triple-hybrid-rag.toml",
     )
-    
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # TOML CONFIG FILE
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_config_toml_path: str = Field(
+        default="triple-hybrid-rag.toml",
+        description="Path to TOML config file. TOML values override .env values when both present.",
+    )
+
     # ═══════════════════════════════════════════════════════════════════════════
     # DATABASE
     # ═══════════════════════════════════════════════════════════════════════════
@@ -36,7 +49,12 @@ class RAGConfig(BaseSettings):
     )
     database_pool_size: int = Field(default=10, description="Connection pool size")
     database_max_overflow: int = Field(default=20, description="Max overflow connections")
-    
+
+    default_tenant_id: str = Field(
+        default="default",
+        description="Default tenant ID for multi-tenant isolation",
+    )
+
     # ═══════════════════════════════════════════════════════════════════════════
     # OPENAI API
     # ═══════════════════════════════════════════════════════════════════════════
@@ -46,7 +64,7 @@ class RAGConfig(BaseSettings):
         description="OpenAI API base URL",
     )
     openai_model: str = Field(default="gpt-5", description="Default OpenAI model")
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # JINA AI API
     # ═══════════════════════════════════════════════════════════════════════════
@@ -55,7 +73,7 @@ class RAGConfig(BaseSettings):
         default="https://api.jina.ai/v1",
         description="Jina API base URL",
     )
-    
+
     # Jina Embedding
     jina_embed_model: str = Field(
         default="jina-embeddings-v4",
@@ -81,7 +99,7 @@ class RAGConfig(BaseSettings):
         default=60.0,
         description="Jina embedding request timeout",
     )
-    
+
     # Jina Reranker
     jina_rerank_model: str = Field(
         default="jina-reranker-v3",
@@ -95,7 +113,7 @@ class RAGConfig(BaseSettings):
         default=30.0,
         description="Jina reranker request timeout",
     )
-    
+
     # Provider Selection
     rag_embed_provider: str = Field(
         default="jina",
@@ -105,13 +123,20 @@ class RAGConfig(BaseSettings):
         default="jina",
         description="Reranker provider: 'jina' (cloud API) or 'local' (Qwen3-VL)",
     )
-    
+    rag_observability_provider: str = Field(
+        default="db_otel",
+        description="Dashboard observability provider",
+    )
+    langfuse_host: str = Field(default="", description="Langfuse API host")
+    langfuse_public_key: str = Field(default="", description="Langfuse public key")
+    langfuse_secret_key: str = Field(default="", description="Langfuse secret key")
+
     # Image Ingestion Mode
     rag_image_ingestion_mode: str = Field(
         default="auto",
         description="Image ingestion mode: 'ocr' (extract text), 'direct' (embed image), 'auto' (system decides)",
     )
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # EMBEDDING API
     # ═══════════════════════════════════════════════════════════════════════════
@@ -137,7 +162,7 @@ class RAGConfig(BaseSettings):
         default=1024,
         description="Truncated dimension for storage (Matryoshka)",
     )
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # RERANKING API
     # ═══════════════════════════════════════════════════════════════════════════
@@ -150,7 +175,7 @@ class RAGConfig(BaseSettings):
         description="Reranking model name",
     )
     rag_rerank_timeout: float = Field(default=30.0, description="Reranking request timeout")
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # OCR API
     # ═══════════════════════════════════════════════════════════════════════════
@@ -160,7 +185,7 @@ class RAGConfig(BaseSettings):
     )
     rag_ocr_model: str = Field(default="qwen3-vl-8b", description="OCR model name")
     rag_ocr_timeout: float = Field(default=60.0, description="OCR request timeout")
-    
+
     # DeepSeek OCR (optional)
     rag_deepseek_ocr_api_base: str = Field(
         default="http://127.0.0.1:8000/v1",
@@ -170,7 +195,7 @@ class RAGConfig(BaseSettings):
         default="deepseek-ocr",
         description="DeepSeek OCR model name",
     )
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # OCR INGESTION MODE
     # ═══════════════════════════════════════════════════════════════════════════
@@ -186,7 +211,7 @@ class RAGConfig(BaseSettings):
         default=0.3,
         description="Score threshold (0-1) for AUTO mode to enable OCR. Lower = more aggressive OCR usage.",
     )
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # PUPPYGRAPH
     # ═══════════════════════════════════════════════════════════════════════════
@@ -205,28 +230,56 @@ class RAGConfig(BaseSettings):
     puppygraph_username: str = Field(default="admin", description="PuppyGraph username")
     puppygraph_password: str = Field(default="puppygraph123", description="PuppyGraph password")
     puppygraph_timeout: float = Field(default=30.0, description="PuppyGraph request timeout")
-    
+    rag_sql_fallback_timeout_seconds: float = Field(
+        default=30.0,
+        description="Timeout in seconds for SQL fallback graph operations",
+    )
+    rag_graph_backend: str = Field(
+        default="puppygraph",
+        description="Default graph backend: 'puppygraph', 'neo4j', or 'sql_fallback'",
+    )
+
     # ═══════════════════════════════════════════════════════════════════════════
     # FEATURE FLAGS
     # ═══════════════════════════════════════════════════════════════════════════
-    
-    # Master switch
+
+    # Master switches
     rag_enabled: bool = Field(default=True, description="Master enable/disable")
-    
+    rag_feature_rollback_enabled: bool = Field(
+        default=False,
+        description="Global feature rollback switch — when enabled, capabilities in rollback state are disabled",
+    )
+
+    # Infrastructure
+    rag_ipc_enabled: bool = Field(
+        default=False,
+        description="Enable file-based IPC for worker processes",
+    )
+
+    # Config governance
+    rag_config_governance_enabled: bool = Field(
+        default=False,
+        description="Enable config governance validation to detect risky or contradictory configuration combinations",
+    )
+
     # Retrieval channels
     rag_lexical_enabled: bool = Field(default=True, description="Enable lexical (BM25) search")
     rag_semantic_enabled: bool = Field(default=True, description="Enable semantic (vector) search")
     rag_graph_enabled: bool = Field(default=True, description="Enable graph (PuppyGraph) search")
-    
+
     # Processing features
     rag_rerank_enabled: bool = Field(default=True, description="Enable reranking")
     rag_denoise_enabled: bool = Field(default=True, description="Enable conformal denoising")
     rag_query_planner_enabled: bool = Field(default=True, description="Enable query planner")
-    
+
     # Ingestion features
     rag_entity_extraction_enabled: bool = Field(
         default=True,
         description="Enable entity extraction during ingestion",
+    )
+    rag_entity_extraction_allow_fallback: bool = Field(
+        default=False,
+        description="Allow heuristic fallback when LLM extraction fails",
     )
     rag_ocr_enabled: bool = Field(default=True, description="Enable OCR for images")
     rag_deepseek_ocr_enabled: bool = Field(
@@ -259,7 +312,41 @@ class RAGConfig(BaseSettings):
         default=1000,
         description="Batch size for database inserts (reduces network round-trips)",
     )
-    
+
+    # Ingestion deduplication
+    rag_dedup_enabled: bool = Field(
+        default=True,
+        description="Enable ingestion deduplication",
+    )
+    rag_dedup_tier1_enabled: bool = Field(
+        default=True,
+        description="Enable Tier 1 exact-hash dedup",
+    )
+    rag_dedup_tier2_enabled: bool = Field(
+        default=True,
+        description="Enable Tier 2 MinHash near-duplicate dedup",
+    )
+    rag_dedup_tier3_enabled: bool = Field(
+        default=False,
+        description="Enable Tier 3 semantic dedup",
+    )
+    rag_dedup_tier2_threshold: float = Field(
+        default=0.82,
+        description="Tier 2 MinHash similarity threshold",
+    )
+    rag_dedup_tier3_threshold: float = Field(
+        default=0.90,
+        description="Tier 3 semantic similarity threshold",
+    )
+    rag_dedup_minhash_num_perm: int = Field(
+        default=128,
+        description="Number of permutations for MinHash LSH",
+    )
+    rag_dedup_semantic_limit: int = Field(
+        default=5,
+        description="Max semantic duplicate results",
+    )
+
     # ═══════════════════════════════════════════════════════════════════════════
     # EMBEDDING CACHE
     # ═══════════════════════════════════════════════════════════════════════════
@@ -283,7 +370,7 @@ class RAGConfig(BaseSettings):
         default="redis://localhost:6379",
         description="Redis URL for distributed embedding cache",
     )
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # PIPELINED INGESTION
     # ═══════════════════════════════════════════════════════════════════════════
@@ -295,7 +382,7 @@ class RAGConfig(BaseSettings):
         default=10,
         description="Max batches to buffer between pipeline stages",
     )
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # BATCH INFERENCE (OpenAI Batch API for ingestion)
     # ═══════════════════════════════════════════════════════════════════════════
@@ -315,7 +402,7 @@ class RAGConfig(BaseSettings):
         default=86400,
         description="Maximum seconds to wait for batch completion (default: 24 hours).",
     )
-    
+
     # Chunking features
     rag_parent_child_chunking: bool = Field(
         default=True,
@@ -325,7 +412,7 @@ class RAGConfig(BaseSettings):
         default=True,
         description="Enable Matryoshka embedding truncation",
     )
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # CHUNKING CONFIGURATION
     # ═══════════════════════════════════════════════════════════════════════════
@@ -345,30 +432,50 @@ class RAGConfig(BaseSettings):
         default=50,
         description="Overlap between chunks in tokens",
     )
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # RETRIEVAL CONFIGURATION
     # ═══════════════════════════════════════════════════════════════════════════
-    
+
     # Weights
     rag_lexical_weight: float = Field(default=0.7, description="Lexical channel RRF weight")
     rag_semantic_weight: float = Field(default=0.8, description="Semantic channel RRF weight")
     rag_graph_weight: float = Field(default=1.0, description="Graph channel RRF weight")
-    
+
     # Safety & Denoising
     rag_safety_threshold: float = Field(
         default=0.6,
         description="Minimum similarity threshold",
     )
     rag_denoise_alpha: float = Field(default=0.6, description="Conformal denoising alpha")
-    
+
     # Top-K settings
     rag_lexical_top_k: int = Field(default=50, description="Max results from FTS")
     rag_semantic_top_k: int = Field(default=100, description="Max results from vector search")
     rag_graph_top_k: int = Field(default=50, description="Max results from graph search")
     rag_rerank_top_k: int = Field(default=20, description="Results to rerank")
     rag_final_top_k: int = Field(default=5, description="Final results after rerank")
-    
+
+    # Strategy selection
+    rag_strategy: str = Field(
+        default="self_rag",
+        description="RAG strategy to use: 'self_rag', 'agentic_rag', or 'corrective_rag'",
+    )
+
+    # RAG strategy feature flags (used by capability registry)
+    rag_self_rag_enabled: bool = Field(
+        default=False,
+        description="Enable Self-RAG self-reflective retrieval with relevance assessment",
+    )
+    rag_corrective_rag_enabled: bool = Field(
+        default=False,
+        description="Enable Corrective RAG dynamic knowledge refinement and correction",
+    )
+    rag_agentic_rag_enabled: bool = Field(
+        default=False,
+        description="Enable Agentic RAG tool-using agents with ReAct reasoning",
+    )
+
     # ═══════════════════════════════════════════════════════════════════════════
     # QUERY PLANNER
     # ═══════════════════════════════════════════════════════════════════════════
@@ -377,7 +484,7 @@ class RAGConfig(BaseSettings):
         default=0.0,
         description="Query planner temperature",
     )
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # ENTITY EXTRACTION
     # ═══════════════════════════════════════════════════════════════════════════
@@ -399,7 +506,7 @@ class RAGConfig(BaseSettings):
         default="PERSON,ORGANIZATION,PRODUCT,CLAUSE,DATE,MONEY,LOCATION,TECHNICAL_TERM",
         description="Comma-separated list of entity types to extract",
     )
-    
+
     @field_validator("rag_entity_types")
     @classmethod
     def validate_entity_types(cls, v: str) -> str:
@@ -407,12 +514,51 @@ class RAGConfig(BaseSettings):
         if not v:
             return "PERSON,ORGANIZATION"
         return v.upper()
-    
+
+    @field_validator("rag_graph_backend")
+    @classmethod
+    def validate_graph_backend(cls, v: str) -> str:
+        """Validate graph backend is one of the supported choices."""
+        allowed = {"puppygraph", "neo4j", "sql_fallback"}
+        normalized = v.lower()
+        if normalized not in allowed:
+            raise ValueError(f"rag_graph_backend must be one of {allowed}, got {v!r}")
+        return normalized
+
     @property
-    def entity_types_list(self) -> List[str]:
+    def entity_types_list(self) -> list[str]:
         """Get entity types as a list."""
         return [t.strip() for t in self.rag_entity_types.split(",") if t.strip()]
-    
+
+    # ─── Settings source priority ────────────────────────────────────────────
+    # Priority (highest to lowest): __init__ kwargs > env vars > TOML > .env > secrets
+    # TOML values override .env values when both present.
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: Any,
+        env_settings: Any,
+        dotenv_settings: Any,
+        file_secret_settings: Any,
+    ) -> tuple[Any, ...]:
+        toml_path = settings_cls.model_config.get("toml_file")
+        if toml_path:
+            toml_settings = TomlConfigSettingsSource(settings_cls, toml_file=toml_path)
+            return (
+                init_settings,
+                env_settings,
+                toml_settings,
+                dotenv_settings,
+                file_secret_settings,
+            )
+        return (
+            init_settings,
+            env_settings,
+            dotenv_settings,
+            file_secret_settings,
+        )
+
     # ═══════════════════════════════════════════════════════════════════════════
     # GUNDAM TILING OCR
     # ═══════════════════════════════════════════════════════════════════════════
@@ -435,7 +581,7 @@ class RAGConfig(BaseSettings):
         default=0.85,
         description="Similarity threshold for fuzzy merge",
     )
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # HYDE (HYPOTHETICAL DOCUMENT EMBEDDINGS)
     # ═══════════════════════════════════════════════════════════════════════════
@@ -467,7 +613,7 @@ class RAGConfig(BaseSettings):
         default=True,
         description="Fall back to original query on generation failure",
     )
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # QUERY EXPANSION
     # ═══════════════════════════════════════════════════════════════════════════
@@ -507,7 +653,7 @@ class RAGConfig(BaseSettings):
         default=5,
         description="Word count threshold for decomposition",
     )
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # MULTI-STAGE RERANKING
     # ═══════════════════════════════════════════════════════════════════════════
@@ -551,7 +697,7 @@ class RAGConfig(BaseSettings):
         default=True,
         description="Enable Stage 4 (score calibration)",
     )
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # DIVERSITY OPTIMIZATION
     # ═══════════════════════════════════════════════════════════════════════════
@@ -575,7 +721,7 @@ class RAGConfig(BaseSettings):
         default=0.95,
         description="Min similarity to consider as duplicate",
     )
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # LLM-AS-JUDGE EVALUATION
     # ═══════════════════════════════════════════════════════════════════════════
@@ -595,13 +741,372 @@ class RAGConfig(BaseSettings):
         default=5,
         description="Max concurrent judge requests",
     )
-    
+
     # ═══════════════════════════════════════════════════════════════════════════
     # OBSERVABILITY
     # ═══════════════════════════════════════════════════════════════════════════
     rag_metrics_enabled: bool = Field(default=False, description="Enable Prometheus metrics")
     rag_metrics_port: int = Field(default=9190, description="Metrics endpoint port")
-    
+
+    # GPU Telemetry
+    rag_gpu_telemetry_enabled: bool = Field(
+        default=False,
+        description="Enable GPU telemetry SSE streaming (requires pynvml)",
+    )
+
+    # Pipeline Flow Editor
+    rag_flow_editor_enabled: bool = Field(
+        default=False,
+        description="Enable the React Flow-based pipeline editor in the dashboard",
+    )
+
+    # Bidirectional Chat
+    rag_bidirectional_chat_enabled: bool = Field(
+        default=False,
+        description="Enable the bidirectional multi-agent chat interface with SSE streaming",
+    )
+
+    # HTMX Dashboard
+    rag_htmx_enabled: bool = Field(
+        default=False,
+        description="Enable the HTMX server-rendered dashboard pages",
+    )
+
+    # Wizard Flow
+    rag_wizard_enabled: bool = Field(
+        default=False,
+        description="Enable the multi-step setup wizard flow in the dashboard",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # WEB PAGE FETCHING
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_web_fetch_enabled: bool = Field(
+        default=False,
+        description="Enable Playwright-based web page fetching for JS-rendered content extraction",
+    )
+    rag_web_fetch_timeout_ms: int = Field(
+        default=30000,
+        description="Timeout in milliseconds for Playwright page navigation",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # WEB SEARCH
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_web_search_enabled: bool = Field(
+        default=False,
+        description="Enable web search provider integration (Brave, Exa, SearXNG)",
+    )
+    rag_web_search_provider: str = Field(
+        default="auto",
+        description="Web search provider: 'searxng', 'brave', 'exa', or 'auto' (tries brave→exa→searxng based on available keys)",
+    )
+    rag_web_search_searxng_base_url: str = Field(
+        default="",
+        description="SearXNG instance base URL (required when provider is searxng)",
+    )
+    rag_web_search_timeout: float = Field(
+        default=10.0,
+        description="Web search request timeout in seconds",
+    )
+    rag_web_search_result_cap: int = Field(
+        default=5,
+        description="Maximum web search results to return per query",
+    )
+    rag_web_search_allowed_hosts: str = Field(
+        default="",
+        description="Comma-separated allowed hosts for web search result URLs (empty = allow all non-blocked)",
+    )
+    rag_web_search_blocked_hosts: str = Field(
+        default="",
+        description="Comma-separated blocked hosts for web search result URLs",
+    )
+    rag_web_search_allow_http: bool = Field(
+        default=False,
+        description="Allow HTTP (non-HTTPS) result URLs from web search providers",
+    )
+
+    # Brave Search API
+    brave_api_key: str = Field(
+        default="",
+        description="Brave Search API key (https://brave.com/search/api/)",
+    )
+
+    # Exa Search API
+    exa_api_key: str = Field(
+        default="",
+        description="Exa Search API key (https://exa.ai)",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # VAULT EXPORT
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_vault_export_enabled: bool = Field(
+        default=False,
+        description="Enable Obsidian-compatible markdown vault export",
+    )
+    rag_vault_export_dir: str = Field(
+        default="./vault",
+        description="Default output directory for vault exports",
+    )
+    rag_vault_lint_enabled: bool = Field(
+        default=False,
+        description="Enable vault linting for broken links, stale content, and structure issues",
+    )
+    rag_vault_answer_filing_enabled: bool = Field(
+        default=False,
+        description="Enable filing RAG answers as .md notes in the vault with tags, query, and source links",
+    )
+    rag_vault_governance_enabled: bool = Field(
+        default=False,
+        description="Enable vault governance: rule-based linting and policy enforcement for vault exports",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # INDEX / OPERATION LOG
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_index_log_enabled: bool = Field(
+        default=False,
+        description="Enable index.md (content catalog) and log.md (append-only operation history)",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # PREDICTION MARKETS
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_prediction_markets_enabled: bool = Field(
+        default=False,
+        description="Enable prediction market odds ingestion (Polymarket, Kalshi)",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # GDELT EVENT INGESTION
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_gdelt_enabled: bool = Field(
+        default=False,
+        description="Enable GDELT event ingestion with CAMEO-coded event polling",
+    )
+    rag_gdelt_poll_interval_seconds: int = Field(
+        default=900,
+        ge=1,
+        description="Polling interval in seconds for GDELT API (minimum 1 second)",
+    )
+    rag_gdelt_query: str = Field(
+        default="*",
+        description="GDELT API query filter (default '*' for all events)",
+    )
+    rag_gdelt_api_endpoint: str = Field(
+        default="https://api.gdeltproject.org/api/v2/doc/doc",
+        description="GDELT API endpoint URL",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # ANSWER-TO-CORPUS (High-confidence answers become searchable facts)
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_answer_corpus_enabled: bool = Field(
+        default=False,
+        description="Enable Answer-to-Corpus ingestion — high-confidence answers become searchable facts",
+    )
+    rag_answer_corpus_confidence_threshold: float = Field(
+        default=0.7,
+        description="Minimum confidence score for an answer to be searchable in the corpus",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # FEED INGESTION (RSS/Atom)
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_feed_ingestion_enabled: bool = Field(
+        default=False,
+        description="Enable RSS/Atom feed ingestion with fastfeedparser and trafilatura",
+    )
+    rag_feed_default_poll_seconds: int = Field(
+        default=3600,
+        description="Default polling interval in seconds for feed sources",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # FEED COORDINATOR
+    # ═══════════════════════════════════════════════════════════════════════════
+    feed_rss_enabled: bool = Field(
+        default=False,
+        description="Enable RSS/Atom feed source in the unified feed coordinator pipeline",
+    )
+    feed_gdelt_enabled: bool = Field(
+        default=False,
+        description="Enable GDELT event source in the unified feed coordinator pipeline",
+    )
+    feed_bluesky_enabled: bool = Field(
+        default=False,
+        description="Enable Bluesky Jetstream source in the unified feed coordinator pipeline",
+    )
+    feed_markets_enabled: bool = Field(
+        default=False,
+        description="Enable prediction markets source in the unified feed coordinator pipeline",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # BLUESKY JETSTREAM
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_bluesky_jetstream_enabled: bool = Field(
+        default=False,
+        description="Enable Bluesky Jetstream real-time social media firehose ingestion",
+    )
+    rag_bluesky_topics: list[str] = Field(
+        default_factory=list,
+        description="Topic/keyword filter list for Bluesky Jetstream posts",
+    )
+    rag_bluesky_jetstream_endpoint: str = Field(
+        default="wss://jetstream1.us-east.bsky.network/subscribe",
+        description="Bluesky Jetstream WebSocket endpoint URL",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # INSTITUTIONAL MONITORING
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_institutional_monitor_enabled: bool = Field(
+        default=False,
+        description="Enable Docker+Playwright-based institutional page change monitoring",
+    )
+    rag_institutional_monitor_check_interval_seconds: int = Field(
+        default=3600,
+        description="Default check interval in seconds for institutional page monitoring",
+    )
+    rag_institutional_monitor_webhook_url: str = Field(
+        default="",
+        description="Webhook URL for institutional monitor change notifications",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # MEMORY MANAGEMENT (Selective Forgetting)
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_selective_forgetting_enabled: bool = Field(
+        default=False,
+        description="Enable access-pattern-based memory pruning and cold archiving",
+    )
+    rag_memory_max_age_days: int = Field(
+        default=90,
+        description="Maximum age in days before memory records are eligible for pruning",
+    )
+    rag_memory_cold_threshold_days: int = Field(
+        default=30,
+        description="Days since last access before a record is considered cold and archived",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # ZEP CLOUD (Episodic Memory)
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_zep_enabled: bool = Field(
+        default=False,
+        description="Enable Zep Cloud episodic memory adapter",
+    )
+    rag_zep_api_url: str = Field(
+        default="",
+        description="Zep Cloud API base URL (e.g. https://api.zep.ai/api/v1)",
+    )
+    rag_zep_api_key: str = Field(
+        default="",
+        description="Zep Cloud API key",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # CONTINUOUS LOOP MANAGER
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_loop_enabled: bool = Field(
+        default=False,
+        description="Enable the 24/7 continuous loop manager for recurring background tasks",
+    )
+    rag_loop_interval_seconds: float = Field(
+        default=60.0,
+        description="Default interval in seconds for loop tasks",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # PROJECT ORACLE INTEGRATION
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_project_oracle_enabled: bool = Field(
+        default=False,
+        description="Enable ProjectOracle integration adapter for exporting ingested documents in Oracle-compatible format",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # MCP (Model Context Protocol) Adapter
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_mcp_enabled: bool = Field(
+        default=False,
+        description="Enable the MCP adapter server (stdio or HTTP)",
+    )
+    rag_mcp_transport: str = Field(
+        default="stdio",
+        description="MCP transport: stdio or http",
+    )
+    rag_mcp_http_enabled: bool = Field(
+        default=False,
+        description="Enable HTTP/SSE transport for MCP (requires rag_mcp_enabled and rag_mcp_transport=http)",
+    )
+    rag_mcp_http_path: str = Field(
+        default="/mcp",
+        description="HTTP path for MCP SSE endpoint",
+    )
+    rag_mcp_max_top_k: int = Field(
+        default=10,
+        description="Hard cap on top_k for MCP query tool",
+    )
+    rag_mcp_max_chunk_bytes: int = Field(
+        default=8192,
+        description="Max bytes per chunk content returned by MCP tools",
+    )
+    rag_mcp_max_multi_get_count: int = Field(
+        default=20,
+        description="Max chunk IDs per multi_get MCP call",
+    )
+    rag_mcp_max_graph_depth: int = Field(
+        default=2,
+        description="Max graph traversal depth for MCP graph tool",
+    )
+    rag_mcp_max_graph_nodes: int = Field(
+        default=100,
+        description="Max graph nodes returned by MCP graph tool",
+    )
+    rag_mcp_max_graph_edges: int = Field(
+        default=200,
+        description="Max graph edges returned by MCP graph tool",
+    )
+    rag_mcp_timeout_ms: int = Field(
+        default=2500,
+        description="MCP tool call timeout in milliseconds",
+    )
+    rag_mcp_max_response_bytes: int = Field(
+        default=1_000_000,
+        description="Max MCP response size in bytes before truncation error",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # PROVIDER SECRETS & LOCAL VRAG
+    # ═══════════════════════════════════════════════════════════════════════════
+    provider_secret_key: str = Field(
+        default="",
+        description="Fernet key for encrypting provider secrets at rest. Generate with: python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'",
+    )
+    rag_llm_provider: str = Field(
+        default="",
+        description="Default LLM provider type for answer synthesis",
+    )
+    rag_answer_streaming_enabled: bool = Field(
+        default=False,
+        description="Enable SSE streaming for answer generation via /v1/query/stream",
+    )
+    local_vrag_api_base: str = Field(
+        default="https://localhost:9443",
+        description="Base URL for Local VRAG embed/rerank/OCR API",
+    )
+    local_vrag_llm_model: str = Field(
+        default="Qwen3.5-4B-Q4_K_M.gguf",
+        description="Model name for Local VRAG LLM provider",
+    )
+    local_vrag_timeout: float = Field(
+        default=120.0,
+        description="Timeout in seconds for Local VRAG API calls",
+    )
+
     # ═══════════════════════════════════════════════════════════════════════════
     # LOGGING
     # ═══════════════════════════════════════════════════════════════════════════
@@ -610,14 +1115,14 @@ class RAGConfig(BaseSettings):
 
 
 # Singleton instance
-_settings: Optional[RAGConfig] = None
+_settings: RAGConfig | None = None
 
 
 @lru_cache
 def get_settings() -> RAGConfig:
     """
     Get the singleton settings instance.
-    
+
     Uses lru_cache to ensure only one instance is created.
     Call get_settings.cache_clear() to reload settings.
     """
@@ -636,3 +1141,30 @@ def reset_settings() -> None:
 
 # Convenience alias
 SETTINGS = get_settings()
+
+
+def should_verify_tls_for_url(url: str) -> bool:
+    """Return False for local/loopback URLs where self-signed certs are common.
+
+    Used by httpx and aiohttp clients as the ``verify`` parameter.
+    """
+    import urllib.parse
+
+    host = urllib.parse.urlparse(url).hostname or ""
+    return not (host in ("localhost", "127.0.0.1", "0.0.0.0", "::1") or host.endswith(".local"))
+
+
+def normalize_local_llm_api_base(url: str) -> str:
+    """Normalize a local LLM API base URL to always end with ``/v1``."""
+    url_str = str(url).rstrip("/")
+    if not url_str.endswith("/v1"):
+        return f"{url_str}/v1"
+    return url_str
+
+
+def normalize_local_vrag_api_base(url: str) -> str:
+    """Normalize a local VRAG API base URL to always end with ``/api``."""
+    url_str = str(url).rstrip("/")
+    if not url_str.endswith("/api"):
+        return f"{url_str}/api"
+    return url_str

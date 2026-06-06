@@ -1,16 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useDatabase } from '../hooks/useApi';
-import type { Document, Entity, DocumentDetails, ChunkDetail, EntityDetail, RelationDetail } from '../hooks/useApi';
+import type { Document, Entity, DocumentDetails, ChunkDetail, EntityDetail, RelationDetail, DatabaseStats } from '../hooks/useApi';
 
 type Tab = 'documents' | 'entities';
 type DetailTab = 'chunks' | 'entities' | 'relations';
 
 export function DatabaseBrowser() {
     const [activeTab, setActiveTab] = useState<Tab>('documents');
-    const { loading, getStats, listDocuments, listEntities, deleteDocument, getDocumentDetails } = useDatabase();
+    const { loading, getStats, listDocuments, listEntities, deleteDocument, getDocumentDetails, downloadDocument } = useDatabase();
     const [documents, setDocuments] = useState<Document[]>([]);
     const [entities, setEntities] = useState<Entity[]>([]);
-    const [stats, setStats] = useState<any>(null);
+    const [stats, setStats] = useState<DatabaseStats | null>(null);
     const [entityTypeFilter, setEntityTypeFilter] = useState<string>('');
     const [selectedDocs, setSelectedDocs] = useState<Set<string>>(new Set());
     const [deleting, setDeleting] = useState<string | null>(null);
@@ -21,11 +21,7 @@ export function DatabaseBrowser() {
     const [detailsLoading, setDetailsLoading] = useState(false);
     const [activeDetailTab, setActiveDetailTab] = useState<DetailTab>('chunks');
 
-    useEffect(() => {
-        loadData();
-    }, [activeTab, entityTypeFilter]);
-
-    const loadData = async () => {
+    const loadData = useCallback(async () => {
         const statsData = await getStats();
         if (statsData) setStats(statsData);
 
@@ -37,7 +33,11 @@ export function DatabaseBrowser() {
             if (entitiesData?.entities) setEntities(entitiesData.entities);
         }
         setSelectedDocs(new Set());
-    };
+    }, [activeTab, entityTypeFilter, getStats, listDocuments, listEntities]);
+
+    useEffect(() => {
+        loadData();
+    }, [loadData]);
 
     const handleSelectDoc = (docId: string) => {
         const newSelection = new Set(selectedDocs);
@@ -73,8 +73,9 @@ export function DatabaseBrowser() {
             } else {
                 alert(`Failed to delete document: ${result?.error || 'Unknown error'}`);
             }
-        } catch (e: any) {
-            alert(`Error: ${e.message}`);
+        } catch (e) {
+            const message = e instanceof Error ? e.message : 'Unknown error';
+            alert(`Error: ${message}`);
         } finally {
             setDeleting(null);
         }
@@ -93,8 +94,9 @@ export function DatabaseBrowser() {
             setExpandedDocId(null);
             setDocumentDetails(null);
             await loadData();
-        } catch (e: any) {
-            alert(`Error: ${e.message}`);
+        } catch (e) {
+            const message = e instanceof Error ? e.message : 'Unknown error';
+            alert(`Error: ${message}`);
         } finally {
             setDeleting(null);
         }
@@ -576,7 +578,12 @@ export function DatabaseBrowser() {
                                                     {doc.has_file && (
                                                         <button 
                                                             className="btn btn-sm btn-secondary"
-                                                            onClick={() => window.open(`/api/documents/${doc.id}/download`, '_blank')}
+                                                            onClick={async () => {
+                                                                const downloaded = await downloadDocument(doc.id, doc.file_name);
+                                                                if (!downloaded) {
+                                                                    alert('Download failed or is unavailable for this tenant.');
+                                                                }
+                                                            }}
                                                             title="Download original file"
                                                         >
                                                             ⬇

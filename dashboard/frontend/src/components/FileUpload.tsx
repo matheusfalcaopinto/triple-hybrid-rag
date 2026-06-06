@@ -173,6 +173,81 @@ function JobCard({ job, onRefresh }: { job: IngestionJob; onRefresh: () => void 
                 </div>
             )}
 
+            {/* Entity Extraction Status */}
+            {job.entity_extraction_status && (
+                <div
+                    style={{
+                        marginTop: 'var(--space-4)',
+                        padding: 'var(--space-3)',
+                        borderRadius: 'var(--radius-md)',
+                        background:
+                            job.entity_extraction_status === 'succeeded' || job.entity_extraction_status === 'completed'
+                                ? job.entity_extraction_result?.entities && job.entity_extraction_result.entities > 0
+                                    ? 'rgba(34, 197, 94, 0.1)'
+                                    : 'rgba(234, 179, 8, 0.1)'
+                                : job.entity_extraction_status === 'running' || job.entity_extraction_status === 'fallback'
+                                    ? 'rgba(99, 102, 241, 0.1)'
+                                    : job.entity_extraction_status === 'failed'
+                                        ? 'rgba(239, 68, 68, 0.1)'
+                                        : 'rgba(156, 163, 175, 0.1)',
+                        borderLeft: `3px solid ${
+                            job.entity_extraction_status === 'succeeded' || job.entity_extraction_status === 'completed'
+                                ? job.entity_extraction_result?.entities && job.entity_extraction_result.entities > 0
+                                    ? 'var(--color-success)'
+                                    : 'var(--color-warning)'
+                                : job.entity_extraction_status === 'running' || job.entity_extraction_status === 'fallback'
+                                    ? 'var(--color-accent-primary)'
+                                    : job.entity_extraction_status === 'failed'
+                                        ? 'var(--color-error)'
+                                        : 'var(--color-text-muted)'
+                        }`,
+                    }}
+                >
+                    <div style={{ fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
+                        {(job.entity_extraction_status === 'succeeded' || job.entity_extraction_status === 'completed') &&
+                            job.entity_extraction_result?.entities !== undefined
+                            ? job.entity_extraction_result.entities > 0
+                                ? `Entity Extraction: ${job.entity_extraction_result.entities} entities found`
+                                : 'Entity Extraction: No entities found'
+                            : job.entity_extraction_status === 'running'
+                                ? 'Entity Extraction: Running...'
+                                : job.entity_extraction_status === 'fallback'
+                                    ? `Entity Extraction: Fallback (${job.entity_extraction_result?.provider || 'local'})`
+                                    : job.entity_extraction_status === 'failed'
+                                        ? 'Entity Extraction: Failed'
+                                        : job.entity_extraction_status === 'skipped'
+                                            ? 'Entity Extraction: Not configured'
+                                            : `Entity Extraction: ${job.entity_extraction_status}`}
+                    </div>
+                    {job.entity_extraction_result?.entities !== undefined && job.entity_extraction_result.entities > 0 && (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--space-2)' }}>
+                            <div>
+                                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-tertiary)' }}>Entities</div>
+                                <div style={{ fontWeight: 600 }}>{job.entity_extraction_result.entities}</div>
+                            </div>
+                            <div>
+                                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-tertiary)' }}>Mentions</div>
+                                <div style={{ fontWeight: 600 }}>{job.entity_extraction_result.mentions || 0}</div>
+                            </div>
+                            <div>
+                                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-tertiary)' }}>Relations</div>
+                                <div style={{ fontWeight: 600 }}>{job.entity_extraction_result.relations || 0}</div>
+                            </div>
+                        </div>
+                    )}
+                    {job.entity_extraction_error && (
+                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-error)', marginTop: 'var(--space-1)' }}>
+                            {job.entity_extraction_error}
+                        </div>
+                    )}
+                    {job.entity_extraction_result?.fallback && (
+                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-warning)', marginTop: 'var(--space-1)' }}>
+                            ⚠ Results from local fallback extraction
+                        </div>
+                    )}
+                </div>
+            )}
+
             {/* Result Summary */}
             {job.result && (
                 <div
@@ -220,8 +295,11 @@ export function FileUpload() {
 
     // Load jobs on mount
     useEffect(() => {
-        loadJobs();
-    }, []);
+        void (async () => {
+            const jobList = await listJobs();
+            setJobs(jobList);
+        })();
+    }, [listJobs]);
 
     // Poll for active job status
     useEffect(() => {
@@ -230,7 +308,7 @@ export function FileUpload() {
                 const job = await getJobStatus(activeJobId);
                 if (job) {
                     setJobs(prev => prev.map(j => j.job_id === job.job_id ? job : j));
-                    
+
                     if (job.status === 'completed' || job.status === 'failed') {
                         setActiveJobId(null);
                         if (pollIntervalRef.current) {
@@ -248,10 +326,10 @@ export function FileUpload() {
         }
     }, [activeJobId, getJobStatus]);
 
-    const loadJobs = async () => {
+    async function loadJobs() {
         const jobList = await listJobs();
         setJobs(jobList);
-    };
+    }
 
     const handleDragOver = useCallback((e: React.DragEvent) => {
         e.preventDefault();
@@ -263,26 +341,7 @@ export function FileUpload() {
         setDragging(false);
     }, []);
 
-    const handleDrop = useCallback(async (e: React.DragEvent) => {
-        e.preventDefault();
-        setDragging(false);
-
-        const files = Array.from(e.dataTransfer.files);
-        if (files.length > 0) {
-            await handleUpload(files[0]);
-        }
-    }, []);
-
-    const handleFileSelect = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files;
-        if (files && files.length > 0) {
-            await handleUpload(files[0]);
-        }
-        // Reset input
-        e.target.value = '';
-    }, []);
-
-    const handleUpload = async (file: File) => {
+    const handleUpload = useCallback(async (file: File) => {
         const result = await uploadFile(file);
         if (result) {
             const newJob: IngestionJob = {
@@ -298,7 +357,25 @@ export function FileUpload() {
             setJobs(prev => [newJob, ...prev]);
             setActiveJobId(result.job_id);
         }
-    };
+    }, [uploadFile]);
+
+    const handleDrop = useCallback(async (e: React.DragEvent) => {
+        e.preventDefault();
+        setDragging(false);
+
+        const files = Array.from(e.dataTransfer.files);
+        if (files.length > 0) {
+            await handleUpload(files[0]);
+        }
+    }, [handleUpload]);
+
+    const handleFileSelect = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = e.target.files;
+        if (files && files.length > 0) {
+            await handleUpload(files[0]);
+        }
+        e.target.value = '';
+    }, [handleUpload]);
 
     const refreshJob = async (jobId: string) => {
         const job = await getJobStatus(jobId);

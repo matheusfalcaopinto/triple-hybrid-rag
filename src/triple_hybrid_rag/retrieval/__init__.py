@@ -8,142 +8,150 @@ This module contains state-of-the-art retrieval enhancements:
 - Diversity Optimization: MMR and DPP algorithms
 """
 
-from triple_hybrid_rag.retrieval.hyde import (
-    HyDEGenerator,
-    HyDEConfig,
-    HyDEResult,
-    HyDEEnsemble,
-)
-from triple_hybrid_rag.retrieval.query_expansion import (
-    QueryExpander,
-    QueryExpansionConfig,
-    ExpandedQuery,
-    RAGFusion,
-)
-from triple_hybrid_rag.retrieval.multi_stage_rerank import (
-    MultiStageReranker,
-    RerankerConfig,
-    RerankedResult,
-    ListwiseReranker,
-)
-from triple_hybrid_rag.retrieval.diversity import (
-    DiversityOptimizer,
-    DiversityConfig,
-    DiversityResult,
-    IntentDiversifier,
-)
 from triple_hybrid_rag.retrieval.adaptive_fusion import (
-    AdaptiveRRFFusion,
     AdaptiveFusionConfig,
     AdaptiveFusionPredictor,
-    QueryFeatureExtractor,
+    AdaptiveRRFFusion,
     FusionWeights,
+    QueryFeatureExtractor,
     QueryFeatures,
     QueryIntent,
 )
-from triple_hybrid_rag.retrieval.context_compression import (
-    ContextCompressor,
-    CompressionConfig,
-    CompressionResult,
-    CompressionStrategy,
-    LongContextHandler,
-)
-from triple_hybrid_rag.retrieval.splade import (
-    SpladeEncoder,
-    SpladeRetriever,
-    SpladeConfig,
-    SpladeResult,
-    SparseVector,
-)
-from triple_hybrid_rag.retrieval.query_router import (
-    QueryRouter,
-    QueryClassifier,
-    QueryClassification,
-    QueryCategory,
-    RetrievalStrategy,
-    RoutingDecision,
-    RouterConfig,
-    AdaptiveRouter,
-)
-from triple_hybrid_rag.retrieval.caching import (
-    QueryCache,
-    CacheConfig,
-    CacheStrategy,
-    CacheEntry,
-    CacheStats,
-    MultiLevelCache,
-)
-from triple_hybrid_rag.retrieval.observability import (
-    RAGObserver,
-    MetricsCollector,
-    Tracer,
-    SpanContext,
-    PipelineMetrics,
-    ComponentType,
-    traced,
-    get_global_observer,
+from triple_hybrid_rag.retrieval.agentic_rag import (
+    AgentAction,
+    AgenticRAG,
+    AgenticRAGConfig,
+    AgenticRAGResult,
+    AgentStep,
+    CalculateTool,
+    RAGOrchestrator,
+    SearchTool,
+    StreamingRAG,
+    SummarizeTool,
+    Tool,
+    ToolResult,
+    ToolType,
 )
 from triple_hybrid_rag.retrieval.batch import (
-    BatchProcessor,
-    StreamingBatchProcessor,
     BatchConfig,
+    BatchProcessor,
     BatchQuery,
     BatchResult,
     BatchStats,
     Priority,
+    StreamingBatchProcessor,
 )
-from triple_hybrid_rag.retrieval.self_rag import (
-    SelfRAG,
-    SelfRAGConfig,
-    AdaptiveRAG,
-    RetrievalDecision,
-    SupportLevel,
-    RelevanceLevel,
-    PassageEvaluation,
-    GenerationResult,
+from triple_hybrid_rag.retrieval.caching import (
+    CacheConfig,
+    CacheEntry,
+    CacheStats,
+    CacheStrategy,
+    MultiLevelCache,
+    QueryCache,
 )
-from triple_hybrid_rag.retrieval.hierarchical import (
-    ParentDocumentRetriever,
-    ParentDocumentConfig,
-    SentenceWindowRetriever,
-    SentenceWindowConfig,
-    AutoMergingRetriever,
-    DocumentNode,
-    HierarchicalChunk,
+from triple_hybrid_rag.retrieval.context_compression import (
+    CompressionConfig,
+    CompressionResult,
+    CompressionStrategy,
+    ContextCompressor,
+    LongContextHandler,
 )
 from triple_hybrid_rag.retrieval.corrective_rag import (
+    CorrectionAction,
     CorrectiveRAG,
     CRAGConfig,
     CRAGResult,
-    RetrievalQuality,
-    CorrectionAction,
-    RetrievalAssessment,
     KnowledgeRefiner,
+    RetrievalAssessment,
+    RetrievalQuality,
+)
+from triple_hybrid_rag.retrieval.diversity import (
+    DiversityConfig,
+    DiversityOptimizer,
+    DiversityResult,
+    IntentDiversifier,
+)
+from triple_hybrid_rag.retrieval.hierarchical import (
+    AutoMergingRetriever,
+    DocumentNode,
+    HierarchicalChunk,
+    ParentDocumentConfig,
+    ParentDocumentRetriever,
+    SentenceWindowConfig,
+    SentenceWindowRetriever,
+)
+from triple_hybrid_rag.retrieval.hyde import (
+    HyDEConfig,
+    HyDEEnsemble,
+    HyDEGenerator,
+    HyDEResult,
+)
+from triple_hybrid_rag.retrieval.multi_stage_rerank import (
+    ListwiseReranker,
+    MultiStageReranker,
+    RerankedResult,
+    RerankerConfig,
 )
 from triple_hybrid_rag.retrieval.multimodal import (
-    MultimodalRetriever,
+    ColBERTConfig,
+    ColBERTRetriever,
+    ModalityType,
     MultimodalConfig,
     MultimodalContent,
     MultimodalResult,
-    ModalityType,
-    ColBERTRetriever,
-    ColBERTConfig,
+    MultimodalRetriever,
     MultiVectorRetriever,
 )
-from triple_hybrid_rag.retrieval.agentic_rag import (
-    AgenticRAG,
-    AgenticRAGConfig,
-    AgenticRAGResult,
-    Tool,
-    ToolResult,
-    ToolType,
-    SearchTool,
-    CalculateTool,
-    SummarizeTool,
-    AgentAction,
-    AgentStep,
-    StreamingRAG,
-    RAGOrchestrator,
+from triple_hybrid_rag.retrieval.observability import (
+    ComponentType,
+    MetricsCollector,
+    PipelineMetrics,
+    RAGObserver,
+    SpanContext,
+    Tracer,
+    get_global_observer,
+    traced,
+)
+from triple_hybrid_rag.retrieval.query_expansion import (
+    ExpandedQuery,
+    QueryExpander,
+    QueryExpansionConfig,
+    RAGFusion,
+)
+from triple_hybrid_rag.retrieval.query_router import (
+    AdaptiveRouter,
+    QueryCategory,
+    QueryClassification,
+    QueryClassifier,
+    QueryRouter,
+    RetrievalStrategy,
+    RouterConfig,
+    RoutingDecision,
+)
+from triple_hybrid_rag.retrieval.self_rag import (
+    AdaptiveRAG,
+    GenerationResult,
+    PassageEvaluation,
+    RelevanceLevel,
+    RetrievalDecision,
+    SelfRAG,
+    SelfRAGConfig,
+    SupportLevel,
+)
+from triple_hybrid_rag.retrieval.splade import (
+    SparseVector,
+    SpladeConfig,
+    SpladeEncoder,
+    SpladeResult,
+    SpladeRetriever,
+)
+from triple_hybrid_rag.retrieval.strategies import (
+    AgenticRAGStrategy,
+    CorrectiveRAGStrategy,
+    RAGStrategy,
+    RAGStrategyRouter,
+    SelfRAGStrategy,
+    StrategyRegistry,
 )
 
 __all__ = [
@@ -268,4 +276,11 @@ __all__ = [
     "AgentStep",
     "StreamingRAG",
     "RAGOrchestrator",
+    # Strategies
+    "RAGStrategy",
+    "SelfRAGStrategy",
+    "AgenticRAGStrategy",
+    "CorrectiveRAGStrategy",
+    "StrategyRegistry",
+    "RAGStrategyRouter",
 ]

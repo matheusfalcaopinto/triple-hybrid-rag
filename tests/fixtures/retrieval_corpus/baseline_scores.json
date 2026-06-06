@@ -1,0 +1,16 @@
+{
+  "corpus_version": "synthetic-retrieval-corpus-v1",
+  "retriever": "local_token_overlap_v1",
+  "document_count": 50,
+  "query_count": 25,
+  "metrics": {
+    "ndcg@5": 1.0,
+    "mrr": 1.0,
+    "recall@10": 1.0
+  },
+  "thresholds": {
+    "ndcg@5": 0.5,
+    "mrr": 0.6,
+    "recall@10": 0.7
+  }
+}

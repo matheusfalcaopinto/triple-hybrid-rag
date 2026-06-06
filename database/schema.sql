@@ -373,3 +373,201 @@ CREATE TRIGGER update_rag_documents_updated_at
     BEFORE UPDATE ON rag_documents
     FOR EACH ROW
     EXECUTE FUNCTION update_updated_at_column();
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- Migration: rag-studio-providers-recovery (Wave 1)
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+-- LLM provider configuration profiles
+CREATE TABLE IF NOT EXISTS rag_llm_provider_profiles (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    tenant_id TEXT NOT NULL,
+    provider_type TEXT,
+    display_name TEXT,
+    base_url TEXT,
+    model TEXT,
+    config JSONB DEFAULT '{}'::JSONB,
+    secret_ciphertext TEXT,
+    secret_key_id TEXT,
+    has_api_key BOOLEAN DEFAULT FALSE,
+    secret_updated_at TIMESTAMPTZ,
+    is_active BOOLEAN DEFAULT TRUE,
+    readiness_payload JSONB DEFAULT '{}'::JSONB,
+    readiness_status TEXT,
+    readiness_checked_at TIMESTAMPTZ,
+    source TEXT,
+    source_fingerprint TEXT,
+    created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL,
+    deleted_at TIMESTAMPTZ
+);
+
+-- Only one active profile per tenant
+CREATE UNIQUE INDEX IF NOT EXISTS rag_llm_provider_profiles_active_uq
+    ON rag_llm_provider_profiles (tenant_id)
+    WHERE is_active = TRUE AND deleted_at IS NULL;
+
+-- Unique display name per tenant for non-deleted profiles
+CREATE UNIQUE INDEX IF NOT EXISTS rag_llm_provider_profiles_name_uq
+    ON rag_llm_provider_profiles (tenant_id, display_name)
+    WHERE deleted_at IS NULL;
+
+-- Evidence links extracted from documents
+CREATE TABLE IF NOT EXISTS rag_evidence_links (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    tenant_id TEXT NOT NULL,
+    document_id UUID,
+    page_no INT,
+    chunk_id UUID,
+    span_start INT,
+    span_end INT,
+    evidence_text TEXT,
+    owner_type TEXT,
+    owner_id UUID,
+    extractor_id TEXT,
+    confidence FLOAT,
+    checksum TEXT,
+    created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL
+);
+
+-- Index for tenant+document evidence lookups
+CREATE INDEX IF NOT EXISTS rag_evidence_links_doc_idx
+    ON rag_evidence_links (tenant_id, document_id);
+
+-- Index for owner-based evidence lookups
+CREATE INDEX IF NOT EXISTS rag_evidence_links_owner_idx
+    ON rag_evidence_links (owner_type, owner_id);
+
+-- Candidate facts (extracted relations pending review before promotion)
+CREATE TABLE IF NOT EXISTS rag_candidate_facts (
+    fact_id UUID NOT NULL,
+    tenant_id TEXT NOT NULL,
+    document_id UUID,
+    chunk_id UUID,
+    subject TEXT NOT NULL,
+    predicate TEXT NOT NULL,
+    object_value TEXT NOT NULL,
+    confidence FLOAT,
+    extractor_id TEXT,
+    model_id TEXT,
+    provider TEXT,
+    canonical_subject TEXT,
+    canonical_predicate TEXT,
+    canonical_object TEXT,
+    status TEXT DEFAULT 'candidate_pending',
+    promoted_relation_id UUID,
+    review_required BOOLEAN DEFAULT FALSE,
+    reviewed_by TEXT,
+    reviewed_at TIMESTAMPTZ,
+    deleted_at TIMESTAMPTZ,
+    metadata JSONB DEFAULT '{}'::JSONB,
+    created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL,
+    PRIMARY KEY (tenant_id, fact_id)
+);
+
+-- Index for review queue filtering
+CREATE INDEX IF NOT EXISTS rag_candidate_facts_status_idx
+    ON rag_candidate_facts (tenant_id, status);
+
+CREATE INDEX IF NOT EXISTS rag_candidate_facts_object_idx
+    ON rag_candidate_facts (tenant_id, canonical_object);
+
+-- Index for bitemporal queries
+CREATE INDEX IF NOT EXISTS rag_candidate_facts_bitemporal_idx
+    ON rag_candidate_facts (tenant_id, created_at, updated_at);
+
+-- Claims (factual statements extracted from evidence)
+CREATE TABLE IF NOT EXISTS rag_claims (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    tenant_id TEXT NOT NULL,
+    claim_text TEXT,
+    status TEXT DEFAULT 'pending',
+    confidence FLOAT,
+    subject TEXT,
+    predicate TEXT,
+    object_value TEXT,
+    canonical_subject TEXT,
+    canonical_predicate TEXT,
+    canonical_object TEXT,
+    lifecycle_status TEXT DEFAULT 'active',
+    created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL
+);
+
+-- Index for tenant+status filtering
+CREATE INDEX IF NOT EXISTS rag_claims_status_idx
+    ON rag_claims (tenant_id, status);
+
+-- Index for tenant+lifecycle filtering
+CREATE INDEX IF NOT EXISTS rag_claims_lifecycle_idx
+    ON rag_claims (tenant_id, lifecycle_status);
+
+-- Claim chains (relationships between claims)
+CREATE TABLE IF NOT EXISTS rag_claim_chains (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    tenant_id TEXT NOT NULL,
+    claim_id UUID REFERENCES rag_claims(id) ON DELETE CASCADE,
+    related_claim_id UUID,
+    link_type TEXT,
+    confidence FLOAT,
+    created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL
+);
+
+-- Index for claim chain lookups
+CREATE INDEX IF NOT EXISTS rag_claim_chains_claim_idx
+    ON rag_claim_chains (claim_id);
+
+CREATE INDEX IF NOT EXISTS rag_claim_chains_related_idx
+    ON rag_claim_chains (related_claim_id);
+
+-- Claim-evidence links
+CREATE TABLE IF NOT EXISTS rag_claim_links (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    tenant_id TEXT NOT NULL,
+    claim_id UUID REFERENCES rag_claims(id) ON DELETE CASCADE,
+    evidence_id UUID REFERENCES rag_evidence_links(id) ON DELETE CASCADE,
+    candidate_fact_id UUID,
+    created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL
+);
+
+-- Index for claim-evidence lookups
+CREATE INDEX IF NOT EXISTS rag_claim_links_claim_idx
+    ON rag_claim_links (claim_id);
+
+CREATE INDEX IF NOT EXISTS rag_claim_links_evidence_idx
+    ON rag_claim_links (evidence_id);
+
+-- Answer citations
+CREATE TABLE IF NOT EXISTS rag_answer_citations (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    tenant_id TEXT NOT NULL,
+    query_trace_id TEXT,
+    result_id UUID,
+    citation_label TEXT,
+    evidence_id UUID REFERENCES rag_evidence_links(id) ON DELETE SET NULL,
+    text_snippet TEXT,
+    span_start INT,
+    span_end INT,
+    created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL
+);
+
+-- Index for query trace lookups
+CREATE INDEX IF NOT EXISTS rag_answer_citations_trace_idx
+    ON rag_answer_citations (tenant_id, query_trace_id);
+
+-- Audit events
+CREATE TABLE IF NOT EXISTS rag_audit_events (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    tenant_id TEXT NOT NULL,
+    event_type TEXT,
+    target_table TEXT,
+    target_id UUID,
+    actor TEXT,
+    payload JSONB DEFAULT '{}'::JSONB,
+    created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL
+);
+
+-- Index for audit event lookups by target
+CREATE INDEX IF NOT EXISTS rag_audit_events_target_idx
+    ON rag_audit_events (tenant_id, target_table, target_id);

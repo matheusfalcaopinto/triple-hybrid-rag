@@ -4,11 +4,11 @@
 
 A production-ready Retrieval-Augmented Generation (RAG) library featuring triple-hybrid search, multimodal support, and cutting-edge retrieval techniques including HyDE, Self-RAG, Agentic RAG, and more.
 
-[![Tests](https://img.shields.io/badge/tests-377%20passed-brightgreen)]()
+[![Tests](https://img.shields.io/badge/tests-400%2B%20passed-brightgreen)]()
 [![Python](https://img.shields.io/badge/python-3.12+-blue)]()
 [![License](https://img.shields.io/badge/license-MIT-green)]()
 
-## ✨ What's New (Phase 1-6 Enhancements)
+## ✨ What's New (Waves 7-14)
 
 ### 🧠 Advanced RAG Techniques
 
@@ -24,21 +24,78 @@ A production-ready Retrieval-Augmented Generation (RAG) library featuring triple
 - **Multi-Stage Reranking** - Progressive refinement pipeline
 - **Query Caching** - Semantic similarity-based cache
 - **Batch Processing** - Concurrent ingestion with rate limiting
-- **Observability** - Prometheus metrics and tracing
+- **Observability** - OpenTelemetry tracing and metrics export
 
 ### 🎯 Retrieval Enhancements
 
 - **SPLADE Sparse Retrieval** - Learned sparse representations
-- **ColBERT Late Interaction** - Token-level MaxSim scoring
 - **MMR Diversity** - Maximal Marginal Relevance optimization
 - **Context Compression** - LLM-based context extraction
 - **Adaptive Fusion** - Query-aware weight tuning
+- **Pluggable Strategies** - Swappable SelfRAG/Agentic/Corrective implementations
 
 ### 📊 Evaluation Framework
 
 - **LLM-as-Judge** - Automated quality evaluation
 - **RAGAS Metrics** - Faithfulness, relevance, coverage
 - **Retrieval Metrics** - Precision, recall, MRR, NDCG
+
+### 🔬 Graph Governance & Provenance (Wave 8)
+
+- **Blind Voting Protocol** - Contested claim resolution with keep-both semantics
+- **Claim Chains** - Disputed fact tracking with cascade re-evaluation
+- **Event-Sourced Graph** - Append-only graph with materialized projections
+- **Ontology Suggestions** - Automated relationship type classification
+- **Dual-DB Router** - Per-tenant dispatch to PuppyGraph/Neo4j/SQL
+
+### 📈 Quantitative Analytics (Wave 10)
+
+- **Monte Carlo Simulation** - Parameterized simulations with confidence intervals
+- **Bayesian Networks** - Causal inference with do-calculus
+- **Extreme Value Theory** - Tail risk estimation (GEV/GPD)
+- **Hidden Markov Models** - Regime detection in time series
+- **Game Theory** - Nash equilibrium computation
+- **Network Analytics** - Centrality, contagion, and graph metrics
+- **Information Theory** - Entropy, mutual information, KL divergence
+
+### 🌐 Web Intelligence (Wave 11)
+
+- **GDELT Ingestion** - Global news event database integration
+- **RSS/Atom Feed Ingestion** - Scheduled feed processing
+- **Bluesky Jetstream** - Real-time social sentiment ingestion
+- **Prediction Markets** - Polymarket/Manifold data integration
+- **Web Page Fetching** - Playwright/readability extraction
+- **Institutional Monitor** - Changedetection.io publication tracking
+
+### 🗄️ Vault, Memory & Export (Wave 12)
+
+- **Obsidian Vault Export** - Markdown export with YAML frontmatter and wiki-links
+- **Vault Governance** - Policy enforcement, link validation, tag compliance
+- **Vault Linting** - Broken link detection, stale content identification
+- **Index/Log Pattern** - Auto-generated index.md and append-only log.md
+- **Selective Forgetting** - Decay-based archiving and memory pruning
+- **Zep Cloud Memory** - Persistent conversation history adapter
+- **Code Wiki Export** - Navigable wiki from code graph entities
+- **ProjectOracle Integration** - Symbiotic reuse adapter
+
+### 🖥️ Dashboard (Wave 13)
+
+- **Pipeline Flow Editor** - React Flow drag-drop pipeline builder
+- **Bidirectional Chat** - Multi-agent chat with SSE streaming
+- **HTMX Dashboard** - Server-rendered HTML partials
+- **History Panel** - Query and result replay UI
+- **Wizard Flow** - Multi-step setup wizard
+- **GPU Telemetry** - GPU utilization monitoring
+- **MCP Adapter** - Model Context Protocol read-only tools
+
+### 🏗️ Infrastructure (Wave 14)
+
+- **File-Based IPC** - Atomic command/response messaging between workers
+- **Docker Runtime** - Container lifecycle management for providers
+- **Continuous Loop Manager** - 24/7 async background task scheduler
+- **Config Governance** - Migration, validation, and consistency enforcement
+- **Capability Registry** - Feature lifecycle management (absent → production_ready)
+- **Prometheus Metrics** - Dependency-free in-memory metrics registry
 
 ## 🎯 Core Features
 
@@ -220,43 +277,76 @@ triple-hybrid-rag/
 │   ├── __init__.py           # Package exports
 │   ├── config.py             # Pydantic settings (all toggles)
 │   ├── types.py              # Data classes
+│   ├── capabilities.py       # Feature lifecycle registry
+│   ├── observability.py      # OpenTelemetry tracing
+│   ├── prometheus_metrics.py # Prometheus metrics registry
+│   ├── mcp_adapter.py        # MCP read-only tools adapter
+│   ├── tool_validator.py     # Tool validation harness
+│   ├── rollback.py           # Feature rollback support
 │   ├── core/                 # Core components
 │   │   ├── chunker.py        # Hierarchical chunking
 │   │   ├── embedder.py       # Multimodal embeddings
 │   │   ├── fusion.py         # RRF fusion
-│   │   └── reranker.py       # Reranking
-│   ├── retrieval/            # Advanced retrieval (NEW)
-│   │   ├── hyde.py           # HyDE generation
-│   │   ├── query_expansion.py # Multi-query expansion
-│   │   ├── self_rag.py       # Self-reflective RAG
-│   │   ├── corrective_rag.py # Corrective RAG
-│   │   ├── agentic_rag.py    # Tool-using agents
-│   │   ├── hierarchical.py   # Parent-doc retrieval
-│   │   ├── multimodal.py     # Multimodal retrieval
-│   │   ├── splade.py         # Sparse retrieval
-│   │   ├── diversity.py      # MMR diversity
-│   │   ├── caching.py        # Query cache
-│   │   ├── batch.py          # Batch processing
-│   │   └── observability.py  # Metrics/tracing
-│   ├── pipeline/             # Pipeline orchestration (NEW)
+│   │   ├── reranker.py       # Reranking
+│   │   ├── loop_manager.py   # 24/7 background task scheduler
+│   │   └── ...               # Providers, cache, rate limiter
+│   ├── retrieval/            # Advanced retrieval
+│   │   ├── hyde.py, self_rag.py, agentic_rag.py
+│   │   ├── splade.py, diversity.py, caching.py
+│   │   ├── strategies.py     # Pluggable strategy pattern
+│   │   └── ...               # 20+ retrieval modules
+│   ├── pipeline/             # Pipeline orchestration
 │   │   ├── builder.py        # Fluent pipeline builder
 │   │   └── enhanced_rag.py   # Enhanced RAG pipeline
-│   ├── evaluation/           # Evaluation framework (NEW)
+│   ├── evaluation/           # Evaluation framework
 │   │   ├── metrics.py        # RAGAS metrics
-│   │   └── judge.py          # LLM-as-Judge
+│   │   ├── judge.py          # LLM-as-Judge
+│   │   └── harness.py        # Test harness
+│   ├── analytics/            # Quantitative analytics (Wave 10)
+│   │   ├── monte_carlo.py, bayesian.py, evt.py
+│   │   ├── hmm.py, game_theory.py, copula.py
+│   │   └── ...               # 10 analytics modules
+│   ├── graph/                # Knowledge graph (Wave 8)
+│   │   ├── backends.py       # Dual-DB graph router
+│   │   ├── claim_chains.py   # Disputed fact tracking
+│   │   ├── voting.py, cascade_reeval.py
+│   │   └── ...               # 20+ graph modules
 │   ├── ingestion/            # Document processing
-│   │   ├── semantic_chunker.py # Semantic chunking (NEW)
-│   │   ├── loaders.py        # File loaders
-│   │   └── ocr.py            # OCR processing
-│   └── graph/                # Knowledge graph
-│       ├── puppygraph.py     # PuppyGraph client
-│       └── sql_fallback.py   # SQL graph fallback
-├── tests/                    # Test suite (377 tests)
-├── scripts/
-│   └── full_pipeline_test.py # E2E pipeline test
-├── docs/
-│   └── ENHANCEMENT_GUIDE.md  # Detailed feature guide
-└── docker-compose.yml        # Infrastructure
+│   │   ├── feed_ingestion.py # RSS/GDELT feed processing
+│   │   ├── answer_to_corpus.py # Filing answers back
+│   │   └── ...
+│   ├── export/               # Vault & wiki export (Wave 12)
+│   │   ├── vault_export.py   # Obsidian export
+│   │   ├── vault_governance.py # Policy enforcement
+│   │   ├── vault_lint.py     # Link/structure linting
+│   │   ├── index_log.py      # index.md + log.md
+│   │   └── wiki.py           # Code wiki export
+│   ├── web/                  # Web intelligence (Wave 11)
+│   │   ├── fetcher.py        # Web page extraction
+│   │   ├── bluesky_jetstream.py # Social sentiment
+│   │   ├── prediction_markets.py # Market data
+│   │   └── institutional_monitor.py
+│   ├── governance/           # Quality & governance (Wave 14)
+│   │   ├── eval_gates.py     # Evaluation gates
+│   │   ├── config_governance.py # Config migration
+│   │   ├── lint.py, doctor.py, stale_claims.py
+│   │   └── ...
+│   ├── infrastructure/       # System infrastructure (Wave 14)
+│   │   ├── ipc.py            # File-based IPC
+│   │   └── docker_runtime.py # Container management
+│   ├── memory/               # Memory backends
+│   │   ├── selective_forgetting.py
+│   │   └── zep_adapter.py
+│   └── integration/          # External integrations
+│       └── project_oracle.py # Symbiotic reuse
+├── tests/                    # Test suite
+├── dashboard/                # Web dashboard
+│   ├── backend/              # FastAPI API server
+│   ├── frontend/             # React + TypeScript UI
+│   └── htmx/                 # HTMX server-rendered pages
+└── docs/                     # Documentation
+    ├── api-reference.md      # Full module & API reference
+    └── FEATURE_LEDGER.md     # Canonical feature inventory
 ```
 
 ## ⚙️ Configuration Reference
@@ -419,7 +509,7 @@ results = retriever.retrieve("Python features", top_k=10)
 | Embedding Throughput | 55+ texts/s |
 | Reranking Latency | 48ms |
 | Diversity Score | 0.94 |
-| Test Coverage | 377 tests passing |
+| Test Coverage | 400+ tests passing |
 
 ### Pipeline Stages
 
@@ -485,11 +575,13 @@ npm install && npm run dev
 
 ## 📚 Documentation
 
-- [Dashboard Guide](dashboard/README.md) - Web dashboard setup and API reference
-- [Enhancement Guide](docs/ENHANCEMENT_GUIDE.md) - Detailed feature documentation
-- [Architecture](docs/ARCHITECTURE.md) - System design
-- [Benchmark Results](docs/BENCHMARK_RESULTS.md) - Performance data
-- [Optimization Report](docs/OPTIMIZATION_REPORT.md) - Optimization details
+- [API Reference](docs/api-reference.md) — Full Python module and dashboard API reference
+- [Feature Ledger](docs/FEATURE_LEDGER.md) — Canonical feature inventory with status tracking
+- [Dashboard Guide](dashboard/README.md) — Web dashboard setup and API reference
+- [Enhancement Guide](docs/ENHANCEMENT_GUIDE.md) — Detailed feature documentation
+- [Architecture](docs/ARCHITECTURE.md) — System design
+- [Benchmark Results](docs/BENCHMARK_RESULTS.md) — Performance data
+- [Optimization Report](docs/OPTIMIZATION_REPORT.md) — Optimization details
 
 ## 🧪 Testing
 

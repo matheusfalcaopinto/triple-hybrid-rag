@@ -144,11 +144,7 @@ export function ConfigPanel() {
     const [saving, setSaving] = useState(false);
     const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-    useEffect(() => {
-        loadConfig();
-    }, []);
-
-    const loadConfig = async () => {
+    async function loadConfig() {
         const data = await getConfig();
         if (data) {
             setConfig(data.config);
@@ -157,7 +153,20 @@ export function ConfigPanel() {
                 setActiveCategory(data.categories[0]);
             }
         }
-    };
+    }
+
+    useEffect(() => {
+        void (async () => {
+            const data = await getConfig();
+            if (data) {
+                setConfig(data.config);
+                setCategories(data.categories);
+                if (data.categories.length > 0 && !activeCategory) {
+                    setActiveCategory(data.categories[0]);
+                }
+            }
+        })();
+    }, [getConfig, activeCategory]);
 
     const handleValueChange = useCallback((key: string, value: unknown) => {
         setPendingChanges(prev => ({ ...prev, [key]: value }));
@@ -243,7 +252,7 @@ export function ConfigPanel() {
                             <span className="config-toggle-thumb" />
                         </span>
                         <span className="config-toggle-label">
-                            {Boolean(value) ? 'Enabled' : 'Disabled'}
+                            {value ? 'Enabled' : 'Disabled'}
                         </span>
                     </label>
                 );

@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { PRESETS, DEFAULT_PRESET } from '../types/graph'
 import type { GraphConfig } from '../types/graph'
@@ -87,9 +87,22 @@ export default function GraphConfigDrawer({
 	const currentPresetKey = useMemo(() => findMatchingPreset(config), [config])
 	const presetValue = currentPresetKey ?? 'custom'
 
+	const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+	const pendingValues = useRef<Record<string, number>>({})
+	const [optimisticValues, setOptimisticValues] = useState<Record<string, number>>({})
+
 	const handleSliderChange = useCallback(
 		(key: keyof GraphConfig, value: string) => {
-			onConfigChange({ [key]: parseFloat(value) } as Partial<GraphConfig>)
+			const numVal = parseFloat(value)
+			pendingValues.current[key] = numVal
+			setOptimisticValues(prev => ({ ...prev, [key]: numVal }))
+			if (debounceTimer.current) clearTimeout(debounceTimer.current)
+			debounceTimer.current = setTimeout(() => {
+				const toCommit = { ...pendingValues.current }
+				pendingValues.current = {}
+				setOptimisticValues({})
+				onConfigChange(toCommit as unknown as Partial<GraphConfig>)
+			}, 80)
 		},
 		[onConfigChange],
 	)
@@ -97,7 +110,15 @@ export default function GraphConfigDrawer({
 	const handleNumberChange = useCallback(
 		(key: keyof GraphConfig, value: string, step: number) => {
 			const parsed = step < 1 ? parseFloat(value) : parseInt(value, 10)
-			onConfigChange({ [key]: parsed } as Partial<GraphConfig>)
+			pendingValues.current[key] = parsed
+			setOptimisticValues(prev => ({ ...prev, [key]: parsed }))
+			if (debounceTimer.current) clearTimeout(debounceTimer.current)
+			debounceTimer.current = setTimeout(() => {
+				const toCommit = { ...pendingValues.current }
+				pendingValues.current = {}
+				setOptimisticValues({})
+				onConfigChange(toCommit as unknown as Partial<GraphConfig>)
+			}, 80)
 		},
 		[onConfigChange],
 	)
@@ -129,7 +150,7 @@ export default function GraphConfigDrawer({
 	)
 
 	const renderSlider = (meta: ParamMeta) => {
-		const val = config[meta.key] as number
+		const val = optimisticValues[meta.key] ?? (config[meta.key] as number)
 		return (
 			<div key={meta.key} className="graph-drawer-param">
 				<div className="graph-drawer-param-label">

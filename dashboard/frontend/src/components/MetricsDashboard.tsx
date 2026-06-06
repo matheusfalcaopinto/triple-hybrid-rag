@@ -92,6 +92,16 @@ export function MetricsDashboard({ metrics, onRefresh }: MetricsDashboardProps) 
                     <div className="stat-label">Relations</div>
                     <div className="stat-value">{database.relations.toLocaleString()}</div>
                 </div>
+                <div className="stat-card">
+                    <div className="stat-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M12 6v6l4 2" />
+                        </svg>
+                    </div>
+                    <div className="stat-label">Candidate Facts</div>
+                    <div className="stat-value">{database.candidate_facts.toLocaleString()}</div>
+                </div>
             </div>
 
             {/* Feature Status */}

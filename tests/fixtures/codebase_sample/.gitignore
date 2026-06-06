@@ -1,0 +1,4 @@
+# scanner fixture ignores
+ignored_dir/
+*.generated.ts
+!ignored_dir/reinclude.py

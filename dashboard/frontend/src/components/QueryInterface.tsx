@@ -1,9 +1,22 @@
 import { useState, useCallback } from 'react';
 import { useRetrieval, type SearchResult } from '../hooks/useApi';
 
-export function QueryInterface() {
+interface QueryInterfaceProps {
+    replayRequest?: {
+        query: string;
+        sequence: number;
+    } | null;
+}
+
+export function QueryInterface({ replayRequest }: QueryInterfaceProps) {
     const [query, setQuery] = useState('');
     const { data, loading, error, query: executeQuery } = useRetrieval();
+
+    const [lastReplayRequest, setLastReplayRequest] = useState(replayRequest);
+    if (lastReplayRequest !== replayRequest) {
+        setLastReplayRequest(replayRequest);
+        if (replayRequest) setQuery(replayRequest.query);
+    }
 
     const handleSubmit = useCallback(
         async (e: React.FormEvent) => {
@@ -47,6 +60,7 @@ export function QueryInterface() {
                         ) : (
                             <>
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <title>Search</title>
                                     <circle cx="11" cy="11" r="8" />
                                     <line x1="21" y1="21" x2="16.65" y2="16.65" />
                                 </svg>
@@ -70,6 +84,25 @@ export function QueryInterface() {
                 </div>
             )}
 
+            {/* Answer Status */}
+            {data && data.generation_status === 'not_run' && (
+                <div className="card" style={{ marginBottom: 'var(--space-6)' }}>
+                    <div className="card-header">
+                        <div>
+                            <h3>Answer Generation</h3>
+                            <p style={{ fontSize: 'var(--text-sm)' }}>
+                                Answer generation was not run
+                                {data.answer_status === 'retrieval_only'
+                                    ? ' (no LLM provider configured)'
+                                    : ''}.
+                                Showing retrieval results only.
+                            </p>
+                        </div>
+                        <span className="badge badge-warning">Generation not run</span>
+                    </div>
+                </div>
+            )}
+
             {/* Results */}
             {data && (
                 <div>
@@ -83,6 +116,7 @@ export function QueryInterface() {
                     {results.length === 0 ? (
                         <div className="empty-state">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <title>No results</title>
                                 <circle cx="11" cy="11" r="8" />
                                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
                             </svg>
@@ -171,6 +205,7 @@ export function QueryInterface() {
             {!data && !loading && (
                 <div className="empty-state">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <title>Search prompt</title>
                         <circle cx="11" cy="11" r="8" />
                         <line x1="21" y1="21" x2="16.65" y2="16.65" />
                     </svg>

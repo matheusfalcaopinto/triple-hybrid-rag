@@ -29,6 +29,9 @@ from triple_hybrid_rag.types import ChildChunk
 logger = logging.getLogger(__name__)
 
 
+_embedder_instance: "MultimodalEmbedder | None" = None
+
+
 def get_embedder(config: Optional[RAGConfig] = None):
     """
     Factory function to get the appropriate embedder based on configuration.
@@ -46,6 +49,12 @@ def get_embedder(config: Optional[RAGConfig] = None):
         return JinaEmbedder(config)
     
     return MultimodalEmbedder(config)
+
+
+def reset_embedder() -> None:
+    """Reset the embedder singleton (useful for testing and config reload)."""
+    global _embedder_instance
+    _embedder_instance = None
 
 class MultimodalEmbedder:
     """

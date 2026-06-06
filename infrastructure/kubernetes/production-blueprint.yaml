@@ -1,0 +1,627 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/part-of: triple-hybrid-rag
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: triple-hybrid-rag-app-config
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/part-of: triple-hybrid-rag
+data:
+  POSTGRES_DB: rag_db
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  RAG_DEFAULT_TENANT_ID: default
+  RAG_TENANT_ISOLATION_ENABLED: "true"
+  RAG_REQUIRE_TENANT_CONTEXT: "true"
+  RAG_PROVENANCE_ENABLED: "true"
+  RAG_OBJECT_STORAGE_PROVIDER: s3
+  RAG_OBJECT_STORAGE_BUCKET: triple-hybrid-rag-artifacts
+  S3_ENDPOINT_URL: http://minio:9000
+  RAG_WORKFLOW_BACKEND: postgres
+  RAG_METRICS_ENABLED: "true"
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+  RAG_QUERY_TRACE_ENABLED: "true"
+  RAG_REDACT_OBSERVABILITY: "true"
+  RAG_EMBEDDING_CACHE_BACKEND: memory
+  RAG_VECTOR_STORE_PROVIDER: postgres
+  RAG_GRAPH_STORE_PROVIDER: postgres
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: triple-hybrid-rag-secrets
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/part-of: triple-hybrid-rag
+type: Opaque
+stringData:
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: replace-me
+  DATABASE_URL: postgresql://postgres:replace-me@postgres:5432/rag_db
+  S3_ACCESS_KEY_ID: minio
+  S3_SECRET_ACCESS_KEY: replace-me
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/component: database
+    triple-hybrid-rag.io/required: "true"
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: postgres
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: pgvector/pgvector:pg16
+          ports:
+            - containerPort: 5432
+              name: postgres
+          envFrom:
+            - configMapRef:
+                name: triple-hybrid-rag-app-config
+            - secretRef:
+                name: triple-hybrid-rag-secrets
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+            - name: schema
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres", "-d", "rag_db"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+      volumes:
+        - name: schema
+          configMap:
+            name: triple-hybrid-rag-database-schema
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 50Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/component: database
+    triple-hybrid-rag.io/required: "true"
+spec:
+  selector:
+    app.kubernetes.io/name: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: minio
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: minio
+    app.kubernetes.io/component: object-storage
+    triple-hybrid-rag.io/required: "true"
+spec:
+  serviceName: minio
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: minio
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: minio
+    spec:
+      containers:
+        - name: minio
+          image: minio/minio:REPLACE_WITH_PINNED_VERSION
+          args: ["server", "/data", "--console-address", ":9001"]
+          ports:
+            - containerPort: 9000
+              name: s3
+            - containerPort: 9001
+              name: console
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: triple-hybrid-rag-secrets
+                  key: S3_ACCESS_KEY_ID
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: triple-hybrid-rag-secrets
+                  key: S3_SECRET_ACCESS_KEY
+          volumeMounts:
+            - name: minio-data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: minio-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 100Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: minio
+    app.kubernetes.io/component: object-storage
+    triple-hybrid-rag.io/required: "true"
+spec:
+  selector:
+    app.kubernetes.io/name: minio
+  ports:
+    - name: s3
+      port: 9000
+      targetPort: s3
+    - name: console
+      port: 9001
+      targetPort: console
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: api
+    app.kubernetes.io/component: api
+    triple-hybrid-rag.io/required: "true"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: api
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/your-org/triple-hybrid-rag-api:REPLACE_WITH_VERSION
+          args: ["uv", "run", "python", "-m", "dashboard.backend.main"]
+          ports:
+            - containerPort: 8009
+              name: http
+          envFrom:
+            - configMapRef:
+                name: triple-hybrid-rag-app-config
+            - secretRef:
+                name: triple-hybrid-rag-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: api
+    app.kubernetes.io/component: api
+    triple-hybrid-rag.io/required: "true"
+spec:
+  selector:
+    app.kubernetes.io/name: api
+  ports:
+    - name: http
+      port: 8009
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: workers
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: workers
+    app.kubernetes.io/component: workers
+    triple-hybrid-rag.io/required: "true"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: workers
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: workers
+    spec:
+      containers:
+        - name: workers
+          image: ghcr.io/your-org/triple-hybrid-rag-workers:REPLACE_WITH_VERSION
+          args: ["uv", "run", "thr", "worker"]
+          envFrom:
+            - configMapRef:
+                name: triple-hybrid-rag-app-config
+            - secretRef:
+                name: triple-hybrid-rag-secrets
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dashboard
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: dashboard
+    app.kubernetes.io/component: dashboard
+    triple-hybrid-rag.io/required: "true"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dashboard
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dashboard
+    spec:
+      containers:
+        - name: dashboard
+          image: ghcr.io/your-org/triple-hybrid-rag-dashboard:REPLACE_WITH_VERSION
+          ports:
+            - containerPort: 5173
+              name: http
+          env:
+            - name: API_BASE_URL
+              value: http://api:8009/api
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dashboard
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: dashboard
+    app.kubernetes.io/component: dashboard
+    triple-hybrid-rag.io/required: "true"
+spec:
+  selector:
+    app.kubernetes.io/name: dashboard
+  ports:
+    - name: http
+      port: 5173
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otel-collector
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: otel-collector
+    app.kubernetes.io/component: observability
+    triple-hybrid-rag.io/required: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: otel-collector
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: otel-collector
+    spec:
+      containers:
+        - name: otel-collector
+          image: otel/opentelemetry-collector-contrib:REPLACE_WITH_PINNED_VERSION
+          ports:
+            - containerPort: 4317
+              name: otlp-grpc
+            - containerPort: 4318
+              name: otlp-http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel-collector
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: otel-collector
+    app.kubernetes.io/component: observability
+    triple-hybrid-rag.io/required: "true"
+spec:
+  selector:
+    app.kubernetes.io/name: otel-collector
+  ports:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: otlp-grpc
+    - name: otlp-http
+      port: 4318
+      targetPort: otlp-http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: redis
+    app.kubernetes.io/component: cache
+    triple-hybrid-rag.io/optional: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:REPLACE_WITH_PINNED_VERSION
+          ports:
+            - containerPort: 6379
+              name: redis
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: redis
+    app.kubernetes.io/component: cache
+    triple-hybrid-rag.io/optional: "true"
+spec:
+  selector:
+    app.kubernetes.io/name: redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qdrant
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: qdrant
+    app.kubernetes.io/component: optional-vector-store
+    triple-hybrid-rag.io/optional: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: qdrant
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: qdrant
+    spec:
+      containers:
+        - name: qdrant
+          image: qdrant/qdrant:REPLACE_WITH_PINNED_VERSION
+          ports:
+            - containerPort: 6333
+              name: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qdrant
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: qdrant
+    app.kubernetes.io/component: optional-vector-store
+    triple-hybrid-rag.io/optional: "true"
+spec:
+  selector:
+    app.kubernetes.io/name: qdrant
+  ports:
+    - name: http
+      port: 6333
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: weaviate
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: weaviate
+    app.kubernetes.io/component: optional-vector-store
+    triple-hybrid-rag.io/optional: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: weaviate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: weaviate
+    spec:
+      containers:
+        - name: weaviate
+          image: semitechnologies/weaviate:REPLACE_WITH_PINNED_VERSION
+          ports:
+            - containerPort: 8080
+              name: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: weaviate
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: weaviate
+    app.kubernetes.io/component: optional-vector-store
+    triple-hybrid-rag.io/optional: "true"
+spec:
+  selector:
+    app.kubernetes.io/name: weaviate
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: neo4j
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: neo4j
+    app.kubernetes.io/component: optional-graph-store
+    triple-hybrid-rag.io/optional: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: neo4j
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: neo4j
+    spec:
+      containers:
+        - name: neo4j
+          image: neo4j:REPLACE_WITH_PINNED_VERSION
+          ports:
+            - containerPort: 7474
+              name: http
+            - containerPort: 7687
+              name: bolt
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: neo4j
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: neo4j
+    app.kubernetes.io/component: optional-graph-store
+    triple-hybrid-rag.io/optional: "true"
+spec:
+  selector:
+    app.kubernetes.io/name: neo4j
+  ports:
+    - name: http
+      port: 7474
+      targetPort: http
+    - name: bolt
+      port: 7687
+      targetPort: bolt
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: temporal
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: temporal
+    app.kubernetes.io/component: optional-workflow
+    triple-hybrid-rag.io/optional: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: temporal
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: temporal
+    spec:
+      containers:
+        - name: temporal
+          image: temporalio/auto-setup:REPLACE_WITH_PINNED_VERSION
+          ports:
+            - containerPort: 7233
+              name: grpc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: temporal
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: temporal
+    app.kubernetes.io/component: optional-workflow
+    triple-hybrid-rag.io/optional: "true"
+spec:
+  selector:
+    app.kubernetes.io/name: temporal
+  ports:
+    - name: grpc
+      port: 7233
+      targetPort: grpc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: langfuse
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: langfuse
+    app.kubernetes.io/component: optional-llm-observability
+    triple-hybrid-rag.io/optional: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: langfuse
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: langfuse
+    spec:
+      containers:
+        - name: langfuse
+          image: langfuse/langfuse:REPLACE_WITH_PINNED_VERSION
+          ports:
+            - containerPort: 3000
+              name: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: langfuse
+  namespace: triple-hybrid-rag
+  labels:
+    app.kubernetes.io/name: langfuse
+    app.kubernetes.io/component: optional-llm-observability
+    triple-hybrid-rag.io/optional: "true"
+spec:
+  selector:
+    app.kubernetes.io/name: langfuse
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

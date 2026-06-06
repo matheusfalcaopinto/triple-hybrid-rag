@@ -103,11 +103,11 @@ export function GraphViewer() {
     const { config, setConfig, setPreset, resetToDefaults, isLoaded } = useGraphConfig()
     const [isDrawerOpen, setIsDrawerOpen] = useState(false)
 
-    const getNodeRadius = (mentions: number): number => {
+    const getNodeRadius = useCallback((mentions: number): number => {
         const base = config.baseRadius
         const scale = Math.log2((mentions || 1) + 1) * config.radiusScale
         return Math.min(config.maxRadius, Math.max(base, base + scale))
-    }
+    }, [config])
 
     // -------------------------------------------------------------------------
     // Data Fetching
@@ -343,7 +343,7 @@ export function GraphViewer() {
             ctx.fillStyle = '#F9FAFB';
             ctx.fillText(label, x, labelY);
         }
-    }, [selectedNode, hoveredNode, config]);
+    }, [selectedNode, hoveredNode, config, getNodeRadius]);
 
     const nodePointerAreaPaint = useCallback((node: ForceNode, color: string, ctx: CanvasRenderingContext2D, globalScale: number) => {
         const radius = getNodeRadius(node.mentions);
@@ -376,7 +376,7 @@ export function GraphViewer() {
                 fontSize + padding * 2 + 4
             );
         }
-    }, [selectedNode, hoveredNode, config]);
+    }, [selectedNode, hoveredNode, config, getNodeRadius]);
 
     // -------------------------------------------------------------------------
     // Render

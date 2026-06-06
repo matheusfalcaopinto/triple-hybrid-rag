@@ -41,7 +41,7 @@ uv run python -m uvicorn dashboard.backend.main:app --reload --host 0.0.0.0 --po
   --ssl-keyfile dashboard/certs/key.pem --ssl-certfile dashboard/certs/cert.pem
 
 # OR using main.py directly (auto-detects SSL certs)
-cd dashboard/backend && python main.py
+uv run python dashboard/backend/main.py
 ```
 
 The backend will start on `https://0.0.0.0:8009`.
@@ -153,21 +153,54 @@ app.add_middleware(
 )
 ```
 
-## API Endpoints
+## Route Namespace
+
+The dashboard backend exposes two route namespaces:
+
+### Canonical `/v1/*` (stable contract for new clients)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/v1/query` | POST | Triple-hybrid retrieval query |
+| `/v1/history` | GET | Query history with replay support |
+| `/v1/llm-profiles` | GET | List LLM profiles |
+| `/v1/providers` | GET | List configured providers |
+| `/v1/providers/config` | GET | Provider configuration snapshot |
+| `/v1/providers/readiness` | POST | Provider readiness check |
+| `/v1/admin/models` | GET | Admin model registry |
+| `/v1/review/queue` | GET | Governance review queue |
+| `/v1/review/decide` | POST | Governance review decision |
+| `/v1/analytics/{engine}` | POST | Analytics engine (9 engines) |
+| `/v1/pipelines/export` | POST | Pipeline artifact export |
+| `/v1/wizard/deploy` | POST | Setup wizard deploy |
+| `/v1/chat/stream` | GET | SSE chat streaming |
+| `/htmx/search` | GET | HTMX server-rendered search |
+
+### Compatibility `/api/*` (legacy dashboard support only)
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/api/health` | GET | Health check |
-| `/api/info` | GET | System information |
-| `/api/config` | GET | Get configuration |
-| `/api/config` | POST | Update configuration |
-| `/api/ingest/upload` | POST | Upload file for ingestion |
-| `/api/ingest/status/{job_id}` | GET | Get ingestion job status |
-| `/api/retrieve` | POST | Execute retrieval query |
-| `/api/database/stats` | GET | Get database statistics |
-| `/api/database/documents` | GET | List documents |
-| `/api/database/entities` | GET | List entities |
-| `/api/metrics` | GET | Get pipeline metrics |
+| `/api/retrieve` | POST | Retrieval query (forwards to `/v1/query`) |
+| `/api/database/stats` | GET | Database statistics |
+
+New client work should prefer canonical `/v1/*`. Compatibility `/api/*` routes remain for existing dashboard support and should not become new client contracts.
+
+## Degraded Mode
+
+When external API keys (`OPENAI_API_KEY`, `JINA_API_KEY`) are absent, the backend returns honest degraded responses rather than HTTP 500 errors. Routes that depend on external providers return structured JSON with `status: "degraded"` or `status: "not_ready"` and a `warnings` array describing what is unavailable.
+
+Example degraded response:
+
+```json
+{
+  "status": "degraded",
+  "warnings": ["OPENAI_API_KEY not configured", "JINA_API_KEY not configured"],
+  "data": { ... }
+}
+```
+
+No route throws an unhandled HTTP 500 due to a missing external key. Provider readiness endpoints return `connection_attempted: false` with `ready: false` when keys are absent.
 
 ## Troubleshooting
 
