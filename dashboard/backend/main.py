@@ -43,7 +43,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
 from dashboard.backend import _bootstrap  # noqa: F401
-from dashboard.backend.session_store import DEFAULT_SESSION_TTL_SECONDS, SessionRecord, SessionStore
+from dashboard.backend.session_store import DEFAULT_SESSION_TTL_SECONDS, SessionRecord, SessionStore, _parse_command_count
 from triple_hybrid_rag.analytics import (
     BayesianNetwork,
     MonteCarloSimulationConfig,
@@ -161,8 +161,32 @@ async def dashboard_contract_middleware(request: Request, call_next):
 @app.on_event("startup")
 async def startup_event():
     """Reset singletons on startup to ensure fresh config is used."""
+    import asyncpg
     reset_embedder()
     reset_settings()
+    global _db_pool
+    try:
+        config = get_settings()
+        _db_pool = await asyncpg.create_pool(
+            str(config.database_url),
+            min_size=1,
+            max_size=5,
+        )
+        app.dependency_overrides[get_db_pool] = lambda: _db_pool
+        app.dependency_overrides[get_optional_db_pool] = lambda: _db_pool
+        logger.info("Dashboard DB pool created (%s)", config.database_url)
+    except Exception:
+        _db_pool = None
+        logger.warning("Dashboard DB pool unavailable — running degraded")
+
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    global _db_pool
+    if _db_pool is not None:
+        await _db_pool.close()
+        _db_pool = None
+
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # MODELS
@@ -447,6 +471,7 @@ class SessionEnvelope(BaseModel):
 
 
 _session_store: SessionStore | None = None
+_db_pool: Any | None = None
 
 
 def get_session_store() -> SessionStore:
@@ -3589,15 +3614,17 @@ async def _run_canonical_query(
     return body
 
 
-def _record_query_history(query: str, results_count: int) -> dict[str, Any]:
-    record = {
-        "id": str(uuid.uuid4()),
-        "query": query,
-        "results_count": results_count,
-        "timestamp": datetime.utcnow().isoformat(),
-    }
-    query_history.append(record)
-    return record
+async def _record_query_history(
+    query: str,
+    results_count: int,
+    *,
+    tenant_id: str = "default",
+) -> dict[str, Any]:
+    return await get_query_history_store().add(
+        tenant_id=tenant_id,
+        query_text=query,
+        results_count=results_count,
+    )
 
 
 def _canonical_to_legacy_retrieve(body: dict[str, Any]) -> dict[str, Any]:
@@ -3643,7 +3670,7 @@ async def v1_query(request: Request, query_request: QueryRequest, db_pool: Annot
         request,
         db_pool,
     )
-    _record_query_history(query_request.query, int(body.get("total_results", 0) or 0))
+    await _record_query_history(query_request.query, int(body.get("total_results", 0) or 0), tenant_id=tenant_id)
     return body
 
 
@@ -4707,24 +4734,299 @@ async def v1_graphs(request: Request, db_pool: Annotated[Any, Depends(get_option
 
 
 # Obsidian and wiki export compatibility routes
-def acquire_local_obsidian_vault_snapshot(*args: Any, **kwargs: Any) -> Any:
-    raise RuntimeError("Obsidian local snapshot acquisition is not configured")
+
+_OBSIDIAN_NOT_ENABLED_WARNING = (
+    "Obsidian ingestion is not enabled. "
+    "Set rag_obsidian_ingestion_enabled=true to use this feature."
+)
 
 
-def acquire_uploaded_obsidian_snapshot(*args: Any, **kwargs: Any) -> Any:
-    raise RuntimeError("Obsidian upload snapshot acquisition is not configured")
+def _obsidian_enabled() -> bool:
+    try:
+        return bool(getattr(get_settings(), "rag_obsidian_ingestion_enabled", False))
+    except Exception:
+        return False
 
 
-def _read_local_obsidian_note_files(*args: Any, **kwargs: Any) -> dict[str, str]:
-    return {}
+def _empty_obsidian_manifest(
+    vault_id: str, vault_name: str, source_kind: str
+) -> dict[str, Any]:
+    return {
+        "schema_version": "obsidian-vault-snapshot/v1",
+        "vault_id": vault_id,
+        "vault_name": vault_name,
+        "source_kind": source_kind,
+        "snapshot_id": f"empty-{uuid.uuid4()}",
+        "files": [],
+        "total_files": 0,
+        "total_size_bytes": 0,
+        "skipped_directories": [],
+    }
 
 
-def _read_uploaded_obsidian_note_files(*args: Any, **kwargs: Any) -> dict[str, str]:
-    return {}
+def acquire_local_obsidian_vault_snapshot(
+    vault_path: str, vault_id: str, vault_name: str
+) -> Any:
+    if not _obsidian_enabled():
+        return _empty_obsidian_manifest(vault_id, vault_name, "backend_local_path")
+    try:
+        from triple_hybrid_rag.ingestion.obsidian import (
+            acquire_local_obsidian_vault_snapshot as _real_acquire_local,
+        )
+        config = get_settings()
+        return _real_acquire_local(
+            vault_path, vault_id=vault_id, vault_name=vault_name, config=config
+        )
+    except ImportError as exc:
+        logger.warning("Obsidian module not available: %s", exc)
+        return _empty_obsidian_manifest(vault_id, vault_name, "backend_local_path")
+    except Exception as exc:
+        logger.exception("Obsidian local snapshot acquisition failed")
+        raise HTTPException(
+            status_code=500,
+            detail={"reason": "obsidian_snapshot_failed", "detail": str(exc)},
+        ) from exc
+
+
+def acquire_uploaded_obsidian_snapshot(body: dict[str, Any]) -> Any:
+    vault_id = str(body.get("vault_id", ""))
+    vault_name = str(body.get("vault_name", ""))
+    if not _obsidian_enabled():
+        return _empty_obsidian_manifest(vault_id, vault_name, "uploaded_snapshot")
+    try:
+        from triple_hybrid_rag.ingestion.obsidian import (
+            ObsidianSnapshotFile,
+            ObsidianVaultSnapshotManifest,
+        )
+        files = body.get("files", []) or []
+        if not files:
+            return _empty_obsidian_manifest(vault_id, vault_name, "uploaded_snapshot")
+        snapshot_files: list[Any] = []
+        for item in files:
+            path = str(item.get("path", ""))
+            text = str(item.get("text", ""))
+            content_bytes = text.encode("utf-8")
+            snapshot_files.append(
+                ObsidianSnapshotFile(
+                    path=path,
+                    size_bytes=len(content_bytes),
+                    sha256=hashlib.sha256(content_bytes).hexdigest(),
+                )
+            )
+        snapshot_material = "\n".join(
+            f"{f.path}:{f.sha256}" for f in snapshot_files
+        )
+        return ObsidianVaultSnapshotManifest(
+            schema_version="obsidian-vault-snapshot/v1",
+            vault_id=vault_id,
+            vault_name=vault_name,
+            source_kind="uploaded_snapshot",
+            snapshot_id=hashlib.sha256(
+                snapshot_material.encode("utf-8")
+            ).hexdigest(),
+            files=snapshot_files,
+            total_files=len(snapshot_files),
+            total_size_bytes=sum(f.size_bytes for f in snapshot_files),
+        )
+    except ImportError as exc:
+        logger.warning("Obsidian module not available: %s", exc)
+        return _empty_obsidian_manifest(vault_id, vault_name, "uploaded_snapshot")
+    except Exception as exc:
+        logger.exception("Obsidian upload snapshot acquisition failed")
+        raise HTTPException(
+            status_code=500,
+            detail={"reason": "obsidian_snapshot_failed", "detail": str(exc)},
+        ) from exc
+
+
+def _read_local_obsidian_note_files(vault_path: str) -> dict[str, str]:
+    if not _obsidian_enabled():
+        return {}
+    try:
+        vault = Path(vault_path).expanduser().resolve()
+        if not vault.is_dir():
+            return {}
+        notes: dict[str, str] = {}
+        for file_path in vault.rglob("*.md"):
+            if any(
+                skipped in file_path.parts
+                for skipped in (".obsidian", ".trash", ".git")
+            ):
+                continue
+            try:
+                relative = str(file_path.relative_to(vault))
+                notes[relative] = file_path.read_text(encoding="utf-8")
+            except (OSError, ValueError):
+                continue
+        return notes
+    except Exception as exc:
+        logger.warning("Obsidian local note file read failed: %s", exc)
+        return {}
+
+
+def _read_uploaded_obsidian_note_files(body: dict[str, Any]) -> dict[str, str]:
+    if not _obsidian_enabled():
+        return {}
+    try:
+        files = body.get("files", []) or []
+        return {
+            str(item.get("path", "")): str(item.get("text", ""))
+            for item in files
+            if item.get("path")
+        }
+    except Exception as exc:
+        logger.warning("Obsidian uploaded note file read failed: %s", exc)
+        return {}
 
 
 async def _run_obsidian_sync(**kwargs: Any) -> dict[str, Any]:
-    return {"job_id": kwargs.get("job_id", f"obsidian-job-{uuid.uuid4()}"), "status": "completed", "result": {}, "graph_result": {}, "manifest": {}}
+    job_id: str = kwargs.get(
+        "job_id", f"obsidian-job-{uuid.uuid4()}"
+    )
+    tenant_id: str = kwargs.get("tenant_id", "default")
+    vault_id: str = kwargs.get("vault_id", "")
+    vault_name: str = kwargs.get("vault_name", "")
+    manifest = kwargs.get("manifest", {})
+    note_files: dict[str, str] = kwargs.get("note_files", {}) or {}
+
+    if not _obsidian_enabled():
+        return {
+            "job_id": job_id,
+            "status": "not_enabled",
+            "result": {},
+            "graph_result": {},
+            "manifest": (
+                manifest.to_public_dict()
+                if hasattr(manifest, "to_public_dict")
+                else manifest
+            ),
+            "warnings": [_OBSIDIAN_NOT_ENABLED_WARNING],
+        }
+
+    try:
+        from triple_hybrid_rag.ingestion.obsidian import (
+            ObsidianParseRequest,
+            parse_obsidian_note,
+        )
+        from triple_hybrid_rag.ingestion.obsidian_graph import (
+            ObsidianGraphMaterializer,
+            graph_notes_from_sync_notes,
+        )
+        from triple_hybrid_rag.ingestion.obsidian_sync import (
+            ObsidianSyncNote,
+            ObsidianSyncRequest,
+            ObsidianSyncService,
+        )
+    except ImportError as exc:
+        logger.warning("Obsidian sync modules not available: %s", exc)
+        manifest_dict = (
+            manifest.to_public_dict()
+            if hasattr(manifest, "to_public_dict")
+            else manifest
+        )
+        return {
+            "job_id": job_id,
+            "status": "not_enabled",
+            "result": {},
+            "graph_result": {},
+            "manifest": manifest_dict,
+            "warnings": [
+                "Obsidian sync modules are not available. "
+                "Ensure the obsidian extra is installed."
+            ],
+        }
+
+    if not note_files:
+        manifest_dict = (
+            manifest.to_public_dict()
+            if hasattr(manifest, "to_public_dict")
+            else manifest
+        )
+        return {
+            "job_id": job_id,
+            "status": "completed",
+            "result": {"notes": 0, "chunks": 0},
+            "graph_result": {},
+            "manifest": manifest_dict,
+        }
+
+    try:
+        config = get_settings()
+        sync_notes: list[Any] = []
+        for note_path, note_text in note_files.items():
+            parsed = parse_obsidian_note(
+                ObsidianParseRequest(
+                    text=note_text,
+                    vault_id=vault_id,
+                    vault_name=vault_name,
+                    note_path=note_path,
+                )
+            )
+            sync_notes.append(ObsidianSyncNote(path=note_path, parsed=parsed))
+
+        sync_request = ObsidianSyncRequest(
+            tenant_id=tenant_id,
+            vault_name=vault_name,
+            vault_id=vault_id,
+            manifest=manifest,
+            notes=sync_notes,
+            import_run_id=job_id,
+        )
+        db_pool = await _resolve_db_pool()
+        sync_service = ObsidianSyncService(pool=db_pool, config=config)
+        sync_result = await sync_service.sync(sync_request)
+
+        graph_result_data: dict[str, Any] = {}
+        if getattr(config, "rag_obsidian_graph_enabled", False):
+            try:
+                graph_materializer = ObsidianGraphMaterializer(pool=db_pool)
+                graph_notes = graph_notes_from_sync_notes(
+                    tenant_id=tenant_id,
+                    vault_id=vault_id,
+                    vault_name=vault_name,
+                    notes=sync_notes,
+                    document_ids_by_path={},
+                )
+                if graph_notes:
+                    graph_result = await graph_materializer.materialize_notes(
+                        graph_notes
+                    )
+                    graph_result_data = graph_result.to_json_dict()
+            except Exception as graph_exc:
+                logger.warning(
+                    "Obsidian graph materialization failed: %s", graph_exc
+                )
+                graph_result_data = {"error": str(graph_exc)}
+
+        manifest_dict = (
+            manifest.to_public_dict()
+            if hasattr(manifest, "to_public_dict")
+            else manifest
+        )
+        return {
+            "job_id": job_id,
+            "status": "completed",
+            "result": sync_result.to_json_dict()
+            if hasattr(sync_result, "to_json_dict")
+            else vars(sync_result),
+            "graph_result": graph_result_data,
+            "manifest": manifest_dict,
+        }
+    except Exception as exc:
+        logger.exception("Obsidian sync failed")
+        manifest_dict = (
+            manifest.to_public_dict()
+            if hasattr(manifest, "to_public_dict")
+            else manifest
+        )
+        return {
+            "job_id": job_id,
+            "status": "failed",
+            "result": {},
+            "graph_result": {},
+            "manifest": manifest_dict,
+            "error": str(exc),
+        }
 
 
 def _public_obsidian_metadata(metadata: Any) -> dict[str, Any]:
@@ -7127,6 +7429,10 @@ async def get_metrics(request: Request):
             "query_expansion_enabled": config.rag_query_expansion_enabled,
             "diversity_enabled": config.rag_diversity_enabled,
             "ocr_enabled": config.rag_ocr_enabled,
+            "ocr_mode": getattr(config, "rag_ocr_mode", "off"),
+            "obsidian_ingestion_enabled": getattr(
+                config, "rag_obsidian_ingestion_enabled", False
+            ),
         },
         "ingestion_jobs": {
             "total": len(ingestion_jobs),
@@ -7303,8 +7609,240 @@ async def gpu_telemetry_stream():
 # QUERY HISTORY (v1)
 # ═══════════════════════════════════════════════════════════════════════════════
 
-# In-memory query history storage (for demo - use DB in production)
-query_history: list[dict[str, Any]] = []
+
+class QueryHistoryStore:
+    """Async query history store backed by PostgreSQL with in-memory fallback."""
+
+    def __init__(self, pool: Any | None = None) -> None:
+        self.pool: Any | None = pool
+        self._records: list[dict[str, Any]] = []
+        self._lock: asyncio.Lock = asyncio.Lock()
+
+    async def add(
+        self,
+        *,
+        tenant_id: str,
+        query_text: str,
+        results_count: int = 0,
+        trace_id: str | None = None,
+        collection: str | None = None,
+        top_k: int | None = None,
+        results_json: dict[str, Any] | None = None,
+        provider_metadata: dict[str, Any] | None = None,
+        user_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Record a query trace entry."""
+        now = datetime.now(UTC)
+        record: dict[str, Any] = {
+            "id": str(uuid.uuid4()),
+            "trace_id": trace_id or str(uuid.uuid4()),
+            "tenant_id": tenant_id,
+            "user_id": user_id,
+            "query_text": query_text,
+            "collection": collection,
+            "top_k": top_k,
+            "results_count": results_count,
+            "results_json": results_json or {},
+            "provider_metadata": provider_metadata or {},
+            "timestamp": now.isoformat(),
+        }
+
+        if self.pool is not None:
+            try:
+                await self._add_db(record)
+            except Exception as exc:
+                logger.warning(f"Query history DB write failed; using memory fallback: {exc}")
+
+        async with self._lock:
+            self._records.append(record)
+        return record
+
+    async def get_history(
+        self,
+        tenant_id: str | None = None,
+        limit: int = 50,
+    ) -> dict[str, Any]:
+        """Get query history entries, newest first."""
+        if self.pool is not None:
+            try:
+                return await self._get_history_db(tenant_id=tenant_id, limit=limit)
+            except Exception as exc:
+                logger.warning(f"Query history DB read failed; using memory fallback: {exc}")
+
+        async with self._lock:
+            records = list(self._records)
+        if tenant_id is not None:
+            records = [r for r in records if r.get("tenant_id") == tenant_id]
+        sorted_records = sorted(records, key=lambda e: e.get("timestamp", ""), reverse=True)
+        return {"entries": sorted_records[:limit], "total": len(sorted_records)}
+
+    async def clear(self, tenant_id: str | None = None) -> dict[str, Any]:
+        """Clear query history, optionally scoped to a tenant."""
+        if self.pool is not None:
+            try:
+                return await self._clear_db(tenant_id=tenant_id)
+            except Exception as exc:
+                logger.warning(f"Query history DB clear failed; using memory fallback: {exc}")
+
+        async with self._lock:
+            if tenant_id is not None:
+                before = len(self._records)
+                self._records = [r for r in self._records if r.get("tenant_id") != tenant_id]
+                cleared = before - len(self._records)
+            else:
+                cleared = len(self._records)
+                self._records.clear()
+        return {"cleared": cleared, "status": "cleared"}
+
+    async def delete_entry(self, entry_id: str, tenant_id: str | None = None) -> dict[str, Any]:
+        """Delete a single history entry by ID."""
+        if self.pool is not None:
+            try:
+                return await self._delete_entry_db(entry_id=entry_id, tenant_id=tenant_id)
+            except Exception as exc:
+                logger.warning(f"Query history DB delete failed; using memory fallback: {exc}")
+
+        async with self._lock:
+            for i, entry in enumerate(self._records):
+                if entry.get("id") == entry_id:
+                    if tenant_id is not None and entry.get("tenant_id") != tenant_id:
+                        raise HTTPException(status_code=404, detail="History entry not found")
+                    self._records.pop(i)
+                    return {"deleted": entry_id, "status": "deleted"}
+        raise HTTPException(status_code=404, detail="History entry not found")
+
+    async def _add_db(self, record: dict[str, Any]) -> None:
+        pool = self._require_pool()
+        query = """
+            INSERT INTO rag_query_traces (
+                id, trace_id, tenant_id, user_id, query_text, collection, top_k,
+                results_json, provider_metadata, created_at
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8::JSONB, $9::JSONB, $10)
+        """
+        async with pool.acquire() as conn:
+            await conn.execute(
+                query,
+                record["id"],
+                record["trace_id"],
+                record["tenant_id"],
+                record.get("user_id"),
+                record["query_text"],
+                record.get("collection"),
+                record.get("top_k"),
+                json.dumps(record.get("results_json", {})),
+                json.dumps(record.get("provider_metadata", {})),
+                record.get("timestamp"),
+            )
+
+    async def _get_history_db(
+        self, *, tenant_id: str | None = None, limit: int = 50
+    ) -> dict[str, Any]:
+        pool = self._require_pool()
+        if tenant_id is not None:
+            query = """
+                SELECT id, trace_id, tenant_id, user_id, query_text, collection, top_k,
+                       results_json, provider_metadata, created_at
+                FROM rag_query_traces
+                WHERE tenant_id = $1
+                ORDER BY created_at DESC
+                LIMIT $2
+            """
+            args: list[Any] = [tenant_id, limit]
+        else:
+            query = """
+                SELECT id, trace_id, tenant_id, user_id, query_text, collection, top_k,
+                       results_json, provider_metadata, created_at
+                FROM rag_query_traces
+                ORDER BY created_at DESC
+                LIMIT $1
+            """
+            args = [limit]
+        async with pool.acquire() as conn:
+            rows = await conn.fetch(query, *args)
+        entries = [_query_trace_row_to_dict(row) for row in rows]
+        return {"entries": entries, "total": len(entries)}
+
+    async def _clear_db(self, *, tenant_id: str | None = None) -> dict[str, Any]:
+        pool = self._require_pool()
+        if tenant_id is not None:
+            async with pool.acquire() as conn:
+                result = await conn.execute(
+                    "DELETE FROM rag_query_traces WHERE tenant_id = $1", tenant_id
+                )
+            count = _parse_command_count(str(result))
+        else:
+            async with pool.acquire() as conn:
+                result = await conn.execute("DELETE FROM rag_query_traces")
+            count = _parse_command_count(str(result))
+        return {"cleared": count, "status": "cleared"}
+
+    async def _delete_entry_db(
+        self, *, entry_id: str, tenant_id: str | None = None
+    ) -> dict[str, Any]:
+        pool = self._require_pool()
+        if tenant_id is not None:
+            async with pool.acquire() as conn:
+                status = str(
+                    await conn.execute(
+                        "DELETE FROM rag_query_traces WHERE id = $1 AND tenant_id = $2",
+                        entry_id,
+                        tenant_id,
+                    )
+                )
+        else:
+            async with pool.acquire() as conn:
+                status = str(
+                    await conn.execute(
+                        "DELETE FROM rag_query_traces WHERE id = $1", entry_id
+                    )
+                )
+        if not status.endswith(" 1"):
+            raise HTTPException(status_code=404, detail="History entry not found")
+        return {"deleted": entry_id, "status": "deleted"}
+
+    def _require_pool(self) -> Any:
+        if self.pool is None:
+            raise RuntimeError("Query history store database pool is not configured")
+        return self.pool
+
+
+def _query_trace_row_to_dict(row: Any) -> dict[str, Any]:
+    return {
+        "id": str(row["id"]),
+        "trace_id": str(row["trace_id"]),
+        "tenant_id": str(row["tenant_id"]),
+        "user_id": str(row["user_id"]) if row["user_id"] else None,
+        "query": row["query_text"],
+        "results_count": 0,
+        "results_json": _json_value(row["results_json"]),
+        "provider_metadata": _json_value(row["provider_metadata"]),
+        "timestamp": row["created_at"].isoformat() if row["created_at"] else "",
+    }
+
+
+def _json_value(value: Any) -> dict[str, Any]:
+    if isinstance(value, dict):
+        return dict(value)
+    if isinstance(value, str):
+        try:
+            decoded = json.loads(value)
+            if isinstance(decoded, dict):
+                return decoded
+        except (json.JSONDecodeError, TypeError):
+            pass
+    return {}
+
+
+_query_history_store: QueryHistoryStore | None = None
+
+
+def get_query_history_store() -> QueryHistoryStore:
+    """Return the dashboard query history store, falling back to memory without DB wiring."""
+    global _query_history_store
+    if _query_history_store is None:
+        _query_history_store = QueryHistoryStore()
+    return _query_history_store
 
 
 class HistoryEntry(BaseModel):
@@ -7323,46 +7861,38 @@ class HistoryEntryResponse(BaseModel):
 
 
 @app.get("/v1/history")
-async def get_history(limit: int = 50):
+async def get_history(request: Request, limit: int = 50):
     """Get query history entries, newest first."""
-    sorted_history = sorted(
-        query_history,
-        key=lambda e: e.get("timestamp", ""),
-        reverse=True,
-    )
-    return {
-        "entries": sorted_history[:limit],
-        "total": len(query_history),
-    }
+    tenant_id = _tenant_from_request(request)
+    return await get_query_history_store().get_history(tenant_id=tenant_id, limit=limit)
 
 
 @app.post("/v1/history")
-async def add_history(entry: HistoryEntry):
+async def add_history(entry: HistoryEntry, request: Request):
     """Add a query to history."""
+    tenant_id = _tenant_from_request(request)
+    record = await get_query_history_store().add(
+        tenant_id=tenant_id,
+        query_text=entry.query,
+        results_count=entry.results_count,
+    )
     if entry.timestamp is not None:
-        record = _record_query_history(entry.query, entry.results_count)
         record["timestamp"] = entry.timestamp
-        return record
-    return _record_query_history(entry.query, entry.results_count)
+    return record
 
 
 @app.delete("/v1/history")
-async def clear_history():
+async def clear_history(request: Request):
     """Clear all query history."""
-    cleared_count = len(query_history)
-    query_history.clear()
-    return {"cleared": cleared_count, "status": "cleared"}
+    tenant_id = _tenant_from_request(request)
+    return await get_query_history_store().clear(tenant_id=tenant_id)
 
 
 @app.delete("/v1/history/{entry_id}")
-async def delete_history_entry(entry_id: str):
+async def delete_history_entry(entry_id: str, request: Request):
     """Delete a single history entry by ID."""
-    global query_history
-    for i, entry in enumerate(query_history):
-        if entry.get("id") == entry_id:
-            query_history.pop(i)
-            return {"deleted": entry_id, "status": "deleted"}
-    raise HTTPException(status_code=404, detail="History entry not found")
+    tenant_id = _tenant_from_request(request)
+    return await get_query_history_store().delete_entry(entry_id, tenant_id=tenant_id)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

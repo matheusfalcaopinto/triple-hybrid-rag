@@ -29,13 +29,14 @@ export async function requestSession(
     endpoint: string,
     options: RequestInit = {},
 ): Promise<SessionEnvelope> {
+    const { headers: extraHeaders, ...restOptions } = options;
     const response = await fetch(`${getApiBase()}${endpoint}`, {
+        ...restOptions,
         credentials: 'include',
         headers: {
             'Content-Type': 'application/json',
-            ...options.headers,
+            ...(extraHeaders as Record<string, string>),
         },
-        ...options,
     });
     if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
