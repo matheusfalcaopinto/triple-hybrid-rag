@@ -627,9 +627,9 @@ async def get_info():
 # CONFIGURATION
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def get_config_metadata() -> dict[str, dict]:
-    """Get configuration parameter metadata."""
-    return {
+def _build_config_metadata() -> dict[str, dict]:
+    """Build the base configuration parameter metadata (no provider dropdowns)."""
+    metadata: dict[str, dict] = {
         # Feature Flags
         "rag_enabled": {"category": "Feature Flags", "type": "boolean", "description": "Master enable/disable"},
         "rag_lexical_enabled": {"category": "Feature Flags", "type": "boolean", "description": "Enable lexical (BM25) search"},
@@ -715,12 +715,91 @@ def get_config_metadata() -> dict[str, dict]:
         "rag_metrics_enabled": {"category": "Observability", "type": "boolean", "description": "Enable Prometheus metrics"},
         "log_level": {"category": "Observability", "type": "string", "description": "Log level"},
     }
+    return metadata
+
+
+async def get_config_metadata(request: Request, db_pool: Any) -> dict[str, dict]:
+    """Get configuration parameter metadata, with provider dropdowns populated from DB."""
+    metadata = _build_config_metadata()
+
+    # ── Populate provider dropdown options from DB profile registry ──
+    legacy_options: list[dict[str, str]] = [
+        {"value": "jina", "label": "Jina AI (legacy)"},
+        {"value": "local", "label": "Local (legacy)"},
+    ]
+
+    provider_kinds: dict[str, str] = {
+        "rag_embed_provider": "embedding",
+        "rag_rerank_provider": "reranker",
+    }
+
+    import asyncpg
+
+    for config_key, db_kind in provider_kinds.items():
+        options = list(legacy_options)  # default: legacy only
+        try:
+            if db_pool:
+                tenant_id = _route_tenant(request)
+                async with db_pool.acquire() as conn:
+                    rows = await conn.fetch(
+                        """
+                        SELECT id, display_name
+                        FROM rag_llm_provider_profiles
+                        WHERE provider_kind = $1
+                          AND tenant_id = $2
+                          AND is_active = TRUE
+                          AND deleted_at IS NULL
+                          AND readiness_status = 'ready'
+                        ORDER BY display_name ASC
+                        """,
+                        db_kind,
+                        tenant_id,
+                    )
+                profile_options = [
+                    {"value": str(row["id"]), "label": row["display_name"]}
+                    for row in rows
+                ]
+                options = profile_options + legacy_options
+            else:
+                conn = await asyncpg.connect(get_settings().database_url)
+                try:
+                    tenant_id = _route_tenant(request)
+                    rows = await conn.fetch(
+                        """
+                        SELECT id, display_name
+                        FROM rag_llm_provider_profiles
+                        WHERE provider_kind = $1
+                          AND tenant_id = $2
+                          AND is_active = TRUE
+                          AND deleted_at IS NULL
+                          AND readiness_status = 'ready'
+                        ORDER BY display_name ASC
+                        """,
+                        db_kind,
+                        tenant_id,
+                    )
+                    profile_options = [
+                        {"value": str(row["id"]), "label": row["display_name"]}
+                        for row in rows
+                    ]
+                    options = profile_options + legacy_options
+                finally:
+                    await conn.close()
+        except Exception:
+            pass  # DB unavailable → fall back to legacy-only options
+
+        metadata[config_key]["options"] = options
+
+    return metadata
 
 @app.get("/api/config")
-async def get_config():
+async def get_config(
+    request: Request,
+    db_pool: Annotated[Any, Depends(get_optional_db_pool)],
+):
     """Get current configuration with metadata."""
     config = get_settings()
-    metadata = get_config_metadata()
+    metadata = await get_config_metadata(request, db_pool)
 
     # Build response with values and metadata
     result = {}
@@ -2870,7 +2949,7 @@ _ADMIN_MODEL_KEYS = frozenset(
 
 
 def _admin_model_groups(config: Any) -> list[dict[str, Any]]:
-    metadata = get_config_metadata()
+    metadata = _build_config_metadata()
     groups: list[dict[str, Any]] = []
     for group in _ADMIN_MODEL_GROUPS:
         values = {key: _config_value(config, key, None) for key in group["config_keys"]}
@@ -2898,7 +2977,7 @@ def _model_keys_for_ids(model_ids: list[str]) -> list[str]:
 
 
 def _validate_admin_model_updates(updates: dict[str, Any]) -> dict[str, Any]:
-    metadata = get_config_metadata()
+    metadata = _build_config_metadata()
     errors: dict[str, str] = {}
     warnings: list[str] = []
     for key, value in updates.items():
