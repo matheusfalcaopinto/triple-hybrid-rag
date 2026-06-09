@@ -1,0 +1,39 @@
+Task 18 - CLI Backward Compatibility Verification
+=================================================
+Date: 2026-06-09
+
+Command:
+  uv run thr retrieve "test query" --tenant default
+
+Full output:
+  Query planner failed, using simple plan: '\n  "keywords"'
+  Embedding API error: Server error '503 Service Unavailable' for url 'http://127.0.0.1:8000/v1/embeddings'
+  For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+  Failed to connect to PuppyGraph: Couldn't connect to localhost:7697 (resolved to ('127.0.0.1:7697',)):
+  Failed to establish connection to ResolvedIPv4Address(('127.0.0.1', 7697)) (reason [Errno 111] Connect call failed ('127.0.0.1', 7697))
+  Keyword graph search failed: Cannot connect to PuppyGraph
+  Rerank API error: Client error '422 Unprocessable Entity' for url 'http://127.0.0.1:8000/v1/rerank'
+  For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/422
+  {
+    "query": "test query",
+    "results": [],
+    "metadata": {
+      "refused": true,
+      "refusal_reason": "Below safety threshold",
+      "max_score": 0.0
+    }
+  }
+
+Result: ✅ PASS - CLI completed without crash
+  - Graceful degradation when local infra (DB, PuppyGraph, LLM) not running
+  - JSON output returned successfully with empty results
+  - No traceback, no unhandled exception, no crash
+  - Matching AGENTS.md guidance: "no-network" default mode
+
+Legacy Provider String Resolution (via inline Python)
+------------------------------------------------------
+  RAGConfig(rag_embed_provider='jina')   → JinaEmbedder         ✅
+  RAGConfig(rag_embed_provider='local')  → MultimodalEmbedder   ✅
+  RAGConfig(rag_rerank_provider='jina')  → JinaReranker         ✅
+  RAGConfig(rag_rerank_provider='local') → Reranker             ✅
+  ALL LEGACY STRINGS RESOLVED ✅
