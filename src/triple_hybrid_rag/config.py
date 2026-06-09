@@ -5,10 +5,12 @@ Pydantic-based settings with environment variable support.
 All settings can be overridden via environment variables or .env file.
 """
 
+import re
+import warnings
 from functools import lru_cache
 from typing import Any
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic_settings.sources import TomlConfigSettingsSource
 
@@ -117,11 +119,11 @@ class RAGConfig(BaseSettings):
     # Provider Selection
     rag_embed_provider: str = Field(
         default="jina",
-        description="Embedding provider: 'jina' (cloud API) or 'local' (Qwen3-VL)",
+        description="Embedding provider: 'jina' (cloud), 'local' (Qwen3-VL), or a provider profile UUID (e.g. '550e8400-e29b-41d4-a716-446655440000')",
     )
     rag_rerank_provider: str = Field(
         default="jina",
-        description="Reranker provider: 'jina' (cloud API) or 'local' (Qwen3-VL)",
+        description="Reranker provider: 'jina' (cloud), 'local' (Qwen3-VL), or a provider profile UUID",
     )
     rag_observability_provider: str = Field(
         default="db_otel",
@@ -131,10 +133,11 @@ class RAGConfig(BaseSettings):
     langfuse_public_key: str = Field(default="", description="Langfuse public key")
     langfuse_secret_key: str = Field(default="", description="Langfuse secret key")
 
-    # Image Ingestion Mode
-    rag_image_ingestion_mode: str = Field(
-        default="auto",
-        description="Image ingestion mode: 'ocr' (extract text), 'direct' (embed image), 'auto' (system decides)",
+    # Image Ingestion Mode — DEPRECATED: use rag_ocr_mode instead
+    rag_image_ingestion_mode: str | None = Field(
+        default=None,
+        exclude=True,
+        description="DEPRECATED. Use rag_ocr_mode instead. Maps 'direct'→'direct', 'ocr'→'qwen', 'auto'/'off'→'auto'.",
     )
 
     # ═══════════════════════════════════════════════════════════════════════════
@@ -515,6 +518,16 @@ class RAGConfig(BaseSettings):
             return "PERSON,ORGANIZATION"
         return v.upper()
 
+    @field_validator("rag_ocr_mode")
+    @classmethod
+    def validate_ocr_mode(cls, v: str) -> str:
+        """Validate OCR mode is one of the supported choices."""
+        allowed = {"qwen", "deepseek", "off", "auto", "direct"}
+        normalized = v.lower()
+        if normalized not in allowed:
+            raise ValueError(f"rag_ocr_mode must be one of {allowed}, got {v!r}")
+        return normalized
+
     @field_validator("rag_graph_backend")
     @classmethod
     def validate_graph_backend(cls, v: str) -> str:
@@ -524,6 +537,28 @@ class RAGConfig(BaseSettings):
         if normalized not in allowed:
             raise ValueError(f"rag_graph_backend must be one of {allowed}, got {v!r}")
         return normalized
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_deprecated_fields(cls, data: Any) -> Any:
+        """Map deprecated rag_image_ingestion_mode values to rag_ocr_mode."""
+        if not isinstance(data, dict):
+            return data
+        legacy = data.pop("rag_image_ingestion_mode", None)
+        if legacy is not None:
+            mapping = {"direct": "direct", "ocr": "qwen", "auto": "auto", "off": "auto"}
+            data["rag_ocr_mode"] = mapping.get(str(legacy).lower(), "auto")
+        return data
+
+    def __getattribute__(self, name: str) -> Any:
+        """Emit DeprecationWarning when the deprecated rag_image_ingestion_mode is accessed."""
+        if name == "rag_image_ingestion_mode":
+            warnings.warn(
+                "rag_image_ingestion_mode is deprecated. Use rag_ocr_mode instead.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+        return super().__getattribute__(name)
 
     @property
     def entity_types_list(self) -> list[str]:
@@ -1108,10 +1143,149 @@ class RAGConfig(BaseSettings):
     )
 
     # ═══════════════════════════════════════════════════════════════════════════
+    # TIGERGRAPH
+    # ═══════════════════════════════════════════════════════════════════════════
+    tigergraph_base_url: str = Field(
+        default="http://localhost:14240",
+        description="TigerGraph RESTPP base URL",
+    )
+    tigergraph_graph_name: str = Field(
+        default="MyGraph",
+        description="TigerGraph graph name",
+    )
+    tigergraph_username: str = Field(
+        default="tigergraph",
+        description="TigerGraph username",
+    )
+    tigergraph_password: str = Field(
+        default="tigergraph",
+        description="TigerGraph password",
+    )
+    tigergraph_secret: str = Field(
+        default="",
+        description="TigerGraph secret (alternative to password)",
+    )
+    tigergraph_token: str = Field(
+        default="",
+        description="TigerGraph authentication token",
+    )
+    tigergraph_timeout: int = Field(
+        default=30,
+        description="TigerGraph request timeout in seconds",
+    )
+    tigergraph_retry_attempts: int = Field(
+        default=3,
+        description="TigerGraph retry attempts for transient failures",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
+    # OBSIDIAN VAULT INTEGRATION
+    # ═══════════════════════════════════════════════════════════════════════════
+    rag_obsidian_ingestion_enabled: bool = Field(
+        default=False,
+        description="Enable Obsidian vault ingestion into the RAG pipeline",
+    )
+    rag_obsidian_vault_path: str = Field(
+        default="",
+        description="Default local path to the Obsidian vault directory",
+    )
+    rag_obsidian_sync_enabled: bool = Field(
+        default=False,
+        description="Enable automatic Obsidian vault synchronization",
+    )
+    rag_obsidian_graph_enabled: bool = Field(
+        default=False,
+        description="Enable Obsidian graph materialization (entities and link relations)",
+    )
+    rag_obsidian_export_enabled: bool = Field(
+        default=False,
+        description="Enable Obsidian vault export functionality",
+    )
+    rag_obsidian_wiki_links_enabled: bool = Field(
+        default=False,
+        description="Enable Obsidian wiki-link resolution during parsing",
+    )
+    rag_obsidian_frontmatter_enabled: bool = Field(
+        default=False,
+        description="Enable Obsidian YAML frontmatter extraction",
+    )
+    rag_obsidian_allowed_roots: str = Field(
+        default="",
+        description="Comma-separated list of allowed root directories for Obsidian vault paths",
+    )
+    rag_obsidian_supported_extensions: str = Field(
+        default=".md,.markdown,.txt",
+        description="Comma-separated list of supported file extensions for Obsidian vault snapshots",
+    )
+    rag_obsidian_max_files: int = Field(
+        default=10000,
+        description="Maximum number of files allowed in an Obsidian vault snapshot",
+    )
+    rag_obsidian_max_file_bytes: int = Field(
+        default=1048576,
+        description="Maximum size in bytes for a single Obsidian vault file",
+    )
+    rag_obsidian_max_archive_bytes: int = Field(
+        default=104857600,
+        description="Maximum size in bytes for an uploaded Obsidian vault archive",
+    )
+    rag_obsidian_max_expanded_bytes: int = Field(
+        default=262144000,
+        description="Maximum total expanded size in bytes for an Obsidian vault snapshot",
+    )
+
+    # ═══════════════════════════════════════════════════════════════════════════
     # LOGGING
     # ═══════════════════════════════════════════════════════════════════════════
     log_level: str = Field(default="INFO", description="Log level")
     log_format: str = Field(default="json", description="Log format: json or text")
+
+
+def get_feature_flag_report(config: RAGConfig | None = None) -> dict[str, bool]:
+    """Return a dict of all bool feature flags starting with ``rag_``.
+
+    Introspects ``RAGConfig.model_fields``, filters for ``bool`` fields whose
+    name starts with ``rag_``, and returns ``{field_name: current_value}``.
+    """
+    if config is None:
+        config = get_settings()
+    return {
+        name: getattr(config, name)
+        for name, field in RAGConfig.model_fields.items()
+        if field.annotation is bool and name.startswith("rag_")
+    }
+
+
+def validate_runtime_config_overrides(
+    overrides: dict[str, Any],
+) -> tuple[dict[str, Any], list[str]]:
+    """Validate runtime config overrides against known field names.
+
+    Checks each override key against ``RAGConfig.model_fields`` and rejects
+    unknown keys. Returns ``(valid_overrides, invalid_keys)``.
+    """
+    valid: dict[str, Any] = {}
+    invalid: list[str] = []
+    for key, value in overrides.items():
+        if key in RAGConfig.model_fields:
+            valid[key] = value
+        else:
+            invalid.append(key)
+    return valid, invalid
+
+
+_UUID_PATTERN = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
+
+
+def is_profile_uuid(value: str) -> bool:
+    """Return True if value looks like a provider profile UUID.
+
+    UUIDs are 36-char strings with dashes in the standard 8-4-4-4-12 format.
+    Legacy provider strings like 'jina' or 'local' return False.
+    """
+    return bool(_UUID_PATTERN.match(value))
 
 
 # Singleton instance

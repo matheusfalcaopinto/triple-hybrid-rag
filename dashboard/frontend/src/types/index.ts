@@ -110,6 +110,7 @@ export interface MetricsResponse {
 		diversity_enabled: boolean;
 		ocr_enabled: boolean;
 		ocr_mode: string;
+		obsidian_ingestion_enabled: boolean;
 	};
 	ingestion_jobs: {
 		total: number;
@@ -182,7 +183,8 @@ export type Page =
 	| "wizard"
 	| "admin-models"
 	| "providers"
-	| "claim-evidence";
+	| "claim-evidence"
+	| "obsidian-vault";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // LLM PROVIDER PROFILES
@@ -195,10 +197,13 @@ export type LlmProviderType =
 	| "anthropic";
 export type LlmReadinessStatus = "not_ready" | "degraded" | "checking" | "ready" | "failed";
 
+export type ProviderKind = "llm" | "embedding" | "reranker";
+
 export interface LlmProviderProfile {
 	id: string;
 	tenant_id: string;
 	provider_type: LlmProviderType;
+	provider_kind?: ProviderKind;
 	display_name: string;
 	base_url: string;
 	model: string;
@@ -208,6 +213,10 @@ export interface LlmProviderProfile {
 	is_active: boolean;
 	readiness_status: LlmReadinessStatus;
 	readiness_checked_at: string | null;
+	dimensions?: number;
+	task_query?: string;
+	task_passage?: string;
+	top_n?: number;
 	created_at: string;
 	updated_at: string;
 }

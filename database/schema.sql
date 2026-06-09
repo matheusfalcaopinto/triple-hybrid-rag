@@ -378,11 +378,22 @@ CREATE TRIGGER update_rag_documents_updated_at
 -- Migration: rag-studio-providers-recovery (Wave 1)
 -- ═══════════════════════════════════════════════════════════════════════════════
 
--- LLM provider configuration profiles
+-- Migration 2026-06: Added provider_kind and kind-specific columns.
+-- provider_kind: 'llm' | 'embedding' | 'reranker' — category of provider
+-- dimensions: embedding output dimension (e.g., 1024 for jina-embeddings-v4)
+-- task_query: task label for query embeddings (e.g., 'retrieval.query')
+-- task_passage: task label for document embeddings (e.g., 'retrieval.passage')
+-- top_n: default top-N for reranker results
+-- Index changed from (tenant_id) to (tenant_id, provider_kind) for per-kind active profiles.
+
+DROP INDEX IF EXISTS rag_llm_provider_profiles_active_uq;
+
+-- LLM provider configuration profiles (unified: llm, embedding, reranker)
 CREATE TABLE IF NOT EXISTS rag_llm_provider_profiles (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     tenant_id TEXT NOT NULL,
     provider_type TEXT,
+    provider_kind TEXT NOT NULL DEFAULT 'llm',
     display_name TEXT,
     base_url TEXT,
     model TEXT,
@@ -397,14 +408,18 @@ CREATE TABLE IF NOT EXISTS rag_llm_provider_profiles (
     readiness_checked_at TIMESTAMPTZ,
     source TEXT,
     source_fingerprint TEXT,
+    dimensions INTEGER,
+    task_query TEXT,
+    task_passage TEXT,
+    top_n INTEGER,
     created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL,
     deleted_at TIMESTAMPTZ
 );
 
--- Only one active profile per tenant
+-- Only one active profile per tenant per provider_kind
 CREATE UNIQUE INDEX IF NOT EXISTS rag_llm_provider_profiles_active_uq
-    ON rag_llm_provider_profiles (tenant_id)
+    ON rag_llm_provider_profiles (tenant_id, provider_kind)
     WHERE is_active = TRUE AND deleted_at IS NULL;
 
 -- Unique display name per tenant for non-deleted profiles
@@ -571,3 +586,32 @@ CREATE TABLE IF NOT EXISTS rag_audit_events (
 -- Index for audit event lookups by target
 CREATE INDEX IF NOT EXISTS rag_audit_events_target_idx
     ON rag_audit_events (tenant_id, target_table, target_id);
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- QUERY TRACES (Query History & Replay)
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+CREATE TABLE IF NOT EXISTS rag_query_traces (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    trace_id TEXT NOT NULL,
+    tenant_id TEXT NOT NULL,
+    user_id TEXT,
+    query_text TEXT NOT NULL,
+    collection TEXT,
+    top_k INT DEFAULT 10,
+    results_json JSONB DEFAULT '{}'::JSONB,
+    provider_metadata JSONB DEFAULT '{}'::JSONB,
+    created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL
+);
+
+-- Index for tenant-scoped query trace lookups
+CREATE INDEX IF NOT EXISTS rag_query_traces_tenant_idx
+    ON rag_query_traces (tenant_id);
+
+-- Index for trace_id lookups
+CREATE INDEX IF NOT EXISTS rag_query_traces_trace_idx
+    ON rag_query_traces (trace_id);
+
+-- Index for chronological ordering by tenant
+CREATE INDEX IF NOT EXISTS rag_query_traces_created_idx
+    ON rag_query_traces (tenant_id, created_at DESC);

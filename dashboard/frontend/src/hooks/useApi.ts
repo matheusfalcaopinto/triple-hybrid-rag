@@ -21,6 +21,7 @@ import type {
 	LlmProfileReadinessResponse,
 	LlmProfileUpdatePayload,
 	LlmProviderProfile,
+	ProviderKind,
 	ReviewQueueItem,
 } from "../types";
 
@@ -217,6 +218,7 @@ export interface ConfigItem {
 	description: string;
 	min?: number;
 	max?: number;
+	options?: { value: string; label: string }[];
 }
 
 export interface MetricsResponse {
@@ -1078,12 +1080,15 @@ export function useLlmProfiles() {
 	const [error, setError] = useState<string | null>(null);
 
 	const fetchProfiles =
-		useCallback(async (): Promise<LlmProfileListResponse | null> => {
+		useCallback(async (kind?: ProviderKind): Promise<LlmProfileListResponse | null> => {
 			setLoading(true);
 			setError(null);
 			try {
+				const endpoint = kind
+					? `/v1/llm-profiles?kind=${kind}`
+					: "/v1/llm-profiles";
 				const data = await fetchApi<LlmProfileListResponse>(
-					"/v1/llm-profiles",
+					endpoint,
 					{
 						headers: tenantHeaders(tenantId),
 					},
