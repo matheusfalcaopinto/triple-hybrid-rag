@@ -555,6 +555,16 @@ export function ProvidersPage() {
                                                         {formatTime(profile.readiness_checked_at)}
                                                     </div>
                                                 )}
+                                                {profile.provider_kind === 'embedding' && profile.dimensions && (
+                                                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-1)', fontFamily: 'var(--font-mono)' }}>
+                                                        {profile.dimensions}d ✓
+                                                    </div>
+                                                )}
+                                                {profile.provider_kind === 'reranker' && profile.top_n && (
+                                                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-1)', fontFamily: 'var(--font-mono)' }}>
+                                                        top {profile.top_n}
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
 
@@ -617,6 +627,75 @@ export function ProvidersPage() {
                                                         );
                                                     })}
                                                 </div>
+
+                                                {/* Kind-specific readiness conditions */}
+                                                {profile.provider_kind === 'embedding' && rs.result!.readiness.condition_status['DimensionsCompatible'] !== undefined && (
+                                                    (() => {
+                                                        const dimStatus = rs.result!.readiness.condition_status['DimensionsCompatible'];
+                                                        const dimPassed = dimStatus === true;
+                                                        const dimFailed = dimStatus === false;
+                                                        const dimDetail = rs.result!.readiness.conditions?.find(c => c.condition === 'DimensionsCompatible')?.detail;
+                                                        return (
+                                                            <div style={{ marginTop: 'var(--space-3)' }}>
+                                                                <div
+                                                                    className={`condition-item${dimPassed ? ' passed' : ''}${dimFailed ? ' failed' : ''}`}
+                                                                    data-testid="readiness-dimensions"
+                                                                >
+                                                                    <span className="condition-icon">
+                                                                        {dimPassed ? (
+                                                                            <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-success)" strokeWidth="2.5" width="18" height="18">
+                                                                                <polyline points="20 6 9 17 4 12" />
+                                                                            </svg>
+                                                                        ) : (
+                                                                            <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-error)" strokeWidth="2.5" width="18" height="18">
+                                                                                <line x1="18" y1="6" x2="6" y2="18" />
+                                                                                <line x1="6" y1="6" x2="18" y2="18" />
+                                                                            </svg>
+                                                                        )}
+                                                                    </span>
+                                                                    <span className="condition-name">Dimensions Compatible</span>
+                                                                    {dimDetail && (
+                                                                        <span className="condition-detail">{dimDetail}</span>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })()
+                                                )}
+
+                                                {profile.provider_kind === 'reranker' && rs.result!.readiness.condition_status['ModelCompatible'] !== undefined && (
+                                                    (() => {
+                                                        const modelStatus = rs.result!.readiness.condition_status['ModelCompatible'];
+                                                        const modelPassed = modelStatus === true;
+                                                        const modelFailed = modelStatus === false;
+                                                        const modelDetail = rs.result!.readiness.conditions?.find(c => c.condition === 'ModelCompatible')?.detail;
+                                                        return (
+                                                            <div style={{ marginTop: 'var(--space-3)' }}>
+                                                                <div
+                                                                    className={`condition-item${modelPassed ? ' passed' : ''}${modelFailed ? ' failed' : ''}`}
+                                                                    data-testid="readiness-model-compat"
+                                                                >
+                                                                    <span className="condition-icon">
+                                                                        {modelPassed ? (
+                                                                            <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-success)" strokeWidth="2.5" width="18" height="18">
+                                                                                <polyline points="20 6 9 17 4 12" />
+                                                                            </svg>
+                                                                        ) : (
+                                                                            <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-error)" strokeWidth="2.5" width="18" height="18">
+                                                                                <line x1="18" y1="6" x2="6" y2="18" />
+                                                                                <line x1="6" y1="6" x2="18" y2="18" />
+                                                                            </svg>
+                                                                        )}
+                                                                    </span>
+                                                                    <span className="condition-name">Model Compatible</span>
+                                                                    {modelDetail && (
+                                                                        <span className="condition-detail">{modelDetail}</span>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })()
+                                                )}
                                             </div>
                                         )}
 
