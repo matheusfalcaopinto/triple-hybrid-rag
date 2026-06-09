@@ -691,19 +691,17 @@ def get_config_metadata() -> dict[str, dict]:
         "rag_child_chunk_tokens": {"category": "Chunking", "type": "integer", "description": "Target child chunk size", "min": 50, "max": 500},
         "rag_chunk_overlap_tokens": {"category": "Chunking", "type": "integer", "description": "Overlap between chunks", "min": 0, "max": 200},
 
-        # Embedding
-        "rag_embed_api_base": {"category": "Embedding", "type": "string", "description": "Embedding API base URL (local)"},
-        "rag_embed_model": {"category": "Embedding", "type": "string", "description": "Embedding model name (local)"},
-        "rag_embed_dim_store": {"category": "Embedding", "type": "integer", "description": "Storage embedding dimension", "min": 256, "max": 4096},
-        "rag_embed_batch_size": {"category": "Embedding", "type": "integer", "description": "Batch size for embeddings", "min": 1, "max": 1000},
-
-        # Jina AI Provider
-        "rag_embed_provider": {"category": "Jina AI", "type": "string", "description": "Embedding provider: jina or local"},
-        "rag_rerank_provider": {"category": "Jina AI", "type": "string", "description": "Reranker provider: jina or local"},
-        "jina_api_key": {"category": "Jina AI", "type": "string", "description": "Jina AI API key (from jina.ai)"},
-        "jina_embed_model": {"category": "Jina AI", "type": "string", "description": "Jina embedding model"},
-        "jina_embed_dimensions": {"category": "Jina AI", "type": "integer", "description": "Jina embedding dimensions", "min": 256, "max": 2048},
-        "jina_rerank_model": {"category": "Jina AI", "type": "string", "description": "Jina reranker model"},
+        # Provider Selection
+        "rag_embed_api_base": {"category": "Provider Selection", "type": "string", "description": "Embedding API base URL (local)"},
+        "rag_embed_model": {"category": "Provider Selection", "type": "string", "description": "Embedding model name (local)"},
+        "rag_embed_dim_store": {"category": "Provider Selection", "type": "integer", "description": "Storage embedding dimension", "min": 256, "max": 4096},
+        "rag_embed_batch_size": {"category": "Provider Selection", "type": "integer", "description": "Batch size for embeddings", "min": 1, "max": 1000},
+        "rag_embed_provider": {"category": "Provider Selection", "type": "string", "description": "Embedding provider: jina or local"},
+        "rag_rerank_provider": {"category": "Provider Selection", "type": "string", "description": "Reranker provider: jina or local"},
+        "jina_api_key": {"category": "Provider Selection", "type": "string", "description": "Jina AI API key (from jina.ai)"},
+        "jina_embed_model": {"category": "Provider Selection", "type": "string", "description": "Jina embedding model"},
+        "jina_embed_dimensions": {"category": "Provider Selection", "type": "integer", "description": "Jina embedding dimensions", "min": 256, "max": 2048},
+        "jina_rerank_model": {"category": "Provider Selection", "type": "string", "description": "Jina reranker model"},
 
         # Database
         "database_url": {"category": "Database", "type": "string", "description": "PostgreSQL connection URL"},

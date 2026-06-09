@@ -84,24 +84,9 @@ const categoryIcons: Record<string, React.ReactNode> = {
             <rect x="3" y="14" width="7" height="7" />
         </svg>
     ),
-    'Embedding': (
+    'Provider Selection': (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M12 2v4" />
-            <path d="M12 18v4" />
-            <path d="m4.93 4.93 2.83 2.83" />
-            <path d="m16.24 16.24 2.83 2.83" />
-            <path d="M2 12h4" />
-            <path d="M18 12h4" />
-            <path d="m4.93 19.07 2.83-2.83" />
-            <path d="m16.24 7.76 2.83-2.83" />
-        </svg>
-    ),
-    'Jina AI': (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M12 2L2 7l10 5 10-5-10-5z" />
-            <path d="M2 17l10 5 10-5" />
-            <path d="M2 12l10 5 10-5" />
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
         </svg>
     ),
     'Database': (
