@@ -261,6 +261,7 @@ export interface LlmProfileReadinessResponse {
 
 export interface LlmProfileCreatePayload {
 	provider_type: LlmProviderType;
+	provider_kind?: ProviderKind;
 	display_name: string;
 	base_url: string;
 	model: string;

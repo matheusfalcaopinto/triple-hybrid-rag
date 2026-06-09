@@ -7,6 +7,7 @@ import type {
     LlmReadinessStatus,
     LlmProfileCreatePayload,
     LlmProfileUpdatePayload,
+    ProviderKind,
 } from '../types';
 
 const PRESET_CATALOG: Record<LlmProviderType, {
@@ -94,6 +95,7 @@ const CONDITION_ORDER = [
 interface FormState {
     display_name: string;
     provider_type: LlmProviderType;
+    provider_kind: ProviderKind;
     base_url: string;
     model: string;
     api_key: string;
@@ -103,17 +105,19 @@ interface FormState {
 const EMPTY_FORM: FormState = {
     display_name: '',
     provider_type: 'openai_compatible',
+    provider_kind: 'llm',
     base_url: '',
     model: '',
     api_key: '',
     clear_api_key: false,
 };
 
-function fillFormFromPreset(type: LlmProviderType): FormState {
+function fillFormFromPreset(type: LlmProviderType, kind: ProviderKind = 'llm'): FormState {
     const preset = PRESET_CATALOG[type];
     return {
         ...EMPTY_FORM,
         provider_type: type,
+        provider_kind: kind,
         base_url: preset.default_base_url,
         model: preset.default_model,
         display_name: '',
@@ -124,6 +128,7 @@ function fillFormFromProfile(profile: LlmProviderProfile): FormState {
     return {
         display_name: profile.display_name,
         provider_type: profile.provider_type,
+        provider_kind: (profile.provider_kind as ProviderKind) || 'llm',
         base_url: profile.base_url,
         model: profile.model,
         api_key: '',
@@ -146,6 +151,7 @@ function truncateUrl(url: string, max = 40): string {
 }
 
 export function ProvidersPage() {
+    const mainHook = useLlmProfiles();
     const {
         loading,
         error,
@@ -156,11 +162,19 @@ export function ProvidersPage() {
         checkReadiness,
         activateProfile,
         deactivateProfile,
-    } = useLlmProfiles();
+    } = mainHook;
 
+    const { fetchProfiles: fetchAllProfiles } = useLlmProfiles();
+
+    const [selectedKind, setSelectedKind] = useState<ProviderKind>('llm');
     const [profiles, setProfiles] = useState<LlmProviderProfile[]>([]);
     const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
     const [listWarnings, setListWarnings] = useState<string[]>([]);
+    const [kindCounts, setKindCounts] = useState<Record<ProviderKind, number>>({
+        llm: 0,
+        embedding: 0,
+        reranker: 0,
+    });
 
     const [modalOpen, setModalOpen] = useState(false);
     const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
@@ -178,27 +192,43 @@ export function ProvidersPage() {
     const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
     const loadProfiles = useCallback(async () => {
-        const data = await fetchProfiles();
+        const data = await fetchProfiles(selectedKind);
         if (data) {
             setProfiles(data.profiles || []);
             setActiveProfileId(data.active_profile_id);
             setListWarnings(data.warnings || []);
         }
-    }, [fetchProfiles]);
+    }, [fetchProfiles, selectedKind]);
+
+    const loadAllProfilesForCounts = useCallback(async () => {
+        const data = await fetchAllProfiles();
+        if (data?.profiles) {
+            const counts: Record<ProviderKind, number> = { llm: 0, embedding: 0, reranker: 0 };
+            for (const p of data.profiles) {
+                const k = p.provider_kind as ProviderKind;
+                if (k && k in counts) counts[k]++;
+            }
+            setKindCounts(counts);
+        }
+    }, [fetchAllProfiles]);
 
     useEffect(() => {
         loadProfiles();
     }, [loadProfiles]);
+
+    useEffect(() => {
+        loadAllProfilesForCounts();
+    }, [loadAllProfilesForCounts]);
 
     const activeProfile = profiles.find(p => p.id === activeProfileId);
 
     const openCreateModal = useCallback((providerType?: LlmProviderType) => {
         setModalMode('create');
         setEditingId(null);
-        setForm(providerType ? fillFormFromPreset(providerType) : { ...EMPTY_FORM });
+        setForm(providerType ? fillFormFromPreset(providerType, selectedKind) : { ...EMPTY_FORM, provider_kind: selectedKind });
         setFormError(null);
         setModalOpen(true);
-    }, []);
+    }, [selectedKind]);
 
     const openEditModal = useCallback((profile: LlmProviderProfile) => {
         setModalMode('edit');
@@ -236,6 +266,7 @@ export function ProvidersPage() {
             if (modalMode === 'create') {
                 const payload: LlmProfileCreatePayload = {
                     provider_type: form.provider_type,
+                    provider_kind: form.provider_kind,
                     display_name: form.display_name.trim(),
                     base_url: form.base_url.trim(),
                     model: form.model.trim(),
@@ -348,6 +379,20 @@ export function ProvidersPage() {
 
             {!loading && (
                 <>
+                    <div className="kind-tabs">
+                        {(['llm', 'embedding', 'reranker'] as ProviderKind[]).map(kind => (
+                            <button
+                                key={kind}
+                                data-testid={`kind-tab-${kind}`}
+                                className={`kind-tab${selectedKind === kind ? ' active' : ''}`}
+                                onClick={() => setSelectedKind(kind)}
+                            >
+                                {kind.charAt(0).toUpperCase() + kind.slice(1)}
+                                <span className="kind-tab-count">{kindCounts[kind]}</span>
+                            </button>
+                        ))}
+                    </div>
+
                     <div className="card" style={{ marginBottom: 'var(--space-6)' }}>
                         <div className="card-header">
                             <h3 className="card-title">Provider Catalog</h3>
@@ -402,6 +447,11 @@ export function ProvidersPage() {
                                     <span className="active-profile-detail-label">Provider Type</span>
                                     <span className="active-profile-detail-value">
                                         <span className="badge badge-info">{activeProfile.provider_type}</span>
+                                        {activeProfile.provider_kind && (
+                                            <span className={`kind-badge kind-badge-${activeProfile.provider_kind}`} style={{ marginLeft: 'var(--space-2)' }}>
+                                                {activeProfile.provider_kind}
+                                            </span>
+                                        )}
                                     </span>
                                 </div>
                                 <div className="active-profile-detail">
@@ -447,6 +497,11 @@ export function ProvidersPage() {
                                                 <span className="badge badge-info" style={{ marginTop: 'var(--space-1)' }}>
                                                     {profile.provider_type}
                                                 </span>
+                                                {profile.provider_kind && (
+                                                    <span className={`kind-badge kind-badge-${profile.provider_kind}`} style={{ marginLeft: 'var(--space-2)' }}>
+                                                        {profile.provider_kind}
+                                                    </span>
+                                                )}
                                                 {isActive && (
                                                     <span className="badge badge-purple" style={{ marginLeft: 'var(--space-2)' }}>
                                                         Active
@@ -638,6 +693,24 @@ export function ProvidersPage() {
                                     <line x1="12" y1="16" x2="12.01" y2="16" />
                                 </svg>
                                 <span>{formError}</span>
+                            </div>
+                        )}
+
+                        {modalMode === 'create' && (
+                            <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 'var(--space-2)',
+                                marginBottom: 'var(--space-4)',
+                                padding: 'var(--space-3) var(--space-4)',
+                                background: 'var(--color-bg-tertiary)',
+                                borderRadius: 'var(--radius-md)',
+                                fontSize: 'var(--text-sm)',
+                            }}>
+                                <span style={{ color: 'var(--color-text-tertiary)' }}>Provider Kind:</span>
+                                <span className={`kind-badge kind-badge-${form.provider_kind}`}>
+                                    {form.provider_kind}
+                                </span>
                             </div>
                         )}
 
