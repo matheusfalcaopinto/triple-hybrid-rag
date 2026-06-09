@@ -37,6 +37,7 @@ export function AdminModelSetup() {
     const [auditHistory, setAuditHistory] = useState<ConfigAuditRecord[]>([]);
     const [activeModelId, setActiveModelId] = useState('embedding');
     const [drafts, setDrafts] = useState<Record<string, string>>({});
+    const [bannerDismissed, setBannerDismissed] = useState<Record<string, boolean>>({});
     const [validation, setValidation] = useState<AdminModelValidation | null>(null);
     const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -203,6 +204,36 @@ export function AdminModelSetup() {
                                 </div>
                                 <span className="badge badge-info">No lifecycle mutation</span>
                             </div>
+                            {(activeModel.id === 'embedding' && !bannerDismissed.embedding) && (
+                                <div className="deprecation-banner" data-testid="deprecation-banner-embedding">
+                                    <span className="deprecation-banner-text">
+                                        {'⚠\uFE0F'} Deprecated: Embedding and reranker model selection has moved to Configuration → Provider Selection. These settings will be removed in a future update.
+                                    </span>
+                                    <button
+                                        className="deprecation-banner-dismiss"
+                                        type="button"
+                                        onClick={() => setBannerDismissed(prev => ({ ...prev, embedding: true }))}
+                                        aria-label="Dismiss deprecation notice"
+                                    >
+                                        {'\u2715'}
+                                    </button>
+                                </div>
+                            )}
+                            {(activeModel.id === 'reranker' && !bannerDismissed.reranker) && (
+                                <div className="deprecation-banner" data-testid="deprecation-banner-reranker">
+                                    <span className="deprecation-banner-text">
+                                        {'⚠\uFE0F'} Deprecated: Embedding and reranker model selection has moved to Configuration → Provider Selection. These settings will be removed in a future update.
+                                    </span>
+                                    <button
+                                        className="deprecation-banner-dismiss"
+                                        type="button"
+                                        onClick={() => setBannerDismissed(prev => ({ ...prev, reranker: true }))}
+                                        aria-label="Dismiss deprecation notice"
+                                    >
+                                        {'\u2715'}
+                                    </button>
+                                </div>
+                            )}
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
                                 {activeModel.config_keys.map(key => (
                                     <div key={key} className="config-item-card" style={{ borderColor: key in drafts ? 'rgba(99, 102, 241, 0.3)' : undefined }}>

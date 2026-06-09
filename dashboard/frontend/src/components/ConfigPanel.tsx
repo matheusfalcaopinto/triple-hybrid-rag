@@ -220,6 +220,24 @@ export function ConfigPanel() {
     };
 
     const renderConfigInput = (key: string, item: ConfigItem) => {
+        if (item.options && item.options.length > 0) {
+            const currentValue = String(getCurrentValue(key, item) ?? '');
+            return (
+                <select
+                    className="form-select"
+                    value={currentValue}
+                    data-testid={`config-select-${key}`}
+                    onChange={(e) => handleValueChange(key, e.target.value)}
+                >
+                    {item.options.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                        </option>
+                    ))}
+                </select>
+            );
+        }
+
         const value = getCurrentValue(key, item);
         const hasChange = key in pendingChanges;
 
