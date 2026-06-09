@@ -100,6 +100,10 @@ interface FormState {
     model: string;
     api_key: string;
     clear_api_key: boolean;
+    dimensions: number;
+    task_query: string;
+    task_passage: string;
+    top_n: number;
 }
 
 const EMPTY_FORM: FormState = {
@@ -110,6 +114,10 @@ const EMPTY_FORM: FormState = {
     model: '',
     api_key: '',
     clear_api_key: false,
+    dimensions: 1024,
+    task_query: '',
+    task_passage: '',
+    top_n: 10,
 };
 
 function fillFormFromPreset(type: LlmProviderType, kind: ProviderKind = 'llm'): FormState {
@@ -133,6 +141,10 @@ function fillFormFromProfile(profile: LlmProviderProfile): FormState {
         model: profile.model,
         api_key: '',
         clear_api_key: false,
+        dimensions: profile.dimensions ?? 1024,
+        task_query: profile.task_query ?? '',
+        task_passage: profile.task_passage ?? '',
+        top_n: profile.top_n ?? 10,
     };
 }
 
@@ -258,6 +270,18 @@ export function ProvidersPage() {
             setFormError('Model name is required.');
             return;
         }
+        if (form.provider_kind === 'embedding') {
+            if (!form.dimensions || form.dimensions < 256 || form.dimensions > 4096) {
+                setFormError('Dimensions must be between 256 and 4096.');
+                return;
+            }
+        }
+        if (form.provider_kind === 'reranker') {
+            if (!form.top_n || form.top_n < 1 || form.top_n > 100) {
+                setFormError('Top N must be between 1 and 100.');
+                return;
+            }
+        }
 
         setSaving(true);
         setFormError(null);
@@ -273,6 +297,14 @@ export function ProvidersPage() {
                 };
                 if (form.api_key) {
                     payload.api_key = form.api_key;
+                }
+                if (form.provider_kind === 'embedding') {
+                    payload.dimensions = form.dimensions;
+                    payload.task_query = form.task_query.trim() || undefined;
+                    payload.task_passage = form.task_passage.trim() || undefined;
+                }
+                if (form.provider_kind === 'reranker') {
+                    payload.top_n = form.top_n;
                 }
                 const result = await createProfile(payload);
                 if (result) {
@@ -291,6 +323,14 @@ export function ProvidersPage() {
                     payload.clear_api_key = true;
                 } else if (form.api_key) {
                     payload.api_key = form.api_key;
+                }
+                if (form.provider_kind === 'embedding') {
+                    payload.dimensions = form.dimensions;
+                    payload.task_query = form.task_query.trim() || undefined;
+                    payload.task_passage = form.task_passage.trim() || undefined;
+                }
+                if (form.provider_kind === 'reranker') {
+                    payload.top_n = form.top_n;
                 }
                 const result = await updateProfile(editingId, payload);
                 if (result) {
@@ -697,6 +737,24 @@ export function ProvidersPage() {
                         )}
 
                         {modalMode === 'create' && (
+                            <div className="form-group">
+                                <label className="form-label">Provider Kind</label>
+                                <select
+                                    className="form-select"
+                                    value={form.provider_kind}
+                                    onChange={(e) => setForm(prev => ({
+                                        ...prev,
+                                        provider_kind: e.target.value as ProviderKind,
+                                    }))}
+                                >
+                                    <option value="llm">LLM</option>
+                                    <option value="embedding">Embedding</option>
+                                    <option value="reranker">Reranker</option>
+                                </select>
+                            </div>
+                        )}
+
+                        {modalMode === 'edit' && (
                             <div style={{
                                 display: 'flex',
                                 alignItems: 'center',
@@ -789,6 +847,65 @@ export function ProvidersPage() {
                                 autoComplete="off"
                             />
                         </div>
+
+                        {/* Embedding-specific fields */}
+                        {form.provider_kind === 'embedding' && (
+                            <>
+                                <div className="form-group">
+                                    <label className="form-label">Dimensions</label>
+                                    <input
+                                        className="form-input"
+                                        type="number"
+                                        min={256}
+                                        max={4096}
+                                        step={128}
+                                        value={form.dimensions}
+                                        onChange={(e) => setForm(prev => ({ ...prev, dimensions: Number(e.target.value) }))}
+                                        placeholder="1024"
+                                        data-testid="field-dimensions"
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Task Query</label>
+                                    <input
+                                        className="form-input"
+                                        type="text"
+                                        value={form.task_query}
+                                        onChange={(e) => setForm(prev => ({ ...prev, task_query: e.target.value }))}
+                                        placeholder="retrieval.query"
+                                        data-testid="field-task-query"
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Task Passage</label>
+                                    <input
+                                        className="form-input"
+                                        type="text"
+                                        value={form.task_passage}
+                                        onChange={(e) => setForm(prev => ({ ...prev, task_passage: e.target.value }))}
+                                        placeholder="retrieval.passage"
+                                        data-testid="field-task-passage"
+                                    />
+                                </div>
+                            </>
+                        )}
+
+                        {/* Reranker-specific fields */}
+                        {form.provider_kind === 'reranker' && (
+                            <div className="form-group">
+                                <label className="form-label">Top N</label>
+                                <input
+                                    className="form-input"
+                                    type="number"
+                                    min={1}
+                                    max={100}
+                                    value={form.top_n}
+                                    onChange={(e) => setForm(prev => ({ ...prev, top_n: Number(e.target.value) }))}
+                                    placeholder="10"
+                                    data-testid="field-top-n"
+                                />
+                            </div>
+                        )}
 
                         {modalMode === 'edit' && (
                             <div className="form-group">

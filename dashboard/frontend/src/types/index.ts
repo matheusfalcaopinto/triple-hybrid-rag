@@ -267,6 +267,10 @@ export interface LlmProfileCreatePayload {
 	model: string;
 	config?: Record<string, unknown>;
 	api_key?: string;
+	dimensions?: number;
+	task_query?: string;
+	task_passage?: string;
+	top_n?: number;
 }
 
 export interface LlmProfileUpdatePayload {
@@ -277,6 +281,10 @@ export interface LlmProfileUpdatePayload {
 	config?: Record<string, unknown>;
 	api_key?: string;
 	clear_api_key?: boolean;
+	dimensions?: number;
+	task_query?: string;
+	task_passage?: string;
+	top_n?: number;
 }
 
 export type ClaimStatus =
