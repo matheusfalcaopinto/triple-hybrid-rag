@@ -6249,6 +6249,7 @@ def _redact_profile(row: dict[str, Any]) -> dict[str, Any]:
         "id": str(row["id"]),
         "tenant_id": row["tenant_id"],
         "provider_type": row.get("provider_type"),
+        "provider_kind": row.get("provider_kind", "llm"),
         "display_name": row.get("display_name"),
         "base_url": row.get("base_url"),
         "model": row.get("model"),
@@ -6262,6 +6263,10 @@ def _redact_profile(row: dict[str, Any]) -> dict[str, Any]:
         "readiness_checked_at": (
             _iso_or_none(row.get("readiness_checked_at"))
         ),
+        "dimensions": row.get("dimensions"),
+        "task_query": row.get("task_query"),
+        "task_passage": row.get("task_passage"),
+        "top_n": row.get("top_n"),
         "created_at": _iso_or_none(row.get("created_at")),
         "updated_at": _iso_or_none(row.get("updated_at")),
     }
@@ -6404,6 +6409,8 @@ async def list_llm_profiles(
     if not tenant_id:
         raise HTTPException(status_code=400, detail="Missing X-Tenant-ID header")
 
+    kind = request.query_params.get("kind")
+
     config = get_settings()
     catalog = _build_catalog()
     warnings: list[str] = []
@@ -6414,25 +6421,47 @@ async def list_llm_profiles(
     try:
         if db_pool:
             async with db_pool.acquire() as conn:
-                rows = await conn.fetch(
-                    """
-                    SELECT * FROM rag_llm_provider_profiles
-                    WHERE tenant_id = $1 AND deleted_at IS NULL
-                    ORDER BY created_at ASC, display_name ASC
-                    """,
-                    tenant_id,
-                )
+                if kind:
+                    rows = await conn.fetch(
+                        """
+                        SELECT * FROM rag_llm_provider_profiles
+                        WHERE tenant_id = $1 AND deleted_at IS NULL AND provider_kind = $2
+                        ORDER BY created_at ASC, display_name ASC
+                        """,
+                        tenant_id,
+                        kind,
+                    )
+                else:
+                    rows = await conn.fetch(
+                        """
+                        SELECT * FROM rag_llm_provider_profiles
+                        WHERE tenant_id = $1 AND deleted_at IS NULL
+                        ORDER BY created_at ASC, display_name ASC
+                        """,
+                        tenant_id,
+                    )
         else:
             conn = await asyncpg.connect(config.database_url)
             try:
-                rows = await conn.fetch(
-                    """
-                    SELECT * FROM rag_llm_provider_profiles
-                    WHERE tenant_id = $1 AND deleted_at IS NULL
-                    ORDER BY created_at ASC, display_name ASC
-                    """,
-                    tenant_id,
-                )
+                if kind:
+                    rows = await conn.fetch(
+                        """
+                        SELECT * FROM rag_llm_provider_profiles
+                        WHERE tenant_id = $1 AND deleted_at IS NULL AND provider_kind = $2
+                        ORDER BY created_at ASC, display_name ASC
+                        """,
+                        tenant_id,
+                        kind,
+                    )
+                else:
+                    rows = await conn.fetch(
+                        """
+                        SELECT * FROM rag_llm_provider_profiles
+                        WHERE tenant_id = $1 AND deleted_at IS NULL
+                        ORDER BY created_at ASC, display_name ASC
+                        """,
+                        tenant_id,
+                    )
             finally:
                 await conn.close()
 
@@ -6452,6 +6481,93 @@ async def list_llm_profiles(
         "profiles": profiles,
         "catalog": catalog,
         "warnings": warnings,
+    }
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# PROVIDER PROFILES — lightweight, for dropdown population
+# ═══════════════════════════════════════════════════════════════════════════════
+
+
+@app.get("/v1/provider-profiles/active")
+async def v1_provider_profiles_active(
+    request: Request,
+    db_pool: Annotated[Any, Depends(get_optional_db_pool)],
+):
+    """Return active, ready provider profiles for dropdown population.
+
+    Lightweight profile list (no secrets) plus legacy fallback options.
+    Query parameter ``kind`` is required: 'llm', 'embedding', or 'reranker'.
+    """
+    import asyncpg
+
+    tenant_id = _route_tenant(request)
+
+    kind: str | None = request.query_params.get("kind")
+    if not kind:
+        raise HTTPException(status_code=400, detail="Missing required query parameter: kind")
+    if kind not in ("llm", "embedding", "reranker"):
+        raise HTTPException(status_code=400, detail="kind must be one of: llm, embedding, reranker")
+
+    LEGACY_OPTIONS: list[dict[str, str]] = [
+        {"value": "jina", "label": "Jina AI (legacy)"},
+        {"value": "local", "label": "Local (legacy)"},
+    ]
+
+    profiles: list[dict[str, Any]] = []
+
+    try:
+        if db_pool:
+            async with db_pool.acquire() as conn:
+                rows = await conn.fetch(
+                    """
+                    SELECT id, display_name, provider_kind, model, readiness_status
+                    FROM rag_llm_provider_profiles
+                    WHERE provider_kind = $1
+                      AND tenant_id = $2
+                      AND is_active = TRUE
+                      AND deleted_at IS NULL
+                      AND readiness_status = 'ready'
+                    ORDER BY created_at ASC, display_name ASC
+                    """,
+                    kind,
+                    tenant_id,
+                )
+        else:
+            conn = await asyncpg.connect(get_settings().database_url)
+            try:
+                rows = await conn.fetch(
+                    """
+                    SELECT id, display_name, provider_kind, model, readiness_status
+                    FROM rag_llm_provider_profiles
+                    WHERE provider_kind = $1
+                      AND tenant_id = $2
+                      AND is_active = TRUE
+                      AND deleted_at IS NULL
+                      AND readiness_status = 'ready'
+                    ORDER BY created_at ASC, display_name ASC
+                    """,
+                    kind,
+                    tenant_id,
+                )
+            finally:
+                await conn.close()
+
+        for row in rows:
+            profiles.append({
+                "id": str(row["id"]),
+                "display_name": row["display_name"],
+                "provider_kind": row["provider_kind"],
+                "model": row["model"],
+                "readiness_status": row["readiness_status"],
+            })
+
+    except Exception as exc:
+        logger.warning("Failed to fetch provider profiles: %s", exc)
+
+    return {
+        "profiles": profiles,
+        "legacy_options": LEGACY_OPTIONS,
     }
 
 
@@ -6478,8 +6594,31 @@ async def create_llm_profile(
     raw_config = body.get("config", {})
     api_key = body.get("api_key")
 
+    provider_kind = body.get("provider_kind", "llm")
+    dimensions = body.get("dimensions")
+    task_query = body.get("task_query")
+    task_passage = body.get("task_passage")
+    top_n = body.get("top_n")
+
     if not provider_type or not provider_type.strip():
         raise HTTPException(status_code=422, detail="provider_type is required")
+
+    # ── kind-aware validation ──────────────────────────────────────
+    _kind_fields = any(
+        v is not None for v in (dimensions, task_query, task_passage, top_n)
+    )
+    if provider_kind == "llm" and _kind_fields:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Kind-specific fields (dimensions, task_query, task_passage, top_n) "
+                "are not valid for provider_kind='llm'"
+            ),
+        )
+    if provider_kind == "embedding" and dimensions is None:
+        raise HTTPException(
+            status_code=422, detail="dimensions is required for provider_kind='embedding'"
+        )
 
     config_stripped = _strip_config_secrets(
         raw_config if isinstance(raw_config, dict) else {}
@@ -6516,9 +6655,13 @@ async def create_llm_profile(
                         (id, tenant_id, provider_type, display_name, base_url, model, config,
                          secret_ciphertext, secret_key_id, has_api_key, secret_updated_at,
                          is_active, readiness_status, readiness_checked_at,
-                         source, source_fingerprint, created_at, updated_at)
+                         source, source_fingerprint,
+                         provider_kind, dimensions, task_query, task_passage, top_n,
+                         created_at, updated_at)
                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, FALSE, $13,
-                            NULL, 'manual', '', $12, $12)
+                            NULL, 'manual', '',
+                            $14, $15, $16, $17, $18,
+                            $12, $12)
                     """,
                     profile_id,
                     tenant_id,
@@ -6533,6 +6676,11 @@ async def create_llm_profile(
                     secret_updated_at,
                     now,
                     readiness_status,
+                    provider_kind,
+                    dimensions,
+                    task_query,
+                    task_passage,
+                    top_n,
                 )
         else:
             conn = await asyncpg.connect(get_settings().database_url)
@@ -6543,9 +6691,13 @@ async def create_llm_profile(
                         (id, tenant_id, provider_type, display_name, base_url, model, config,
                          secret_ciphertext, secret_key_id, has_api_key, secret_updated_at,
                          is_active, readiness_status, readiness_checked_at,
-                         source, source_fingerprint, created_at, updated_at)
+                         source, source_fingerprint,
+                         provider_kind, dimensions, task_query, task_passage, top_n,
+                         created_at, updated_at)
                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, FALSE, $13,
-                            NULL, 'manual', '', $12, $12)
+                            NULL, 'manual', '',
+                            $14, $15, $16, $17, $18,
+                            $12, $12)
                     """,
                     profile_id,
                     tenant_id,
@@ -6560,6 +6712,11 @@ async def create_llm_profile(
                     secret_updated_at,
                     now,
                     readiness_status,
+                    provider_kind,
+                    dimensions,
+                    task_query,
+                    task_passage,
+                    top_n,
                 )
             finally:
                 await conn.close()
@@ -6572,6 +6729,7 @@ async def create_llm_profile(
             "id": profile_id,
             "tenant_id": tenant_id,
             "provider_type": provider_type,
+            "provider_kind": provider_kind,
             "display_name": display_name,
             "base_url": base_url,
             "model": model,
@@ -6581,6 +6739,10 @@ async def create_llm_profile(
             "is_active": False,
             "readiness_status": readiness_status,
             "readiness_checked_at": None,
+            "dimensions": dimensions,
+            "task_query": task_query,
+            "task_passage": task_passage,
+            "top_n": top_n,
             "created_at": now,
             "updated_at": now,
         }
@@ -6690,11 +6852,50 @@ async def update_llm_profile(
         if existing is None:
             raise HTTPException(status_code=404, detail="LLM provider profile not found")
 
+        # --- Kind-aware validation ---
+        existing_kind = existing["provider_kind"]
+
+        # provider_kind is immutable after creation
+        if "provider_kind" in body:
+            raise HTTPException(
+                status_code=422,
+                detail="provider_kind is immutable after creation",
+            )
+
+        # Validate kind-specific fields against profile kind
+        if existing_kind == "llm":
+            invalid = [f for f in ("dimensions", "task_query", "task_passage", "top_n") if f in body]
+            if invalid:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"LLM profiles do not support kind-specific fields: {', '.join(sorted(invalid))}",
+                )
+        elif existing_kind == "embedding":
+            invalid = [f for f in ("top_n",) if f in body]
+            if invalid:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Embedding profiles do not support field(s): {', '.join(sorted(invalid))}",
+                )
+        elif existing_kind == "reranker":
+            invalid = [f for f in ("dimensions", "task_query", "task_passage") if f in body]
+            if invalid:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Reranker profiles do not support field(s): {', '.join(sorted(invalid))}",
+                )
+
         # Determine new values
         new_provider_type = body.get("provider_type", existing["provider_type"])
         new_display_name = body.get("display_name", existing["display_name"])
         new_base_url = body.get("base_url", existing["base_url"])
         new_model = body.get("model", existing["model"])
+
+        # Kind-specific fields (null clears)
+        new_dimensions = body.get("dimensions", existing["dimensions"])
+        new_task_query = body.get("task_query", existing["task_query"])
+        new_task_passage = body.get("task_passage", existing["task_passage"])
+        new_top_n = body.get("top_n", existing["top_n"])
 
         raw_config = body.get("config")
         if raw_config is not None:
@@ -6759,7 +6960,8 @@ async def update_llm_profile(
                         config = $5, secret_ciphertext = $6, secret_key_id = $7,
                         has_api_key = $8, secret_updated_at = $9,
                         readiness_status = $10, readiness_checked_at = $11,
-                        readiness_payload = $12, updated_at = $13
+                        readiness_payload = $12, updated_at = $13,
+                        dimensions = $16, task_query = $17, task_passage = $18, top_n = $19
                     WHERE tenant_id = $14 AND id = $15::uuid AND deleted_at IS NULL
                     """,
                     new_provider_type,
@@ -6777,6 +6979,10 @@ async def update_llm_profile(
                     now,
                     tenant_id,
                     profile_id,
+                    new_dimensions,
+                    new_task_query,
+                    new_task_passage,
+                    new_top_n,
                 )
         else:
             conn = await asyncpg.connect(config.database_url)
@@ -6788,7 +6994,8 @@ async def update_llm_profile(
                         config = $5, secret_ciphertext = $6, secret_key_id = $7,
                         has_api_key = $8, secret_updated_at = $9,
                         readiness_status = $10, readiness_checked_at = $11,
-                        readiness_payload = $12, updated_at = $13
+                        readiness_payload = $12, updated_at = $13,
+                        dimensions = $16, task_query = $17, task_passage = $18, top_n = $19
                     WHERE tenant_id = $14 AND id = $15::uuid AND deleted_at IS NULL
                     """,
                     new_provider_type,
@@ -6806,6 +7013,10 @@ async def update_llm_profile(
                     now,
                     tenant_id,
                     profile_id,
+                    new_dimensions,
+                    new_task_query,
+                    new_task_passage,
+                    new_top_n,
                 )
             finally:
                 await conn.close()
@@ -6815,6 +7026,7 @@ async def update_llm_profile(
                 "id": profile_id,
                 "tenant_id": tenant_id,
                 "provider_type": new_provider_type,
+                "provider_kind": existing_kind,
                 "display_name": new_display_name,
                 "base_url": new_base_url,
                 "model": new_model,
@@ -6824,6 +7036,10 @@ async def update_llm_profile(
                 "is_active": bool(existing["is_active"]),
                 "readiness_status": readiness_status,
                 "readiness_checked_at": readiness_checked_at,
+                "dimensions": new_dimensions,
+                "task_query": new_task_query,
+                "task_passage": new_task_passage,
+                "top_n": new_top_n,
                 "created_at": existing["created_at"],
                 "updated_at": now,
             }
@@ -6953,6 +7169,7 @@ async def check_llm_profile_readiness(
     base_url = profile.get("base_url") or ""
     provider_type = profile.get("provider_type") or "openai_compatible"
     profile_model = profile.get("model") or ""
+    provider_kind = profile.get("provider_kind") or "llm"
 
     condition_status: dict[str, bool] = {}
     details: dict[str, Any] = {}
@@ -7002,54 +7219,174 @@ async def check_llm_profile_readiness(
     else:
         condition_status["Authenticated"] = True
 
+    # Extend auth headers for embedding / reranker profiles with stored keys
+    if provider_kind in ("embedding", "reranker") and not headers:
+        emb_secret: str | None = None
+        if profile.get("has_api_key") and profile.get("secret_ciphertext"):
+            if secret_key_available(config):
+                try:
+                    emb_secret = decrypt_secret(profile["secret_ciphertext"], config)
+                except Exception:
+                    pass
+        elif profile.get("api_key"):
+            emb_secret = profile["api_key"]
+        if emb_secret:
+            headers["Authorization"] = f"Bearer {emb_secret}"
+
     if configured and safe and condition_status["Authenticated"]:
         try:
             async with httpx.AsyncClient(timeout=15.0, verify=False) as client:
-                reachable = False
-                for attempt_url in _profile_models_urls(base_url, provider_type):
+                # ── Embedding probe ──────────────────────────────────────
+                if provider_kind == "embedding":
+                    condition_status.setdefault("ModelCompatible", True)
+                    condition_status.setdefault("DimensionsCompatible", True)
+                    embed_url = f"{base_url.rstrip('/')}/embeddings"
+                    embed_payload: dict[str, Any] = {
+                        "model": profile_model,
+                        "input": [{"text": "readiness check"}],
+                    }
+                    dimensions_val = profile.get("dimensions")
+                    if dimensions_val:
+                        embed_payload["dimensions"] = dimensions_val
                     try:
                         connection_attempted = True
-                        if headers:
-                            resp = await client.get(attempt_url, headers=headers)
-                        else:
-                            resp = await client.get(attempt_url)
+                        resp = await client.post(
+                            embed_url, json=embed_payload,
+                            headers=headers if headers else None,
+                        )
                         if resp.status_code in {401, 403}:
                             condition_status["Authenticated"] = False
                             details.setdefault("reasons", {})["Authenticated"] = "invalid_credentials"
                             warnings.append("Authenticated:invalid_credentials")
-                            break
-                        if resp.status_code < 500:
-                            reachable = True
+                        elif resp.status_code < 500:
                             condition_status["Reachable"] = True
-                            try:
-                                data = resp.json()
-                                models_list = data.get("data", [data] if isinstance(data, dict) else [])
-                                model_ids = [
-                                    (m.get("id") or "") for m in models_list if isinstance(m, dict)
-                                ]
-                                condition_status["ModelCompatible"] = profile_model in model_ids or \
-                                    any(profile_model in mid for mid in model_ids)
-                            except Exception:
-                                condition_status["ModelCompatible"] = bool(profile_model)
-                            if not condition_status["ModelCompatible"]:
-                                details.setdefault("reasons", {})["ModelCompatible"] = "model_not_found"
-                                warnings.append("ModelCompatible:model_not_found")
-                            break
-                        details.setdefault("reasons", {})["Reachable"] = "provider_error"
+                            data = resp.json()
+                            emb_data = data.get("data", [])
+                            if (
+                                emb_data
+                                and isinstance(emb_data, list)
+                                and isinstance(emb_data[0], dict)
+                                and "embedding" in emb_data[0]
+                            ):
+                                vector = emb_data[0]["embedding"]
+                                if (
+                                    dimensions_val
+                                    and isinstance(vector, list)
+                                    and len(vector) != dimensions_val
+                                ):
+                                    condition_status["DimensionsCompatible"] = False
+                                    details.setdefault("reasons", {})["DimensionsCompatible"] = "dimension_mismatch"
+                                    warnings.append(
+                                        f"DimensionsCompatible:dimension_mismatch "
+                                        f"(expected {dimensions_val}, got {len(vector)})"
+                                    )
+                            else:
+                                condition_status["ModelCompatible"] = False
+                                details.setdefault("reasons", {})["ModelCompatible"] = "invalid_response_shape"
+                                warnings.append("ModelCompatible:invalid_response_shape")
+                        else:
+                            condition_status["Reachable"] = False
+                            details.setdefault("reasons", {})["Reachable"] = "provider_error"
                     except httpx.TimeoutException:
+                        condition_status["Reachable"] = False
                         details.setdefault("reasons", {})["Reachable"] = "timeout"
-                        continue
                     except Exception as exc:
+                        condition_status["Reachable"] = False
                         details.setdefault("reasons", {})["Reachable"] = exc.__class__.__name__
-                        continue
 
-                if not reachable:
-                    condition_status["Reachable"] = False
-                    condition_status.setdefault("ModelCompatible", False)
+                # ── Reranker probe ──────────────────────────────────────
+                elif provider_kind == "reranker":
+                    condition_status.setdefault("ModelCompatible", True)
+                    rerank_url = f"{base_url.rstrip('/')}/rerank"
+                    rerank_payload: dict[str, Any] = {
+                        "model": profile_model,
+                        "query": "test",
+                        "documents": ["test doc"],
+                    }
+                    try:
+                        connection_attempted = True
+                        resp = await client.post(
+                            rerank_url, json=rerank_payload,
+                            headers=headers if headers else None,
+                        )
+                        if resp.status_code in {401, 403}:
+                            condition_status["Authenticated"] = False
+                            details.setdefault("reasons", {})["Authenticated"] = "invalid_credentials"
+                            warnings.append("Authenticated:invalid_credentials")
+                        elif resp.status_code < 500:
+                            condition_status["Reachable"] = True
+                            data = resp.json()
+                            results = data.get("results", [])
+                            if (
+                                results
+                                and isinstance(results, list)
+                                and isinstance(results[0], dict)
+                                and "relevance_score" in results[0]
+                            ):
+                                pass  # ModelCompatible stays True
+                            else:
+                                condition_status["ModelCompatible"] = False
+                                details.setdefault("reasons", {})["ModelCompatible"] = "invalid_response_shape"
+                                warnings.append("ModelCompatible:invalid_response_shape")
+                        else:
+                            condition_status["Reachable"] = False
+                            details.setdefault("reasons", {})["Reachable"] = "provider_error"
+                    except httpx.TimeoutException:
+                        condition_status["Reachable"] = False
+                        details.setdefault("reasons", {})["Reachable"] = "timeout"
+                    except Exception as exc:
+                        condition_status["Reachable"] = False
+                        details.setdefault("reasons", {})["Reachable"] = exc.__class__.__name__
+
+                # ── LLM probe (existing behaviour) ──────────────────────
+                else:
+                    reachable = False
+                    for attempt_url in _profile_models_urls(base_url, provider_type):
+                        try:
+                            connection_attempted = True
+                            if headers:
+                                resp = await client.get(attempt_url, headers=headers)
+                            else:
+                                resp = await client.get(attempt_url)
+                            if resp.status_code in {401, 403}:
+                                condition_status["Authenticated"] = False
+                                details.setdefault("reasons", {})["Authenticated"] = "invalid_credentials"
+                                warnings.append("Authenticated:invalid_credentials")
+                                break
+                            if resp.status_code < 500:
+                                reachable = True
+                                condition_status["Reachable"] = True
+                                try:
+                                    data = resp.json()
+                                    models_list = data.get("data", [data] if isinstance(data, dict) else [])
+                                    model_ids = [
+                                        (m.get("id") or "") for m in models_list if isinstance(m, dict)
+                                    ]
+                                    condition_status["ModelCompatible"] = profile_model in model_ids or \
+                                        any(profile_model in mid for mid in model_ids)
+                                except Exception:
+                                    condition_status["ModelCompatible"] = bool(profile_model)
+                                if not condition_status["ModelCompatible"]:
+                                    details.setdefault("reasons", {})["ModelCompatible"] = "model_not_found"
+                                    warnings.append("ModelCompatible:model_not_found")
+                                break
+                            details.setdefault("reasons", {})["Reachable"] = "provider_error"
+                        except httpx.TimeoutException:
+                            details.setdefault("reasons", {})["Reachable"] = "timeout"
+                            continue
+                        except Exception as exc:
+                            details.setdefault("reasons", {})["Reachable"] = exc.__class__.__name__
+                            continue
+
+                    if not reachable:
+                        condition_status["Reachable"] = False
+                        condition_status.setdefault("ModelCompatible", False)
 
         except Exception as exc:
             condition_status["Reachable"] = False
             condition_status["ModelCompatible"] = False
+            if provider_kind == "embedding":
+                condition_status.setdefault("DimensionsCompatible", False)
             details["error"] = str(exc)
     else:
         condition_status["Reachable"] = False

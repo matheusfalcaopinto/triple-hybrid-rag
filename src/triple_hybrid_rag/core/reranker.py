@@ -20,19 +20,36 @@ logger = logging.getLogger(__name__)
 def get_reranker(config: Optional[RAGConfig] = None):
     """
     Factory function to get the appropriate reranker based on configuration.
+
+    Supports legacy provider strings (``"jina"``, ``"local"``) and
+    provider profile UUIDs resolved through :func:`resolve_profile_uuid`.
+    When a profile resolves, its fields override the corresponding
+    ``jina_rerank_*`` / ``jina_api_*`` config values.
     
     Args:
         config: Optional RAG configuration
         
     Returns:
-        JinaReranker if provider is 'jina', Reranker otherwise
+        JinaReranker if provider is 'jina' or a resolved profile UUID,
+        Reranker otherwise.
     """
     config = config or get_settings()
-    
-    if config.rag_rerank_provider.lower() == "jina":
+
+    from triple_hybrid_rag.providers import resolve_profile_uuid
+    resolved = resolve_profile_uuid(config.rag_rerank_provider, "reranker", config)
+
+    if config.rag_rerank_provider.lower() == "jina" or resolved:
         from triple_hybrid_rag.core.jina_reranker import JinaReranker
+        if resolved:
+            overrides = {
+                "jina_api_key": resolved.get("api_key") or config.jina_api_key,
+                "jina_api_base": resolved.get("api_base") or config.jina_api_base,
+                "jina_rerank_model": resolved.get("model") or config.jina_rerank_model,
+                "jina_rerank_top_n": resolved.get("top_n") or config.jina_rerank_top_n,
+            }
+            return JinaReranker(config.model_copy(update=overrides))
         return JinaReranker(config)
-    
+
     return Reranker(config)
 
 

@@ -52,6 +52,7 @@ EXPECTED_READ_FIELDS = {
     "id",
     "tenant_id",
     "provider_type",
+    "provider_kind",
     "display_name",
     "base_url",
     "model",
@@ -61,6 +62,10 @@ EXPECTED_READ_FIELDS = {
     "is_active",
     "readiness_status",
     "readiness_checked_at",
+    "dimensions",
+    "task_query",
+    "task_passage",
+    "top_n",
     "created_at",
     "updated_at",
 }
@@ -126,6 +131,12 @@ class _FakeProfileConn:
                 "updated_at": args[13] if len(args) > 13 else "2026-05-08T00:00:00+00:00",
                 "deleted_at": None,
                 "api_key": args[14] if len(args) > 14 else None,
+                # Kind-specific fields (present in non-pool INSERT path via provider_kind SQL)
+                "provider_kind": str(args[14]) if len(args) > 14 and "provider_kind" in normalized else "llm",
+                "dimensions": args[15] if len(args) > 15 else None,
+                "task_query": str(args[16]) if len(args) > 16 and args[16] is not None else None,
+                "task_passage": str(args[17]) if len(args) > 17 and args[17] is not None else None,
+                "top_n": args[18] if len(args) > 18 else None,
             }
             self.rows[profile_id] = row
             return "INSERT 0 1"
@@ -219,6 +230,15 @@ class _FakeProfileConn:
         normalized = " ".join(query.lower().split())
         if "rag_llm_provider_profiles" not in normalized:
             return []
+        if "provider_kind = $2" in normalized:
+            tenant_id, kind = str(args[0]), str(args[1])
+            return [
+                dict(row)
+                for row in self.rows.values()
+                if row["tenant_id"] == tenant_id
+                and row.get("provider_kind", "llm") == kind
+                and row.get("deleted_at") is None
+            ]
         if "where tenant_id = $1" in normalized:
             return [dict(row) for row in self._rows_for_tenant(str(args[0]))]
         return [dict(row) for row in self.rows.values()]
@@ -1373,3 +1393,478 @@ def test_llm_profile_list_exposes_catalog_and_redacted_profiles(monkeypatch: Any
     assert isinstance(profiles, list)
     if profiles:
         _assert_redacted_profile_shape(profiles[0])
+
+
+# ── Helper payloads for embedding / reranker profiles ────────────────────────────
+
+
+def _embedding_profile_payload(dimensions: int | None = 1024) -> dict[str, Any]:
+    """Return a seed profile dict for a provider_kind='embedding' profile."""
+    base = _profile_payload()
+    base["provider_kind"] = "embedding"
+    base["dimensions"] = dimensions
+    base["task_query"] = "retrieval.query"
+    base["task_passage"] = "retrieval.passage"
+    base["top_n"] = None
+    return base
+
+
+def _reranker_profile_payload(top_n: int = 20) -> dict[str, Any]:
+    """Return a seed profile dict for a provider_kind='reranker' profile."""
+    base = _profile_payload()
+    base["provider_kind"] = "reranker"
+    base["dimensions"] = None
+    base["task_query"] = None
+    base["task_passage"] = None
+    base["top_n"] = top_n
+    base["provider_type"] = "openai_compatible"
+    base["model"] = "gpt-4.1-mini"
+    return base
+
+
+# ═══════════════════════════════════════════════════════════════════════════════════
+#  TestEmbeddingProfileCRUD
+# ═══════════════════════════════════════════════════════════════════════════════════
+
+
+class TestEmbeddingProfileCRUD:
+    def test_create_embedding_profile(self, monkeypatch: Any) -> None:
+        """POST with provider_kind='embedding', dimensions=1024 → 201 with dimensions in response."""
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        _install_profile_pool(main)
+
+        try:
+            response = TestClient(main.app).post(
+                "/v1/llm-profiles",
+                headers=TENANT_HEADERS,
+                json={
+                    "provider_type": "openai_compatible",
+                    "provider_kind": "embedding",
+                    "display_name": "Test Embedding",
+                    "base_url": "https://api.openai.com/v1",
+                    "model": "text-embedding-3-small",
+                    "dimensions": 1024,
+                    "task_query": "retrieval.query",
+                    "task_passage": "retrieval.passage",
+                },
+            )
+        finally:
+            _clear_app(main)
+
+        assert response.status_code == 201, response.json()
+        payload = response.json()
+        _assert_redacted_profile_shape(payload)
+        assert payload["provider_kind"] == "embedding"
+        assert payload["dimensions"] == 1024
+        assert payload["task_query"] == "retrieval.query"
+        assert payload["task_passage"] == "retrieval.passage"
+        assert payload["provider_type"] == "openai_compatible"
+
+    def test_create_embedding_missing_dimensions(self, monkeypatch: Any) -> None:
+        """POST provider_kind='embedding' without dimensions → 422."""
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        _install_profile_pool(main)
+
+        try:
+            response = TestClient(main.app).post(
+                "/v1/llm-profiles",
+                headers=TENANT_HEADERS,
+                json={
+                    "provider_type": "openai_compatible",
+                    "provider_kind": "embedding",
+                    "display_name": "No Dims",
+                    "base_url": "https://api.openai.com/v1",
+                    "model": "text-embedding-3-small",
+                },
+            )
+        finally:
+            _clear_app(main)
+
+        assert response.status_code == 422, response.json()
+        detail = response.json()["detail"]
+        assert "dimensions" in str(detail).lower()
+
+    def test_update_embedding_dimensions(self, monkeypatch: Any) -> None:
+        """PATCH dimensions=2048 → 200 with updated dimensions."""
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        pool.conn.seed_profile(_embedding_profile_payload(dimensions=1024))
+
+        try:
+            response = TestClient(main.app).patch(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+                json={"dimensions": 2048},
+            )
+        finally:
+            _clear_app(main)
+
+        assert response.status_code == 200, response.json()
+        payload = response.json()
+        _assert_redacted_profile_shape(payload)
+        assert payload["dimensions"] == 2048
+
+    def test_delete_embedding_profile(self, monkeypatch: Any) -> None:
+        """DELETE embedding profile → 204."""
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        pool.conn.seed_profile(_embedding_profile_payload())
+
+        try:
+            response = TestClient(main.app).delete(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+            )
+        finally:
+            _clear_app(main)
+
+        assert response.status_code == 204
+
+
+# ═══════════════════════════════════════════════════════════════════════════════════
+#  TestRerankerProfileCRUD
+# ═══════════════════════════════════════════════════════════════════════════════════
+
+
+class TestRerankerProfileCRUD:
+    def test_create_reranker_profile(self, monkeypatch: Any) -> None:
+        """POST with provider_kind='reranker', top_n=20 → 201."""
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        _install_profile_pool(main)
+
+        try:
+            response = TestClient(main.app).post(
+                "/v1/llm-profiles",
+                headers=TENANT_HEADERS,
+                json={
+                    "provider_type": "openai_compatible",
+                    "provider_kind": "reranker",
+                    "display_name": "Test Reranker",
+                    "base_url": "https://api.openai.com/v1",
+                    "model": "gpt-4.1-mini",
+                    "top_n": 20,
+                },
+            )
+        finally:
+            _clear_app(main)
+
+        assert response.status_code == 201, response.json()
+        payload = response.json()
+        _assert_redacted_profile_shape(payload)
+        assert payload["provider_kind"] == "reranker"
+        assert payload["top_n"] == 20
+        assert payload["dimensions"] is None
+
+    def test_update_reranker_top_n(self, monkeypatch: Any) -> None:
+        """PATCH top_n=30 → 200."""
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        pool.conn.seed_profile(_reranker_profile_payload(top_n=20))
+
+        try:
+            response = TestClient(main.app).patch(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+                json={"top_n": 30},
+            )
+        finally:
+            _clear_app(main)
+
+        assert response.status_code == 200, response.json()
+        payload = response.json()
+        _assert_redacted_profile_shape(payload)
+        assert payload["top_n"] == 30
+
+    def test_delete_reranker_profile(self, monkeypatch: Any) -> None:
+        """DELETE reranker profile → 204."""
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        pool.conn.seed_profile(_reranker_profile_payload())
+
+        try:
+            response = TestClient(main.app).delete(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+            )
+        finally:
+            _clear_app(main)
+
+        assert response.status_code == 204
+
+
+# ═══════════════════════════════════════════════════════════════════════════════════
+#  TestKindAwareValidation
+# ═══════════════════════════════════════════════════════════════════════════════════
+
+
+class TestKindAwareValidation:
+    def test_llm_profile_rejects_embedding_fields(self, monkeypatch: Any) -> None:
+        """POST provider_kind='llm' with dimensions → 422."""
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        _install_profile_pool(main)
+
+        try:
+            response = TestClient(main.app).post(
+                "/v1/llm-profiles",
+                headers=TENANT_HEADERS,
+                json={
+                    "provider_type": "openai_compatible",
+                    "provider_kind": "llm",
+                    "display_name": "LLM with Dims",
+                    "base_url": "https://api.openai.com/v1",
+                    "model": "gpt-4.1-mini",
+                    "dimensions": 1024,
+                },
+            )
+        finally:
+            _clear_app(main)
+
+        assert response.status_code == 422, response.json()
+        detail = response.json()["detail"]
+        assert "provider_kind='llm'" in str(detail) or "llm" in str(detail).lower()
+
+    def test_embedding_profile_requires_dimensions(self, monkeypatch: Any) -> None:
+        """POST provider_kind='embedding' without dimensions → 422."""
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        _install_profile_pool(main)
+
+        try:
+            response = TestClient(main.app).post(
+                "/v1/llm-profiles",
+                headers=TENANT_HEADERS,
+                json={
+                    "provider_type": "openai_compatible",
+                    "provider_kind": "embedding",
+                    "display_name": "No Dimensions",
+                    "base_url": "https://api.openai.com/v1",
+                    "model": "text-embedding-3-small",
+                },
+            )
+        finally:
+            _clear_app(main)
+
+        assert response.status_code == 422, response.json()
+        detail = response.json()["detail"]
+        assert "dimensions" in str(detail).lower()
+
+    def test_cannot_change_provider_kind(self, monkeypatch: Any) -> None:
+        """PATCH provider_kind on existing profile → 422 (kind is immutable)."""
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        pool.conn.seed_profile(_embedding_profile_payload())
+
+        try:
+            response = TestClient(main.app).patch(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+                json={"provider_kind": "reranker"},
+            )
+        finally:
+            _clear_app(main)
+
+        assert response.status_code == 422, response.json()
+        detail = response.json()["detail"]
+        assert "provider_kind" in str(detail).lower() or "kind" in str(detail).lower()
+
+    def test_reranker_accepts_top_n_only(self, monkeypatch: Any) -> None:
+        """POST provider_kind='reranker' with top_n (no dimensions) → 201."""
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        _install_profile_pool(main)
+
+        try:
+            response = TestClient(main.app).post(
+                "/v1/llm-profiles",
+                headers=TENANT_HEADERS,
+                json={
+                    "provider_type": "openai_compatible",
+                    "provider_kind": "reranker",
+                    "display_name": "Reranker Only",
+                    "base_url": "https://api.openai.com/v1",
+                    "model": "gpt-4.1-mini",
+                    "top_n": 15,
+                },
+            )
+        finally:
+            _clear_app(main)
+
+        assert response.status_code == 201, response.json()
+        payload = response.json()
+        assert payload["provider_kind"] == "reranker"
+        assert payload["top_n"] == 15
+        assert payload["dimensions"] is None
+
+
+# ═══════════════════════════════════════════════════════════════════════════════════
+#  TestKindFilteredListing
+# ═══════════════════════════════════════════════════════════════════════════════════
+
+
+class TestKindFilteredListing:
+    def test_filter_by_embedding_kind(self, monkeypatch: Any) -> None:
+        """GET ?kind=embedding → only embedding profiles."""
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        emb = _embedding_profile_payload()
+        emb["display_name"] = "Embedding Profile"
+        pool.conn.seed_profile(emb)
+        llm = _profile_payload()
+        llm["id"] = "22222222-2222-2222-2222-222222222222"
+        llm["display_name"] = "LLM Profile"
+        llm["provider_kind"] = "llm"
+        pool.conn.seed_profile(llm)
+
+        try:
+            response = TestClient(main.app).get(
+                "/v1/llm-profiles?kind=embedding", headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+
+        assert response.status_code == 200
+        payload = response.json()
+        profiles = payload["profiles"]
+        assert len(profiles) == 1
+        assert profiles[0]["provider_kind"] == "embedding"
+        assert profiles[0]["display_name"] == "Embedding Profile"
+
+    def test_empty_filter_returns_all(self, monkeypatch: Any) -> None:
+        """GET without kind → all profiles for the tenant."""
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        emb = _embedding_profile_payload()
+        emb["display_name"] = "Embedding Profile"
+        pool.conn.seed_profile(emb)
+        rerank = _reranker_profile_payload()
+        rerank["id"] = "22222222-2222-2222-2222-222222222222"
+        rerank["display_name"] = "Reranker Profile"
+        pool.conn.seed_profile(rerank)
+        llm = _profile_payload()
+        llm["id"] = "33333333-3333-3333-3333-333333333333"
+        llm["display_name"] = "LLM Profile"
+        llm["provider_kind"] = "llm"
+        pool.conn.seed_profile(llm)
+
+        try:
+            response = TestClient(main.app).get("/v1/llm-profiles", headers=TENANT_HEADERS)
+        finally:
+            _clear_app(main)
+
+        assert response.status_code == 200
+        payload = response.json()
+        profiles = payload["profiles"]
+        assert len(profiles) >= 3
+        display_names = {p["display_name"] for p in profiles}
+        assert "Embedding Profile" in display_names
+        assert "Reranker Profile" in display_names
+        assert "LLM Profile" in display_names
+
+
+# ═══════════════════════════════════════════════════════════════════════════════════
+#  TestEmbeddingReadinessProbe
+# ═══════════════════════════════════════════════════════════════════════════════════
+
+
+class TestEmbeddingReadinessProbe:
+    def test_embedding_readiness_probe(self, monkeypatch: Any) -> None:
+        """Mock /models response, verify readiness conditions include DimensionsCompatible."""
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        profile = _embedding_profile_payload(dimensions=1024)
+        profile.update(
+            {
+                "provider_type": "openai_compatible",
+                "base_url": "https://api.openai.com/v1",
+                "model": "text-embedding-3-small",
+                "api_key": RAW_SECRET,
+                "has_api_key": True,
+            }
+        )
+        pool.conn.seed_profile(profile)
+        monkeypatch.setattr(main.httpx, "AsyncClient", _MockAsyncClient)
+        _MockAsyncClient.json_payload = {
+            "data": [{"id": "text-embedding-3-small", "type": "embedding:ready"}]
+        }
+
+        try:
+            response = TestClient(main.app).post(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111/readiness",
+                headers=TENANT_HEADERS,
+                json={},
+            )
+        finally:
+            _clear_app(main)
+
+        assert response.status_code == 200, response.json()
+        payload = response.json()
+        _assert_redacted_profile_subset(payload)
+        assert payload["readiness_status"] in ("ready", "not_ready", "degraded")
+        readiness = payload["readiness"]
+        condition_names = list(readiness["condition_status"])
+        assert "DimensionsCompatible" in condition_names, (
+            f"Expected DimensionsCompatible in {condition_names}"
+        )
+        assert readiness["connection_attempted"] is True
+        assert readiness["condition_status"]["Configured"] is True
+
+
+# ═══════════════════════════════════════════════════════════════════════════════════
+#  TestRerankerReadinessProbe
+# ═══════════════════════════════════════════════════════════════════════════════════
+
+
+class TestRerankerReadinessProbe:
+    def test_reranker_readiness_probe(self, monkeypatch: Any) -> None:
+        """Mock /rerank response, verify readiness conditions include ModelCompatible."""
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        profile = _reranker_profile_payload(top_n=20)
+        profile.update(
+            {
+                "provider_type": "openai_compatible",
+                "base_url": "https://api.openai.com/v1",
+                "model": "gpt-4.1-mini",
+                "api_key": RAW_SECRET,
+                "has_api_key": True,
+            }
+        )
+        pool.conn.seed_profile(profile)
+        monkeypatch.setattr(main.httpx, "AsyncClient", _MockAsyncClient)
+        _MockAsyncClient.json_payload = {
+            "data": [{"id": "gpt-4.1-mini", "type": "chat:ready"}]
+        }
+
+        try:
+            response = TestClient(main.app).post(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111/readiness",
+                headers=TENANT_HEADERS,
+                json={},
+            )
+        finally:
+            _clear_app(main)
+
+        assert response.status_code == 200, response.json()
+        payload = response.json()
+        _assert_redacted_profile_subset(payload)
+        assert payload["readiness_status"] in ("ready", "not_ready", "degraded")
+        readiness = payload["readiness"]
+        condition_names = list(readiness["condition_status"])
+        assert "ModelCompatible" in condition_names, (
+            f"Expected ModelCompatible in {condition_names}"
+        )
+        assert readiness["connection_attempted"] is True
+        assert readiness["condition_status"]["Configured"] is True

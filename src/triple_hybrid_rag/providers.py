@@ -446,6 +446,43 @@ SECRET_MARKERS = ("api_key", "apikey", "secret", "token", "bearer", "password")
 SECRET_PREFIXES = ("sk-", "jina_")
 
 
+def resolve_profile_uuid(uuid_or_legacy: str, kind: str, config: RAGConfig) -> dict[str, object]:
+    """Resolve a provider profile UUID to its config override values.
+
+    Falls back to legacy provider strings (``"jina"``, ``"local"``) which
+    return an empty dict so the caller uses the raw *config* defaults.
+
+    Args:
+        uuid_or_legacy: Provider string — a UUID, ``"jina"``, ``"local"``, etc.
+        kind: ``"embedding"`` or ``"reranker"``.
+        config: Current ``RAGConfig`` (unused by stub; provided for future DB lookups).
+
+    Returns:
+        Dict with zero or more of:
+        ``api_key``, ``api_base``, ``model``, ``dimensions``,
+        ``task_query``, ``task_passage``, ``top_n``.
+        Returns an empty dict for legacy strings or when the DB pool is unavailable.
+    """
+    from triple_hybrid_rag.config import is_profile_uuid
+
+    if not is_profile_uuid(uuid_or_legacy):
+        # Legacy string — caller uses config defaults
+        return {}
+
+    # TODO: When DB pool is available, query rag_llm_provider_profiles for the UUID.
+    # SELECT api_key, base_url, model, dimensions, task_query, task_passage, top_n
+    # WHERE id = uuid AND provider_kind = kind AND is_active = TRUE
+    #   AND deleted_at IS NULL AND readiness_status = 'ready'
+    # AND tenant_id = config.rag_tenant_id
+
+    logger.warning(
+        "Profile UUID %s (kind=%s) could not be resolved (DB pool not available). Using defaults.",
+        uuid_or_legacy,
+        kind,
+    )
+    return {}
+
+
 @dataclass(frozen=True)
 class ProviderFactoryContext:
     """Context passed to concrete provider constructors."""
