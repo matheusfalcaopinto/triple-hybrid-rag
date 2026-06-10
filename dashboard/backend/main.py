@@ -2963,9 +2963,13 @@ async def _admin_models_response(request: Request, db_pool: Any = None) -> dict[
     config = get_settings()
     records = await _get_runtime_config_audit_history(db_pool, tenant_id=tenant_id)
     audit_history = [record for record in (_audit_record_dict(item) for item in records) if record]
+    models = [
+        model for model in _admin_model_groups(config)
+        if model.get("id") not in ("embedding", "reranker")
+    ]
     return {
         "tenant_id": tenant_id,
-        "models": _admin_model_groups(config),
+        "models": models,
         "audit_history": audit_history,
         "connection_attempted": False,
     }

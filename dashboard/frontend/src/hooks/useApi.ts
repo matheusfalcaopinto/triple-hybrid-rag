@@ -1074,18 +1074,19 @@ function tenantHeaders(tenantId: string): Record<string, string> {
 	return { "X-Tenant-ID": tenantId };
 }
 
-export function useLlmProfiles() {
+export function useLlmProfiles(kind?: ProviderKind) {
 	const { tenantId } = useTenant();
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	const fetchProfiles =
-		useCallback(async (kind?: ProviderKind): Promise<LlmProfileListResponse | null> => {
+		useCallback(async (kindOverride?: ProviderKind): Promise<LlmProfileListResponse | null> => {
+			const resolvedKind = kindOverride ?? kind;
 			setLoading(true);
 			setError(null);
 			try {
-				const endpoint = kind
-					? `/v1/llm-profiles?kind=${kind}`
+				const endpoint = resolvedKind
+					? `/v1/llm-profiles?kind=${resolvedKind}`
 					: "/v1/llm-profiles";
 				const data = await fetchApi<LlmProfileListResponse>(
 					endpoint,
@@ -1104,7 +1105,7 @@ export function useLlmProfiles() {
 			} finally {
 				setLoading(false);
 			}
-		}, [tenantId]);
+		}, [tenantId, kind]);
 
 	const createProfile = useCallback(
 		async (
