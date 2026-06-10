@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """
 Dashboard Backend - Triple-Hybrid-RAG
 
@@ -692,16 +694,8 @@ def _build_config_metadata() -> dict[str, dict]:
         "rag_chunk_overlap_tokens": {"category": "Chunking", "type": "integer", "description": "Overlap between chunks", "min": 0, "max": 200},
 
         # Provider Selection
-        "rag_embed_api_base": {"category": "Provider Selection", "type": "string", "description": "Embedding API base URL (local)"},
-        "rag_embed_model": {"category": "Provider Selection", "type": "string", "description": "Embedding model name (local)"},
         "rag_embed_dim_store": {"category": "Provider Selection", "type": "integer", "description": "Storage embedding dimension", "min": 256, "max": 4096},
         "rag_embed_batch_size": {"category": "Provider Selection", "type": "integer", "description": "Batch size for embeddings", "min": 1, "max": 1000},
-        "rag_embed_provider": {"category": "Provider Selection", "type": "string", "description": "Embedding provider: jina or local"},
-        "rag_rerank_provider": {"category": "Provider Selection", "type": "string", "description": "Reranker provider: jina or local"},
-        "jina_api_key": {"category": "Provider Selection", "type": "string", "description": "Jina AI API key (from jina.ai)"},
-        "jina_embed_model": {"category": "Provider Selection", "type": "string", "description": "Jina embedding model"},
-        "jina_embed_dimensions": {"category": "Provider Selection", "type": "integer", "description": "Jina embedding dimensions", "min": 256, "max": 2048},
-        "jina_rerank_model": {"category": "Provider Selection", "type": "string", "description": "Jina reranker model"},
 
         # Database
         "database_url": {"category": "Database", "type": "string", "description": "PostgreSQL connection URL"},
@@ -719,78 +713,8 @@ def _build_config_metadata() -> dict[str, dict]:
 
 
 async def get_config_metadata(request: Request, db_pool: Any) -> dict[str, dict]:
-    """Get configuration parameter metadata, with provider dropdowns populated from DB."""
-    metadata = _build_config_metadata()
-
-    # ── Populate provider dropdown options from DB profile registry ──
-    legacy_options: list[dict[str, str]] = [
-        {"value": "jina", "label": "Jina AI (legacy)"},
-        {"value": "local", "label": "Local (legacy)"},
-    ]
-
-    provider_kinds: dict[str, str] = {
-        "rag_embed_provider": "embedding",
-        "rag_rerank_provider": "reranker",
-    }
-
-    import asyncpg
-
-    for config_key, db_kind in provider_kinds.items():
-        options = list(legacy_options)  # default: legacy only
-        try:
-            if db_pool:
-                tenant_id = _route_tenant(request)
-                async with db_pool.acquire() as conn:
-                    rows = await conn.fetch(
-                        """
-                        SELECT id, display_name
-                        FROM rag_llm_provider_profiles
-                        WHERE provider_kind = $1
-                          AND tenant_id = $2
-                          AND is_active = TRUE
-                          AND deleted_at IS NULL
-                          AND readiness_status = 'ready'
-                        ORDER BY display_name ASC
-                        """,
-                        db_kind,
-                        tenant_id,
-                    )
-                profile_options = [
-                    {"value": str(row["id"]), "label": row["display_name"]}
-                    for row in rows
-                ]
-                options = profile_options + legacy_options
-            else:
-                conn = await asyncpg.connect(get_settings().database_url)
-                try:
-                    tenant_id = _route_tenant(request)
-                    rows = await conn.fetch(
-                        """
-                        SELECT id, display_name
-                        FROM rag_llm_provider_profiles
-                        WHERE provider_kind = $1
-                          AND tenant_id = $2
-                          AND is_active = TRUE
-                          AND deleted_at IS NULL
-                          AND readiness_status = 'ready'
-                        ORDER BY display_name ASC
-                        """,
-                        db_kind,
-                        tenant_id,
-                    )
-                    profile_options = [
-                        {"value": str(row["id"]), "label": row["display_name"]}
-                        for row in rows
-                    ]
-                    options = profile_options + legacy_options
-                finally:
-                    await conn.close()
-        except Exception:
-            pass  # DB unavailable → fall back to legacy-only options
-
-        metadata[config_key]["options"] = options
-
-    return metadata
+    """Get configuration parameter metadata."""
+    return _build_config_metadata()
 
 @app.get("/api/config")
 async def get_config(
