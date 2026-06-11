@@ -21,3 +21,22 @@
 - No additional deps added (no passlib, python-jose, authlib, argon2, scrypt).
 - `uv.lock` auto-updated (manual edit not needed).
 - Commit: `build(deps): add bcrypt and PyJWT for auth system`
+
+## 2026-06-10: Added auth tables to schema.sql
+
+### Tables added to `database/schema.sql`:
+- `rag_users` — user auth with email/password, FK target for created_by_user_id
+- `rag_tenants` — tenant orgs, PK is TEXT id (not UUID), references rag_users via created_by_user_id
+- `rag_user_tenant_memberships` — many-to-many with role CHECK ('owner', 'member'), ON DELETE CASCADE both sides
+- `rag_session_state` — session with composite PK (session_id, tenant_id), nullable FK to rag_users
+
+### Modified:
+- `rag_entity_mentions` — added `tenant_id TEXT NOT NULL DEFAULT 'default'` column
+
+### Key decisions:
+- Used `gen_random_uuid()` for new tables (existing tables use `uuid_generate_v4()`) since uuid-ossp is deprecated
+- Used `UNIQUE(email)` as a table-level constraint (not inline) to match grep acceptance pattern
+- Used `UNIQUE(id, display_name)` on rag_tenants (id acts as tenant_id conceptually)
+- Reused existing `update_updated_at_column()` trigger function; added triggers for rag_users and rag_tenants
+- Created partial index `idx_rag_tenants_active WHERE is_active` and `idx_rag_session_expires WHERE expires_at IS NOT NULL`
+- Added member-index style indexes for memberships and session state

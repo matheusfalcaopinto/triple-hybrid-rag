@@ -192,6 +192,7 @@ CREATE INDEX IF NOT EXISTS rag_relations_type_idx
 
 CREATE TABLE IF NOT EXISTS rag_entity_mentions (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    tenant_id TEXT NOT NULL DEFAULT 'default',
     entity_id UUID NOT NULL REFERENCES rag_entities(id) ON DELETE CASCADE,
     parent_chunk_id UUID REFERENCES rag_parent_chunks(id) ON DELETE SET NULL,
     child_chunk_id UUID REFERENCES rag_child_chunks(id) ON DELETE SET NULL,
@@ -615,3 +616,85 @@ CREATE INDEX IF NOT EXISTS rag_query_traces_trace_idx
 -- Index for chronological ordering by tenant
 CREATE INDEX IF NOT EXISTS rag_query_traces_created_idx
     ON rag_query_traces (tenant_id, created_at DESC);
+
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- MULTI-TENANT USER & SESSION MANAGEMENT
+-- ═══════════════════════════════════════════════════════════════════════════════
+
+-- Users (authentication)
+CREATE TABLE IF NOT EXISTS rag_users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    display_name TEXT,
+    is_admin BOOLEAN DEFAULT false,
+    password_changed_at TIMESTAMPTZ DEFAULT now(),
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    UNIQUE(email)
+);
+
+-- Tenants (organizations)
+CREATE TABLE IF NOT EXISTS rag_tenants (
+    id TEXT PRIMARY KEY,
+    display_name TEXT NOT NULL,
+    config JSONB DEFAULT '{}'::JSONB,
+    is_active BOOLEAN DEFAULT true,
+    created_by_user_id UUID REFERENCES rag_users(id),
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    UNIQUE(id, display_name)
+);
+
+-- User-tenant memberships
+CREATE TABLE IF NOT EXISTS rag_user_tenant_memberships (
+    user_id UUID NOT NULL REFERENCES rag_users(id) ON DELETE CASCADE,
+    tenant_id TEXT NOT NULL REFERENCES rag_tenants(id) ON DELETE CASCADE,
+    role TEXT DEFAULT 'member' CHECK (role IN ('owner', 'member')),
+    joined_at TIMESTAMPTZ DEFAULT now(),
+    PRIMARY KEY (user_id, tenant_id)
+);
+
+-- Session state
+CREATE TABLE IF NOT EXISTS rag_session_state (
+    session_id TEXT NOT NULL,
+    tenant_id TEXT NOT NULL,
+    user_id UUID REFERENCES rag_users(id),
+    subject_id TEXT NOT NULL,
+    state JSONB DEFAULT '{}'::JSONB,
+    metadata JSONB DEFAULT '{}'::JSONB,
+    last_trace_id TEXT,
+    expires_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    PRIMARY KEY (session_id, tenant_id)
+);
+
+-- Indexes for new tables
+CREATE INDEX IF NOT EXISTS idx_rag_users_email
+    ON rag_users (email);
+
+CREATE INDEX IF NOT EXISTS idx_rag_tenants_active
+    ON rag_tenants (is_active)
+    WHERE is_active;
+
+CREATE INDEX IF NOT EXISTS idx_rag_memberships_user
+    ON rag_user_tenant_memberships (user_id);
+
+CREATE INDEX IF NOT EXISTS idx_rag_memberships_tenant
+    ON rag_user_tenant_memberships (tenant_id);
+
+CREATE INDEX IF NOT EXISTS idx_rag_session_expires
+    ON rag_session_state (expires_at)
+    WHERE expires_at IS NOT NULL;
+
+-- Triggers for auto-updating updated_at on new tables
+CREATE TRIGGER update_rag_users_updated_at
+    BEFORE UPDATE ON rag_users
+    FOR EACH ROW
+    EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_rag_tenants_updated_at
+    BEFORE UPDATE ON rag_tenants
+    FOR EACH ROW
+    EXECUTE FUNCTION update_updated_at_column();
