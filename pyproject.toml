@@ -61,6 +61,9 @@ dependencies = [
     "tiktoken>=0.13.0",
     "jinja2",
     "cryptography>=48.0.0",
+    # Authentication
+    "bcrypt>=4.0.0",
+    "PyJWT>=2.0.0",
 ]
 
 [project.optional-dependencies]
@@ -93,6 +96,7 @@ dev = [
 
 [project.scripts]
 thr = "triple_hybrid_rag.cli:main"
+thr-dashboard = "triple_hybrid_rag.dev:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -109,7 +113,7 @@ testpaths = ["tests"]
 filterwarnings = [
     "ignore::DeprecationWarning",
 ]
-addopts = "--ignore=tests/test_config_migration.py --ignore=tests/test_runtime_config_audit.py --ignore=tests/test_feature_flags.py"
+addopts = "--ignore=tests/test_feature_flags.py"
 
 [tool.ruff]
 line-length = 100
