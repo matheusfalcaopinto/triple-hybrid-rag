@@ -94,5 +94,17 @@ class LoginResponse(BaseModel):
     tenants: list[TenantSummary]
 
 
+class UserWithTenants(BaseModel):
+    """Authenticated user profile returned by the /me endpoint."""
+
+    id: str
+    email: str
+    display_name: str | None = None
+    is_admin: bool = False
+    created_at: datetime | None = None
+    tenants: list[TenantSummary]
+
+
 # Rebuild models with forward references for Pydantic v2 compatibility.
 _ = LoginResponse.model_rebuild()
+_ = UserWithTenants.model_rebuild()

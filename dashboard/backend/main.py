@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 """
-Dashboard Backend - Triple-Hybrid-RAG
+
 
 FastAPI backend for the RAG dashboard supporting:
 - Multimodal file ingestion (PDF, DOCX, XLSX, CSV, images)
@@ -21,8 +21,10 @@ import math
 import shutil
 import tempfile
 import uuid
+
+import asyncpg
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from ipaddress import ip_address
 from pathlib import Path
 from typing import Annotated, Any
@@ -45,7 +47,18 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
 from dashboard.backend import _bootstrap  # noqa: F401
-from dashboard.backend.session_store import DEFAULT_SESSION_TTL_SECONDS, SessionRecord, SessionStore, _parse_command_count
+from dashboard.backend.auth_middleware import (
+    get_current_user,
+    require_admin,
+    verify_tenant_access,
+    verify_tenant_owner,
+)
+from dashboard.backend.session_store import (
+    DEFAULT_SESSION_TTL_SECONDS,
+    SessionRecord,
+    SessionStore,
+    _parse_command_count,
+)
 from triple_hybrid_rag.analytics import (
     BayesianNetwork,
     MonteCarloSimulationConfig,
@@ -60,6 +73,15 @@ from triple_hybrid_rag.analytics import (
     run_network_analytics,
     run_regime_detection,
     run_time_series_analysis,
+)
+from triple_hybrid_rag.auth.hashing import verify_password
+from triple_hybrid_rag.auth.models import (
+    AuthSession,
+    LoginRequest,
+    LoginResponse,
+    TenantSummary,
+    UserPublic,
+    UserWithTenants,
 )
 from triple_hybrid_rag.config import get_settings, reset_settings
 from triple_hybrid_rag.core.chunker import HierarchicalChunker
@@ -427,6 +449,67 @@ class GameTheoryAnalyticsRequest(BaseModel):
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
+# TENANT MANAGEMENT MODELS
+# ═══════════════════════════════════════════════════════════════════════════════
+
+_TENANT_ID_PATTERN = r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+_TENANT_ID_MAX_LEN = 63
+
+
+class CreateTenantRequest(BaseModel):
+    """Request body for creating a new tenant."""
+    id: str = Field(
+        min_length=1,
+        max_length=_TENANT_ID_MAX_LEN,
+        pattern=_TENANT_ID_PATTERN,
+        description="Unique tenant identifier (lowercase, alphanumeric + hyphens, max 63 chars)",
+    )
+    display_name: str = Field(
+        min_length=1,
+        max_length=255,
+        description="Human-readable tenant display name",
+    )
+
+
+class InviteMemberRequest(BaseModel):
+    """Request body for inviting a user to a tenant."""
+    email: str = Field(
+        min_length=3,
+        max_length=254,
+        description="Email address of the user to invite",
+    )
+
+
+class MemberResponse(BaseModel):
+    """Response for a tenant member."""
+    user_id: str
+    email: str
+    display_name: str | None = None
+    role: str
+    joined_at: str | None = None
+
+
+class TenantCreatedResponse(BaseModel):
+    """Response for a newly created tenant."""
+    id: str
+    display_name: str
+    role: str
+
+
+class TenantDeletedResponse(BaseModel):
+    """Response for tenant deletion."""
+    deleted: bool
+    tenant_id: str
+
+
+class MemberRemovedResponse(BaseModel):
+    """Response for member removal."""
+    removed: bool
+    user_id: str
+    tenant_id: str
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
 # SESSION MODELS
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -436,9 +519,11 @@ DEFAULT_SUBJECT_ID = "dashboard-user"
 
 
 class CreateSessionRequest(BaseModel):
-    """Dashboard session creation request."""
+    """Dashboard session creation request.
 
-    session_id: str | None = None
+    Session IDs are always server-generated — clients must never supply one.
+    """
+
     tenant_id: str = DEFAULT_TENANT_ID
     subject_id: str = DEFAULT_SUBJECT_ID
     state: dict[str, Any] = Field(default_factory=dict)
@@ -529,6 +614,205 @@ def _set_session_cookie(response: Response, record: SessionRecord) -> None:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
+# AUTH ENDPOINTS
+# ═══════════════════════════════════════════════════════════════════════════════
+
+_LOGIN_FAIL_DETAIL = "Invalid email or password"
+
+
+def _auth_set_session_cookie(response: Response, session_id: str) -> None:
+    response.set_cookie(
+        key="thr_session_id",
+        value=session_id,
+        path="/api",
+        samesite="lax",
+        httponly=True,
+        max_age=DEFAULT_SESSION_TTL_SECONDS,
+    )
+
+
+@app.post("/api/auth/login")
+async def login(body: LoginRequest, response: Response):
+    """Authenticate a user and create a session."""
+    conn: asyncpg.Connection | None = None
+    try:
+        conn = await asyncpg.connect(str(get_settings().database_url))
+    except Exception as exc:
+        logger.error("auth login db connect failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    try:
+        # 1. Look up user by email.
+        user_row = await conn.fetchrow(
+            "SELECT id, email, password_hash, display_name, is_admin, created_at FROM rag_users WHERE email = $1",
+            body.email,
+        )
+        if user_row is None:
+            raise HTTPException(status_code=401, detail=_LOGIN_FAIL_DETAIL)
+
+        # 2. Verify password.
+        if not verify_password(body.password, str(user_row["password_hash"])):
+            raise HTTPException(status_code=401, detail=_LOGIN_FAIL_DETAIL)
+
+        # 3. Create session.
+        session_id = uuid.uuid4().hex
+        user_id = str(user_row["id"])
+        now = datetime.now(UTC)
+        expires_at = now + timedelta(seconds=DEFAULT_SESSION_TTL_SECONDS)
+
+        try:
+            await conn.execute(
+                """INSERT INTO rag_session_state (session_id, tenant_id, user_id, subject_id, expires_at, created_at, updated_at)
+                   VALUES ($1, $2, $3::uuid, $4, $5, $6, $7)""",
+                session_id,
+                "default",
+                user_id,
+                body.email,
+                expires_at,
+                now,
+                now,
+            )
+        except Exception as exc:
+            logger.error("auth login session create failed: %s", exc)
+            raise HTTPException(status_code=503, detail="Database unavailable")
+
+        # 4. Query tenant memberships.
+        tenant_rows = await conn.fetch(
+            """SELECT t.id, t.display_name, m.role
+               FROM rag_user_tenant_memberships m
+               JOIN rag_tenants t ON t.id = m.tenant_id
+               WHERE m.user_id = $1::uuid""",
+            user_id,
+        )
+
+        tenants = [
+            TenantSummary(
+                id=str(row["id"]),
+                display_name=str(row["display_name"]),
+                role=str(row["role"]),
+            )
+            for row in tenant_rows
+        ]
+
+        _auth_set_session_cookie(response, session_id)
+
+        return LoginResponse(
+            session_id=session_id,
+            user=UserPublic(
+                id=user_id,
+                email=str(user_row["email"]),
+                display_name=user_row["display_name"],
+                is_admin=bool(user_row["is_admin"]),
+                created_at=user_row["created_at"],
+            ),
+            tenants=tenants,
+        )
+
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.error("auth login failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    finally:
+        try:
+            await conn.close()
+        except Exception:
+            pass
+
+
+@app.post("/api/auth/logout")
+async def logout(
+    request: Request,
+    response: Response,
+    _user: AuthSession = Depends(get_current_user),
+):
+    """Invalidate the current session."""
+    session_id = request.cookies.get("thr_session_id")
+    if not session_id:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    conn: asyncpg.Connection | None = None
+    try:
+        conn = await asyncpg.connect(str(get_settings().database_url))
+    except Exception as exc:
+        logger.error("auth logout db connect failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    try:
+        await conn.execute(
+            "DELETE FROM rag_session_state WHERE session_id = $1",
+            session_id,
+        )
+    except Exception as exc:
+        logger.error("auth logout session delete failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    finally:
+        try:
+            await conn.close()
+        except Exception:
+            pass
+
+    response.delete_cookie(key="thr_session_id", path="/api")
+    return {"status": "logged_out"}
+
+
+@app.get("/api/auth/me")
+async def me(user: AuthSession = Depends(get_current_user)):
+    """Return the current authenticated user's profile and tenant list."""
+    conn: asyncpg.Connection | None = None
+    try:
+        conn = await asyncpg.connect(str(get_settings().database_url))
+    except Exception as exc:
+        logger.error("auth me db connect failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    try:
+        user_row = await conn.fetchrow(
+            "SELECT id, email, display_name, is_admin, created_at FROM rag_users WHERE id = $1::uuid",
+            user.user_id,
+        )
+        if user_row is None:
+            raise HTTPException(status_code=401, detail="User not found")
+
+        tenant_rows = await conn.fetch(
+            """SELECT t.id, t.display_name, m.role
+               FROM rag_user_tenant_memberships m
+               JOIN rag_tenants t ON t.id = m.tenant_id
+               WHERE m.user_id = $1::uuid""",
+            user.user_id,
+        )
+
+        tenants = [
+            TenantSummary(
+                id=str(row["id"]),
+                display_name=str(row["display_name"]),
+                role=str(row["role"]),
+            )
+            for row in tenant_rows
+        ]
+
+        return UserWithTenants(
+            id=str(user_row["id"]),
+            email=str(user_row["email"]),
+            display_name=user_row["display_name"],
+            is_admin=bool(user_row["is_admin"]),
+            created_at=user_row["created_at"],
+            tenants=tenants,
+        )
+
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.error("auth me failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    finally:
+        try:
+            await conn.close()
+        except Exception:
+            pass
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
 # SESSION ENDPOINTS
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -536,7 +820,6 @@ def _set_session_cookie(response: Response, record: SessionRecord) -> None:
 @app.post("/api/sessions", status_code=201)
 async def create_session(body: CreateSessionRequest, response: Response):
     session = await get_session_store().create(
-        session_id=body.session_id,
         tenant_id=body.tenant_id,
         subject_id=body.subject_id,
         state=body.state,
@@ -607,6 +890,15 @@ async def expire_due_sessions():
 # ═══════════════════════════════════════════════════════════════════════════════
 # HEALTH & INFO
 # ═══════════════════════════════════════════════════════════════════════════════
+
+async def get_db_pool() -> Any:
+    """Placeholder pool dependency. Tests override this."""
+    return None
+
+
+async def get_optional_db_pool() -> Any:
+    """Placeholder pool dependency for optional pool access. Tests override this."""
+    return None
 
 @app.get("/api/health")
 async def health_check():
@@ -687,15 +979,19 @@ def _build_config_metadata() -> dict[str, dict]:
         "rag_diversity_mmr_lambda": {"category": "Diversity", "type": "float", "description": "MMR lambda for diversity", "min": 0, "max": 1},
         "rag_diversity_max_per_document": {"category": "Diversity", "type": "integer", "description": "Max results from single document", "min": 1, "max": 10},
 
-        # Chunking
-        "rag_parent_child_chunking": {"category": "Chunking", "type": "boolean", "description": "Enable hierarchical chunking"},
-        "rag_parent_chunk_tokens": {"category": "Chunking", "type": "integer", "description": "Target parent chunk size", "min": 100, "max": 2000},
-        "rag_child_chunk_tokens": {"category": "Chunking", "type": "integer", "description": "Target child chunk size", "min": 50, "max": 500},
-        "rag_chunk_overlap_tokens": {"category": "Chunking", "type": "integer", "description": "Overlap between chunks", "min": 0, "max": 200},
+        # Chunking & Embedding
+        "rag_parent_child_chunking": {"category": "Chunking & Embedding", "type": "boolean", "description": "Enable hierarchical chunking"},
+        "rag_parent_chunk_tokens": {"category": "Chunking & Embedding", "type": "integer", "description": "Target parent chunk size", "min": 100, "max": 2000},
+        "rag_child_chunk_tokens": {"category": "Chunking & Embedding", "type": "integer", "description": "Target child chunk size", "min": 50, "max": 500},
+        "rag_chunk_overlap_tokens": {"category": "Chunking & Embedding", "type": "integer", "description": "Overlap between chunks", "min": 0, "max": 200},
+        "rag_embed_dim_store": {"category": "Chunking & Embedding", "type": "integer", "description": "Storage embedding dimension", "min": 256, "max": 4096},
+        "rag_embed_batch_size": {"category": "Chunking & Embedding", "type": "integer", "description": "Batch size for embeddings", "min": 1, "max": 1000},
 
         # Provider Selection
-        "rag_embed_dim_store": {"category": "Provider Selection", "type": "integer", "description": "Storage embedding dimension", "min": 256, "max": 4096},
-        "rag_embed_batch_size": {"category": "Provider Selection", "type": "integer", "description": "Batch size for embeddings", "min": 1, "max": 1000},
+        "rag_llm_provider": {"category": "Provider Selection", "type": "select", "description": "Active LLM provider profile"},
+        "rag_embed_provider": {"category": "Provider Selection", "type": "select", "description": "Active embedding provider profile"},
+        "rag_rerank_provider": {"category": "Provider Selection", "type": "select", "description": "Active reranker provider profile"},
+        "rag_ocr_provider": {"category": "Provider Selection", "type": "select", "description": "Active OCR provider profile"},
 
         # Database
         "database_url": {"category": "Database", "type": "string", "description": "PostgreSQL connection URL"},
@@ -713,8 +1009,41 @@ def _build_config_metadata() -> dict[str, dict]:
 
 
 async def get_config_metadata(request: Request, db_pool: Any) -> dict[str, dict]:
-    """Get configuration parameter metadata."""
-    return _build_config_metadata()
+    """Get configuration parameter metadata, enriching provider fields with active profiles."""
+    metadata = _build_config_metadata()
+
+    # Populate provider dropdown options from active profiles
+    if db_pool:
+        try:
+            async with db_pool.acquire() as conn:
+                profiles = await conn.fetch(
+                    """
+                    SELECT display_name, provider_kind, id
+                    FROM rag_llm_provider_profiles
+                    WHERE tenant_id = $1 AND deleted_at IS NULL
+                    ORDER BY provider_kind, display_name
+                    """,
+                    request.headers.get("X-Tenant-ID", "default"),
+                )
+                kind_map: dict[str, list[dict[str, str]]] = {}
+                for p in profiles:
+                    kind = p["provider_kind"]
+                    kind_map.setdefault(kind, []).append({
+                        "value": str(p["id"]),
+                        "label": p["display_name"],
+                    })
+                if "embedding" in kind_map:
+                    metadata["rag_embed_provider"]["options"] = kind_map["embedding"]
+                if "reranker" in kind_map:
+                    metadata["rag_rerank_provider"]["options"] = kind_map["reranker"]
+                if "llm" in kind_map:
+                    metadata["rag_llm_provider"]["options"] = kind_map["llm"]
+                if "ocr" in kind_map:
+                    metadata["rag_ocr_provider"]["options"] = kind_map["ocr"]
+        except Exception:
+            pass  # Degraded mode — no dropdown options
+
+    return metadata
 
 @app.get("/api/config")
 async def get_config(
@@ -780,6 +1109,224 @@ async def reload_config():
     reset_settings()
     return {"status": "reloaded"}
 
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# TENANT MANAGEMENT
+# ═══════════════════════════════════════════════════════════════════════════════
+
+
+@app.get("/api/tenants")
+async def list_tenants(user: AuthSession = Depends(get_current_user)):
+    """Return all tenants the authenticated user belongs to with their roles."""
+    pool = await _resolve_db_pool()
+    if pool is None:
+        return []
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            "SELECT t.id, t.display_name, m.role "
+            "FROM rag_user_tenant_memberships m "
+            "JOIN rag_tenants t ON t.id = m.tenant_id "
+            "WHERE m.user_id = $1::uuid "
+            "ORDER BY t.display_name",
+            user.user_id,
+        )
+    return [
+        {"id": row["id"], "display_name": row["display_name"], "role": row["role"]}
+        for row in rows
+    ]
+
+
+@app.post("/api/tenants", status_code=200)
+async def create_tenant(
+    body: CreateTenantRequest,
+    user: AuthSession = Depends(get_current_user),
+):
+    """Create a new tenant and auto-add the creator as owner."""
+    pool = await _resolve_db_pool()
+    if pool is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    async with pool.acquire() as conn:
+        try:
+            await conn.execute(
+                "INSERT INTO rag_tenants (id, display_name, created_by_user_id) "
+                "VALUES ($1, $2, $3::uuid)",
+                body.id,
+                body.display_name,
+                user.user_id,
+            )
+        except Exception:
+            detail = f"Tenant '{body.id}' may already exist"
+            raise HTTPException(status_code=409, detail=detail)
+
+        await conn.execute(
+            "INSERT INTO rag_user_tenant_memberships (user_id, tenant_id, role) "
+            "VALUES ($1::uuid, $2, 'owner')",
+            user.user_id,
+            body.id,
+        )
+
+    return TenantCreatedResponse(id=body.id, display_name=body.display_name, role="owner")
+
+
+@app.delete("/api/tenants/{tenant_id}")
+async def delete_tenant(
+    tenant_id: str,
+    user: AuthSession = Depends(get_current_user),
+):
+    """Delete a tenant (only its owner can). Cascade removes memberships."""
+    pool = await _resolve_db_pool()
+    if pool is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    async with pool.acquire() as conn:
+        membership = await conn.fetchrow(
+            "SELECT role FROM rag_user_tenant_memberships "
+            "WHERE user_id = $1::uuid AND tenant_id = $2",
+            user.user_id,
+            tenant_id,
+        )
+        if membership is None:
+            raise HTTPException(status_code=403, detail="Access denied to this tenant")
+        role: str = membership["role"]
+        if role != "owner":
+            raise HTTPException(status_code=403, detail="Owner access required")
+
+        result = await conn.execute(
+            "DELETE FROM rag_tenants WHERE id = $1",
+            tenant_id,
+        )
+    actual_result_str: str = result
+    deleted = "DELETE 1" in actual_result_str
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Tenant '{tenant_id}' not found")
+    return TenantDeletedResponse(deleted=True, tenant_id=tenant_id)
+
+
+@app.get("/api/tenants/{tenant_id}/members")
+async def list_tenant_members(
+    tenant_id: str,
+    user: AuthSession = Depends(get_current_user),
+):
+    """List all members of a tenant (accessible to any member)."""
+    pool = await _resolve_db_pool()
+    if pool is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    async with pool.acquire() as conn:
+        membership = await conn.fetchrow(
+            "SELECT role FROM rag_user_tenant_memberships "
+            "WHERE user_id = $1::uuid AND tenant_id = $2",
+            user.user_id,
+            tenant_id,
+        )
+        if membership is None:
+            raise HTTPException(status_code=403, detail="Access denied to this tenant")
+
+        rows = await conn.fetch(
+            "SELECT u.id AS user_id, u.email, u.display_name, m.role, m.joined_at "
+            "FROM rag_user_tenant_memberships m "
+            "JOIN rag_users u ON u.id = m.user_id "
+            "WHERE m.tenant_id = $1 "
+            "ORDER BY m.joined_at",
+            tenant_id,
+        )
+    return [
+        MemberResponse(
+            user_id=str(row["user_id"]),
+            email=row["email"] or "",
+            display_name=row["display_name"],
+            role=row["role"],
+            joined_at=row["joined_at"].isoformat() if row["joined_at"] else None,
+        )
+        for row in rows
+    ]
+
+
+@app.post("/api/tenants/{tenant_id}/members", status_code=200)
+async def invite_tenant_member(
+    tenant_id: str,
+    body: InviteMemberRequest,
+    user: AuthSession = Depends(get_current_user),
+):
+    """Invite a user to a tenant by email (only the owner can invite)."""
+    pool = await _resolve_db_pool()
+    if pool is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    async with pool.acquire() as conn:
+        membership = await conn.fetchrow(
+            "SELECT role FROM rag_user_tenant_memberships "
+            "WHERE user_id = $1::uuid AND tenant_id = $2",
+            user.user_id,
+            tenant_id,
+        )
+        if membership is None or membership["role"] != "owner":
+            raise HTTPException(status_code=403, detail="Owner access required")
+
+        user_row = await conn.fetchrow(
+            "SELECT id FROM rag_users WHERE email = $1",
+            body.email,
+        )
+        if user_row is None:
+            raise HTTPException(status_code=404, detail=f"User '{body.email}' not found")
+
+        invited_user_id = str(user_row["id"])
+        try:
+            await conn.execute(
+                "INSERT INTO rag_user_tenant_memberships (user_id, tenant_id, role) "
+                "VALUES ($1::uuid, $2, 'member')",
+                invited_user_id,
+                tenant_id,
+            )
+        except Exception:
+            raise HTTPException(
+                status_code=409,
+                detail=f"User '{body.email}' is already a member of this tenant",
+            )
+
+    return {"user_id": invited_user_id, "tenant_id": tenant_id, "role": "member"}
+
+
+@app.delete("/api/tenants/{tenant_id}/members/{user_id}")
+async def remove_tenant_member(
+    tenant_id: str,
+    user_id: str,
+    user: AuthSession = Depends(get_current_user),
+):
+    """Remove a member from a tenant (only the owner can remove)."""
+    pool = await _resolve_db_pool()
+    if pool is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    async with pool.acquire() as conn:
+        membership = await conn.fetchrow(
+            "SELECT role FROM rag_user_tenant_memberships "
+            "WHERE user_id = $1::uuid AND tenant_id = $2",
+            user.user_id,
+            tenant_id,
+        )
+        if membership is None or membership["role"] != "owner":
+            raise HTTPException(status_code=403, detail="Owner access required")
+
+        result = await conn.execute(
+            "DELETE FROM rag_user_tenant_memberships "
+            "WHERE tenant_id = $1 AND user_id = $2::uuid",
+            tenant_id,
+            user_id,
+        )
+    actual_result_str: str = result
+    removed = "DELETE 1" in actual_result_str
+    if not removed:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Membership not found for user '{user_id}' in tenant '{tenant_id}'",
+        )
+    return MemberRemovedResponse(removed=True, user_id=user_id, tenant_id=tenant_id)
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# INGESTION
 # ═══════════════════════════════════════════════════════════════════════════════
 # INGESTION - Multimodal Pipeline
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -2754,16 +3301,6 @@ async def _attach_claim_context(conn: Any, tenant_id: str, facts: list[dict[str,
 
 
 # Pool dependency stubs — tests override these via dependency_overrides
-async def get_db_pool() -> Any:
-    """Placeholder pool dependency. Tests override this."""
-    return None
-
-
-async def get_optional_db_pool() -> Any:
-    """Placeholder pool dependency for optional pool access. Tests override this."""
-    return None
-
-
 def _config_value(config: Any, key: str, default: Any = None) -> Any:
     if key in _runtime_config_overrides:
         return _runtime_config_overrides[key]
@@ -6389,11 +6926,13 @@ def _is_llm_endpoint_safe(url: str, provider_type: str) -> bool:
 
 def _profile_models_urls(base_url: str, provider_type: str) -> list[str]:
     normalized = base_url.rstrip("/")
-    urls = [f"{normalized}/models"]
+    models_path = "/v1/models" if provider_type == "local_vrag" else "/models"
+    urls = [f"{normalized}{models_path}"]
     parsed = urlparse(normalized)
     if provider_type in _LOCAL_LLM_PROVIDERS and parsed.scheme == "https":
         http_base = urlunparse(parsed._replace(scheme="http"))
-        urls.append(f"{http_base.rstrip('/')}/models")
+        http_models_path = "/v1/models" if provider_type == "local_vrag" else "/models"
+        urls.append(f"{http_base.rstrip('/')}{http_models_path}")
     return urls
 
 
@@ -7245,14 +7784,20 @@ async def check_llm_profile_readiness(
                 if provider_kind == "embedding":
                     condition_status.setdefault("ModelCompatible", True)
                     condition_status.setdefault("DimensionsCompatible", True)
-                    embed_url = f"{base_url.rstrip('/')}/embeddings"
-                    embed_payload: dict[str, Any] = {
-                        "model": profile_model,
-                        "input": [{"text": "readiness check"}],
-                    }
+                    embed_url = f"{base_url.rstrip('/')}/v1/embeddings" if provider_type == "local_vrag" else f"{base_url.rstrip('/')}/embeddings"
                     dimensions_val = profile.get("dimensions")
-                    if dimensions_val:
-                        embed_payload["dimensions"] = dimensions_val
+                    if provider_type == "local_vrag":
+                        embed_payload: dict[str, Any] = {
+                            "model": profile_model,
+                            "input": "readiness check",
+                        }
+                    else:
+                        embed_payload: dict[str, Any] = {
+                            "model": profile_model,
+                            "input": [{"text": "readiness check"}],
+                        }
+                        if dimensions_val:
+                            embed_payload["dimensions"] = dimensions_val
                     try:
                         connection_attempted = True
                         resp = await client.post(
@@ -7302,7 +7847,7 @@ async def check_llm_profile_readiness(
                 # ── Reranker probe ──────────────────────────────────────
                 elif provider_kind == "reranker":
                     condition_status.setdefault("ModelCompatible", True)
-                    rerank_url = f"{base_url.rstrip('/')}/rerank"
+                    rerank_url = f"{base_url.rstrip('/')}/rerank" if provider_type == "local_vrag" else f"{base_url.rstrip('/')}/rerank"
                     rerank_payload: dict[str, Any] = {
                         "model": profile_model,
                         "query": "test",
@@ -7326,7 +7871,7 @@ async def check_llm_profile_readiness(
                                 results
                                 and isinstance(results, list)
                                 and isinstance(results[0], dict)
-                                and "relevance_score" in results[0]
+                                and ("relevance_score" in results[0] or "score" in results[0])
                             ):
                                 pass  # ModelCompatible stays True
                             else:
@@ -7342,6 +7887,12 @@ async def check_llm_profile_readiness(
                     except Exception as exc:
                         condition_status["Reachable"] = False
                         details.setdefault("reasons", {})["Reachable"] = exc.__class__.__name__
+
+                # ── OCR probe ───────────────────────────────────────────
+                elif provider_kind == "ocr":
+                    condition_status.setdefault("ModelCompatible", True)
+                    condition_status.setdefault("Reachable", True)
+                    condition_status["Ready"] = True
 
                 # ── LLM probe (existing behaviour) ──────────────────────
                 else:
@@ -7556,16 +8107,19 @@ async def activate_llm_profile(
                             detail={"reason": "profile_readiness_not_fresh"},
                         )
 
-                    # Deactivate all other tenant profiles
+                    # Deactivate all other same-kind tenant profiles
                     await conn.execute(
                         """
                         UPDATE rag_llm_provider_profiles
                         SET is_active = FALSE, updated_at = $1
-                        WHERE tenant_id = $2 AND deleted_at IS NULL AND id != $3::uuid
+                        WHERE tenant_id = $2 AND deleted_at IS NULL
+                          AND id != $3::uuid
+                          AND provider_kind = $4
                         """,
                         now,
                         tenant_id,
                         profile_id,
+                        profile["provider_kind"],
                     )
 
                     # Activate this one

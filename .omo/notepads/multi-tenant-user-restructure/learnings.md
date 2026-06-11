@@ -63,6 +63,24 @@
 - Password weakness from `validate_password_strength()` is printed as a warning to stderr but does not block bootstrap.
 - Table names used: `rag_users`, `rag_tenants`, `rag_user_tenant_memberships` (from Task 2 schema).
 
+## 2026-06-10 — Auth routes with TDD on dashboard backend
+
+- Created `dashboard/backend/tests/test_auth_routes.py` with 6 tests (TDD — RED first).
+- Added 3 auth endpoints to `dashboard/backend/main.py`:
+  - `POST /api/auth/login` — validates credentials with `verify_password()`, creates session via direct `asyncpg` INSERT into `rag_session_state`, queries `rag_user_tenant_memberships` → `rag_tenants` for tenant list, sets `thr_session_id` cookie (httponly, samesite=lax, path=/api).
+  - `POST /api/auth/logout` — `Depends(get_current_user)`, DELETEs session from DB, clears cookie.
+  - `GET /api/auth/me` — `Depends(get_current_user)`, returns `UserWithTenants` (user profile + tenant list).
+- Added `UserWithTenants` Pydantic model to `src/triple_hybrid_rag/auth/models.py` for the `/me` response.
+- Key decisions:
+  - Session ID server-generated via `uuid.uuid4().hex` (32-char hex).
+  - Same error message "Invalid email or password" for wrong password AND nonexistent email (no user enumeration).
+  - All DB access uses direct `asyncpg.connect()` — no service layer or pool (same pattern as `auth_middleware.py`). Pool + dependency injection deferred to Wave 3.
+  - Cookie: httponly=True, samesite='lax', path='/api', max_age=DEFAULT_SESSION_TTL_SECONDS (24h).
+  - `timedelta` added to `from datetime import` in main.py.
+  - Imported `verify_password` from `triple_hybrid_rag.auth.hashing`, `LoginRequest`/`LoginResponse`/`UserPublic`/`TenantSummary`/`UserWithTenants`/`AuthSession` from `triple_hybrid_rag.auth.models`.
+- Tests use `importlib.util.spec_from_file_location` to dynamically load `main.py`, mock `asyncpg.connect()` with `AsyncMock` connection returning pre-configured rows, and `fastapi.testclient.TestClient`.
+- All 6 tests pass GREEN.
+
 ## 2026-06-10 — Auth middleware for FastAPI dashboard
 
 - Created `dashboard/backend/auth_middleware.py` with 5 FastAPI dependency functions.
@@ -113,4 +131,25 @@
 - Error messages use `not a member` / `Only owners can` patterns for easy `match=` in tests.
 - ruff clean, mypy clean (0 new errors; 57 pre-existing in other files).
 - 8 of the 19 tests correspond to the task-specified test names; 11 additional cover
-  edge cases (non-member add, user not found, remove nonexistent, query helpers).
+   edge cases (non-member add, user not found, remove nonexistent, query helpers).
+
+## 2026-06-10 — TenantService upgrade (Task 4)
+
+- Updated `src/triple_hybrid_rag/tenant.py` and `tests/test_tenant.py`.
+- 45 tests pass (30 pre-existing + 15 new), ruff clean, formatting compliant.
+- Key design decisions:
+  - `create_tenant(tenant_id, display_name, created_by_user_id, config=None)` — new signature adds `created_by_user_id` and renames `config_overrides`→`config`; auto-inserts owner membership via `ON CONFLICT DO NOTHING`.
+  - `delete_tenant(tenant_id, requesting_user_id)` — new `requesting_user_id` param; verifies ownership via `SELECT role FROM rag_user_tenant_memberships` before delete; raises `PermissionError` if not owner; cascade handled by FK.
+  - `list_tenants_for_user(user_id)` — JOIN `rag_tenants`+`rag_user_tenant_memberships`, returns `list[tuple[Tenant, str]]`.
+  - `validate_tenant_id_format(tenant_id)` — standalone module-level function; regex `^[a-z0-9][a-z0-9-]*[a-z0-9]$`, 3-63 chars; `isinstance(str, ...)` guard (not a classmethod — imported at module level in tests to avoid `self` binding).
+  - `_ensure_table()` — not present in current code (remnant from earlier design); no action needed.
+- New tests (6 task-specified + extras):
+  - `test_create_tenant_auto_adds_owner_membership` — verifies execute called with membership INSERT.
+  - `test_create_duplicate_tenant_id_raises` — mocks `asyncpg.UniqueViolationError`.
+  - `test_delete_tenant_cascades` — verifies membership check + delete flow.
+  - `test_list_tenants_for_user` — verifies JOIN query and (tenant, role) tuple return.
+  - `test_validate_tenant_id_format` — parametrized: 6 valid + 8 invalid cases + non-string guard.
+  - `test_non_owner_cannot_delete` — raises `PermissionError` for member role.
+  - `test_non_member_cannot_delete` — raises `PermissionError` for absent membership.
+- Existing tests updated: `create_tenant` calls now pass `created_by_user_id`; `delete_tenant` calls pass `requesting_user_id`; `TestDeleteTenant._membership_record()` helper added.
+- No new mypy errors; 63 pre-existing across other files; LSP warnings are pre-existing `reportMissingTypeStubs`/`reportAny` from asyncpg.
