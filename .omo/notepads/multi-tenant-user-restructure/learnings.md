@@ -40,3 +40,57 @@
 - Reused existing `update_updated_at_column()` trigger function; added triggers for rag_users and rag_tenants
 - Created partial index `idx_rag_tenants_active WHERE is_active` and `idx_rag_session_expires WHERE expires_at IS NOT NULL`
 - Added member-index style indexes for memberships and session state
+
+## 2026-06-10 — bcrypt password hashing module (TDD)
+
+- Created `hashing.py` with `hash_password()`, `verify_password()`, `validate_password_strength()`, and `create_test_password()`.
+- `hash_password` uses `bcrypt.hashpw(password.encode(), bcrypt.gensalt(rounds=12)).decode()` to return a str.
+- `verify_password` uses `bcrypt.checkpw(password.encode(), hashed.encode())` — both sides encoded.
+- `validate_password_strength` returns `list[str]` — empty list = valid. Checks: non-empty, length >= 8.
+- `PASSWORD_MIN_LENGTH = 8` constant exported from the module.
+- `create_test_password()` returns `"test-password-123"` for test fixtures.
+- TDD followed: tests written first (RED → ModuleNotFoundError confirmed), then implementation (GREEN — 6/6 pass).
+- Tests: roundtrip, salt uniqueness, wrong password rejection, short password, empty password, output format (`$2b$12$` prefix).
+
+## 2026-06-10 — `thr admin bootstrap` CLI subcommand
+
+- Added `admin` → `bootstrap` nested subcommand to `cli.py`.
+- Uses nested subparsers: `admin_parser.add_subparsers(dest="admin_command")` with `bootstrap` as sub-subcommand.
+- `--email` required CLI flag; `--password` optional — uses `getpass.getpass()` prompt if omitted.
+- Lazy imports (`import asyncpg` and `from triple_hybrid_rag.auth.hashing import ...`) inside the async function body to avoid breaking other CLI commands if hashing module or asyncpg is unavailable.
+- `asyncio.run(_run_admin_bootstrap(args))` wrapper since argparse dispatch is synchronous.
+- All inserts use `ON CONFLICT DO NOTHING` for idempotency.
+- Password weakness from `validate_password_strength()` is printed as a warning to stderr but does not block bootstrap.
+- Table names used: `rag_users`, `rag_tenants`, `rag_user_tenant_memberships` (from Task 2 schema).
+
+## 2026-06-10 — Auth middleware for FastAPI dashboard
+
+- Created `dashboard/backend/auth_middleware.py` with 5 FastAPI dependency functions.
+- All DB access via `asyncpg.connect()` directly (no pool, no service layer — Wave 2 upgrade path).
+- `get_current_user`: cookie `thr_session_id` → `rag_session_state` query → `rag_users` lookup → password-change expiry check → returns `AuthSession`.
+- `require_admin`: checks `user.is_admin`, raises 403.
+- `verify_tenant_access`: reads `X-Tenant-ID` header, queries `rag_user_tenant_memberships`, stores role in `user.roles` for downstream guards.
+- `verify_tenant_owner`: after `verify_tenant_access`, checks `"owner" in user.roles`.
+- `deny_tenant_access`: admin guard — rejects if `X-Tenant-ID` header present (admins shouldn't operate in tenant context).
+- DB connection failures return 503 (not 500). Session IDs and user emails redacted in logs (`[REDACTED]`).
+- `AuthSession` is a mutable dataclass — `verify_tenant_access` mutates `tenant_id` and `roles` in place.
+- No imports from `dashboard/backend/main.py` (avoids circular imports).
+- Created `dashboard/backend/tests/auth_bypass.py` with `install_test_auth_override()` — patches `get_current_user` via FastAPI `dependency_overrides` in test mode (`RAG_TEST_MODE=true`).
+
+## 2026-06-10 — UserService with TDD (Task 5)
+
+- Created `src/triple_hybrid_rag/auth/user_service.py` with full CRUD via asyncpg.Pool.
+- Created `tests/test_user_service.py` with 17 tests across 9 test classes.
+- TDD cycle: RED (ModuleNotFoundError) → GREEN (17/17 pass) → REFACTOR (ruff clean).
+- Follows same `_row_to_x()` pattern as TenantService, converting asyncpg.Record → dataclass.
+- Key design decisions:
+  - `demote_from_admin`: checks `count_admins()` first (guard against last-admin removal), then does `UPDATE WHERE id=$1 AND is_admin=TRUE RETURNING ...` — single query avoids separate fetch-then-update.
+  - `create_user`: catches `asyncpg.UniqueViolationError` and converts to `ValueError("already exists")`.
+  - `change_password`: validates password strength before hashing, updates both `password_hash` and `password_changed_at` in one query.
+  - `delete_user`: memberships cascade via FK `ON DELETE CASCADE` (no manual cleanup needed).
+  - `count_admins`: uses `fetchval` returning `int` for efficiency.
+- Mock pattern: `_make_pool()` with `AsyncMock(return_value=None)` for `fetchrow` so unmocked calls default to "not found".
+- `_make_record()` creates fake `MagicMock` with `__getitem__` dict access to simulate asyncpg.Record.
+- `str(row["id"])` in `_row_to_user()` handles both real UUID objects and string mock values.
+- `from __future__ import annotations` + module-level `logging.getLogger(__name__)`.
+- No imports from dashboard, no SQLAlchemy ORM, no password/email logging.
