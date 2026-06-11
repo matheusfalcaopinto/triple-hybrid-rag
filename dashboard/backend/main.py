@@ -50,8 +50,6 @@ from dashboard.backend import _bootstrap  # noqa: F401
 from dashboard.backend.auth_middleware import (
     get_current_user,
     require_admin,
-    verify_tenant_access,
-    verify_tenant_owner,
 )
 from dashboard.backend.session_store import (
     DEFAULT_SESSION_TTL_SECONDS,
@@ -83,6 +81,7 @@ from triple_hybrid_rag.auth.models import (
     UserPublic,
     UserWithTenants,
 )
+from triple_hybrid_rag.auth.user_service import UserService
 from triple_hybrid_rag.config import get_settings, reset_settings
 from triple_hybrid_rag.core.chunker import HierarchicalChunker
 from triple_hybrid_rag.core.embedder import get_embedder, reset_embedder
@@ -507,6 +506,35 @@ class MemberRemovedResponse(BaseModel):
     removed: bool
     user_id: str
     tenant_id: str
+
+
+class CreateUserRequest(BaseModel):
+    """Request body for admin user creation."""
+
+    email: str = Field(
+        min_length=3,
+        max_length=254,
+        description="Email address of the new user",
+    )
+    password: str = Field(
+        min_length=8,
+        max_length=128,
+        description="Plaintext password (validated server-side, never logged)",
+    )
+    display_name: str | None = Field(
+        default=None,
+        max_length=255,
+        description="Optional display name",
+    )
+    is_admin: bool = Field(
+        default=False,
+        description="Whether the new user has admin privileges",
+    )
+
+
+class DeleteResponse(BaseModel):
+    """Generic deletion response."""
+    detail: str = "User deleted"
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1155,9 +1183,9 @@ async def create_tenant(
                 body.display_name,
                 user.user_id,
             )
-        except Exception:
+        except Exception as err:
             detail = f"Tenant '{body.id}' may already exist"
-            raise HTTPException(status_code=409, detail=detail)
+            raise HTTPException(status_code=409, detail=detail) from err
 
         await conn.execute(
             "INSERT INTO rag_user_tenant_memberships (user_id, tenant_id, role) "
@@ -1279,11 +1307,11 @@ async def invite_tenant_member(
                 invited_user_id,
                 tenant_id,
             )
-        except Exception:
+        except Exception as err:
             raise HTTPException(
                 status_code=409,
                 detail=f"User '{body.email}' is already a member of this tenant",
-            )
+            ) from err
 
     return {"user_id": invited_user_id, "tenant_id": tenant_id, "role": "member"}
 
@@ -1323,6 +1351,124 @@ async def remove_tenant_member(
             detail=f"Membership not found for user '{user_id}' in tenant '{tenant_id}'",
         )
     return MemberRemovedResponse(removed=True, user_id=user_id, tenant_id=tenant_id)
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# ADMIN USER MANAGEMENT
+# ═══════════════════════════════════════════════════════════════════════════════
+
+
+@app.get("/api/admin/users")
+async def admin_list_users(
+    user: AuthSession = Depends(require_admin),
+    pool: Any = Depends(get_db_pool),
+) -> list[UserPublic]:
+    """List all users (admin only).  Never exposes password_hash."""
+    if pool is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    svc = UserService(pool)
+    users = await svc.list_users()
+    return [
+        UserPublic(
+            id=u.id,
+            email=u.email,
+            display_name=u.display_name,
+            is_admin=u.is_admin,
+            created_at=u.created_at,
+        )
+        for u in users
+    ]
+
+
+@app.post("/api/admin/users", status_code=201)
+async def admin_create_user(
+    body: CreateUserRequest,
+    user: AuthSession = Depends(require_admin),
+    pool: Any = Depends(get_db_pool),
+) -> UserPublic:
+    """Create a new user (admin only).  Password is validated and hashed."""
+    if pool is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    svc = UserService(pool)
+    try:
+        created = await svc.create_user(
+            email=body.email,
+            password=body.password,
+            display_name=body.display_name,
+            is_admin=body.is_admin,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return UserPublic(
+        id=created.id,
+        email=created.email,
+        display_name=created.display_name,
+        is_admin=created.is_admin,
+        created_at=created.created_at,
+    )
+
+
+@app.put("/api/admin/users/{user_id}/promote")
+async def admin_promote_user(
+    user_id: str,
+    user: AuthSession = Depends(require_admin),
+    pool: Any = Depends(get_db_pool),
+) -> UserPublic:
+    """Promote a user to admin."""
+    if pool is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    svc = UserService(pool)
+    try:
+        promoted = await svc.promote_to_admin(user_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return UserPublic(
+        id=promoted.id,
+        email=promoted.email,
+        display_name=promoted.display_name,
+        is_admin=promoted.is_admin,
+        created_at=promoted.created_at,
+    )
+
+
+@app.put("/api/admin/users/{user_id}/demote")
+async def admin_demote_user(
+    user_id: str,
+    user: AuthSession = Depends(require_admin),
+    pool: Any = Depends(get_db_pool),
+) -> UserPublic:
+    """Demote a user from admin (blocks if last admin)."""
+    if pool is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    svc = UserService(pool)
+    try:
+        demoted = await svc.demote_from_admin(user_id)
+    except ValueError as exc:
+        msg = str(exc)
+        if "last admin" in msg.lower() or "last admin" in msg:
+            raise HTTPException(status_code=409, detail=msg) from exc
+        raise HTTPException(status_code=404, detail=msg) from exc
+    return UserPublic(
+        id=demoted.id,
+        email=demoted.email,
+        display_name=demoted.display_name,
+        is_admin=demoted.is_admin,
+        created_at=demoted.created_at,
+    )
+
+
+@app.delete("/api/admin/users/{user_id}")
+async def admin_delete_user(
+    user_id: str,
+    user: AuthSession = Depends(require_admin),
+    pool: Any = Depends(get_db_pool),
+) -> dict[str, str]:
+    """Delete a user (admin only).  ON DELETE CASCADE removes memberships."""
+    if pool is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    svc = UserService(pool)
+    await svc.delete_user(user_id)
+    return {"detail": "User deleted"}
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
