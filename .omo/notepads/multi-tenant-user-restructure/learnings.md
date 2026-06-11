@@ -94,3 +94,23 @@
 - `str(row["id"])` in `_row_to_user()` handles both real UUID objects and string mock values.
 - `from __future__ import annotations` + module-level `logging.getLogger(__name__)`.
 - No imports from dashboard, no SQLAlchemy ORM, no password/email logging.
+
+## 2026-06-10 — MembershipService with TDD (Task 11)
+
+- Created `src/triple_hybrid_rag/auth/membership_service.py` with 7 public methods + 3 private auth helpers.
+- Created `tests/test_membership_service.py` with 19 tests across 5 test classes.
+- TDD cycle: RED (ModuleNotFoundError) → GREEN (19/19 pass).
+- Uses UserService for email→user_id resolution and user lookup in `list_members`.
+- Constructor accepts optional `user_service: UserService | None` for test injection.
+- Key design decisions:
+  - `add_member`: checks added_by is owner → resolves email → INSERT ON CONFLICT DO NOTHING → returns existing on conflict.
+  - `remove_member`: checks removed_by is owner OR self-removal → guards last-owner removal → DELETE.
+  - `list_members`: checks requestor is member → fetches memberships → resolves each user via UserService.
+  - `_require_owner`, `_require_member`, `_require_owner_or_self` — reusable private auth methods.
+  - Role type: `Literal["owner", "member"]` from TenantMembership model.
+- Mock pattern follows test_tenant.py: `_make_pool()` with `AsyncMock`, `_make_membership_record()` with `__getitem__` dict access.
+- `UserService` mock injected via constructor to avoid needing a real pool.
+- Error messages use `not a member` / `Only owners can` patterns for easy `match=` in tests.
+- ruff clean, mypy clean (0 new errors; 57 pre-existing in other files).
+- 8 of the 19 tests correspond to the task-specified test names; 11 additional cover
+  edge cases (non-member add, user not found, remove nonexistent, query helpers).
