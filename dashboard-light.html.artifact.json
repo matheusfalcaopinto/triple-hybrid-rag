@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "kind": "html",
+  "title": "dashboard-light.html",
+  "entry": "dashboard-light.html",
+  "renderer": "html",
+  "status": "complete",
+  "exports": [
+    "html",
+    "pdf",
+    "zip"
+  ],
+  "createdAt": "2026-06-07T22:10:02.577Z",
+  "updatedAt": "2026-06-07T22:10:02.577Z",
+  "metadata": {
+    "inferred": true,
+    "reconciled": true
+  }
+}

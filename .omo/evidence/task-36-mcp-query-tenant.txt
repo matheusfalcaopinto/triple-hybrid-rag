@@ -1,0 +1,12 @@
+Command: uv run pytest tests/mcp/test_mcp_readonly_tools.py::test_thr_query_delegates_to_retrieval_with_caps_and_redaction tests/mcp/test_mcp_readonly_tools.py::test_all_tenant_scoped_tools_deny_wrong_tenant_without_content_leakage -v
+Result: passed
+
+Observed output summary:
+- collected 2 items
+- tests/mcp/test_mcp_readonly_tools.py::test_thr_query_delegates_to_retrieval_with_caps_and_redaction PASSED
+- tests/mcp/test_mcp_readonly_tools.py::test_all_tenant_scoped_tools_deny_wrong_tenant_without_content_leakage PASSED
+- 2 passed in 0.51s
+
+Coverage note:
+- Verifies `thr_query` delegates to the retrieval service seam with `top_k` clipped to the configured MCP cap and reports structured `cap_clipped` warning metadata.
+- Verifies every tenant-scoped tool denies a wrong-tenant request before corpus reads.

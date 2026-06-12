@@ -1,0 +1,15 @@
+Task 13 Temporal optional QA evidence
+
+Command: NO_NETWORK=1 uv run pytest tests/test_workflow_jobs.py::test_local_runner_default_without_temporal -v
+Result: PASS
+
+Observed behavior:
+- LocalDBWorkflowRunner executed the default cold_path workflow with no temporalio import and no external service.
+- Test passed: 1 passed in 0.04s.
+
+Command: NO_NETWORK=1 uv run pytest tests/test_workflow_jobs.py::test_temporal_adapter_is_not_required_by_default -v
+Result: PASS
+
+Observed behavior:
+- TemporalWorkflowAdapter remains a scaffold and raises a clear explicit-client configuration error.
+- Test passed: 1 passed in 0.05s.

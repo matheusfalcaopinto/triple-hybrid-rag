@@ -1,0 +1,29 @@
+$ uv run pytest tests/test_ocr_backends.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.0.3, pluggy-1.6.0 -- /usr/bin/python3
+cachedir: .pytest_cache
+rootdir: /mnt/nvme1tb/repos/triple-hybrid-rag
+configfile: pyproject.toml
+plugins: asyncio-1.3.0, anyio-4.10.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 11 items
+
+tests/test_ocr_backends.py::test_all_backends_produce_text_with_injected_fakes[local_vrag-LocalVRAGOCR] PASSED [  9%]
+tests/test_ocr_backends.py::test_all_backends_produce_text_with_injected_fakes[lighton-LightOnOCR] PASSED [ 18%]
+tests/test_ocr_backends.py::test_all_backends_produce_text_with_injected_fakes[nemotron-NemotronOCR] PASSED [ 27%]
+tests/test_ocr_backends.py::test_all_backends_produce_text_with_injected_fakes[glm-GLMOCR] PASSED [ 36%]
+tests/test_ocr_backends.py::test_quality_validator_rejects_low_confidence_output PASSED [ 45%]
+tests/test_ocr_backends.py::test_quality_validator_rejects_bad_markdown_table_alignment PASSED [ 54%]
+tests/test_ocr_backends.py::test_disabled_or_fallback_uses_next_backend_after_quality_failure PASSED [ 63%]
+tests/test_ocr_backends.py::test_missing_dep_behavior_is_graceful_without_client PASSED [ 72%]
+tests/test_ocr_backends.py::test_auto_select_picks_expected_backend_per_document_type PASSED [ 81%]
+tests/test_ocr_backends.py::test_config_accepts_ocr_backend_and_quality_threshold PASSED [ 90%]
+tests/test_ocr_backends.py::test_quality_retry_reuses_backend_before_fallback PASSED [100%]
+
+============================== 11 passed in 0.18s ==============================
+
+$ uv run ruff check src/triple_hybrid_rag/ingestion/ocr.py tests/test_ocr_backends.py
+All checks passed!
+
+$ uv run mypy src/triple_hybrid_rag/ingestion/ocr.py
+Success: no issues found in 1 source file

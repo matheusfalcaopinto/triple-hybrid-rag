@@ -1,0 +1,1085 @@
+
+> frontend@0.0.0 test
+> vitest --run
+
+
+ RUN  v4.1.5 /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+
+ ❯ src/components/Task22CanonicalContracts.test.tsx (5 tests | 1 failed) 487ms
+     × renders FileUpload extraction status from explicit entity_extraction fields 27ms
+ ❯ src/components/ReviewQueue.test.tsx (4 tests | 1 failed) 1313ms
+     × sends object-side candidate fact filters without changing tenant or status semantics 38ms
+ ❯ src/components/RagStudio.test.tsx (3 tests | 1 failed) 2066ms
+     × labels retrieval-only no-provider answers as generation not run instead of blank generated output 1165ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/components/RagStudio.test.tsx > RagStudio > labels retrieval-only no-provider answers as generation not run instead of blank generated output
+TestingLibraryElementError: Unable to find an element with the text: /generation not run/i. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"rag-studio-page animate-fadeIn"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"rag-studio-hero"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"provider-kind"[39m
+          [36m>[39m
+            [0mRAG Studio[0m
+          [36m</span>[39m
+          [36m<h2>[39m
+            [0mExplainability Workbench[0m
+          [36m</h2>[39m
+          [36m<p>[39m
+            [0mInspect citations, evidence, graph paths, eval gates, traces, feedback, and tenant provider state from the canonical v1 contracts.[0m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"btn btn-secondary"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0mRefresh studio[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"rag-studio-summary-grid"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"provider-summary-card"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0mDocuments[0m
+          [36m</span>[39m
+          [36m<strong>[39m
+            [0m0[0m
+          [36m</strong>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"provider-summary-card"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0mGraph nodes[0m
+          [36m</span>[39m
+          [36m<strong>[39m
+            [0m0[0m
+          [36m</strong>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"provider-summary-card"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0mEval gates[0m
+          [36m</span>[39m
+          [36m<strong>[39m
+            [0m0[0m
+          [36m</strong>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"provider-summary-card"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0mRecent traces[0m
+          [36m</span>[39m
+          [36m<strong>[39m
+            [0m0[0m
+          [36m</strong>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<section[39m
+        [33mclass[39m=[32m"rag-studio-panel rag-studio-query-panel"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"rag-studio-panel-header"[39m
+        [36m>[39m
+          [36m<div>[39m
+            [36m<h3>[39m
+              [0mQuery Explorer[0m
+            [36m</h3>[39m
+            [36m<p>[39m
+              [0mRuns `/v1/query` with explain mode for answer status, ranked retrieval, citations, evidence spans, graph paths, and trace capture.[0m
+            [36m</p>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"badge badge-info"[39m
+          [36m>[39m
+            [0mretrieval_only[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<form[39m
+          [33mclass[39m=[32m"rag-studio-query-row"[39m
+        [36m>[39m
+          [36m<input[39m
+            [33mclass[39m=[32m"form-input"[39m
+            [33mplaceholder[39m=[32m"Ask a grounded question..."[39m
+            [33mvalue[39m=[32m"What is grounded?"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"btn btn-primary"[39m
+            [33mtype[39m=[32m"submit"[39m
+          [36m>[39m
+            [0mRun v1 query[0m
+          [36m</button>[39m
+        [36m</form>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"rag-studio-answer-grid"[39m
+        [36m>[39m
+          [36m<article[39m
+            [33mclass[39m=[32m"rag-studio-answer-card"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"rag-studio-panel-header"[39m
+            [36m>[39m
+              [36m<h4>[39m
+                [0mAnswer[0m
+              [36m</h4>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"badge badge-info"[39m
+              [36m>[39m
+                [0mnot_run[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<p>[39m
+              [0mNo generated answer returned.[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0mGeneration is unavailable, so the response is retrieval-only and should be read through the evidence cards.[0m
+            [36m</p>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"provider-chip-row"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"provider-chip"[39m
+              [36m>[39m
+                [0msemantic[0m
+                [0m: [0m
+                [0m1[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"provider-chip"[39m
+              [36m>[39m
+                [0mlexical[0m
+                [0m: [0m
+                [0m0[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"provider-chip"[39m
+              [36m>[39m
+                [0mgraph[0m
+                [0m: [0m
+                [0m1[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"provider-chip"[39m
+              [36m>[39m
+                [0mtrace: [0m
+                [0mtrace-123[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"provider-alert provider-alert-warning"[39m
+            [36m>[39m
+              [36m<p>[39m
+                [0mllm_unconfigured[0m
+              [36m</p>[39m
+            [36m</div>[39m
+          [36m</article>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"rag-studio-list-card"[39m
+          [36m>[39m
+            [36m<h4>[39m
+              [0mSearch Results[0m
+            [36m</h4>[39m
+            [36m<article[39m
+              [33mclass[39m=[32m"rag-studio-row"[39m
+            [36m>[39m
+              [36m<div>[39m
+                [36m<strong>[39m
+                  [0m#[0m
+                  [0m1[0m
+                  [0m [0m
+                  [0mchunk-1[0m
+                [36m</strong>[39m
+                [36m<p>[39m
+                  [0mGrounded systems cite the underlying source span.[0m
+                [36m</p>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"provider-chip-row"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"provider-chip"[39m
+                  [36m>[39m
+                    [0mChannel[0m
+                    [0m: [0m
+                    [0msemantic[0m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"rag-studio-page animate-fadeIn"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"rag-studio-hero"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"provider-kind"[39m
+          [36m>[39m
+            [0mRAG Studio[0m
+          [36m</span>[39m
+          [36m<h2>[39m
+            [0mExplainability Workbench[0m
+          [36m</h2>[39m
+          [36m<p>[39m
+            [0mInspect citations, evidence, graph paths, eval gates, traces, feedback, and tenant provider state from the canonical v1 contracts.[0m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"btn btn-secondary"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0mRefresh studio[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"rag-studio-summary-grid"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"provider-summary-card"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0mDocuments[0m
+          [36m</span>[39m
+          [36m<strong>[39m
+            [0m0[0m
+          [36m</strong>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"provider-summary-card"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0mGraph nodes[0m
+          [36m</span>[39m
+          [36m<strong>[39m
+            [0m0[0m
+          [36m</strong>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"provider-summary-card"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0mEval gates[0m
+          [36m</span>[39m
+          [36m<strong>[39m
+            [0m0[0m
+          [36m</strong>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"provider-summary-card"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0mRecent traces[0m
+          [36m</span>[39m
+          [36m<strong>[39m
+            [0m0[0m
+          [36m</strong>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<section[39m
+        [33mclass[39m=[32m"rag-studio-panel rag-studio-query-panel"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"rag-studio-panel-header"[39m
+        [36m>[39m
+          [36m<div>[39m
+            [36m<h3>[39m
+              [0mQuery Explorer[0m
+            [36m</h3>[39m
+            [36m<p>[39m
+              [0mRuns `/v1/query` with explain mode for answer status, ranked retrieval, citations, evidence spans, graph paths, and trace capture.[0m
+            [36m</p>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"badge badge-info"[39m
+          [36m>[39m
+            [0mretrieval_only[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<form[39m
+          [33mclass[39m=[32m"rag-studio-query-row"[39m
+        [36m>[39m
+          [36m<input[39m
+            [33mclass[39m=[32m"form-input"[39m
+            [33mplaceholder[39m=[32m"Ask a grounded question..."[39m
+            [33mvalue[39m=[32m"What is grounded?"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"btn btn-primary"[39m
+            [33mtype[39m=[32m"submit"[39m
+          [36m>[39m
+            [0mRun v1 query[0m
+          [36m</button>[39m
+        [36m</form>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"rag-studio-answer-grid"[39m
+        [36m>[39m
+          [36m<article[39m
+            [33mclass[39m=[32m"rag-studio-answer-card"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"rag-studio-panel-header"[39m
+            [36m>[39m
+              [36m<h4>[39m
+                [0mAnswer[0m
+              [36m</h4>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"badge badge-info"[39m
+              [36m>[39m
+                [0mnot_run[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<p>[39m
+              [0mNo generated answer returned.[0m
+            [36m</p>[39m
+            [36m<p>[39m
+              [0mGeneration is unavailable, so the response is retrieval-only and should be read through the evidence cards.[0m
+            [36m</p>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"provider-chip-row"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"provider-chip"[39m
+              [36m>[39m
+                [0msemantic[0m
+                [0m: [0m
+                [0m1[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"provider-chip"[39m
+              [36m>[39m
+                [0mlexical[0m
+                [0m: [0m
+                [0m0[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"provider-chip"[39m
+              [36m>[39m
+                [0mgraph[0m
+                [0m: [0m
+                [0m1[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"provider-chip"[39m
+              [36m>[39m
+                [0mtrace: [0m
+                [0mtrace-123[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"provider-alert provider-alert-warning"[39m
+            [36m>[39m
+              [36m<p>[39m
+                [0mllm_unconfigured[0m
+              [36m</p>[39m
+            [36m</div>[39m
+          [36m</article>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"rag-studio-list-card"[39m
+          [36m>[39m
+            [36m<h4>[39m
+              [0mSearch Results[0m
+            [36m</h4>[39m
+            [36m<article[39m
+              [33mclass[39m=[32m"rag-studio-row"[39m
+            [36m>[39m
+              [36m<div>[39m
+                [36m<strong>[39m
+                  [0m#[0m
+                  [0m1[0m
+                  [0m [0m
+                  [0mchunk-1[0m
+                [36m</strong>[39m
+                [36m<p>[39m
+                  [0mGrounded systems cite the underlying source span.[0m
+                [36m</p>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"provider-chip-row"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"provider-chip"[39m
+                  [36m>[39m
+                    [0mChannel[0m
+                    [0m: [0m
+                    [0msemantic[0m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/components/RagStudio.test.tsx:242:29
+    240|         await userEvent.click(screen.getByRole('button', { name: /run …
+    241|
+    242|         expect(await screen.findByText(/generation not run/i)).toBeInT…
+       |                             ^
+    243|         expect(screen.getByText(/retrieval-only: no llm provider confi…
+    244|         expect(screen.queryByText('No generated answer returned.')).no…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/components/ReviewQueue.test.tsx > ReviewQueue > sends object-side candidate fact filters without changing tenant or status semantics
+TestingLibraryElementError: Unable to find a label with the text of: /object/i
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"review-page animate-fadeIn"[39m
+    [36m>[39m
+      [36m<section[39m
+        [33mclass[39m=[32m"review-hero card"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"provider-kind"[39m
+          [36m>[39m
+            [0mIngestion Review Queue[0m
+          [36m</span>[39m
+          [36m<h2>[39m
+            [0mCandidate Fact Control Room[0m
+          [36m</h2>[39m
+          [36m<p>[39m
+            [0mReview extracted subject-predicate-object facts before they enter the canonical graph. Approval stays separate from promotion, and every action is sent through canonical `/v1/ingestion/review/candidate-facts*` APIs.[0m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"review-hero-card"[39m
+        [36m>[39m
+          [36m<strong>[39m
+            [0m1[0m
+          [36m</strong>[39m
+          [36m<span>[39m
+            [0mloaded candidates[0m
+          [36m</span>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"Review queue filters"[39m
+        [33mclass[39m=[32m"review-filter-panel card"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"review-panel-header"[39m
+        [36m>[39m
+          [36m<div>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"provider-kind"[39m
+            [36m>[39m
+              [0mQueue Filters[0m
+            [36m</span>[39m
+            [36m<h3>[39m
+              [0mStatus, Source, Entity, Relation, Date[0m
+            [36m</h3>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"btn btn-secondary"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mApply filters[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"review-filter-grid"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mfor[39m=[32m"review-status-filter"[39m
+          [36m>[39m
+            [0mStatus[0m
+            [36m<select[39m
+              [33mclass[39m=[32m"form-input"[39m
+              [33mid[39m=[32m"review-status-filter"[39m
+            [36m>[39m
+              [36m<option[39m
+                [33mvalue[39m=[32m""[39m
+              [36m>[39m
+                [0mAll statuses[0m
+              [36m</option>[39m
+              [36m<option[39m
+                [33mvalue[39m=[32m"candidate_pending"[39m
+              [36m>[39m
+                [0mcandidate pending[0m
+              [36m</option>[39m
+              [36m<option[39m
+                [33mvalue[39m=[32m"review_required"[39m
+              [36m>[39m
+                [0mreview required[0m
+              [36m</option>[39m
+              [36m<option[39m
+                [33mvalue[39m=[32m"conflict_detected"[39m
+              [36m>[39m
+                [0mconflict detected[0m
+              [36m</option>[39m
+              [36m<option[39m
+                [33mvalue[39m=[32m"approved"[39m
+              [36m>[39m
+                [0mapproved[0m
+              [36m</option>[39m
+              [36m<option[39m
+                [33mvalue[39m=[32m"rejected"[39m
+              [36m>[39m
+                [0mrejected[0m
+              [36m</option>[39m
+              [36m<option[39m
+                [33mvalue[39m=[32m"promoted"[39m
+              [36m>[39m
+                [0mpromoted[0m
+              [36m</option>[39m
+              [36m<option[39m
+                [33mvalue[39m=[32m"superseded"[39m
+              [36m>[39m
+                [0msuperseded[0m
+              [36m</option>[39m
+              [36m<option[39m
+                [33mvalue[39m=[32m"invalidated"[39m
+              [36m>[39m
+                [0minvalidated[0m
+              [36m</option>[39m
+              [36m<option[39m
+                [33mvalue[39m=[32m"deleted"[39m
+              [36m>[39m
+                [0mdeleted[0m
+              [36m</option>[39m
+            [36m</select>[39m
+          [36m</label>[39m
+          [36m<label[39m
+            [33mfor[39m=[32m"review-document-filter"[39m
+          [36m>[39m
+            [0mDocument[0m
+            [36m<input[39m
+              [33mclass[39m=[32m"form-input"[39m
+              [33mid[39m=[32m"review-document-filter"[39m
+              [33mplaceholder[39m=[32m"document uuid"[39m
+              [33mvalue[39m=[32m""[39m
+            [36m/>[39m
+          [36m</label>[39m
+          [36m<label[39m
+            [33mfor[39m=[32m"review-entity-filter"[39m
+          [36m>[39m
+            [0mEntity[0m
+            [36m<input[39m
+              [33mclass[39m=[32m"form-input"[39m
+              [33mid[39m=[32m"review-entity-filter"[39m
+              [33mplaceholder[39m=[32m"subject or object"[39m
+              [33mvalue[39m=[32m""[39m
+            [36m/>[39m
+          [36m</label>[39m
+          [36m<label[39m
+            [33mfor[39m=[32m"review-relation-filter"[39m
+          [36m>[39m
+            [0mRelation type[0m
+            [36m<input[39m
+              [33mclass[39m=[32m"form-input"[39m
+              [33mid[39m=[32m"review-relation-filter"[39m
+              [33mplaceholder[39m=[32m"WORKS_FOR"[39m
+              [33mvalue[39m=[32m""[39m
+            [36m/>[39m
+          [36m</label>[39m
+          [36m<label[39m
+            [33mfor[39m=[32m"review-created-filter"[39m
+          [36m>[39m
+            [0mCreated after[0m
+            [36m<input[39m
+              [33mclass[39m=[32m"form-input"[39m
+              [33mid[39m=[32m"review-created-filter"[39m
+              [33mtype[39m=[32m"date"[39m
+              [33mvalue[39m=[32m""[39m
+            [36m/>[39m
+          [36m</label>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"review-summary-grid"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"review-metric"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0mcandidate pending[0m
+          [36m</span>[39m
+          [36m<strong>[39m
+            [0m0[0m
+          [36m</strong>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"review-metric"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0mreview required[0m
+          [36m</span>[39m
+          [36m<strong>[39m
+            [0m1[0m
+          [36m</strong>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"review-metric"[39m
+        [36m>[39m
+          [36m<span>[39m
+            [0mconflict detected[0m
+          [36m</span>[39m
+          [36m<st...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ getAllByLabelText node_modules/@testing-library/dom/dist/queries/label-text.js:111:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/components/ReviewQueue.test.tsx:233:37
+    231|         expect(await screen.findByText('Candidate Fact Control Room'))…
+    232|         await userEvent.selectOptions(screen.getByLabelText(/status/i)…
+    233|         await userEvent.type(screen.getByLabelText(/object/i), 'Analyt…
+       |                                     ^
+    234|         await userEvent.click(screen.getByRole('button', { name: /appl…
+    235|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/components/Task22CanonicalContracts.test.tsx > Task 22 canonical dashboard contracts > renders FileUpload extraction status from explicit entity_extraction fields
+TestingLibraryElementError: Unable to find an element with the text: /entity extraction succeeded: 0 entities/i. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"animate-fadeIn"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"page-header"[39m
+      [36m>[39m
+        [36m<h2>[39m
+          [0mFile Upload[0m
+        [36m</h2>[39m
+        [36m<p>[39m
+          [0mUpload documents for multimodal ingestion with OCR support[0m
+        [36m</p>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mstyle[39m=[32m"margin-bottom: var(--space-6);"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mstyle[39m=[32m"font-size: var(--text-sm); color: var(--color-text-secondary); margin-bottom: var(--space-2);"[39m
+        [36m>[39m
+          [0mSupported formats:[0m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mstyle[39m=[32m"display: flex; gap: var(--space-2); flex-wrap: wrap;"[39m
+        [36m>[39m
+          [36m<span[39m
+            [33mstyle[39m=[32m"background: var(--color-bg-tertiary); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); font-size: var(--text-xs); color: var(--color-text-secondary);"[39m
+          [36m>[39m
+            [0m.txt[0m
+          [36m</span>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<button[39m
+        [33maria-describedby[39m=[32m"upload-format-summary"[39m
+        [33mclass[39m=[32m"upload-zone "[39m
+        [33mtype[39m=[32m"button"[39m
+      [36m>[39m
+        [36m<input[39m
+          [33maccept[39m=[32m".txt"[39m
+          [33mmultiple[39m=[32m""[39m
+          [33mstyle[39m=[32m"display: none;"[39m
+          [33mtype[39m=[32m"file"[39m
+        [36m/>[39m
+        [36m<svg[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"upload-icon"[39m
+          [33mfill[39m=[32m"none"[39m
+          [33mstroke[39m=[32m"currentColor"[39m
+          [33mstroke-width[39m=[32m"1.5"[39m
+          [33mviewBox[39m=[32m"0 0 24 24"[39m
+        [36m>[39m
+          [36m<path[39m
+            [33md[39m=[32m"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"[39m
+          [36m/>[39m
+          [36m<polyline[39m
+            [33mpoints[39m=[32m"17 8 12 3 7 8"[39m
+          [36m/>[39m
+          [36m<line[39m
+            [33mx1[39m=[32m"12"[39m
+            [33mx2[39m=[32m"12"[39m
+            [33my1[39m=[32m"3"[39m
+            [33my2[39m=[32m"15"[39m
+          [36m/>[39m
+        [36m</svg>[39m
+        [36m<p[39m
+          [33mstyle[39m=[32m"font-size: var(--text-lg); font-weight: 500; margin-bottom: var(--space-2);"[39m
+        [36m>[39m
+          [0mDrop files here or click to browse[0m
+        [36m</p>[39m
+        [36m<p[39m
+          [33mid[39m=[32m"upload-format-summary"[39m
+          [33mstyle[39m=[32m"font-size: var(--text-sm); color: var(--color-text-tertiary);"[39m
+        [36m>[39m
+          [0mTXT[0m
+        [36m</p>[39m
+      [36m</button>[39m
+      [36m<div[39m
+        [33mstyle[39m=[32m"margin-top: var(--space-8);"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mstyle[39m=[32m"display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4);"[39m
+        [36m>[39m
+          [36m<h3>[39m
+            [0mIngestion Jobs[0m
+          [36m</h3>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"btn btn-secondary"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"16"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"16"[39m
+            [36m>[39m
+              [36m<polyline[39m
+                [33mpoints[39m=[32m"23 4 23 10 17 10"[39m
+              [36m/>[39m
+              [36m<polyline[39m
+                [33mpoints[39m=[32m"1 20 1 14 7 14"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [0mRefresh All[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"card"[39m
+          [33mstyle[39m=[32m"margin-bottom: var(--space-4);"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mstyle[39m=[32m"display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-4);"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<div[39m
+                [33mstyle[39m=[32m"font-size: var(--text-lg); font-weight: 600; margin-bottom: var(--space-1);"[39m
+              [36m>[39m
+                [0mzero-entities.txt[0m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mstyle[39m=[32m"display: flex; gap: var(--space-3); align-items: center;"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"badge badge-info"[39m
+                [36m>[39m
+                  [0mTXT[0m
+                [36m</span>[39m
+                [36m<span[39m
+                  [33mstyle[39m=[32m"background: rgba(34, 197, 94, 0.2); color: var(--color-success); padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase;"[39m
+                [36m>[39m
+                  [0mCompleted[0m
+                [36m</span>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"badge badge-success"[39m
+                [36m>[39m
+                  [0mEntities: [0m
+                  [0mcompleted[0m
+                [36m</span>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"btn btn-icon"[39m
+              [33mtitle[39m=[32m"Refresh"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"16"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"16"[39m
+              [36m>[39m
+                [36m<polyline[39m
+                  [33mpoints[39m=[32m"23 4 23 10 17 10"[39m
+                [36m/>[39m
+                [36m<polyline[39m
+                  [33mpoints[39m=[32m"1 20 1 14 7 14"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mstyle[39m=[32m"margin-bottom: var(--space-4);"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mstyle[39m=[32m"display: flex; justify-content: space-between; margin-bottom: var(--space-1);"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mstyle[39m=[32m"font-size: var(--text-sm); color: var(--color-text-secondary);"[39m
+              [36m>[39m
+                [0mProgress[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mstyle[39m=[32m"font-size: var(--text-sm); font-weight: 600;"[39m
+              [36m>[39m
+                [0m100[0m
+                [0m%[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"progress-bar"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"progress-bar-fill"[39m
+                [33mstyle[39m=[32m"width: 100%;"[39m
+              [36m/>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mstyle[39m=[32m"margin-top: var(--space-4); padding: var(--space-3); background: rgba(34, 197, 94, 0.1); border-radius: var(--radius-md);"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mstyle[39m=[32m"font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-2); color: var(--color-success);"[39m
+            [36m>[39m
+              [0mIngestion Complete[0m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mstyle[39m=[32m"display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2);"[39m
+            [36m>[39m
+              [36m<div>[39m
+                [36m<div[39m
+                  [33mstyle[39m=[32m"font-size: var(--text-xs); color: var(--color-text-tertiary);"[39m
+                [36m>[39m
+                  [0mPages[0m
+                [36m</div>[39m
+                [36m<div[39m
+                  [33mstyle[39m=[32m"font-weight: 600;"[39m
+                [36m>[39m
+                  [0m1[0m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div>[39m
+                [36m<div[39m
+                  [33mstyle[39m=[32m"font-size: var(--text-xs); color: var(--color-text-tertiary);"[39m
+                [36m>[39m
+                  [0mOCR[0m
+                [36m</div>[39m
+                [36m<div[39m
+                  [33mstyle[39m=[32m"font-weight: 600;"[39m
+                [36m>[39m
+                  [0m0[0m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div>[39m
+                [36m<div[39m
+                  [33mstyle[39m=[32m"font-size: var(--text-xs); color: var(--color-text-tertiary);"[39m
+                [36m>[39m
+                  [0mChunks[0m
+                [36m</div>[39m
+                [36m<div[39m
+                  [33mstyle[39m=[32m"font-weight: 600;"[39m
+                [36m>[39m
+                  [0m1[0m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div>[39m
+                [36m<div[39m
+                  [33mstyle[39m=[32m"font-size: var(--text-xs); color: var(--color-text-tertiary);"[39m
+                [36m>[39m
+                  [0mEntities[0m
+                [36m</div>[39m
+                [36m<div[39m
+                  [33mstyle[39m=[32m"font-weight: 600;"[39m
+                [36m/>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"card"[39m
+          [33mstyle[39m=[32m"margin-bottom: var(--space-4);"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mstyle[39m=[32m"display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-4);"[39m
+          [36m>[39m
+            [36m<div>[39m
+              [36m<div[39m
+                [33mstyle[39m=[32m"font-size: var(--text-lg); font-weight: 600; margin-bottom: var(--space-1);"[39m
+              [36m>[39m
+                [0mfailed-extraction.txt[0m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mstyle[39m=[32m"display: flex; gap: var(--space-3); align-items: center;"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"badge badge-info"[39m
+                [36m>[39m
+                  [0mTXT[0m
+                [36m</span>[39m
+                [36m<span[39m
+                  [33mstyle[39m=[32m"background: rgba(34, 197, 94, 0.2); color: var(--color-success); padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase;"[39m
+                [36m>[39m
+                  [0mCompleted[0m
+                [36m</span>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"badge badge-success"[39m
+                [36m>[39m
+                  [0mEntities: [0m
+                  [0mcompleted[0m
+                [36m</span>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"btn btn-icon"[39m
+              [33mtitle[39m=[32m"Refresh"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"16"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"16"[39m
+              [36m>[39m
+                [36m<polyline[39m
+                  [33mpoints[39m=[32m"23 4 23 10 17 10"[39m
+                [36m/>[39m
+                [36m<polyline[39m
+                  [33mpoints[39m=[32m"1 20 1 14 7 14"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mstyle[39m=[32m"margin-bottom: var(--space-4);"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mstyle[39m=[32m"display: flex; justify-content: space-between; margin-bottom: var(--space-1);"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mstyle[39m=[32m"font-size: var(--text-sm); color: var(--color-text-secondary);"[39m
+              [36m>[39m
+                [0mProgress[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mstyle[39m=[32m"font-size: var(--text-sm); font-weight: 600;"[39m
+              [36m>[39m
+                [0m100[0m
+                [0m%[0m
+              [36m</span>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"progress-bar"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"progress-bar-fill"[39m
+                [33mstyle[39m=[32m"width: 100%;"[39m
+              [36m/>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mstyle[39m=[32m"margin-top: var(--space-4); padding: var(--space-3); background: rgba(34, 197, 94, 0.1); border-radius: var(--radius-md);"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mstyle[39m=[32m"font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-2); color: var(--color-success);"[39m
+            [36m>[39m
+              [0mIngestion Complete[0m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mstyle[39m=[32m"display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2);"[39m
+            [36m>[39m
+              [36m<div>[39m
+                [36m<div[39m
+                  [33mstyle[39m=[32m"font-size: var(--text-xs); color: var(--color-text-tertiary);"[39m
+                [36m>[39m
+                  [0mPages[0m
+                [36m</div>[39m
+                [36m<div[39m
+                  [33mstyle[39m=[32m"font-weight: 600;"[39m
+                [36m>[39m
+                  [0m1[0m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div>[39m
+                [36m<div[39m
+                  [33mstyle[39m=[32m"font-size: var(--text-xs); color: var(--color-text-tertiary);"[39m
+                [36m>[39m
+                  [0mOCR[0m
+                [36m</div>[39m
+                [36m<div[39m
+                  [33mstyle[39m=[32m"font-weight: 600;"[39m
+                [36m>[39m
+                  [0m0[0m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div>[39m
+                [36m<div[39m
+                  [33mstyle[39m=[32m"font-size: var(--text-xs); color: var(--color-text-tertiary);"[39m
+                [36m>[39m
+                  [0mChunks[0m
+                [36m</div>[39m
+                [36m<div[39m
+                  [33mstyle[39m=[32m"font-weight: 600;"[39m
+                [36m>[39m
+                  [0m1[0m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div>[39m
+                [36m<div[39m
+                  [33mstyle[39m=[32m"font-size: var(--text-xs); color: var(--color-text-tertiary);"[39m
+                [36m>[39m
+                  [0mEntities[0m
+                [36m</div>[39m
+                [36m<div[39m
+                  [33mstyle[39m=[32m"font-weight: 600;"[39m
+                [36m/>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/components/Task22CanonicalContracts.test.tsx:255:23
+    253|         expect(await screen.findByText('zero-entities.txt')).toBeInThe…
+    254|         expect(screen.getByText('failed-extraction.txt')).toBeInTheDoc…
+    255|         expect(screen.getByText(/entity extraction succeeded: 0 entiti…
+       |                       ^
+    256|         expect(screen.getByText(/entity extraction failed: extractor u…
+    257|     });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  3 failed | 9 passed (12)
+      Tests  3 failed | 36 passed (39)
+   Start at  19:13:28
+   Duration  2.93s (transform 2.05s, setup 619ms, import 4.26s, tests 10.35s, environment 4.53s)
+
+
+[exit_code=1]

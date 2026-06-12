@@ -1,0 +1,26 @@
+{
+  "task": 6,
+  "scenario": "Baseline provider selection is real",
+  "status": "passed",
+  "method": "FastAPI TestClient GET /v1/providers/config with runtime policy dependency",
+  "selected_providers": {
+    "embedding": "local_vrag",
+    "reranker": "local_vrag",
+    "llm": "",
+    "ocr": "local_vrag",
+    "parser": "document_loader",
+    "vector_store": "postgres",
+    "lexical_store": "postgres",
+    "graph_store": "postgres",
+    "memory_store": "postgres",
+    "web_search": "disabled",
+    "object_storage": "local",
+    "workflow": "db",
+    "observability": "db_otel"
+  },
+  "runtime_fake_options_present": false,
+  "notes": [
+    "The LLM selected provider is intentionally empty because no LLM provider is configured by default.",
+    "Fake provider values are sanitized to runtime baselines and remain available only through explicit test registries."
+  ]
+}

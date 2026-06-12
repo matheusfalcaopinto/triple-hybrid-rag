@@ -1,0 +1,33 @@
+Task 64 graph-check evidence
+
+Command: uv run pytest tests/test_governance_cli_graph_provenance.py -v
+Result: passed, 4 tests collected, 4 passed.
+
+Graph-specific evidence:
+- test_graph_check_reports_tenant_scoped_findings_without_mutation passed.
+- The fake asyncpg connection records every SQL statement and asserts no mutating verbs are used.
+- The fake transaction records readonly=True and the test asserts one read-only transaction was used.
+- The fake graph table snapshot before and after `thr graph-check --json --tenant tenant-a --collection docs` is identical.
+- Tenant-scoped fixture data includes tenant-b graph defects, and the tenant-a output omits tenant-b resource IDs and tenant values.
+
+Focused quality gates:
+- uv run ruff check src/triple_hybrid_rag/governance tests/test_governance_cli_graph_provenance.py: passed.
+- uv run ruff format --check src/triple_hybrid_rag/governance tests/test_governance_cli_graph_provenance.py: passed.
+- lsp_diagnostics severity=error on graph_check.py, read_only_db.py, framework.py, and test_governance_cli_graph_provenance.py: no diagnostics.
+
+Task 64 correction evidence - 2026-05-07
+
+Command: uv run pytest tests/test_governance_cli_graph_provenance.py -v
+Result: passed, 4 tests collected, 4 passed.
+
+Correction-specific graph evidence:
+- DB-backed governance checks now set tenant session context with `SELECT set_config('app.tenant_id', $1, true)` inside the read-only transaction before integrity reads.
+- The fake connection asserts the tenant-context statement is the first recorded SQL statement and that subsequent graph reads occur afterward.
+- `graph-check` now covers `rag_code_files`, `rag_code_modules`, `rag_code_symbols`, and `rag_code_edges` using only schema-present columns.
+- Code graph findings cover orphan endpoints, cross-tenant endpoints without leaking the foreign tenant value, invalid edge namespace/type combinations, and low-confidence/non-authoritative edge metadata.
+- Tenant-b code graph defects remain in the fixture, and tenant-a output omits tenant-b IDs and tenant values.
+
+Focused quality gates:
+- uv run ruff check src/triple_hybrid_rag/governance tests/test_governance_cli_graph_provenance.py: passed.
+- uv run ruff format --check src/triple_hybrid_rag/governance tests/test_governance_cli_graph_provenance.py: passed.
+- lsp_diagnostics severity=error on read_only_db.py, graph_check.py, provenance_check.py, and test_governance_cli_graph_provenance.py: no diagnostics.

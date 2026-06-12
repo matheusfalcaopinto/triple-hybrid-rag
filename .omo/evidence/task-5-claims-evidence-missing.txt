@@ -1,0 +1,12 @@
+Task 5 missing/orphan evidence evidence
+
+Backend test coverage:
+- tests/test_claim_provenance_api.py::test_claim_detail_declares_missing_evidence_without_fabricating_text
+- The fixture claim has evidence_ids=["ev-missing"] but no matching tenant-scoped rag_evidence_links row.
+- The API returns evidence_state="missing_evidence", evidence=[], and citations=[].
+- No quote, snippet, citation, source display, or span text is fabricated for the orphan evidence id.
+
+Explicit no-evidence coverage:
+- tests/test_claim_provenance_api.py::test_claim_detail_hydrates_evidence_and_declares_explicit_no_evidence_state
+- The fixture claim has evidence_ids=[] and source_span_id=None.
+- The API returns evidence_state="no_evidence", evidence=[], and citations=[].

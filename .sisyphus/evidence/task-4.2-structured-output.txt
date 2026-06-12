@@ -1,0 +1,41 @@
+Task 4.2 Grammar-Constrained LLM Output evidence
+
+Changed files:
+- src/triple_hybrid_rag/core/structured_output.py
+- tests/test_structured_output.py
+
+Verification commands and results:
+- lsp_diagnostics severity=error on src/triple_hybrid_rag/core/structured_output.py: no diagnostics found.
+- lsp_diagnostics severity=error on tests/test_structured_output.py: no diagnostics found.
+- uv run pytest tests/test_structured_output.py -v: 8 passed.
+- uv run ruff check src/triple_hybrid_rag/core/structured_output.py tests/test_structured_output.py: all checks passed.
+- uv run mypy src/triple_hybrid_rag/core/structured_output.py: success, no issues found in 1 source file.
+
+Coverage summary:
+- Valid Pydantic model validation from fake LLM output.
+- Retry with validation feedback and clear exhaustion error.
+- Malformed JSON extraction/repair fallback.
+- Missing optional Instructor fallback to OpenAI-compatible call pattern.
+- Optional Instructor path when a compatible wrapper is available.
+- Partial streaming deserialization from accumulated chunks.
+
+Repair pass for Atlas QA rejection:
+
+Additional changed files:
+- pyproject.toml
+- uv.lock
+- src/triple_hybrid_rag/providers.py
+
+Additional coverage summary:
+- `instructor>=1.7.0` is an optional `structured` extra and included by `full`, not a base dependency.
+- `OpenAICompatibleLLMProvider` now exposes `generate_structured()` and `generate_partial()` through the structured-output helper path while preserving existing unstructured `generate()`.
+- No-network provider test exercises the Local VRAG/OpenAI-compatible provider style with fake `httpx.AsyncClient`, JSON-mode request payloads, tenant metadata, and retry-after-validation-failure behavior.
+
+Repair verification commands and results:
+- lsp_diagnostics severity=error on src/triple_hybrid_rag/core/structured_output.py: no diagnostics found.
+- lsp_diagnostics severity=error on tests/test_structured_output.py: no diagnostics found.
+- lsp_diagnostics severity=error on src/triple_hybrid_rag/providers.py: no diagnostics found.
+- uv run pytest tests/test_structured_output.py -v: 10 passed.
+- uv run ruff check src/triple_hybrid_rag/core/structured_output.py tests/test_structured_output.py: all checks passed.
+- uv run ruff check src/triple_hybrid_rag/providers.py: all checks passed.
+- uv run mypy src/triple_hybrid_rag/core/structured_output.py: success, no issues found in 1 source file.

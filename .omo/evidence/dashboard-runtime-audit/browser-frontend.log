@@ -1,0 +1,103 @@
+
+> frontend@0.0.0 dev
+> vite --host 127.0.0.1
+
+
+  VITE v7.3.1  ready in 153 ms
+
+  ➜  Local:   https://127.0.0.1:5173/
+  ➜  Local:   https://localhost:5173/
+Proxy error: Error: connect ECONNREFUSED 127.0.0.1:8009
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '127.0.0.1',
+  port: 8009
+}
+6:34:35 PM [vite] http proxy error: /api/metrics
+Error: connect ECONNREFUSED 127.0.0.1:8009
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16)
+Proxy error: Error: connect ECONNREFUSED 127.0.0.1:8009
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '127.0.0.1',
+  port: 8009
+}
+6:35:05 PM [vite] http proxy error: /api/metrics
+Error: connect ECONNREFUSED 127.0.0.1:8009
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16)
+Proxy error: Error: connect ECONNREFUSED 127.0.0.1:8009
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '127.0.0.1',
+  port: 8009
+}
+6:35:35 PM [vite] http proxy error: /api/metrics
+Error: connect ECONNREFUSED 127.0.0.1:8009
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16)
+Proxy error: Error: connect ECONNREFUSED 127.0.0.1:8009
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '127.0.0.1',
+  port: 8009
+}
+6:36:05 PM [vite] http proxy error: /api/metrics
+Error: connect ECONNREFUSED 127.0.0.1:8009
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16)
+Proxy error: Error: connect ECONNREFUSED 127.0.0.1:8009
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '127.0.0.1',
+  port: 8009
+}
+6:36:35 PM [vite] http proxy error: /api/metrics
+Error: connect ECONNREFUSED 127.0.0.1:8009
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16)
+6:43:24 PM [vite] (client) hmr update /src/App.tsx, /src/components/ReviewQueue.tsx, /src/components/GraphViewer.tsx, /src/components/FileUpload.tsx, /src/components/QueryInterface.tsx, /src/components/ConfigPanel.tsx, /src/components/RagStudio.tsx, /src/components/DatabaseBrowser.tsx, /src/components/ClaimEvidencePage.tsx, /src/components/AdminModelSetup.tsx, /src/components/ProvidersPage.tsx
+6:43:24 PM [vite] (client) hmr update /src/components/HistoryPanel.tsx
+6:43:36 PM [vite] (client) hmr update /src/context/TenantContext.tsx
+6:43:46 PM [vite] (client) hmr update /src/App.tsx, /src/components/ReviewQueue.tsx, /src/components/GraphViewer.tsx, /src/components/FileUpload.tsx, /src/components/QueryInterface.tsx, /src/components/ConfigPanel.tsx, /src/components/RagStudio.tsx, /src/components/DatabaseBrowser.tsx, /src/components/ClaimEvidencePage.tsx, /src/components/AdminModelSetup.tsx, /src/components/ProvidersPage.tsx
+6:43:46 PM [vite] (client) hmr update /src/components/AnalyticsPanel.tsx
+6:44:12 PM [vite] (client) hmr update /src/components/HistoryPanel.tsx
+6:44:12 PM [vite] (client) hmr update /src/components/AnalyticsPanel.tsx
+6:44:52 PM [vite] (client) hmr update /src/App.tsx, /src/components/ReviewQueue.tsx, /src/components/GraphViewer.tsx, /src/components/FileUpload.tsx, /src/components/QueryInterface.tsx, /src/components/ConfigPanel.tsx, /src/components/RagStudio.tsx, /src/components/DatabaseBrowser.tsx, /src/components/ClaimEvidencePage.tsx, /src/components/AdminModelSetup.tsx, /src/components/ProvidersPage.tsx
+6:44:59 PM [vite] (client) hmr update /src/context/TenantContext.tsx
+6:45:01 PM [vite] (client) hmr update /src/components/ProvidersPage.tsx
+6:46:14 PM [vite] (client) hmr update /src/App.tsx, /src/components/ReviewQueue.tsx, /src/components/GraphViewer.tsx, /src/components/FileUpload.tsx, /src/components/QueryInterface.tsx, /src/components/ConfigPanel.tsx, /src/components/RagStudio.tsx, /src/components/DatabaseBrowser.tsx, /src/components/ClaimEvidencePage.tsx, /src/components/AdminModelSetup.tsx, /src/components/ProvidersPage.tsx
+6:46:45 PM [vite] (client) hmr update /src/App.tsx, /src/components/ReviewQueue.tsx, /src/components/GraphViewer.tsx, /src/components/FileUpload.tsx, /src/components/QueryInterface.tsx, /src/components/ConfigPanel.tsx, /src/components/RagStudio.tsx, /src/components/DatabaseBrowser.tsx, /src/components/ClaimEvidencePage.tsx, /src/components/AdminModelSetup.tsx, /src/components/ProvidersPage.tsx
+6:47:02 PM [vite] (client) hmr update /src/App.tsx, /src/components/ReviewQueue.tsx, /src/components/GraphViewer.tsx, /src/components/FileUpload.tsx, /src/components/QueryInterface.tsx, /src/components/ConfigPanel.tsx, /src/components/RagStudio.tsx, /src/components/DatabaseBrowser.tsx, /src/components/ClaimEvidencePage.tsx, /src/components/AdminModelSetup.tsx, /src/components/ProvidersPage.tsx
+7:06:41 PM [vite] (client) hmr update /src/App.tsx, /src/components/ReviewQueue.tsx, /src/components/GraphViewer.tsx, /src/components/FileUpload.tsx, /src/components/QueryInterface.tsx, /src/components/ConfigPanel.tsx, /src/components/RagStudio.tsx, /src/components/DatabaseBrowser.tsx, /src/components/ClaimEvidencePage.tsx, /src/components/AdminModelSetup.tsx, /src/components/ProvidersPage.tsx
+7:10:09 PM [vite] (client) hmr update /src/components/ClaimEvidencePage.tsx
+7:10:32 PM [vite] (client) hmr update /src/components/ClaimEvidencePage.tsx
+7:11:06 PM [vite] (client) hmr update /src/App.tsx, /src/components/ReviewQueue.tsx, /src/components/GraphViewer.tsx, /src/components/FileUpload.tsx, /src/components/QueryInterface.tsx, /src/components/ConfigPanel.tsx, /src/components/RagStudio.tsx, /src/components/DatabaseBrowser.tsx, /src/components/ClaimEvidencePage.tsx, /src/components/AdminModelSetup.tsx, /src/components/ProvidersPage.tsx
+7:11:22 PM [vite] (client) hmr update /src/components/ClaimEvidencePage.tsx
+7:13:13 PM [vite] (client) hmr update /src/App.tsx, /src/components/ReviewQueue.tsx, /src/components/GraphViewer.tsx, /src/components/FileUpload.tsx, /src/components/QueryInterface.tsx, /src/components/ConfigPanel.tsx, /src/components/RagStudio.tsx, /src/components/DatabaseBrowser.tsx, /src/components/ClaimEvidencePage.tsx, /src/components/AdminModelSetup.tsx, /src/components/ProvidersPage.tsx
+7:13:13 PM [vite] (client) hmr update /src/components/ClaimEvidencePage.tsx
+7:14:09 PM [vite] (client) hmr update /src/components/ClaimEvidencePage.tsx
+7:14:59 PM [vite] (client) hmr update /src/App.tsx, /src/components/ReviewQueue.tsx, /src/components/GraphViewer.tsx, /src/components/FileUpload.tsx, /src/components/QueryInterface.tsx, /src/components/ConfigPanel.tsx, /src/components/RagStudio.tsx, /src/components/DatabaseBrowser.tsx, /src/components/ClaimEvidencePage.tsx, /src/components/AdminModelSetup.tsx, /src/components/ProvidersPage.tsx
+7:15:11 PM [vite] (client) hmr update /src/App.tsx, /src/components/ReviewQueue.tsx, /src/components/GraphViewer.tsx, /src/components/FileUpload.tsx, /src/components/QueryInterface.tsx, /src/components/ConfigPanel.tsx, /src/components/RagStudio.tsx, /src/components/DatabaseBrowser.tsx, /src/components/ClaimEvidencePage.tsx, /src/components/AdminModelSetup.tsx, /src/components/ProvidersPage.tsx
+7:15:38 PM [vite] (client) hmr update /src/App.tsx, /src/components/ReviewQueue.tsx, /src/components/GraphViewer.tsx, /src/components/FileUpload.tsx, /src/components/QueryInterface.tsx, /src/components/ConfigPanel.tsx, /src/components/RagStudio.tsx, /src/components/DatabaseBrowser.tsx, /src/components/ClaimEvidencePage.tsx, /src/components/AdminModelSetup.tsx, /src/components/ProvidersPage.tsx
+7:16:00 PM [vite] (client) hmr update /src/App.tsx, /src/components/ReviewQueue.tsx, /src/components/GraphViewer.tsx, /src/components/FileUpload.tsx, /src/components/QueryInterface.tsx, /src/components/ConfigPanel.tsx, /src/components/RagStudio.tsx, /src/components/DatabaseBrowser.tsx, /src/components/ClaimEvidencePage.tsx, /src/components/AdminModelSetup.tsx, /src/components/ProvidersPage.tsx
+7:17:50 PM [vite] (client) hmr update /src/components/AdminModelSetup.tsx
+8:34:43 PM [vite] (client) hmr update /src/App.tsx
+8:34:43 PM [vite] (client) hmr update /src/components/QueryInterface.tsx
+8:34:43 PM [vite] (client) hmr update /src/components/HistoryPanel.tsx
+8:36:37 PM [vite] (client) hmr update /src/components/QueryInterface.tsx
+8:42:54 PM [vite] (client) hmr update /src/components/RagStudio.tsx
+8:43:29 PM [vite] (client) hmr update /src/components/BidirectionalChat.tsx
+8:44:31 PM [vite] (client) hmr update /src/components/RagStudio.tsx
+8:50:50 PM [vite] (client) hmr update /src/components/RagStudio.tsx
+8:51:04 PM [vite] (client) hmr update /src/components/RagStudio.tsx
+9:15:58 PM [vite] (client) hmr update /src/components/PipelineFlowEditor.tsx
+9:16:29 PM [vite] (client) hmr update /src/components/WizardFlow.tsx
+9:17:10 PM [vite] (client) hmr update /src/components/PipelineFlowEditor.tsx
+9:17:46 PM [vite] (client) hmr update /src/components/PipelineFlowEditor.tsx

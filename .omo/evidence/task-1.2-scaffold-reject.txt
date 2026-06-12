@@ -1,0 +1,13 @@
+Command:
+uv run python -c "from triple_hybrid_rag.capabilities import resolve_capability; from triple_hybrid_rag.config import RAGConfig; r=resolve_capability('code_aware_ingestion', config=RAGConfig(rag_code_ingestion_enabled=True)); print(f'enabled={r.enabled}'); print(f'reason={r.reason}'); print(f'requested_enabled={r.requested_enabled}'); print(f'config_enabled={r.config_enabled}')"
+
+Output:
+enabled=False
+reason=lifecycle_scaffold_only
+requested_enabled=True
+config_enabled=True
+
+Coverage Check:
+registry_count=168
+matrix_count=168
+ledger_feature_ids=168

@@ -1,0 +1,886 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/IKSakIU2ylwE1aMMESzZp9Gaoqw</id>
+  <title>arXiv Query: search_query=all:"document understanding" AND submittedDate:"202604010000 TO 202604302359"&amp;id_list=&amp;start=0&amp;max_results=100</title>
+  <updated>2026-04-28T13:54:30Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:%22document+understanding%22+AND+submittedDate:%22202604010000+TO+202604302359%22&amp;start=0&amp;max_results=100&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>100</opensearch:itemsPerPage>
+  <opensearch:totalResults>21</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2604.24647v1</id>
+    <title>DepthKV: Layer-Dependent KV Cache Pruning for Long-Context LLM Inference</title>
+    <updated>2026-04-27T16:15:37Z</updated>
+    <link href="https://arxiv.org/abs/2604.24647v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.24647v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Long-context reasoning is a critical capability of large language models (LLMs), enabling applications such as long-document understanding, summarization, and code generation. However, efficient autoregressive inference relies on the key-value (KV) cache, whose memory footprint grows linearly with sequence length, leading to a major memory bottleneck. To mitigate this overhead, KV cache pruning methods discard cached tokens with low attention scores during inference. Most existing methods apply a uniform pruning ratio across layers, implicitly assuming that all layers contribute equally to overall model performance. We show that this assumption is suboptimal, as layers differ significantly in their sensitivity to pruning. We propose DepthKV, a layer-dependent pruning framework that allocates a fixed global KV budget across layers based on their sensitivity, rather than using a uniform allocation. Across multiple models and tasks, DepthKV consistently outperforms uniform pruning at the same global pruning ratio, demonstrating more effective utilization of the KV cache budget through layer-dependent allocation.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-27T16:15:37Z</published>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Zahra Dehghanighobadi</name>
+    </author>
+    <author>
+      <name>Asja Fischer</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.23813v1</id>
+    <title>ShredBench: Evaluating the Semantic Reasoning Capabilities of Multimodal LLMs in Document Reconstruction</title>
+    <updated>2026-04-26T17:26:06Z</updated>
+    <link href="https://arxiv.org/abs/2604.23813v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.23813v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Multimodal Large Language Models (MLLMs) have achieved remarkable performance in Visually Rich Document Understanding (VRDU) tasks, but their capabilities are mainly evaluated on pristine, well-structured document images. We consider content restoration from shredded fragments, a challenging VRDU setting that requires integrating visual pattern recognition with semantic reasoning under significant content discontinuities. To facilitate systematic evaluation of complex VRDU tasks, we introduce ShredBench, a benchmark supported by an automated generation pipeline that renders fragmented documents directly from Markdown. The proposed pipeline ensures evaluation validity by allowing the flexible integration of latest or unseen textual sources to prevent training data contamination. ShredBench assesses four scenarios (English, Chinese, Code, Table) with three fragmentation granularities (8, 12, 16 pieces). Empirical evaluations on state-of-the-art MLLMs reveal a significant performance gap: The method is effective on intact documents; however, once the document is shredded, restoration becomes a significant challenge, with NED dropping sharply as fragmentation increases. Our findings highlight that current MLLMs lack the fine-grained cross-modal reasoning required to bridge visual discontinuities, identifying a critical gap in robust VRDU research.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-26T17:26:06Z</published>
+    <arxiv:comment>ACL 2026 Findings. Code available at https://github.com/ythere-y/ShredBench</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Zichun Guo</name>
+    </author>
+    <author>
+      <name>Yuling Shi</name>
+    </author>
+    <author>
+      <name>Wenhao Zeng</name>
+    </author>
+    <author>
+      <name>Chao Hu</name>
+    </author>
+    <author>
+      <name>Haotian Lin</name>
+    </author>
+    <author>
+      <name>Terry Yue Zhuo</name>
+    </author>
+    <author>
+      <name>Jiawei Chen</name>
+    </author>
+    <author>
+      <name>Xiaodong Gu</name>
+    </author>
+    <author>
+      <name>Wenping Ma</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.23276v1</id>
+    <title>Lightweight and Production-Ready PDF Visual Element Parsing</title>
+    <updated>2026-04-25T12:40:13Z</updated>
+    <link href="https://arxiv.org/abs/2604.23276v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.23276v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>PDF documents contain critical visual elements such as figures, tables, and forms whose accurate extraction is essential for document understanding and multimodal retrieval-augmented generation (RAG). Existing PDF parsers often miss complex visuals, extract non-informative artifacts (e.g., watermarks, logos), produce fragmented elements, and fail to reliably associate captions with their corresponding elements, which degrades downstream retrieval and question answering. We present a lightweight and production level PDF parsing framework that can accurately detect visual elements and associates captions using a combination of spatial heuristics, layout analysis, and semantic similarity. On popular benchmark datasets and internal product data, the proposed solution achieves $\geq96\%$ visual element detection accuracy and $93\%$ caption association accuracy. When used as a preprocessing step for multimodal RAG, it significantly outperforms state-of-the-art parsers and large vision-language models on both internal data and the MMDocRAG benchmark, while reducing latency by over $2\times$. We have deployed the proposed system in challenging production environment.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-25T12:40:13Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Meizhu Liu</name>
+    </author>
+    <author>
+      <name>Yassi Abbasi</name>
+    </author>
+    <author>
+      <name>Matthew Rowe</name>
+    </author>
+    <author>
+      <name>Michael Avendi</name>
+    </author>
+    <author>
+      <name>Paul Li</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.22281v1</id>
+    <title>DocPrune:Efficient Document Question Answering via Background, Question, and Comprehension-aware Token Pruning</title>
+    <updated>2026-04-24T06:51:58Z</updated>
+    <link href="https://arxiv.org/abs/2604.22281v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.22281v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Recent advances in vision-language models have demonstrated remarkable performance across diverse multi-modal tasks, including document question answering that leverages structured visual cues from text, tables, and figures. However, unlike natural images, document images contain large backgrounds and only sparse supporting evidence, leading to the inefficient consumption of substantial computational resources, especially for long documents. We observe that existing token-reduction methods for natural images and videos fall short in utilizing the structural sparsity unique to documents. To address this, we propose DocPrune, a training-free and progressive document token pruning framework designed for efficient long-document understanding. The proposed method preserves only the essential tokens for the task while removing unnecessary ones, such as background or question-irrelevant tokens. Moreover, it automatically selects the appropriate layers to initiate token pruning based on the model's level of comprehension. Our experiments on the M3DocRAG show that DocPrune improves throughput by 3.0x and 3.3x in the encoder and decoder, respectively, while boosting the F1 score by +1.0, achieving both higher accuracy and efficiency without any additional training.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-24T06:51:58Z</published>
+    <arxiv:comment>CVPR 2026</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Joonmyung Choi</name>
+    </author>
+    <author>
+      <name>Sanghyeok Lee</name>
+    </author>
+    <author>
+      <name>Jongha Kim</name>
+    </author>
+    <author>
+      <name>Sehyung Kim</name>
+    </author>
+    <author>
+      <name>Dohwan Ko</name>
+    </author>
+    <author>
+      <name>Jihyung Kil</name>
+    </author>
+    <author>
+      <name>Hyunwoo J. Kim</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.19098v1</id>
+    <title>SAHM: A Benchmark for Arabic Financial and Shari'ah-Compliant Reasoning</title>
+    <updated>2026-04-21T05:24:08Z</updated>
+    <link href="https://arxiv.org/abs/2604.19098v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.19098v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>English financial NLP has progressed rapidly through benchmarks for sentiment, document understanding, and financial question answering, while Arabic financial NLP remains comparatively under-explored despite strong practical demand for trustworthy finance and Islamic-finance assistants. We introduce SAHM, a document-grounded benchmark and instruction-tuning dataset for Arabic financial NLP and Shari'ah-compliant reasoning. SAHM contains 14,380 expert-verified instances spanning seven tasks: AAOIFI standards QA, fatwa-based QA/MCQ, accounting and business exams, financial sentiment analysis, extractive summarization, and event-cause reasoning, curated from authentic regulatory, juristic, and corporate sources. We evaluate 19 strong open and proprietary LLMs using task-specific metrics and rubric-based scoring for open-ended outputs, and find that Arabic fluency does not reliably translate to evidence-grounded financial reasoning: models are substantially stronger on recognition-style tasks than on generation and causal reasoning, with the largest gaps on event-cause reasoning. We release the benchmark, evaluation framework, and an instruction-tuned model to support future research on trustworthy Arabic financial NLP.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-21T05:24:08Z</published>
+    <arxiv:comment>29 page</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <arxiv:journal_ref>ACL 2026</arxiv:journal_ref>
+    <author>
+      <name>Rania Elbadry</name>
+    </author>
+    <author>
+      <name>Sarfraz Ahmad</name>
+    </author>
+    <author>
+      <name>Ahmed Heakl</name>
+    </author>
+    <author>
+      <name>Dani Bouch</name>
+    </author>
+    <author>
+      <name>Momina Ahsan</name>
+    </author>
+    <author>
+      <name>Muhra AlMahri</name>
+    </author>
+    <author>
+      <name>Marwa Elsaid khalil</name>
+    </author>
+    <author>
+      <name>Yuxia Wang</name>
+    </author>
+    <author>
+      <name>Salem Lahlou</name>
+    </author>
+    <author>
+      <name>Sophia Ananiadou</name>
+    </author>
+    <author>
+      <name>Veselin Stoyanov</name>
+    </author>
+    <author>
+      <name>Jimin Huang</name>
+    </author>
+    <author>
+      <name>Xueqing Peng</name>
+    </author>
+    <author>
+      <name>Preslav Nakov</name>
+    </author>
+    <author>
+      <name>Zhuohan Xie</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.16929v1</id>
+    <title>MeasHalu: Mitigation of Scientific Measurement Hallucinations for Large Language Models with Enhanced Reasoning</title>
+    <updated>2026-04-18T09:26:52Z</updated>
+    <link href="https://arxiv.org/abs/2604.16929v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.16929v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The accurate extraction of scientific measurements from literature is a critical yet challenging task in AI4Science, enabling large-scale analysis and integration of quantitative research findings. However, Large Language Models (LLMs) frequently exhibit severe hallucinations, which significantly undermine the reliability of automated scientific document understanding systems. To address this problem, we propose MeasHalu, a novel framework for mitigating scientific measurement hallucinations through enhanced reasoning and targeted optimization. We first present a fine-grained taxonomy of measurement-specific hallucinations, categorizing errors across quantities, units, modifiers, and relations. Our approach incorporates a two-stage reasoning-aware fine-tuning strategy using augmented scientific data and process-based supervision. Furthermore, we introduce a progressive reward curriculum designed to penalize specific hallucination types, significantly improving extraction faithfulness. Experimental results demonstrate that MeasHalu substantially reduces hallucination rates and improves overall accuracy on the MeasEval benchmark. This work provides a targeted solution to a key bottleneck in automated scientific knowledge extraction, facilitating more trustworthy and scalable machine-assisted scientific literature analysis.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-18T09:26:52Z</published>
+    <arxiv:comment>To appear in ACL 2026</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Ruijun Huang</name>
+    </author>
+    <author>
+      <name>Zhiqiao Kang</name>
+    </author>
+    <author>
+      <name>Yuxuan Zhu</name>
+    </author>
+    <author>
+      <name>Junxiong Li</name>
+    </author>
+    <author>
+      <name>Jiahao Zhao</name>
+    </author>
+    <author>
+      <name>Minghuan Tan</name>
+    </author>
+    <author>
+      <name>Feng Jiang</name>
+    </author>
+    <author>
+      <name>Min Yang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.14896v1</id>
+    <title>Toward Agentic RAG for Ukrainian</title>
+    <updated>2026-04-16T11:40:06Z</updated>
+    <link href="https://arxiv.org/abs/2604.14896v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.14896v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We present an initial investigation into Agentic Retrieval-Augmented Generation (RAG) for Ukrainian, conducted within the UNLP 2026 Shared Task on Multi-Domain Document Understanding. Our system combines two-stage retrieval (BGE-M3 with BGE reranking) with a lightweight agentic layer performing query rephrasing and answer-retry loops on top of Qwen2.5-3B-Instruct. Our analysis reveals that retrieval quality is the primary bottleneck: agentic retry mechanisms improve answer accuracy but the overall score remains constrained by document and page identification. We discuss practical limitations of offline agentic pipelines and outline directions for combining stronger retrieval with more advanced agentic reasoning for Ukrainian.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-16T11:40:06Z</published>
+    <arxiv:comment>This paper is a research report based on our participation in the UNLP 2026 Shared Task</arxiv:comment>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Marta Sumyk</name>
+    </author>
+    <author>
+      <name>Oleksandr Kosovan</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.12812v4</id>
+    <title>DocSeeker: Structured Visual Reasoning with Evidence Grounding for Long Document Understanding</title>
+    <updated>2026-04-21T09:19:27Z</updated>
+    <link href="https://arxiv.org/abs/2604.12812v4" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.12812v4" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Existing Multimodal Large Language Models (MLLMs) suffer from significant performance degradation on the long document understanding task as document length increases. This stems from two fundamental challenges: 1) a low Signal-to-Noise Ratio (SNR), with crucial evidence buried in irrelevant pages; and 2) supervision scarcity, as datasets offering only final short answers provide a weak learning signal. In this paper, we address these challenges by proposing a paradigm that requires the model to execute a structured Analysis, Localization and Reasoning workflow. To instill this capability, we design a two-stage training framework: we first perform Supervised Fine-Tuning on high-quality data generated via an efficient knowledge distillation strategy. Subsequently, we employ an Evidence-aware Group Relative Policy Optimization which jointly optimizes for both evidence localization and answer accuracy. Additionally, we introduce a Evidence-Guided Resolution Allocation strategy to mitigate memory constraints of training on multi-pages documents. Extensive experiments demonstrate that DocSeeker achieves superior performance on both in-domain and out-of-domain tasks. We show it robustly generalizes from short-page training to ultra-long documents and is naturally synergistic with visual Retrieval-Augmented Generation systems, serving as a solid foundation for their implementation.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-14T14:39:26Z</published>
+    <arxiv:comment>CVPR 2026 Highlight</arxiv:comment>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Hao Yan</name>
+    </author>
+    <author>
+      <name>Yuliang Liu</name>
+    </author>
+    <author>
+      <name>Xingchen Liu</name>
+    </author>
+    <author>
+      <name>Yuyi Zhang</name>
+    </author>
+    <author>
+      <name>Minghui Liao</name>
+    </author>
+    <author>
+      <name>Jihao Wu</name>
+    </author>
+    <author>
+      <name>Wei Chen</name>
+    </author>
+    <author>
+      <name>Xiang Bai</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.11970v1</id>
+    <title>INDOTABVQA: A Benchmark for Cross-Lingual Table Understanding in Bahasa Indonesia Documents</title>
+    <updated>2026-04-13T19:03:10Z</updated>
+    <link href="https://arxiv.org/abs/2604.11970v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.11970v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We introduce INDOTABVQA, a benchmark for evaluating cross-lingual Table Visual Question Answering (VQA) on real-world document images in Bahasa Indonesia. The dataset comprises 1,593 document images across three visual styles (bordered, borderless, and colorful) with one or more than one tables, and 1,593 question-answer sets in four languages: Bahasa Indonesia, English, Hindi, and Arabic. This enables evaluation of Vision-Language Models (VLMs) in both monolingual (Bahasa documents with Bahasa questions) and cross-lingual settings (Bahasa documents with questions in other languages). We benchmark leading open-source VLMs (Qwen2.5-VL, Gemma-3, LLaMA-3.2) and GPT-4o and reveal substantial performance gaps, particularly on structurally complex tables and in low-resource languages. Fine-tuning a compact 3B and LoRA-finetuned 7B model on our dataset yields 11.6% and 17.8% improvements in accuracy. Providing explicit table region coordinates as additional input further improves performance by 4-7%, demonstrating the value of Spatial priors for table-based reasoning. Our findings underscore the importance of language-diverse, domain-specific datasets and demonstrate that targeted fine-tuning can significantly enhance VLM performance on specialized document understanding tasks. INDOTABVQA provides a valuable resource for advancing research in cross-lingual, structure-aware document understanding, especially in underrepresented regions of the world. Full dataset can be accessed in huggingface at: https://huggingface.co/datasets/NusaBharat/INDOTABVQA}</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-13T19:03:10Z</published>
+    <arxiv:comment>Accepted in ACL 2026 (Findings)</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Somraj Gautam</name>
+    </author>
+    <author>
+      <name>Anathapindika Dravichi</name>
+    </author>
+    <author>
+      <name>Gaurav Harit</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.11307v1</id>
+    <title>PaperScope: A Multi-Modal Multi-Document Benchmark for Agentic Deep Research Across Massive Scientific Papers</title>
+    <updated>2026-04-13T11:07:08Z</updated>
+    <link href="https://arxiv.org/abs/2604.11307v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.11307v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Leveraging Multi-modal Large Language Models (MLLMs) to accelerate frontier scientific research is promising, yet how to rigorously evaluate such systems remains unclear. Existing benchmarks mainly focus on single-document understanding, whereas real scientific workflows require integrating evidence from multiple papers, including their text, tables, and figures. As a result, multi-modal, multi-document scientific reasoning remains underexplored and lacks systematic evaluation. To address this gap, we introduce PaperScope, a multi-modal multi-document benchmark designed for agentic deep research. PaperScope presents three advantages: (1) Structured scientific grounding. It is built on a knowledge graph of over 2,000 AI papers spanning three years, providing a structured foundation for research-oriented queries. (2) Semantically dense evidence construction. It integrates semantically related key information nodes and employs optimized random-walk article selector to sample thematically coherent paper sets, thereby ensuring adequate semantic density and task complexity. (3) Multi-task evaluation of scientific reasoning. It contains over 2,000 QA pairs across reasoning, retrieval, summarization, and problem solving, enabling evaluation of multi-step scientific reasoning. Experimental results show that even advanced systems such as OpenAI Deep Research and Tongyi Deep Research achieve limited scores on PaperScope, highlighting the difficulty of long-context retrieval and deep multi-source reasoning. PaperScope thus provides a rigorous benchmark alongside a scalable pipeline for constructing large-scale multi-modal, multi-source deep research datasets.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-13T11:07:08Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Lei Xiong</name>
+    </author>
+    <author>
+      <name>Huaying Yuan</name>
+    </author>
+    <author>
+      <name>Zheng Liu</name>
+    </author>
+    <author>
+      <name>Zhao Cao</name>
+    </author>
+    <author>
+      <name>Zhicheng Dou</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.10077v1</id>
+    <title>DocRevive: A Unified Pipeline for Document Text Restoration</title>
+    <updated>2026-04-11T07:50:20Z</updated>
+    <link href="https://arxiv.org/abs/2604.10077v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.10077v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>In Document Understanding, the challenge of reconstructing damaged, occluded, or incomplete text remains a critical yet unexplored problem. Subsequent document understanding tasks can benefit from a document reconstruction process. In response, this paper presents a novel unified pipeline combining state-of-the-art Optical Character Recognition (OCR), advanced image analysis, masked language modeling, and diffusion-based models to restore and reconstruct text while preserving visual integrity. We create a synthetic dataset of 30{,}078 degraded document images that simulates diverse document degradation scenarios, setting a benchmark for restoration tasks. Our pipeline detects and recognizes text, identifies degradation with an occlusion detector, and uses an inpainting model for semantically coherent reconstruction. A diffusion-based module seamlessly reintegrates text, matching font, size, and alignment. To evaluate restoration quality, we propose a Unified Context Similarity Metric (UCSM), incorporating edit, semantic, and length similarities with a contextual predictability measure that penalizes deviations when the correct text is contextually obvious. Our work advances document restoration, benefiting archival research and digital preservation while setting a new standard for text reconstruction. The OPRB dataset and code are available at \href{https://huggingface.co/datasets/kpurkayastha/OPRB}{Hugging Face} and \href{https://github.com/kunalpurkayastha/DocRevive}{Github} respectively.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-11T07:50:20Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Kunal Purkayastha</name>
+    </author>
+    <author>
+      <name>Ayan Banerjee</name>
+    </author>
+    <author>
+      <name>Josep Llados</name>
+    </author>
+    <author>
+      <name>Umapada Pal</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.08952v2</id>
+    <title>MAB-DQA: Addressing Query Aspect Importance in Document Question Answering with Multi-Armed Bandits</title>
+    <updated>2026-04-16T07:20:25Z</updated>
+    <link href="https://arxiv.org/abs/2604.08952v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.08952v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Document Question Answering (DQA) involves generating answers from a document based on a user's query, representing a key task in document understanding. This task requires interpreting visual layouts, which has prompted recent studies to adopt multimodal Retrieval-Augmented Generation (RAG) that processes page images for answer generation. However, in multimodal RAG, visual DQA struggles to utilize a large number of images effectively, as the retrieval stage often retains only a few candidate pages (e.g., Top-4), causing informative but less visually salient content to be overlooked in favor of common yet low-information pages. To address this issue, we propose a Multi-Armed Bandit-based DQA framework (MAB-DQA) to explicitly model the varying importance of multiple implicit aspects in a query. Specifically, MAB-DQA decomposes a query into aspect-aware subqueries and retrieves an aspect-specific candidate set for each. It treats each subquery as an arm and uses preliminary reasoning results from a small number of representative pages as reward signals to estimate aspect utility. Guided by an exploration-exploitation policy, MAB-DQA dynamically reallocates retrieval budgets toward high-value aspects. With the most informative pages and their correlations, MAB-DQA generates the expected results. On four benchmarks, MAB-DQA shows an average improvement of 5%-18% over the state-of-the-art method, consistently enhancing document understanding. Codes are available at https://github.com/ElephantOH/MAB-DQA.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.IR" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-10T04:50:18Z</published>
+    <arxiv:comment>Accepted by ACL 2026. 20 pages, 9 figures, 6 tables</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Yixin Xiang</name>
+    </author>
+    <author>
+      <name>Yunshan Ma</name>
+    </author>
+    <author>
+      <name>Xiaoyu Du</name>
+    </author>
+    <author>
+      <name>Yibing Chen</name>
+    </author>
+    <author>
+      <name>Yanxin Zhang</name>
+    </author>
+    <author>
+      <name>Jinhui Tang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.08644v1</id>
+    <title>EXAONE 4.5 Technical Report</title>
+    <updated>2026-04-09T17:51:11Z</updated>
+    <link href="https://arxiv.org/abs/2604.08644v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.08644v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>This technical report introduces EXAONE 4.5, the first open-weight vision language model released by LG AI Research. EXAONE 4.5 is architected by integrating a dedicated visual encoder into the existing EXAONE 4.0 framework, enabling native multimodal pretraining over both visual and textual modalities. The model is trained on large-scale data with careful curation, particularly emphasizing document-centric corpora that align with LG's strategic application domains. This targeted data design enables substantial performance gains in document understanding and related tasks, while also delivering broad improvements across general language capabilities. EXAONE 4.5 extends context length up to 256K tokens, facilitating long-context reasoning and enterprise-scale use cases. Comparative evaluations demonstrate that EXAONE 4.5 achieves competitive performance in general benchmarks while outperforming state-of-the-art models of similar scale in document understanding and Korean contextual reasoning. As part of LG's ongoing effort toward practical industrial deployment, EXAONE 4.5 is designed to be continuously extended with additional domains and application scenarios to advance AI for a better life.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-09T17:51:11Z</published>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Eunbi Choi</name>
+    </author>
+    <author>
+      <name>Kibong Choi</name>
+    </author>
+    <author>
+      <name>Sehyun Chun</name>
+    </author>
+    <author>
+      <name>Seokhee Hong</name>
+    </author>
+    <author>
+      <name>Junwon Hwang</name>
+    </author>
+    <author>
+      <name>Hyojin Jeon</name>
+    </author>
+    <author>
+      <name>Ahra Jo</name>
+    </author>
+    <author>
+      <name>Hyunjik Jo</name>
+    </author>
+    <author>
+      <name>Yeonsik Jo</name>
+    </author>
+    <author>
+      <name>Joonkee Kim</name>
+    </author>
+    <author>
+      <name>Seonghwan Kim</name>
+    </author>
+    <author>
+      <name>Soyeon Kim</name>
+    </author>
+    <author>
+      <name>Sunkyoung Kim</name>
+    </author>
+    <author>
+      <name>Yireun Kim</name>
+    </author>
+    <author>
+      <name>Yongil Kim</name>
+    </author>
+    <author>
+      <name>Changhun Lee</name>
+    </author>
+    <author>
+      <name>Haeju Lee</name>
+    </author>
+    <author>
+      <name>Jinsik Lee</name>
+    </author>
+    <author>
+      <name>Kyungmin Lee</name>
+    </author>
+    <author>
+      <name>Sangha Park</name>
+    </author>
+    <author>
+      <name>Kwangrok Ryoo</name>
+    </author>
+    <author>
+      <name>Minju Seo</name>
+    </author>
+    <author>
+      <name>Sejong Yang</name>
+    </author>
+    <author>
+      <name>Heuiyeen Yeen</name>
+    </author>
+    <author>
+      <name>Hwan Chang</name>
+    </author>
+    <author>
+      <name>Stanley Jungkyu Choi</name>
+    </author>
+    <author>
+      <name>Yejin Choi</name>
+    </author>
+    <author>
+      <name>Kyubeen Han</name>
+    </author>
+    <author>
+      <name>Joonwon Jang</name>
+    </author>
+    <author>
+      <name>Kijeong Jeon</name>
+    </author>
+    <author>
+      <name>Geunyeong Jeong</name>
+    </author>
+    <author>
+      <name>Gerrard Jeongwon Jo</name>
+    </author>
+    <author>
+      <name>Jiyeon Jung</name>
+    </author>
+    <author>
+      <name>Daeseong Kim</name>
+    </author>
+    <author>
+      <name>Dohoon Kim</name>
+    </author>
+    <author>
+      <name>Dohyun Kim</name>
+    </author>
+    <author>
+      <name>Hyunseo Kim</name>
+    </author>
+    <author>
+      <name>Minu Kim</name>
+    </author>
+    <author>
+      <name>Myoungshin Kim</name>
+    </author>
+    <author>
+      <name>Youchul Kim</name>
+    </author>
+    <author>
+      <name>Byungoh Ko</name>
+    </author>
+    <author>
+      <name>Christopher Lee</name>
+    </author>
+    <author>
+      <name>Edward Hwayoung Lee</name>
+    </author>
+    <author>
+      <name>Honglak Lee</name>
+    </author>
+    <author>
+      <name>Jiyoung Lee</name>
+    </author>
+    <author>
+      <name>Sangeun Lee</name>
+    </author>
+    <author>
+      <name>Seungwon Lim</name>
+    </author>
+    <author>
+      <name>Woohyung Lim</name>
+    </author>
+    <author>
+      <name>Jueun Mun</name>
+    </author>
+    <author>
+      <name>Jaewoo Park</name>
+    </author>
+    <author>
+      <name>Jimin Park</name>
+    </author>
+    <author>
+      <name>Jinho Park</name>
+    </author>
+    <author>
+      <name>Yongmin Park</name>
+    </author>
+    <author>
+      <name>Wooseok Seo</name>
+    </author>
+    <author>
+      <name>Yongwoo Song</name>
+    </author>
+    <author>
+      <name>Sihyuk Yi</name>
+    </author>
+    <author>
+      <name>Kyungjae Yoo</name>
+    </author>
+    <author>
+      <name>Sangyeon Yoon</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.08115v1</id>
+    <title>Revise: A Framework for Revising OCRed text in Practical Information Systems with Data Contamination Strategy</title>
+    <updated>2026-04-09T11:35:19Z</updated>
+    <link href="https://arxiv.org/abs/2604.08115v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.08115v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Recent advances in Large Language Models (LLMs) have significantly improved the field of Document AI, demonstrating remarkable performance on document understanding tasks such as question answering. However, existing approaches primarily focus on solving specific tasks, lacking the capability to structurally organize and manage document information. To address this limitation, we propose Revise, a framework that systematically corrects errors introduced by OCR at the character, word, and structural levels. Specifically, Revise employs a comprehensive hierarchical taxonomy of common OCR errors and a synthetic data generation strategy that realistically simulates such errors to train an effective correction model. Experimental results demonstrate that Revise effectively corrects OCR outputs, enabling more structured representation and systematic management of document contents. Consequently, our method significantly enhances downstream performance in document retrieval and question answering tasks, highlighting the potential to overcome the structural management limitations of existing Document AI frameworks.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-09T11:35:19Z</published>
+    <arxiv:comment>Accepted to ACL 2025 Industry-Oral</arxiv:comment>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Gyuho Shim</name>
+    </author>
+    <author>
+      <name>Seongtae Hong</name>
+    </author>
+    <author>
+      <name>Heuiseok Lim</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.06912v1</id>
+    <title>Q-Zoom: Query-Aware Adaptive Perception for Efficient Multimodal Large Language Models</title>
+    <updated>2026-04-08T10:12:30Z</updated>
+    <link href="https://arxiv.org/abs/2604.06912v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.06912v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>MLLMs require high-resolution visual inputs for fine-grained tasks like document understanding and dense scene perception. However, current global resolution scaling paradigms indiscriminately flood the quadratic self-attention mechanism with visually redundant tokens, severely bottlenecking inference throughput while ignoring spatial sparsity and query intent. To overcome this, we propose Q-Zoom, a query-aware adaptive high-resolution perception framework that operates in an efficient coarse-to-fine manner. First, a lightweight Dynamic Gating Network safely bypasses high-resolution processing when coarse global features suffice. Second, for queries demanding fine-grained perception, a Self-Distilled Region Proposal Network (SD-RPN) precisely localizes the task-relevant Region-of-Interest (RoI) directly from intermediate feature spaces. To optimize these modules efficiently, the gating network uses a consistency-aware generation strategy to derive deterministic routing labels, while the SD-RPN employs a fully self-supervised distillation paradigm. A continuous spatio-temporal alignment scheme and targeted fine-tuning then seamlessly fuse the dense local RoI with the coarse global layout. Extensive experiments demonstrate that Q-Zoom establishes a dominant Pareto frontier. Using Qwen2.5-VL-7B as a primary testbed, Q-Zoom accelerates inference by 2.52 times on Document &amp; OCR benchmarks and 4.39 times in High-Resolution scenarios while matching the baseline's peak accuracy. Furthermore, when configured for maximum perceptual fidelity, Q-Zoom surpasses the baseline's peak performance by 1.1% and 8.1% on these respective benchmarks. These robust improvements transfer seamlessly to Qwen3-VL, LLaVA, and emerging RL-based thinking-with-image models. Project page is available at https://yuhengsss.github.io/Q-Zoom/.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-08T10:12:30Z</published>
+    <arxiv:comment>16 pages, 9 figures</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Yuheng Shi</name>
+    </author>
+    <author>
+      <name>Xiaohuan Pei</name>
+    </author>
+    <author>
+      <name>Linfeng Wen</name>
+    </author>
+    <author>
+      <name>Minjing Dong</name>
+    </author>
+    <author>
+      <name>Chang Xu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.06160v1</id>
+    <title>The Character Error Vector: Decomposable errors for page-level OCR evaluation</title>
+    <updated>2026-04-07T17:56:06Z</updated>
+    <link href="https://arxiv.org/abs/2604.06160v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.06160v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The Character Error Rate (CER) is a key metric for evaluating the quality of Optical Character Recognition (OCR). However, this metric assumes that text has been perfectly parsed, which is often not the case. Under page-parsing errors, CER becomes undefined, limiting its use as a metric and making evaluating page-level OCR challenging, particularly when using data that do not share a labelling schema. We introduce the Character Error Vector (CEV), a bag-of-characters evaluator for OCR. The CEV can be decomposed into parsing and OCR, and interaction error components. This decomposability allows practitioners to focus on the part of the Document Understanding pipeline that will have the greatest impact on overall text extraction quality. The CEV can be implemented using a variety of methods, of which we demonstrate SpACER (Spatially Aware Character Error Rate) and a Character distribution method using the Jensen-Shannon Distance. We validate the CEV's performance against other metrics: first, the relationship with CER; then, parse quality; and finally, as a direct measure of page-level OCR quality. The validation process shows that the CEV is a valuable bridge between parsing metrics and local metrics like CER. We analyse a dataset of archival newspapers made of degraded images with complex layouts and find that state-of-the-art end-to-end models are outperformed by more traditional pipeline approaches. Whilst the CEV requires character-level positioning for optimal triage, thresholding on easily available values can predict the main error source with an F1 of 0.91. We provide the CEV as part of a Python library to support Document understanding research.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-07T17:56:06Z</published>
+    <arxiv:comment>6643 words, 5 figures, 15 tables</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Jonathan Bourne</name>
+    </author>
+    <author>
+      <name>Mwiza Simbeye</name>
+    </author>
+    <author>
+      <name>Joseph Nockels</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.05081v1</id>
+    <title>MedGemma 1.5 Technical Report</title>
+    <updated>2026-04-06T18:35:57Z</updated>
+    <link href="https://arxiv.org/abs/2604.05081v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.05081v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We introduce MedGemma 1.5 4B, the latest model in the MedGemma collection. MedGemma 1.5 expands on MedGemma 1 by integrating additional capabilities: high-dimensional medical imaging (CT/MRI volumes and histopathology whole slide images), anatomical localization via bounding boxes, multi-timepoint chest X-ray analysis, and improved medical document understanding (lab reports, electronic health records). We detail the innovations required to enable these modalities within a single architecture, including new training data, long-context 3D volume slicing, and whole-slide pathology sampling. Compared to MedGemma 1 4B, MedGemma 1.5 4B demonstrates significant gains in these new areas, improving 3D MRI condition classification accuracy by 11% and 3D CT condition classification by 3% (absolute improvements). In whole slide pathology imaging, MedGemma 1.5 4B achieves a 47% macro F1 gain. Additionally, it improves anatomical localization with a 35% increase in Intersection over Union on chest X-rays and achieves a 4% macro accuracy for longitudinal (multi-timepoint) chest x-ray analysis. Beyond its improved multimodal performance over MedGemma 1, MedGemma 1.5 improves on text-based clinical knowledge and reasoning, improving by 5% on MedQA accuracy and 22% on EHRQA accuracy. It also achieves an average of 18% macro F1 on 4 different lab report information extraction datasets (EHR Datasets 2, 3, 4, and Mendeley Clinical Laboratory Test Reports). Taken together, MedGemma 1.5 serves as a robust, open resource for the community, designed as an improved foundation on which developers can create the next generation of medical AI systems. Resources and tutorials for building upon MedGemma 1.5 can be found at https://goo.gle/MedGemma.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-06T18:35:57Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Andrew Sellergren</name>
+    </author>
+    <author>
+      <name>Chufan Gao</name>
+    </author>
+    <author>
+      <name>Fereshteh Mahvar</name>
+    </author>
+    <author>
+      <name>Timo Kohlberger</name>
+    </author>
+    <author>
+      <name>Fayaz Jamil</name>
+    </author>
+    <author>
+      <name>Madeleine Traverse</name>
+    </author>
+    <author>
+      <name>Alberto Tono</name>
+    </author>
+    <author>
+      <name>Bashir Sadjad</name>
+    </author>
+    <author>
+      <name>Lin Yang</name>
+    </author>
+    <author>
+      <name>Charles Lau</name>
+    </author>
+    <author>
+      <name>Liron Yatziv</name>
+    </author>
+    <author>
+      <name>Tiffany Chen</name>
+    </author>
+    <author>
+      <name>Bram Sterling</name>
+    </author>
+    <author>
+      <name>Kenneth Philbrick</name>
+    </author>
+    <author>
+      <name>Richa Tiwari</name>
+    </author>
+    <author>
+      <name>Yun Liu</name>
+    </author>
+    <author>
+      <name>Madhuram Jajoo</name>
+    </author>
+    <author>
+      <name>Chandrashekar Sankarapu</name>
+    </author>
+    <author>
+      <name>Swapnil Vispute</name>
+    </author>
+    <author>
+      <name>Harshad Purandare</name>
+    </author>
+    <author>
+      <name>Abhishek Bijay Mishra</name>
+    </author>
+    <author>
+      <name>Sam Schmidgall</name>
+    </author>
+    <author>
+      <name>Tao Tu</name>
+    </author>
+    <author>
+      <name>Anil Palepu</name>
+    </author>
+    <author>
+      <name>Chunjong Park</name>
+    </author>
+    <author>
+      <name>Tim Strother</name>
+    </author>
+    <author>
+      <name>Rahul Thapa</name>
+    </author>
+    <author>
+      <name>Yong Cheng</name>
+    </author>
+    <author>
+      <name>Preeti Singh</name>
+    </author>
+    <author>
+      <name>Kat Black</name>
+    </author>
+    <author>
+      <name>Yossi Matias</name>
+    </author>
+    <author>
+      <name>Katherine Chou</name>
+    </author>
+    <author>
+      <name>Avinatan Hassidim</name>
+    </author>
+    <author>
+      <name>Kavi Goel</name>
+    </author>
+    <author>
+      <name>Joelle Barral</name>
+    </author>
+    <author>
+      <name>Tris Warkentin</name>
+    </author>
+    <author>
+      <name>Shravya Shetty</name>
+    </author>
+    <author>
+      <name>Dale Webster</name>
+    </author>
+    <author>
+      <name>Sunny Virmani</name>
+    </author>
+    <author>
+      <name>David F. Steiner</name>
+    </author>
+    <author>
+      <name>Can Kirmizibayrak</name>
+    </author>
+    <author>
+      <name>Daniel Golden</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.04579v2</id>
+    <title>Firebolt-VL: Efficient Vision-Language Understanding with Cross-Modality Modulation</title>
+    <updated>2026-04-07T05:30:10Z</updated>
+    <link href="https://arxiv.org/abs/2604.04579v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.04579v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Recent advances in multimodal large language models (MLLMs) have enabled impressive progress in vision-language understanding, yet their high computational cost limits deployment in resource-constrained scenarios such as personal assistants, document understanding, and smart cameras. Most existing methods rely on Transformer-based cross-attention, whose quadratic complexity hinders efficiency. Moreover, small vision-language models often struggle to precisely capture fine-grained, task-relevant visual regions, leading to degraded performance on fine-grained reasoning tasks that limit their effectiveness in the real world. To address these issues, we introduce Firebolt-VL, an efficient vision-language model that replaces the Transformer-based decoder with a Liquid Foundation Model (LFM) decoder. To further enhance visual grounding, we propose a Token-Grid Correlation Module, which computes lightweight correlations between text tokens and image patches and modulates via the state-space model with FiLM conditioning. This enables the model to selectively emphasize visual regions relevant to the textual prompt while maintaining linear-time inference. Experimental results across multiple benchmarks demonstrate that Firebolt-VL achieves accurate, fine-grained understanding with significantly improved efficiency. Our model and code are available at: https://fireboltvl.github.io</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-06T10:25:16Z</published>
+    <arxiv:comment>arXiv admin note: substantial text overlap with arXiv:2511.11177</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Quoc-Huy Trinh</name>
+    </author>
+    <author>
+      <name>Mustapha Abdullahi</name>
+    </author>
+    <author>
+      <name>Bo Zhao</name>
+    </author>
+    <author>
+      <name>Debesh Jha</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.04411v1</id>
+    <title>Responses Fall Short of Understanding: Revealing the Gap between Internal Representations and Responses in Visual Document Understanding</title>
+    <updated>2026-04-06T04:25:52Z</updated>
+    <link href="https://arxiv.org/abs/2604.04411v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.04411v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Visual document understanding (VDU) is a challenging task for large vision language models (LVLMs), requiring the integration of visual perception, text recognition, and reasoning over structured layouts. Although recent LVLMs have shown progress on VDU benchmarks, their performance is typically evaluated based on generated responses, which may not necessarily reflect whether the model has actually captured the required information internally. In this paper, we investigate how information required to solve VDU tasks is represented across different layers of LLMs within LVLMs using linear probing. Our study reveals that (1) there is a clear gap between internal representations and generated responses, and (2) information required to solve the task is often encoded more linearly from intermediate layers than from the final layer. Motivated by these findings, we explore fine-tuning strategies that target intermediate layers. Experiments show that fine-tuning intermediate layers improves both linear probing accuracy and response accuracy while narrowing the gap.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-06T04:25:52Z</published>
+    <arxiv:comment>Accepted to CVPR2026 workshop (MULA)</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Haruka Kawasaki</name>
+    </author>
+    <author>
+      <name>Ryota Tanaka</name>
+    </author>
+    <author>
+      <name>Kyosuke Nishida</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.03660v1</id>
+    <title>TableVision: A Large-Scale Benchmark for Spatially Grounded Reasoning over Complex Hierarchical Tables</title>
+    <updated>2026-04-04T09:26:09Z</updated>
+    <link href="https://arxiv.org/abs/2604.03660v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.03660v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Structured tables are essential for conveying high-density information in professional domains such as finance, healthcare, and scientific research. Despite the progress in Multimodal Large Language Models (MLLMs), reasoning performance remains limited for complex tables with hierarchical layouts. In this paper, we identify a critical Perception Bottleneck through quantitative analysis. We find that as task complexity scales, the number of involved discrete visual regions increases disproportionately. This processing density leads to an internal "Perceptual Overload," where MLLMs struggle to maintain accurate spatial attention during implicit generation. To address this bottleneck, we introduce TableVision, a large-scale, trajectory-aware benchmark designed for spatially grounded reasoning. TableVision stratifies tabular tasks into three cognitive levels (Perception, Reasoning, and Analysis) across 13 sub-categories. By utilizing a rendering-based deterministic grounding pipeline, the dataset explicitly couples multi-step logical deductions with pixel-perfect spatial ground truths, comprising 6,799 high-fidelity reasoning trajectories. Our empirical results, supported by diagnostic probing, demonstrate that explicit spatial constraints significantly recover the reasoning potential of MLLMs. Furthermore, our two-stage decoupled framework achieves a robust 12.3% overall accuracy improvement on the test set. TableVision provides a rigorous testbed and a fresh perspective on the synergy between perception and logic in document understanding.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-04T09:26:09Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Xiaoyu Chen</name>
+    </author>
+    <author>
+      <name>Lu Dai</name>
+    </author>
+    <author>
+      <name>Hanqing Wang</name>
+    </author>
+    <author>
+      <name>Zhuoyu Li</name>
+    </author>
+    <author>
+      <name>Wenbin Dai</name>
+    </author>
+    <author>
+      <name>Yanzong Zheng</name>
+    </author>
+    <author>
+      <name>Zhenggang Xia</name>
+    </author>
+    <author>
+      <name>Junyong Lin</name>
+    </author>
+    <author>
+      <name>Hui Xiong</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.00886v1</id>
+    <title>PixelPrune: Pixel-Level Adaptive Visual Token Reduction via Predictive Coding</title>
+    <updated>2026-04-01T13:33:27Z</updated>
+    <link href="https://arxiv.org/abs/2604.00886v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.00886v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Document understanding and GUI interaction are among the highest-value applications of Vision-Language Models (VLMs), yet they impose exceptionally heavy computational burden: fine-grained text and small UI elements demand high-resolution inputs that produce tens of thousands of visual tokens. We observe that this cost is largely wasteful -- across document and GUI benchmarks, only 22--71\% of image patches are pixel-unique, the rest being exact duplicates of another patch in the same image. We propose \textbf{PixelPrune}, which exploits this pixel-level redundancy through predictive-coding-based compression, pruning redundant patches \emph{before} the Vision Transformer (ViT) encoder. Because it operates in pixel space prior to any neural computation, PixelPrune accelerates both the ViT encoder and the downstream LLM, covering the full inference pipeline. The method is training-free, requires no learnable parameters, and supports pixel-lossless compression ($τ{=}0$) as well as controlled lossy compression ($τ{&gt;}0$). Experiments across three model scales and document and GUI benchmarks show that PixelPrune maintains competitive task accuracy while delivering up to 4.2$\times$ inference speedup and 1.9$\times$ training acceleration. Code is available at https://github.com/OPPO-Mente-Lab/PixelPrune.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-01T13:33:27Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Nan Wang</name>
+    </author>
+    <author>
+      <name>Zhiwei Jin</name>
+    </author>
+    <author>
+      <name>Chen Chen</name>
+    </author>
+    <author>
+      <name>Haonan Lu</name>
+    </author>
+  </entry>
+</feed>

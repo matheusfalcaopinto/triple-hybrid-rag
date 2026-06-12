@@ -1,0 +1,23 @@
+{
+  "task": "task-4",
+  "unit": "provider readiness persistence",
+  "status": "passed",
+  "implementation": {
+    "durable_table": "rag_provider_readiness_snapshots",
+    "startup_upgrade": "_ensure_dashboard_schema creates/upgrades provider readiness snapshot storage idempotently",
+    "route": "POST /v1/providers/readiness persists a redacted readiness snapshot before returning it",
+    "restart_test": "test_provider_readiness_snapshot_survives_backend_reconstruction"
+  },
+  "security": {
+    "raw_secret_persisted": false,
+    "connection_attempted": false,
+    "secret_handling": "snapshot payload uses dashboard redaction before insert"
+  },
+  "verification": {
+    "tests": "uv run pytest tests/test_workflow_jobs.py tests/test_query_traces.py tests/test_provenance_contracts.py tests/test_database_migrations.py -q",
+    "test_result": "19 passed",
+    "ruff": "uv run ruff check dashboard/backend/main.py tests/test_workflow_jobs.py tests/test_database_migrations.py",
+    "ruff_result": "passed",
+    "lsp_diagnostics": "no error diagnostics for changed Python files"
+  }
+}

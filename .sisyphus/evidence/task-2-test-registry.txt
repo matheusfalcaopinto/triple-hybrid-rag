@@ -1,0 +1,8 @@
+Task 2 explicit test registry evidence
+
+- Test registry builder: build_test_provider_registry()
+- Test fake status: each provider kind exposes allowed value "fake" only through the explicit test registry.
+- Fake capability metadata: registry fake capabilities set test_only=True and production_ready=False.
+- Covered test-registry assertions: tests/contracts/test_provider_factories.py::test_explicit_test_provider_registry_exposes_test_only_fake_values, tests/contracts/test_provider_factories.py::test_default_fake_factories_are_no_network_and_protocol_compatible, tests/contracts/test_fake_providers.py::test_fake_provider_capabilities_are_sdk_free_and_keyless
+- Verification command: uv run pytest tests/contracts/test_provider_factories.py tests/contracts/test_fake_providers.py dashboard/backend/tests/test_provider_config_api.py -q
+- Verification result: 20 passed in 0.91s

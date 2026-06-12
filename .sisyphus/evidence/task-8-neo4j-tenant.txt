@@ -1,0 +1,25 @@
+Task 8 Neo4j tenant evidence - 2026-04-30
+
+Implemented tenant-scoped Neo4j graph provider in src/triple_hybrid_rag/graph/backends.py.
+
+Tenant guarantees verified by focused contracts:
+- Entity writes require one non-empty tenant_id and persist namespace tenant:{tenant_id}.
+- Relation writes require one non-empty tenant_id and merge source/target/edge with tenant_id.
+- search_graph filters MATCH (n:GraphEntity {tenant_id: $tenant_id}) and graph relations by tenant_id.
+- neighborhood rejects cross-tenant filters before IO and uses tenant_id on center, neighbor, source, target, and relation matches.
+- find_paths requires tenant_id on source, target, every node, and every relationship in the path.
+- temporal_slice requires tenant_id on source, relation, and target.
+- evidence_for_owner and delete_document match relation records by tenant_id.
+- Neo4j results map to SearchResult source_channel=graph and dashboard-compatible node/edge fields.
+
+Verification command:
+uv run pytest tests/contracts/test_neo4j_graph_store_contract.py tests/contracts/test_graph_store_contract.py -v
+
+Result:
+12 passed, 1 skipped in 0.11s. The skipped test is the live Neo4j smoke when NEO4J_URI, NEO4J_USERNAME, and NEO4J_PASSWORD are absent.
+
+Follow-up /v1/graphs compatibility evidence - 2026-04-30
+
+Added route-level SQL/Neo4j frontend schema proof in dashboard/backend/tests/test_api_contracts.py::test_v1_graphs_sql_and_neo4j_share_frontend_schema.
+
+The test verifies both providers return api_version, nodes, edges, and stats; nodes include id, name, type, mentions; edges include id, source, target, type, confidence; stats include total_nodes, total_edges, entity_types. The Neo4j path uses an injected fake graph backend with a ready health result and asserts tenant_id is passed through temporal_slice filters before IO.

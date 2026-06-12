@@ -53,17 +53,13 @@ class MembershipService:
         """Raise PermissionError if *user_id* is not an owner of *tenant_id*."""
         role = await self.get_user_role(tenant_id, user_id)
         if role != "owner":
-            raise PermissionError(
-                f"Only owners can add members to tenant {tenant_id!r}"
-            )
+            raise PermissionError(f"Only owners can add members to tenant {tenant_id!r}")
 
     async def _require_member(self, tenant_id: str, user_id: str) -> None:
         """Raise PermissionError if *user_id* is not a member of *tenant_id*."""
         role = await self.get_user_role(tenant_id, user_id)
         if role is None:
-            raise PermissionError(
-                f"User {user_id!r} is not a member of tenant {tenant_id!r}"
-            )
+            raise PermissionError(f"User {user_id!r} is not a member of tenant {tenant_id!r}")
 
     async def _require_owner_or_self(
         self,
@@ -78,9 +74,7 @@ class MembershipService:
         """
         role = await self.get_user_role(tenant_id, actor_id)
         if role != "owner" and actor_id != target_id:
-            raise PermissionError(
-                f"Only owners can {action} in tenant {tenant_id!r}"
-            )
+            raise PermissionError(f"Only owners can {action} in tenant {tenant_id!r}")
 
     # ── public API ───────────────────────────────────────────────────────────
 
@@ -164,31 +158,43 @@ class MembershipService:
                 same user.
             ValueError: If removing the last owner of the tenant.
         """
-        await self._require_owner_or_self(
-            tenant_id, removed_by_user_id, user_id, "remove members"
-        )
+        async with self._pool.acquire() as conn:
+            async with conn.transaction():
+                # Owner check — runs inside the transaction alongside the DELETE
+                # to prevent TOCTOU race between the auth check and removal.
+                role = await conn.fetchval(
+                    "SELECT role FROM rag_user_tenant_memberships "
+                    "WHERE user_id = $1::uuid AND tenant_id = $2",
+                    removed_by_user_id,
+                    tenant_id,
+                )
+                if role != "owner" and removed_by_user_id != user_id:
+                    raise PermissionError(f"Only owners can remove members in tenant {tenant_id!r}")
 
-        target_role = await self.get_user_role(tenant_id, user_id)
-        if target_role == "owner":
-            owner_count = await self._pool.fetchval(
-                "SELECT COUNT(*) FROM rag_user_tenant_memberships "
-                "WHERE tenant_id = $1 AND role = 'owner'",
-                tenant_id,
-            )
-            if owner_count is not None and owner_count <= 1:
-                raise ValueError(
-                    f"Cannot remove the last owner of tenant {tenant_id!r}"
+                target_role = await conn.fetchval(
+                    "SELECT role FROM rag_user_tenant_memberships "
+                    "WHERE user_id = $1::uuid AND tenant_id = $2",
+                    user_id,
+                    tenant_id,
                 )
 
-        await self._pool.execute(
-            "DELETE FROM rag_user_tenant_memberships "
-            "WHERE user_id = $1::uuid AND tenant_id = $2",
-            user_id,
-            tenant_id,
-        )
-        logger.info(
-            "Removed user %s from tenant %s", user_id[:8], tenant_id
-        )
+                if target_role == "owner":
+                    owner_count = await conn.fetchval(
+                        "SELECT COUNT(*) FROM rag_user_tenant_memberships "
+                        "WHERE tenant_id = $1 AND role = 'owner'",
+                        tenant_id,
+                    )
+                    if owner_count is not None and owner_count <= 1:
+                        raise ValueError(f"Cannot remove the last owner of tenant {tenant_id!r}")
+
+                await conn.execute(
+                    "DELETE FROM rag_user_tenant_memberships "
+                    "WHERE user_id = $1::uuid AND tenant_id = $2",
+                    user_id,
+                    tenant_id,
+                )
+
+        logger.info("Removed user %s from tenant %s", user_id[:8], tenant_id)
 
     async def list_members(
         self,
@@ -258,8 +264,7 @@ class MembershipService:
     async def count_members(self, tenant_id: str) -> int:
         """Return the total number of members in *tenant_id*."""
         count = await self._pool.fetchval(
-            "SELECT COUNT(*) FROM rag_user_tenant_memberships "
-            "WHERE tenant_id = $1",
+            "SELECT COUNT(*) FROM rag_user_tenant_memberships WHERE tenant_id = $1",
             tenant_id,
         )
         return count if count is not None else 0

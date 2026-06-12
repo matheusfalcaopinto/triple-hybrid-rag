@@ -1,0 +1,24 @@
+Task 5.9 Brave Search productionization evidence
+
+Behavior proven:
+- Brave remains optional and disabled by default.
+- Enabled Brave search uses an injected fake HTTP client with no live network traffic, sends Brave-compatible query params and headers, parses `web.results`, hashes query audit metadata, and omits unsafe SSRF result URLs before exposure.
+- Configured Brave base URLs are SSRF-validated before any request can be made.
+- A first 429 response is retried once deterministically, then a subsequent 200 response returns parsed safe results.
+- Repeated 429 responses exhaust the bounded retry budget and map deterministically to `WebSearchRateLimitError`.
+- Factory-created Brave providers are scoped to the tenant used at construction; mismatched tenants return no results without touching the HTTP client.
+- Capability metadata promotes ledger capability `brave_search_provider` to `production_ready` with safe default `optional_not_default_web_search_provider` and focused test evidence.
+
+Commands run:
+- uv run pytest tests/test_brave_search.py -v --block-network
+  Result: 11 passed in 0.23s
+- uv run ruff check src/triple_hybrid_rag/web_search.py tests/test_brave_search.py
+  Result: All checks passed!
+- uv run mypy src/triple_hybrid_rag/web_search.py
+  Result: Success: no issues found in 1 source file
+- uv run pytest tests/test_capability_registry.py -v
+  Result: 8 passed in 0.14s
+- grep TODO|FIXME|HACK|xxx|@ts-ignore|as any|console.log on focused changed Python files
+  Result: No matches found
+- lsp_diagnostics severity=error on src/triple_hybrid_rag/web_search.py and tests/test_brave_search.py
+  Result: No diagnostics found

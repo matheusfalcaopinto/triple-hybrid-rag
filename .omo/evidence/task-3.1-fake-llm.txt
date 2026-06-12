@@ -1,0 +1,25 @@
+Task 3.1 QA Evidence: Fake LLM returns controlled response
+
+Plan scenario:
+- Create FakeLLM with a controlled fixture response.
+- Call generate() with the controlled prompt/model.
+- Verify the controlled response is returned deterministically.
+
+Focused test proving scenario:
+- tests/contracts/test_fake_providers.py::test_required_shared_fake_provider_suite_is_controlled_and_logged
+
+Scenario-specific command:
+uv run pytest tests/contracts/test_fake_providers.py::test_required_shared_fake_provider_suite_is_controlled_and_logged -v
+
+Actual verification command executed after evidence closeout:
+uv run pytest tests/contracts/test_fake_providers.py -v
+
+Expected result:
+- Test exits 0.
+- FakeLLMProvider.set_response("Summarize", "controlled answer", model="fake-model") is honored.
+- await llm.generate("Summarize", tenant_id="tenant-a", model="fake-model") returns "controlled answer".
+- get_call_log() records the generate call with prompt "Summarize", tenant_id "tenant-a", and model "fake-model".
+
+Observed result:
+- Observed output: 8 passed.
+- The named test passed, proving the controlled LLM response and call-log behavior without network, Docker, API keys, or external providers.

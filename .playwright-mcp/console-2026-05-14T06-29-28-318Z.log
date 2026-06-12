@@ -1,0 +1,9 @@
+[   22402ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://localhost:5173/node_modules/.vite/deps/chunk-JA53R2GO.js?v=679439f5:20102
+[   22484ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://localhost:5173/api/metrics:0
+[   22485ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://localhost:5173/api/tenants:0
+[   22485ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://localhost:5173/api/metrics:0
+[   22485ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://localhost:5173/api/tenants:0
+[   22747ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://localhost:5173/v1/graphs?limit=500:0
+[   22747ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://localhost:5173/v1/graphs?limit=500:0
+[   52483ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://localhost:5173/api/metrics:0
+[   82486ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://localhost:5173/api/metrics:0

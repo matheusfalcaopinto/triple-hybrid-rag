@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "kind": "html",
+  "title": "dashboard-minimal.html",
+  "entry": "dashboard-minimal.html",
+  "renderer": "html",
+  "status": "complete",
+  "exports": [
+    "html",
+    "pdf",
+    "zip"
+  ],
+  "createdAt": "2026-06-07T22:13:42.487Z",
+  "updatedAt": "2026-06-07T22:13:42.487Z",
+  "metadata": {
+    "inferred": true,
+    "reconciled": true
+  }
+}

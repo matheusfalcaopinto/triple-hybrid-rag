@@ -1,0 +1,16 @@
+Task 9 backend config compatibility evidence
+
+Command:
+uv run pytest tests/test_dashboard_config.py -v
+
+Result:
+Exit code 0
+
+Summary:
+tests/test_dashboard_config.py::test_api_config_exposes_chunking_and_graph_controls PASSED
+tests/test_dashboard_config.py::test_api_config_redacts_secret_values_and_credentialed_urls PASSED
+tests/test_dashboard_config.py::test_api_config_updates_runtime_overrides_without_env_mutation PASSED
+
+Observed:
+3 passed in 1.76s
+Secret values remain redacted in /api/config responses, legacy fields remain exposed for compatibility, and runtime override updates report env_mutated=False without writing .env.

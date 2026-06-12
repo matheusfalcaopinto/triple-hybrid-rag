@@ -1,0 +1,18 @@
+Task 11 Temporal idempotency evidence
+
+Verification command:
+uv run pytest tests/test_workflow_jobs.py -v
+
+Relevant passing cases:
+- test_temporal_submit_stores_durable_job_before_starting_workflow
+- test_temporal_submit_is_idempotent_by_key
+- test_temporal_status_cancel_and_retry_update_durable_job
+- test_temporal_provider_factory_requires_durable_pool_and_accepts_injected_client
+- test_live_temporal_smoke_is_env_gated skipped when TEMPORAL_ADDRESS is absent
+
+Observed result: 16 passed, 1 skipped.
+
+QA notes:
+- Temporal submission first saves a durable rag_workflow_jobs state, then starts Temporal with the durable job_id as the workflow id.
+- Reusing the same idempotency key returns the existing durable job and does not call start_workflow again.
+- Status, cancel, and retry operations update the same durable job id rather than creating an untracked Temporal run.

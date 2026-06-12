@@ -1,0 +1,43 @@
+Task 69 chain edge-case evidence
+
+Plan scenario:
+Supersession cycle and idempotency mismatch are rejected.
+
+Command run:
+uv run pytest tests/test_claim_chains_contract.py -v
+
+Exit status:
+0
+
+Observed result:
+6 passed in 0.07s
+
+Equivalent current tests:
+- tests/test_claim_chains_contract.py::test_claim_chain_contract_rejects_invalid_enums_self_links_and_confidence
+- tests/test_claim_chains_contract.py::test_repository_enforces_tenant_safety_idempotency_and_replay_conflicts
+- tests/test_claim_chains_contract.py::test_repository_rejects_duplicate_contradictions_superseders_and_cycles
+- tests/test_claim_chains_contract.py::test_lifecycle_derivation_uses_required_precedence_and_admin_invalidation
+- tests/test_claim_chains_contract.py::test_repository_rejects_soft_deleted_source_claims
+
+Relevant pass summary:
+The current consolidated edge-case tests prove self-links, invalid enums, out-of-range confidence, soft-deleted source claims, duplicate unordered contradiction links, duplicate active supersedes links for one target, active supersession cycles, and idempotency replay mismatches are rejected. They also prove lifecycle precedence remains deterministic as deleted > invalidated > superseded > disputed > active and administrative invalidation writes status/audit state without creating a self-link.
+
+Schema verification command run:
+uv run pytest tests/test_database_migrations.py::test_claim_chain_schema_exists -v
+
+Exit status:
+0
+
+Observed result:
+1 passed in 0.07s
+
+Additional focused checks run:
+uv run ruff check src/triple_hybrid_rag/contracts.py src/triple_hybrid_rag/provenance.py tests/test_claim_chains_contract.py tests/test_database_migrations.py
+
+Observed result:
+All checks passed!
+
+uv run ruff format --check src/triple_hybrid_rag/contracts.py src/triple_hybrid_rag/provenance.py tests/test_claim_chains_contract.py tests/test_database_migrations.py
+
+Observed result:
+4 files already formatted

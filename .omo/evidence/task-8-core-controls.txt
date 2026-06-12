@@ -1,0 +1,14 @@
+Task 8 core ontology controls evidence - 2026-05-07
+
+Implemented frontend contract path:
+- GET /v1/ontology/suggestions loads pending/approved/rejected suggestion counts.
+- GET /v1/ontology/labels merges approved dynamic labels into entity/relation legend options.
+- POST /v1/ontology/suggestions/{suggestion_id}/approve and /reject are exposed only as per-suggestion buttons for pending suggestions.
+
+Focused test evidence:
+- npm test -- GraphViewer.test.tsx Task22CanonicalContracts.test.tsx Task23OperationalPanels.test.tsx --run
+  Result: PASS. The new GraphViewer test asserts the Core Ontology Status panel, pending/approved/rejected status display, individual Approve MATERIAL action, POST body reason, and success message after the mocked Task 6 approve endpoint returns an approved suggestion.
+
+Build evidence:
+- npm run build
+  Result: PASS. Frontend TypeScript project references and Vite production build completed successfully.

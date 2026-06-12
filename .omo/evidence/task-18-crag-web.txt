@@ -1,0 +1,22 @@
+Task 18 CRAG web-search hook and provider contract evidence
+
+Command: uv run pytest tests/contracts/test_web_search_contract.py::test_corrective_rag_uses_enabled_fake_web_provider -v
+Observed result: 1 passed in 0.08s.
+Confirmed CorrectiveRAG calls the fake web-search provider only when web search is enabled and the route policy includes web_search; metadata trace contains query_hash and result_count without raw query text.
+
+Command: uv run pytest tests/contracts/test_web_search_contract.py -v
+Observed result: 5 passed in 0.11s.
+Covered bounded SDK-neutral WebSearchResult records, disabled default factory, explicit no-network fake factory, enabled CRAG hook, and route-policy denial behavior.
+
+Command: uv run pytest tests/contracts/test_provider_factories.py -v
+Observed result: 7 passed in 0.40s.
+Confirmed neutral provider factory regressions still pass after adding disabled, SearXNG, Brave, and Exa web-search registrations.
+
+Command: uv run ruff check src/triple_hybrid_rag/contracts.py src/triple_hybrid_rag/web_search.py src/triple_hybrid_rag/providers.py src/triple_hybrid_rag/config.py src/triple_hybrid_rag/retrieval/corrective_rag.py tests/contracts/test_web_search_contract.py tests/test_web_search_security.py
+Observed result: All checks passed.
+
+Command: uv run ruff format --check src/triple_hybrid_rag/contracts.py src/triple_hybrid_rag/web_search.py src/triple_hybrid_rag/providers.py src/triple_hybrid_rag/config.py src/triple_hybrid_rag/retrieval/corrective_rag.py tests/contracts/test_web_search_contract.py tests/test_web_search_security.py
+Observed result: 7 files already formatted.
+
+Tool: lsp_diagnostics severity=error on each changed Python file
+Observed result: No diagnostics found for contracts.py, web_search.py, providers.py, config.py, corrective_rag.py, test_web_search_contract.py, and test_web_search_security.py.

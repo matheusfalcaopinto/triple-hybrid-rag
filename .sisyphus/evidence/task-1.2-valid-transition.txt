@@ -1,0 +1,6 @@
+Command:
+uv run python -c "from triple_hybrid_rag.capabilities import CapabilityLifecycle, transition_lifecycle_state; result=transition_lifecycle_state(CapabilityLifecycle.ABSENT, CapabilityLifecycle.SCAFFOLD_ONLY); print(f'transition=absent->{result.value}'); print('status=accepted')"
+
+Output:
+transition=absent->scaffold_only
+status=accepted

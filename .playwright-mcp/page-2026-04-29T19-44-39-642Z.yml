@@ -1,0 +1,50 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - heading "Triple-Hybrid-RAG" [level=1] [ref=e6]
+      - generic [ref=e7]: Dashboard v1.0
+    - generic [ref=e8]:
+      - generic [ref=e9]: Tenant
+      - combobox "Tenant" [ref=e10] [cursor=pointer]:
+        - option "default" [selected]
+    - navigation [ref=e11]:
+      - button "Dashboard Dashboard" [ref=e12] [cursor=pointer]:
+        - img "Dashboard" [ref=e13]
+        - generic [ref=e18]: Dashboard
+      - button "Configuration Configuration" [ref=e19] [cursor=pointer]:
+        - img "Configuration" [ref=e20]
+        - generic [ref=e23]: Configuration
+      - button "File Ingestion File Ingestion" [ref=e24] [cursor=pointer]:
+        - img "File Ingestion" [ref=e25]
+        - generic [ref=e28]: File Ingestion
+      - button "Query Interface Query Interface" [ref=e29] [cursor=pointer]:
+        - img "Query Interface" [ref=e30]
+        - generic [ref=e33]: Query Interface
+      - button "Database Browser Database Browser" [ref=e34] [cursor=pointer]:
+        - img "Database Browser" [ref=e35]
+        - generic [ref=e39]: Database Browser
+      - button "Graph Visualization Graph Visualization" [ref=e40] [cursor=pointer]:
+        - img "Graph Visualization" [ref=e41]
+        - generic [ref=e47]: Graph Visualization
+      - button "Tenants Tenants" [ref=e48] [cursor=pointer]:
+        - img "Tenants" [ref=e49]
+        - generic [ref=e54]: Tenants
+      - button "Providers Providers" [active] [ref=e55] [cursor=pointer]:
+        - img "Providers" [ref=e56]
+        - generic [ref=e60]: Providers
+    - generic [ref=e61]:
+      - generic [ref=e62]: Powered by
+      - generic [ref=e63]: PostgreSQL + pgvector
+  - main [ref=e64]:
+    - generic [ref=e70]:
+      - generic [ref=e71]:
+        - generic [ref=e72]:
+          - heading "Provider Configuration" [level=2] [ref=e73]
+          - paragraph [ref=e74]: Review capability, policy, readiness, and dimension compatibility without starting or stopping provider services.
+        - generic [ref=e75]:
+          - generic [ref=e76]: Collection policy
+          - generic [ref=e77]:
+            - textbox "Collection policy" [ref=e78]:
+              - /placeholder: default
+            - button "Refresh" [ref=e79] [cursor=pointer]
+      - generic [ref=e80]: Failed to fetch

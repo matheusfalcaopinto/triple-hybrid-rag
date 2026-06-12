@@ -1,0 +1,42 @@
+INFO:     Started server process [4060811]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on https://127.0.0.1:8009 (Press CTRL+C to quit)
+INFO:     127.0.0.1:49512 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58860 - "GET /api/session/current HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58862 - "POST /api/sessions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58846 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58872 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56228 - "GET /api/session/current HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56212 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56238 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56248 - "GET /api/config HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56260 - "GET /api/config HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56262 - "GET /api/ingest/jobs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56264 - "GET /api/ingest/jobs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56272 - "GET /api/database/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56284 - "GET /api/database/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56286 - "GET /api/database/documents?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56298 - "GET /api/database/documents?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56300 - "GET /api/graph/data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56308 - "GET /api/graph/data HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41156 - "GET /v1/history HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41168 - "GET /v1/history HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41184 - "GET /api/admin/review-queue?tenant=default HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:41188 - "GET /api/admin/review-queue?tenant=default HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:41202 - "GET /v1/telemetry/gpu HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41216 - "GET /api/admin/models HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:41224 - "GET /api/admin/models HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:41226 - "GET /v1/llm-profiles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41232 - "GET /v1/llm-profiles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46550 - "GET /api/provenance/claims?tenant_id=default HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46558 - "GET /api/provenance/claims?tenant_id=default HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36484 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52122 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52584 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36400 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35684 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [4060811]

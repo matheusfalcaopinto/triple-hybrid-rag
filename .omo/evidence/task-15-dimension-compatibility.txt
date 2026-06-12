@@ -1,0 +1,16 @@
+Task 15 dimension compatibility evidence - 2026-04-29
+
+Command:
+uv run pytest tests/test_embedding_dimension_compatibility.py -v
+
+Result:
+3 passed in 0.15s
+
+Covered scenarios:
+- pgvector adapter rejects a query vector whose length differs from the configured store dimensions.
+- pgvector adapter rejects a request-declared dimensions mismatch before SQL.
+- pgvector adapter rejects a tenant namespace mismatch before SQL.
+
+Focused diagnostics/lint:
+- lsp_diagnostics severity=error for src/triple_hybrid_rag/retrieval/stores.py: clean.
+- uv run ruff check on Task 15 changed Python files: All checks passed.

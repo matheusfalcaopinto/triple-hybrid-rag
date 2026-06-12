@@ -1,0 +1,29 @@
+Task 7 Weaviate dimension/search evidence - 2026-04-30
+
+Implementation summary:
+- WeaviateVectorStore now supports config-driven runtime construction without an injected client.
+- Readiness/collection validation only treats explicit schema dimensions as dimensions; vectorCacheMaxObjects is not used as a dimension surrogate.
+- REST fallback GraphQL search includes nearVector with the query vector plus a tenant filter.
+- Upsert/search/delete all carry tenant-scoped properties or where filters.
+
+Verification commands:
+- grep for vectorCacheMaxObjects and nearVector in src/triple_hybrid_rag/retrieval
+  Result: vectorCacheMaxObjects no longer appears; nearVector appears in _weaviate_graphql_query.
+
+- uv run pytest tests/contracts/test_vector_store_contract.py -q
+  Result: passed
+  Output: ........ [100%] 8 passed in 0.16s
+
+- uv run pytest tests/integration/test_optional_vector_stores_live.py -q
+  Result: skipped because live service env was absent
+  Output: ss [100%] 2 skipped in 0.35s
+
+- uv run ruff check src/triple_hybrid_rag/retrieval/stores.py src/triple_hybrid_rag/providers.py src/triple_hybrid_rag/config.py tests/contracts/test_vector_store_contract.py tests/integration/test_optional_vector_stores_live.py
+  Result: passed
+  Output: All checks passed!
+
+- lsp_diagnostics severity=error on stores.py, providers.py, config.py, test_vector_store_contract.py, test_optional_vector_stores_live.py
+  Result: no errors after fixes; warnings remain pre-existing style/stub noise when queried at all severities.
+
+Live provider status:
+- No WEAVIATE_URL was present during verification, so no live Weaviate success is claimed.

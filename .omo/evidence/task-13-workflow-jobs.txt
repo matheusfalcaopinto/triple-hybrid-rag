@@ -1,0 +1,16 @@
+Task 13 workflow jobs acceptance evidence
+
+Command: uv run pytest tests/test_workflow_jobs.py -v
+Result: PASS
+
+Summary:
+- tests/test_workflow_jobs.py::test_job_resume_after_mid_ingestion_crash PASSED
+- tests/test_workflow_jobs.py::test_failed_step_persists_retry_state PASSED
+- tests/test_workflow_jobs.py::test_local_runner_default_without_temporal PASSED
+- tests/test_workflow_jobs.py::test_temporal_adapter_is_not_required_by_default PASSED
+- tests/test_workflow_jobs.py::test_cold_path_contract_lists_required_job_steps PASSED
+- tests/test_workflow_jobs.py::test_schema_defines_durable_workflow_jobs_table PASSED
+- 6 passed in 0.05s
+
+Command: uv run ruff check src/triple_hybrid_rag/workflows.py src/triple_hybrid_rag/ingestion/service.py src/triple_hybrid_rag/ingestion/__init__.py tests/test_workflow_jobs.py tests/test_unified_ingestion_service.py
+Result: PASS, All checks passed.

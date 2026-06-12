@@ -1,0 +1,179 @@
+..........s....................F.......F..F.....FF........F.             [100%]
+=================================== FAILURES ===================================
+_ test_review_queue_list_accepts_object_filter_without_losing_tenant_or_status _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7858f3855710>
+
+    def test_review_queue_list_accepts_object_filter_without_losing_tenant_or_status(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        _configure_app(monkeypatch, main, pool)
+        client = TestClient(main.app)
+    
+        try:
+            response = client.get(
+                "/v1/ingestion/review/candidate-facts",
+                params={"status": "review_required", "object": "Project Atlas"},
+                headers=TENANT_HEADERS,
+            )
+        finally:
+            _clear_app(main)
+    
+        assert response.status_code == 200
+        fact = response.json()["candidate_facts"][0]
+        assert fact["tenant_id"] == "tenant-a"
+        assert fact["status"] == "review_required"
+        assert fact["object_value"] == "Project Atlas"
+        # Contract inventory: object-side filters must reach the repository query, not be ignored.
+>       assert any("Project Atlas" in call for call in pool.connection.fetch_calls)
+E       assert False
+E        +  where False = any(<generator object test_review_queue_list_accepts_object_filter_without_losing_tenant_or_status.<locals>.<genexpr> at 0x7858f1b406c0>)
+
+dashboard/backend/tests/test_ingestion_review_queue_api.py:267: AssertionError
+_ test_claim_detail_hydrates_evidence_and_declares_explicit_no_evidence_state __
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7858f3856b30>
+
+    def test_claim_detail_hydrates_evidence_and_declares_explicit_no_evidence_state(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        no_evidence_claim_id = "claim_v1:sha256:no-evidence"
+        pool.connection.claims[no_evidence_claim_id] = {
+            **_claim_row(no_evidence_claim_id),
+            "evidence_ids": [],
+            "source_span_id": None,
+        }
+        _configure_app(monkeypatch, main, pool)
+        client = TestClient(main.app)
+    
+        try:
+            supported = client.get(f"/v1/provenance/claims/{CLAIM_ID}", headers=TENANT_HEADERS)
+            no_evidence = client.get(
+                f"/v1/provenance/claims/{no_evidence_claim_id}", headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+        assert supported.status_code == 200
+        supported_claim = supported.json()["claim"]
+        # Contract inventory: claim evidence ids are not enough for the Claims/Evidence view.
+>       assert "evidence" in supported_claim
+E       AssertionError: assert 'evidence' in {'chain_summary': {'current_claim_id': 'claim_v1:sha256:test', 'depth': 2, 'disputed_by': [], 'has_more': False, ...}, 'claim_id': 'claim_v1:sha256:test', 'claim_text': 'Acme supports Project Atlas.', 'compiler_model': 'gpt-5-nano', ...}
+
+tests/test_claim_provenance_api.py:300: AssertionError
+___ test_v1_query_no_provider_reports_generation_not_run_not_mocked_success ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7858f0d0f700>
+
+    def test_v1_query_no_provider_reports_generation_not_run_not_mocked_success(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        _configure_app(monkeypatch, main, pool, service, RAGConfig(default_tenant_id="default"))
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+        assert response.status_code == 200
+        body = response.json()
+        assert body["answer"] == ""
+        assert body["answer_status"] == "retrieval_only"
+>       assert body["generation_status"] == "not_run"
+E       AssertionError: assert 'unconfigured' == 'not_run'
+E         
+E         - not_run
+E         + unconfigured
+
+dashboard/backend/tests/test_query_answer_synthesis.py:314: AssertionError
+_ test_v1_query_score_contract_distinguishes_missing_rerank_from_legitimate_zero_final _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7858f055fee0>
+
+    def test_v1_query_score_contract_distinguishes_missing_rerank_from_legitimate_zero_final(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = MissingScoreRetrievalService()
+        _configure_app(monkeypatch, main, pool, service)
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query",
+                json={"query": "Which scores were produced?"},
+                headers=TENANT_HEADERS,
+            )
+        finally:
+            _clear_app(main)
+    
+        assert response.status_code == 200
+        body = response.json()
+        assert body["search_results"][0]["scores"]["graph"] == 0.37
+        assert body["search_results"][0]["scores"]["final"] == 0.0
+>       assert body["search_results"][0]["scores"]["rerank"] is None
+E       assert 0.0 is None
+
+dashboard/backend/tests/test_api_contracts.py:599: AssertionError
+__ test_v1_ingestion_jobs_surface_extraction_nonzero_zero_and_failure_states ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7858f06390f0>
+tmp_path = PosixPath('/tmp/pytest-of-matheus/pytest-225/test_v1_ingestion_jobs_surface0')
+
+    def test_v1_ingestion_jobs_surface_extraction_nonzero_zero_and_failure_states(
+        monkeypatch: Any,
+        tmp_path: Path,
+    ) -> None:
+        main = _load_dashboard_main()
+        pool = EntityExtractionWorkflowPool()
+        service = FakeRetrievalService()
+        _configure_app(monkeypatch, main, pool, service)
+        monkeypatch.setattr(main, "DOCUMENT_STORAGE_DIR", tmp_path)
+        client = TestClient(main.app)
+    
+        try:
+            listed = client.get("/v1/ingestion/jobs", headers=TENANT_HEADERS)
+            failed_detail = client.get("/v1/ingestion/jobs/job-extraction-failed", headers=TENANT_HEADERS)
+        finally:
+            _clear_app(main)
+    
+        assert listed.status_code == 200
+        jobs = {job["job_id"]: job for job in listed.json()["jobs"]}
+>       assert jobs["job-extraction-nonzero"]["entity_extraction_status"] == "succeeded"
+E       AssertionError: assert None == 'succeeded'
+
+dashboard/backend/tests/test_api_contracts.py:626: AssertionError
+__ test_ranking_score_distinguishes_missing_score_from_legitimate_zero_final ___
+
+    def test_ranking_score_distinguishes_missing_score_from_legitimate_zero_final() -> None:
+        result = _make_result("legitimate zero", SearchChannel.GRAPH)
+        result.graph_score = 0.44
+        result.rrf_score = 0.62
+        result.rerank_score = cast(Any, None)
+        result.final_score = 0.0
+    
+>       assert retrieval_service._ranking_score(result) == 0.0
+E       AssertionError: assert 0.62 == 0.0
+E        +  where 0.62 = <function _ranking_score at 0x7858f368c510>(SearchResult(chunk_id=UUID('684b951f-1f4b-4559-8d0f-43e2d4ae69c0'), parent_id=UUID('a2ddc7af-398d-4012-bc6d-b909ef2d7f...e, collection=None, is_table=False, table_context=None, alt_text=None, image_data=None, metadata={}, parent_chunk=None))
+E        +    where <function _ranking_score at 0x7858f368c510> = retrieval_service._ranking_score
+
+tests/test_retrieval_pipeline.py:68: AssertionError
+=========================== short test summary info ============================
+FAILED dashboard/backend/tests/test_ingestion_review_queue_api.py::test_review_queue_list_accepts_object_filter_without_losing_tenant_or_status
+FAILED tests/test_claim_provenance_api.py::test_claim_detail_hydrates_evidence_and_declares_explicit_no_evidence_state
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_no_provider_reports_generation_not_run_not_mocked_success
+FAILED dashboard/backend/tests/test_api_contracts.py::test_v1_query_score_contract_distinguishes_missing_rerank_from_legitimate_zero_final
+FAILED dashboard/backend/tests/test_api_contracts.py::test_v1_ingestion_jobs_surface_extraction_nonzero_zero_and_failure_states
+FAILED tests/test_retrieval_pipeline.py::test_ranking_score_distinguishes_missing_score_from_legitimate_zero_final
+6 failed, 53 passed, 1 skipped in 4.33s
+
+[exit_code=1]

@@ -1,0 +1,171 @@
+## Task 9 full focused verification
+$ uv run pytest tests/test_entity_extraction.py tests/test_workflow_jobs.py tests/test_unified_ingestion_service.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.0.2, pluggy-1.6.0 -- /home/linuxbrew/.linuxbrew/opt/python@3.14/bin/python3.14
+cachedir: .pytest_cache
+rootdir: /mnt/nvme1tb/repos/triple-hybrid-rag
+configfile: pyproject.toml
+plugins: langsmith-0.7.32, anyio-4.13.0, asyncio-1.3.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 41 items
+
+tests/test_entity_extraction.py::test_parse_extraction_response_marks_relations_as_pending_candidates PASSED [  2%]
+tests/test_entity_extraction.py::test_entity_extraction_creates_pending_suggestion_for_unknown_safe_label PASSED [  4%]
+tests/test_entity_extraction.py::test_entity_extraction_fail_closed_inserts_no_heuristic_entities PASSED [  7%]
+tests/test_entity_extraction.py::test_entity_extraction_fallback_entities_store_explicit_metadata PASSED [  9%]
+tests/test_entity_extraction.py::test_graph_entity_store_writes_candidate_facts_not_canonical_relations PASSED [ 12%]
+tests/test_entity_extraction.py::test_graph_entity_store_records_entity_extractor_metadata PASSED [ 14%]
+tests/test_entity_extraction.py::test_graph_entity_store_preserves_ontology_metadata_for_dynamic_label PASSED [ 17%]
+tests/test_entity_extraction.py::test_graph_entity_store_preserves_relation_metadata_and_confidence PASSED [ 19%]
+tests/test_workflow_jobs.py::test_workflow_store_serializes_datetime_json_payloads PASSED [ 21%]
+tests/test_workflow_jobs.py::test_job_resume_after_mid_ingestion_crash PASSED [ 24%]
+tests/test_workflow_jobs.py::test_failed_step_persists_retry_state PASSED [ 26%]
+tests/test_workflow_jobs.py::test_local_runner_default_without_temporal PASSED [ 29%]
+tests/test_workflow_jobs.py::test_temporal_adapter_is_not_required_by_default PASSED [ 31%]
+tests/test_workflow_jobs.py::test_temporal_submit_stores_durable_job_before_starting_workflow PASSED [ 34%]
+tests/test_workflow_jobs.py::test_temporal_submit_is_idempotent_by_key PASSED [ 36%]
+tests/test_workflow_jobs.py::test_temporal_status_cancel_and_retry_update_durable_job PASSED [ 39%]
+tests/test_workflow_jobs.py::test_temporal_provider_factory_requires_durable_pool_and_accepts_injected_client PASSED [ 41%]
+tests/test_workflow_jobs.py::test_dashboard_ingestion_temporal_failure_keeps_db_fallback PASSED [ 43%]
+tests/test_workflow_jobs.py::test_live_temporal_smoke_is_env_gated SKIPPED [ 46%]
+tests/test_workflow_jobs.py::test_dashboard_ingestion_job_status_survives_backend_reconstruction PASSED [ 48%]
+tests/test_workflow_jobs.py::test_dashboard_ingestion_status_route_prefers_durable_row_after_memory_clear PASSED [ 51%]
+tests/test_workflow_jobs.py::test_provider_readiness_snapshot_survives_backend_reconstruction PASSED [ 53%]
+tests/test_workflow_jobs.py::test_runtime_config_overrides_survive_reconstruction_without_secrets PASSED [ 56%]
+tests/test_workflow_jobs.py::test_eval_gates_survive_backend_reconstruction PASSED [ 58%]
+tests/test_workflow_jobs.py::test_entity_extraction_fallback_status_is_persisted_to_dashboard_job PASSED [ 60%]
+tests/test_workflow_jobs.py::test_dashboard_schema_upgrade_creates_task4_tables_idempotently PASSED [ 63%]
+tests/test_workflow_jobs.py::test_cold_path_contract_lists_required_job_steps PASSED [ 65%]
+tests/test_workflow_jobs.py::test_schema_defines_durable_workflow_jobs_table PASSED [ 68%]
+tests/test_workflow_jobs.py::test_schema_defines_durable_ontology_suggestions_table PASSED [ 70%]
+tests/test_unified_ingestion_service.py::test_cli_and_dashboard_route_to_canonical_service PASSED [ 73%]
+tests/test_unified_ingestion_service.py::test_partial_failure_can_resume_from_receipt PASSED [ 75%]
+tests/test_unified_ingestion_service.py::test_workflow_crash_resume PASSED [ 78%]
+tests/test_unified_ingestion_service.py::test_default_legacy_strategy_reports_only_atomic_real_stages PASSED [ 80%]
+tests/test_unified_ingestion_service.py::test_entity_extraction_rehydrates_stored_chunks_and_repairs_idempotently PASSED [ 82%]
+tests/test_unified_ingestion_service.py::test_entity_extraction_no_entity_success_records_zero_counts PASSED [ 85%]
+tests/test_unified_ingestion_service.py::test_entity_extraction_failure_records_status_and_error PASSED [ 87%]
+tests/test_unified_ingestion_service.py::test_ingestor_semantic_metadata_is_opt_in_and_keeps_parent_child_chunks PASSED [ 90%]
+tests/test_unified_ingestion_service.py::test_semantic_ingestion_and_ontology_review_coexist_without_provider_calls PASSED [ 92%]
+tests/test_unified_ingestion_service.py::test_pipelined_ingestor_preserves_semantic_chunk_metadata_when_enabled PASSED [ 95%]
+tests/test_unified_ingestion_service.py::test_rag_initializes_hierarchical_chunker_with_semantic_config PASSED [ 97%]
+tests/test_unified_ingestion_service.py::test_dashboard_run_ingestion_has_no_unreachable_legacy_branch PASSED [100%]
+
+======================== 40 passed, 1 skipped in 1.17s =========================
+
+$ uv run pytest dashboard/backend/tests/test_ingestion_review_queue_api.py tests/test_claim_provenance_api.py dashboard/backend/tests/test_query_answer_synthesis.py dashboard/backend/tests/test_api_contracts.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.0.2, pluggy-1.6.0 -- /home/linuxbrew/.linuxbrew/opt/python@3.14/bin/python3.14
+cachedir: .pytest_cache
+rootdir: /mnt/nvme1tb/repos/triple-hybrid-rag
+configfile: pyproject.toml
+plugins: langsmith-0.7.32, anyio-4.13.0, asyncio-1.3.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 31 items
+
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_review_queue_list_detail_and_openapi_paths PASSED [  3%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_review_queue_list_accepts_object_filter_without_losing_tenant_or_status PASSED [  6%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_review_queue_entity_filter_matches_mixed_case_object_and_claims PASSED [  9%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_review_queue_default_status_excludes_terminal_facts_until_filtered PASSED [ 12%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_approve_uses_header_actor_and_requires_override_for_failed_gates PASSED [ 16%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_reject_is_terminal_without_deleting_candidate PASSED [ 19%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_promote_requires_approval_and_is_idempotent PASSED [ 22%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_stale_precondition_blocks_review_transition PASSED [ 25%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_conflict_candidate_requires_override_before_approval PASSED [ 29%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_supersede_is_terminal_without_deleting_or_materializing PASSED [ 32%]
+tests/test_claim_provenance_api.py::test_claim_api_put_get_list_link_and_candidate_detail PASSED [ 35%]
+tests/test_claim_provenance_api.py::test_claim_detail_hydrates_evidence_and_declares_explicit_no_evidence_state PASSED [ 38%]
+tests/test_claim_provenance_api.py::test_claim_detail_declares_missing_evidence_without_fabricating_text PASSED [ 41%]
+tests/test_claim_provenance_api.py::test_claim_link_rejects_candidate_fact_owner_absent_from_tenant PASSED [ 45%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_returns_retrieval_only_when_llm_unconfigured PASSED [ 48%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_no_provider_reports_generation_not_run_not_mocked_success PASSED [ 51%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_generated_provider_returns_verified_answer PASSED [ 54%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_generates_grounded_answer_and_filters_unknown_citations PASSED [ 58%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_marks_unsupported_answer_as_verification_failed PASSED [ 61%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_degrades_to_retrieval_only_on_provider_failure PASSED [ 64%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_denies_external_llm_for_sensitive_collection PASSED [ 67%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_query_returns_explainable_contract PASSED [ 70%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_query_score_contract_distinguishes_missing_rerank_from_legitimate_zero_final PASSED [ 74%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_ingestion_jobs_surface_extraction_nonzero_zero_and_failure_states PASSED [ 77%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_contract_surfaces_are_stable PASSED [ 80%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_frontend_critical_contracts_are_tenant_scoped PASSED [ 83%]
+dashboard/backend/tests/test_api_contracts.py::test_eval_suite_result_persists_run_and_gate_records PASSED [ 87%]
+dashboard/backend/tests/test_api_contracts.py::test_api_info_advertises_supported_upload_formats PASSED [ 90%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_graphs_sql_and_neo4j_share_frontend_schema PASSED [ 93%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_graphs_uses_sql_corpus_graph_when_graphiti_memory_is_invalid PASSED [ 96%]
+dashboard/backend/tests/test_api_contracts.py::test_openapi_exposes_required_v1_paths PASSED [100%]
+
+============================== 31 passed in 4.15s ==============================
+
+$ uv run pytest tests/test_retrieval_pipeline.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.0.2, pluggy-1.6.0 -- /home/linuxbrew/.linuxbrew/opt/python@3.14/bin/python3.14
+cachedir: .pytest_cache
+rootdir: /mnt/nvme1tb/repos/triple-hybrid-rag
+configfile: pyproject.toml
+plugins: langsmith-0.7.32, anyio-4.13.0, asyncio-1.3.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 4 items
+
+tests/test_retrieval_pipeline.py::test_rrf_fusion_combines_channels PASSED [ 25%]
+tests/test_retrieval_pipeline.py::test_ranking_score_distinguishes_missing_score_from_legitimate_zero_final PASSED [ 50%]
+tests/test_retrieval_pipeline.py::test_parent_expansion_preserves_graph_rerank_and_final_scores PASSED [ 75%]
+tests/test_retrieval_pipeline.py::test_rag_retrieve_reranks_results PASSED [100%]
+
+============================== 4 passed in 0.50s ===============================
+
+$ cd dashboard/frontend && npm test -- --run
+
+> frontend@0.0.0 test
+> vitest --run
+
+
+ RUN  v4.1.5 /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+
+
+ Test Files  13 passed (13)
+      Tests  45 passed (45)
+   Start at  21:55:35
+   Duration  2.78s (transform 1.99s, setup 671ms, import 4.33s, tests 10.15s, environment 5.32s)
+
+
+$ cd dashboard/frontend && npm run build
+
+> frontend@0.0.0 build
+> tsc -b && vite build
+
+vite v7.3.1 building client environment for production...
+transforming...
+✓ 930 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                          0.46 kB │ gzip:   0.29 kB
+dist/assets/index-DYS9SRu1.css          51.51 kB │ gzip:   7.71 kB
+dist/assets/index-Ba4iaW38.js          407.52 kB │ gzip: 110.11 kB
+dist/assets/GraphViewer-BpRG4Fen.js  1,404.83 kB │ gzip: 398.84 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.22s
+
+$ cd dashboard/frontend && npm run test:e2e:mocked-contract
+
+> frontend@0.0.0 test:e2e:mocked-contract
+> playwright test e2e/task34-mocked-dashboard-contract.spec.ts
+
+
+Running 1 test using 1 worker
+
+  ✓  1 e2e/task34-mocked-dashboard-contract.spec.ts:574:1 › Task 34 mocked dashboard contract flow (3.7s)
+
+  1 passed (4.3s)
+
+## Exit summary
+backend_ingestion_exit= 0
+backend_contracts_exit= 0
+backend_retrieval_exit= 0
+frontend_test_exit= 0
+frontend_build_exit= 0
+mocked_contract_e2e_exit= 0

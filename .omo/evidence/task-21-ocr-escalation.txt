@@ -1,0 +1,6 @@
+Command: uv run pytest tests/test_layout_aware_ingestion.py::test_low_confidence_page_uses_configured_escalation_policy -v
+Result: PASS
+
+Key output:
+tests/test_layout_aware_ingestion.py::test_low_confidence_page_uses_configured_escalation_policy PASSED [100%]
+============================== 1 passed in 3.44s ===============================

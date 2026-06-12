@@ -1,0 +1,18 @@
+Command: uv run pytest dashboard/backend/tests/test_llm_provider_profiles_api.py -k "preset or readiness or endpoint" -v
+
+Result: PASS
+
+Output summary:
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_llm_profile_catalog_lists_four_presets_and_no_non_llm_providers PASSED [ 16%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_llm_profile_readiness_returns_cached_snapshot_without_api_key PASSED [ 33%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_llm_profile_readiness_rejects_unsafe_endpoint_before_probe PASSED [ 50%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_local_llm_profile_readiness_requires_loopback_before_probe PASSED [ 66%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_anthropic_readiness_uses_anthropic_headers PASSED [ 83%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_openai_compatible_ollama_and_local_vrag_readiness_use_models_probe PASSED [100%]
+
+Pytest summary: 6 passed, 10 deselected in 1.23s
+
+Additional verification:
+- uv run pytest dashboard/backend/tests/test_llm_provider_profiles_api.py -v: 16 passed in 2.43s
+- uv run ruff check dashboard/backend/main.py dashboard/backend/tests/test_llm_provider_profiles_api.py src/triple_hybrid_rag/providers.py: All checks passed.
+- lsp_diagnostics severity=error on all changed Python files: no diagnostics found.

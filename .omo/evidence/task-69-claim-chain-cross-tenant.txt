@@ -1,0 +1,34 @@
+Task 69 cross-tenant chain rejection evidence
+
+Plan scenario:
+Cross-tenant chain link is rejected.
+
+Command run:
+uv run pytest tests/test_claim_chains_contract.py -v
+
+Exit status:
+0
+
+Observed result:
+6 passed in 0.07s
+
+Equivalent current test:
+- tests/test_claim_chains_contract.py::test_repository_enforces_tenant_safety_idempotency_and_replay_conflicts
+
+Relevant pass summary:
+The current consolidated repository test proves a chain linking a tenant-a source claim to a tenant-b target claim is rejected with the same-tenant guard before mutation. The same run also verifies idempotent replay with the same source_event_id/canonical payload is a no-op and a different payload for the same source_event_id fails safely.
+
+Schema verification command run:
+uv run pytest tests/test_database_migrations.py::test_claim_chain_schema_exists -v
+
+Exit status:
+0
+
+Observed result:
+1 passed in 0.07s
+
+Relevant schema summary:
+The schema test verifies rag_claim_chains exists with composite tenant-scoped source and target claim foreign keys, self-link rejection, source_event_id uniqueness, duplicate active-link uniqueness, unordered contradiction uniqueness, supersedes-target uniqueness, traversal indexes, supersession-cycle trigger, and RLS policy coverage.
+
+Focused diagnostics:
+LSP diagnostics at error severity were clean for changed Task 69 source and test files.

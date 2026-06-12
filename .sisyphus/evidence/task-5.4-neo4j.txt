@@ -1,0 +1,17 @@
+Task 5.4 Productionize Neo4j Adapter (#43)
+
+Deterministic proof summary:
+- Added `src/triple_hybrid_rag/graph/neo4j_adapter.py` as an import-safe async Neo4j adapter using lazy `importlib.import_module("neo4j")` only during real driver creation or optional query object wrapping.
+- Added injectable async `session_factory` and driver seams, async context lifecycle, idempotent close, rollback-safe writes, redacted write/connect errors, and no infrastructure requirement for unit tests.
+- Entity CRUD is tenant-scoped for create, read, update, and delete; cross-tenant entity reads return no result.
+- Relation CRUD is tenant-scoped for create, read, update, and delete; cross-tenant relation reads return no result.
+- Traversal/search/planner helpers include `tenant_id` constraints on node, relation, chunk, mention, and path queries; unscoped planner Cypher is rejected before opening a session.
+- Missing optional Neo4j dependency raises `Neo4jAdapterError("neo4j Python driver is not installed")` from lazy driver construction, while disabled graph config skips connection without I/O.
+- `neo4j_adapter` ledger capability is promoted to production-ready optional metadata with safe default `optional_not_default_graph_backend`; `RAGConfig.rag_graph_store_provider` remains default `postgres`.
+
+Commands run:
+- `uv run pytest tests/test_neo4j_adapter.py -v` -> 7 passed.
+- `uv run ruff check src/triple_hybrid_rag/graph/neo4j_adapter.py tests/test_neo4j_adapter.py` -> All checks passed.
+- `uv run mypy src/triple_hybrid_rag/graph/neo4j_adapter.py` -> Success: no issues found in 1 source file.
+- `uv run ruff check src/triple_hybrid_rag/capabilities.py` -> All checks passed.
+- LSP diagnostics with severity `error` on `src/triple_hybrid_rag/graph/neo4j_adapter.py`, `tests/test_neo4j_adapter.py`, and `src/triple_hybrid_rag/capabilities.py` -> No diagnostics found.

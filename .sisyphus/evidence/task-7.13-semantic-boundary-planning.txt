@@ -1,0 +1,21 @@
+Task 7.13 Semantic Boundary Planning evidence
+
+Commands and results:
+
+- uv run pytest tests/test_semantic_boundary_planner.py -v
+  Result: passed, 5 passed in 0.37s.
+
+- uv run pytest tests/test_semantic_boundary_planner.py::test_deterministic_eval_semantic_boundary_planning_beats_fixed_windows -v
+  Result: passed, 1 passed in 0.35s. The deterministic eval asserts semantic boundary planning quality is 1.0 and fixed token windows score lower.
+
+- uv run ruff check src/triple_hybrid_rag/core/semantic_boundary_planner.py src/triple_hybrid_rag/ingestion/ingest.py src/triple_hybrid_rag/config.py src/triple_hybrid_rag/capabilities.py tests/test_semantic_boundary_planner.py tests/test_chunker.py
+  Result: passed, all checks passed.
+
+- uv run mypy src/triple_hybrid_rag/core/semantic_boundary_planner.py src/triple_hybrid_rag/ingestion/ingest.py src/triple_hybrid_rag/config.py src/triple_hybrid_rag/capabilities.py tests/test_semantic_boundary_planner.py
+  Result: passed, success with no issues in 5 source files.
+
+- uv run mypy tests/test_chunker.py
+  Result: passed, success with no issues in 1 source file.
+
+- lsp_diagnostics severity=error on src/triple_hybrid_rag/config.py, src/triple_hybrid_rag/capabilities.py, tests/test_semantic_boundary_planner.py, tests/test_chunker.py
+  Result: passed, no diagnostics found.

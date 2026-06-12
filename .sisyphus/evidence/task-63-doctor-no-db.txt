@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.0.2, pluggy-1.6.0 -- /home/linuxbrew/.linuxbrew/opt/python@3.14/bin/python3.14
+cachedir: .pytest_cache
+rootdir: /mnt/nvme1tb/repos/triple-hybrid-rag
+configfile: pyproject.toml
+plugins: langsmith-0.7.32, anyio-4.13.0, asyncio-1.3.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/test_governance_cli_doctor_lint.py::test_doctor_json_no_db_runs_without_infrastructure PASSED [ 16%]
+tests/test_governance_cli_doctor_lint.py::test_doctor_db_unavailable_maps_to_exit_code_3 PASSED [ 33%]
+tests/test_governance_cli_doctor_lint.py::test_doctor_db_check_is_read_only_and_closes_connection PASSED [ 50%]
+tests/test_governance_cli_doctor_lint.py::test_lint_json_strict_is_governance_only_and_does_not_call_source_linters PASSED [ 66%]
+tests/test_governance_cli_doctor_lint.py::test_lint_strict_returns_findings_for_unsafe_feature_gate PASSED [ 83%]
+tests/test_governance_cli_doctor_lint.py::test_doctor_lint_outputs_redact_secret_paths_prompts_and_document_text PASSED [100%]
+
+============================== 6 passed in 0.51s ===============================

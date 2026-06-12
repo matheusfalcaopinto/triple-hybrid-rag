@@ -1,0 +1,35 @@
+Task 69 claim chain contract round-trip evidence
+
+Plan scenario:
+Claim chain contract round-trips all v1 link types.
+
+Command run:
+uv run pytest tests/test_claim_chains_contract.py -v
+
+Exit status:
+0
+
+Observed result:
+6 passed in 0.07s
+
+Equivalent current tests:
+- tests/test_claim_chains_contract.py::test_claim_chain_contract_round_trips_with_deterministic_json_order
+- tests/test_claim_chains_contract.py::test_claim_chain_contract_rejects_invalid_enums_self_links_and_confidence
+- tests/test_claim_chains_contract.py::test_lifecycle_derivation_uses_required_precedence_and_admin_invalidation
+
+Relevant pass summary:
+The current consolidated contract tests prove deterministic JSON field ordering, serialization/deserialization of the canonical chain contract, accepted link/source/status enum enforcement, invalid enum and confidence rejection, and lifecycle status derivation across supersedes, contradicts, invalidates, and administrative invalidation behavior.
+
+Additional focused checks run:
+uv run ruff check src/triple_hybrid_rag/contracts.py src/triple_hybrid_rag/provenance.py tests/test_claim_chains_contract.py tests/test_database_migrations.py
+
+Observed result:
+All checks passed!
+
+uv run ruff format --check src/triple_hybrid_rag/contracts.py src/triple_hybrid_rag/provenance.py tests/test_claim_chains_contract.py tests/test_database_migrations.py
+
+Observed result:
+4 files already formatted
+
+Focused diagnostics:
+LSP diagnostics at error severity were clean for src/triple_hybrid_rag/contracts.py, src/triple_hybrid_rag/provenance.py, tests/test_claim_chains_contract.py, and tests/test_database_migrations.py.

@@ -1,0 +1,17 @@
+- generic [ref=e5]:
+  - generic [ref=e6]:
+    - heading "Triple-Hybrid-RAG" [level=1] [ref=e7]
+    - paragraph [ref=e8]: Dashboard
+  - generic [ref=e17]:
+    - img [ref=e18]
+    - generic [ref=e22]: Invalid email or password
+  - generic [ref=e9]:
+    - generic [ref=e10]:
+      - generic [ref=e11]: Email
+      - textbox "Email" [ref=e12]:
+        - /placeholder: you@example.com
+    - generic [ref=e13]:
+      - generic [ref=e14]: Password
+      - textbox "Password" [ref=e15]:
+        - /placeholder: Enter your password
+    - button "Sign In" [ref=e16] [cursor=pointer]

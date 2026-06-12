@@ -1,0 +1,21 @@
+[      65ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=adf48a33:20102
+[      83ms] Error: useAuth must be used within AuthProvider
+    at useAuth (https://localhost:5173/src/context/AuthContext.tsx:10:11)
+    at Sidebar (https://localhost:5173/src/components/Sidebar.tsx?t=1781213855754:413:22)
+    at Object.react_stack_bottom_frame (https://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=adf48a33:18509:20)
+    at renderWithHooks (https://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=adf48a33:5654:24)
+    at updateFunctionComponent (https://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=adf48a33:7475:21)
+    at beginWork (https://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=adf48a33:8525:20)
+    at runWithFiberInDEV (https://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=adf48a33:997:72)
+    at performUnitOfWork (https://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=adf48a33:12561:98)
+    at workLoopSync (https://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=adf48a33:12424:43)
+    at renderRootSync (https://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=adf48a33:12408:13)
+[      83ms] [WARNING] %s
+
+%s
+ An error occurred in the <Sidebar> component. Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries. @ https://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=adf48a33:6965
+[   28475ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=adf48a33:20102
+[   28564ms] [ERROR] Failed to load resource: the server responded with a status of 503 () @ https://localhost:5173/api/auth/me:0
+[   28564ms] [ERROR] AuthContext refreshUser failed: Error: Connection failed
+    at https://localhost:5173/src/context/AuthContext.tsx:35:15 @ https://localhost:5173/src/context/AuthContext.tsx:46

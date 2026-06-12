@@ -1,0 +1,7 @@
+=== GATE STATUS ===
+ruff: 5422 errors (all pre-existing in src/triple_hybrid_rag/ — no dashboard-related)
+mypy: 219 errors in 51 files (all pre-existing in src/triple_hybrid_rag/ — no dashboard-related)
+backend-pytest: 43 failed, 114 passed — all failures are pre-existing in dashboard/backend/tests/ (llm_provider_profiles, obsidian, pipeline_wizard, provider_config, query_answer_synthesis, task_14). NOT fixed per plan scope.
+frontend-lint: PASS (exit 0, 0 errors, 0 warnings)
+frontend-build: PASS (exit 0, built in 1.34s)
+frontend-playwright: 20 tests in 12 files listed; backend unreachable — tests skip gracefully

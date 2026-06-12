@@ -1,0 +1,181 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - heading "Triple-Hybrid-RAG" [level=1] [ref=e6]
+      - generic [ref=e7]: Dashboard v1.0
+    - combobox [ref=e10] [cursor=pointer]:
+      - option "Default Tenant"
+      - option "Rare Earth — Critical Minerals"
+      - option "Tenant A — Research"
+      - option "Tenant B — Legal" [selected]
+      - option "Tenant C — Engineering"
+    - navigation [ref=e12]:
+      - generic [ref=e13] [cursor=pointer]:
+        - img [ref=e14]
+        - generic [ref=e19]: Dashboard
+      - generic [ref=e20] [cursor=pointer]:
+        - img [ref=e21]
+        - generic [ref=e24]: Configuration
+      - generic [ref=e25] [cursor=pointer]:
+        - img [ref=e26]
+        - generic [ref=e29]: File Ingestion
+      - generic [ref=e30] [cursor=pointer]:
+        - img [ref=e31]
+        - generic [ref=e34]: Query Interface
+      - generic [ref=e35] [cursor=pointer]:
+        - img [ref=e36]
+        - generic [ref=e40]: RAG Studio
+      - generic [ref=e41] [cursor=pointer]:
+        - img [ref=e42]
+        - generic [ref=e46]: Database Browser
+      - generic [ref=e47] [cursor=pointer]:
+        - img [ref=e48]
+        - generic [ref=e54]: Graph Visualization
+      - generic [ref=e55] [cursor=pointer]:
+        - img [ref=e56]
+        - generic [ref=e57]: Analytics
+      - generic [ref=e58] [cursor=pointer]:
+        - img [ref=e59]
+        - generic [ref=e65]: Pipeline Editor
+      - generic [ref=e66] [cursor=pointer]:
+        - img [ref=e67]
+        - generic [ref=e69]: Chat
+      - generic [ref=e70] [cursor=pointer]:
+        - img [ref=e71]
+        - generic [ref=e74]: History
+      - generic [ref=e75] [cursor=pointer]:
+        - img [ref=e76]
+        - generic [ref=e79]: Review Queue
+      - generic [ref=e80] [cursor=pointer]:
+        - img [ref=e81]
+        - generic [ref=e83]: GPU Telemetry
+      - generic [ref=e84] [cursor=pointer]:
+        - img [ref=e85]
+        - generic [ref=e87]: Setup Wizard
+      - generic [ref=e88] [cursor=pointer]:
+        - img [ref=e89]
+        - generic [ref=e91]: Model Admin
+      - generic [ref=e92] [cursor=pointer]:
+        - img [ref=e93]
+        - generic [ref=e95]: Providers
+      - generic [ref=e96] [cursor=pointer]:
+        - img [ref=e97]
+        - generic [ref=e99]: Claim/Evidence
+    - generic [ref=e100]:
+      - generic [ref=e101]: Powered by
+      - generic [ref=e102]: PostgreSQL + pgvector + PuppyGraph
+  - main [ref=e103]:
+    - generic [ref=e109]:
+      - generic [ref=e110]:
+        - generic [ref=e111]:
+          - heading "Analytics Dashboard" [level=2] [ref=e112]
+          - paragraph [ref=e113]: Run statistical analysis models — Monte Carlo, Bayesian networks, centrality, EVT, regime detection, and more
+        - generic [ref=e115]: 9 engines
+      - generic [ref=e116]:
+        - complementary [ref=e117]:
+          - generic [ref=e118]:
+            - generic [ref=e119]: Engines
+            - generic [ref=e120]: "9"
+          - navigation [ref=e121]:
+            - generic [ref=e122]:
+              - generic [ref=e123]: Simulation
+              - button "Analytics engine Monte Carlo Simulation" [ref=e124] [cursor=pointer]:
+                - img "Analytics engine" [ref=e126]
+                - generic [ref=e128]: Monte Carlo Simulation
+            - generic [ref=e129]:
+              - generic [ref=e130]: Inference
+              - button "Analytics engine Causal Analysis" [ref=e131] [cursor=pointer]:
+                - img "Analytics engine" [ref=e133]
+                - generic [ref=e139]: Causal Analysis
+            - generic [ref=e140]:
+              - generic [ref=e141]: Graph
+              - button "Analytics engine Network Centrality" [ref=e142] [cursor=pointer]:
+                - img "Analytics engine" [ref=e144]
+                - generic [ref=e151]: Network Centrality
+            - generic [ref=e152]:
+              - generic [ref=e153]: Risk
+              - button "Analytics engine Tail Risk (EVT)" [ref=e154] [cursor=pointer]:
+                - img "Analytics engine" [ref=e156]
+                - generic [ref=e158]: Tail Risk (EVT)
+              - button "Analytics engine Copula Analysis" [ref=e159] [cursor=pointer]:
+                - img "Analytics engine" [ref=e161]
+                - generic [ref=e164]: Copula Analysis
+            - generic [ref=e165]:
+              - generic [ref=e166]: Time Series
+              - button "Analytics engine Regime Detection" [ref=e167] [cursor=pointer]:
+                - img "Analytics engine" [ref=e169]
+                - generic [ref=e171]: Regime Detection
+              - button "Analytics engine Time Series (VAR)" [ref=e172] [cursor=pointer]:
+                - img "Analytics engine" [ref=e174]
+                - generic [ref=e175]: Time Series (VAR)
+            - generic [ref=e176]:
+              - generic [ref=e177]: Statistics
+              - button "Analytics engine Information Theory" [ref=e178] [cursor=pointer]:
+                - img "Analytics engine" [ref=e180]
+                - generic [ref=e183]: Information Theory
+            - generic [ref=e184]:
+              - generic [ref=e185]: Strategy
+              - button "Analytics engine Game Theory" [ref=e186] [cursor=pointer]:
+                - img "Analytics engine" [ref=e188]
+                - generic [ref=e190]: Game Theory
+        - main [ref=e191]:
+          - generic [ref=e192]:
+            - generic [ref=e193]:
+              - img "Analytics engine" [ref=e195]
+              - heading "Monte Carlo Simulation" [level=3] [ref=e197]
+            - generic [ref=e198]: Simulation
+          - paragraph [ref=e199]: Geometric Brownian motion simulation for asset path modeling with confidence intervals.
+          - generic [ref=e200]:
+            - heading "Parameters" [level=4] [ref=e201]
+            - generic [ref=e202]:
+              - generic [ref=e203]:
+                - generic [ref=e204]: Initial Value
+                - textbox "Initial Value" [ref=e205]:
+                  - /placeholder: "1.0"
+                  - text: "1.0"
+              - generic [ref=e206]:
+                - generic [ref=e207]: Drift (μ)
+                - textbox "Drift (μ)" [ref=e208]:
+                  - /placeholder: "0.05"
+                  - text: "0.05"
+              - generic [ref=e209]:
+                - generic [ref=e210]: Volatility (σ)
+                - textbox "Volatility (σ)" [ref=e211]:
+                  - /placeholder: "0.2"
+                  - text: "0.2"
+              - generic [ref=e212]:
+                - generic [ref=e213]: Time Horizon (years)
+                - textbox "Time Horizon (years)" [ref=e214]:
+                  - /placeholder: "1.0"
+                  - text: "1.0"
+              - generic [ref=e215]:
+                - generic [ref=e216]: Steps
+                - textbox "Steps" [ref=e217]:
+                  - /placeholder: "252"
+                  - text: "252"
+              - generic [ref=e218]:
+                - generic [ref=e219]: Path Count
+                - textbox "Path Count" [ref=e220]:
+                  - /placeholder: "1000"
+                  - text: "1000"
+              - generic [ref=e221]:
+                - generic [ref=e222]: Seed
+                - textbox "Seed" [ref=e223]:
+                  - /placeholder: "42"
+                  - text: "42"
+              - generic [ref=e224]:
+                - generic [ref=e225]: Confidence Level
+                - textbox "Confidence Level" [ref=e226]:
+                  - /placeholder: "0.95"
+                  - text: "0.95"
+              - generic [ref=e227]:
+                - generic [ref=e228]: Histogram Bins
+                - textbox "Histogram Bins" [ref=e229]:
+                  - /placeholder: "50"
+                  - text: "50"
+            - button "Run Run Analysis" [ref=e231] [cursor=pointer]:
+              - img "Run" [ref=e232]
+              - text: Run Analysis
+          - generic [ref=e235]:
+            - img "Empty state" [ref=e236]
+            - paragraph [ref=e238]: Select an analytics engine, configure parameters, and click Run Analysis.

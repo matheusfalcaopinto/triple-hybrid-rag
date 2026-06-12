@@ -1,0 +1,41 @@
+{
+  "task": 9,
+  "provider": "graphiti",
+  "scenario": "invalid-graphiti-memory-does-not-affect-v1-graphs",
+  "expected_ready": false,
+  "conditions": {
+    "missing_config": {
+      "Configured": false,
+      "Reachable": false,
+      "Authenticated": false,
+      "Ready": false
+    },
+    "unreachable": {
+      "Configured": true,
+      "Reachable": false,
+      "Authenticated": false,
+      "Ready": false
+    }
+  },
+  "raw_key_regression": {
+    "sample_key": "abc123-raw-key",
+    "readiness_message_leaked_key": false,
+    "operation_error_leaked_key": false
+  },
+  "v1_graphs_sql_contract": {
+    "status_code": 200,
+    "api_version": "v1",
+    "stats": {
+      "total_nodes": 1,
+      "total_edges": 1,
+      "entity_types": ["ORG"]
+    },
+    "raw_key_leaked_in_response": false
+  },
+  "secret_leakage": false,
+  "corpus_graph_affected": false,
+  "verification": [
+    "uv run pytest tests/contracts/test_memory_provider_contract.py -v",
+    "uv run pytest dashboard/backend/tests/test_api_contracts.py::test_v1_graphs_uses_sql_corpus_graph_when_graphiti_memory_is_invalid -v"
+  ]
+}

@@ -1,0 +1,14 @@
+
+> frontend@0.0.0 dev
+> vite
+
+
+  VITE v7.3.1  ready in 108 ms
+
+  ➜  Local:   https://localhost:5173/
+  ➜  Network: https://192.168.18.5:5173/
+  ➜  Network: https://192.168.20.201:5173/
+  ➜  Network: https://172.23.0.1:5173/
+  ➜  Network: https://172.26.0.1:5173/
+  ➜  Network: https://172.22.0.1:5173/
+  ➜  Network: https://172.24.0.1:5173/

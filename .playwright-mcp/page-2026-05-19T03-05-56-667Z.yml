@@ -1,0 +1,206 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - heading "Triple-Hybrid-RAG" [level=1] [ref=e6]
+      - generic [ref=e7]: Dashboard v1.0
+    - combobox [ref=e10] [cursor=pointer]:
+      - option "Default Tenant" [selected]
+      - option "Rare Earth — Critical Minerals"
+      - option "Tenant A — Research"
+      - option "Tenant B — Legal"
+      - option "Tenant C — Engineering"
+    - navigation [ref=e12]:
+      - generic [ref=e13] [cursor=pointer]:
+        - img [ref=e14]
+        - generic [ref=e19]: Dashboard
+      - generic [ref=e20] [cursor=pointer]:
+        - img [ref=e21]
+        - generic [ref=e24]: Configuration
+      - generic [ref=e25] [cursor=pointer]:
+        - img [ref=e26]
+        - generic [ref=e29]: File Ingestion
+      - generic [ref=e30] [cursor=pointer]:
+        - img [ref=e31]
+        - generic [ref=e34]: Query Interface
+      - generic [ref=e35] [cursor=pointer]:
+        - img [ref=e36]
+        - generic [ref=e40]: RAG Studio
+      - generic [ref=e41] [cursor=pointer]:
+        - img [ref=e42]
+        - generic [ref=e46]: Database Browser
+      - generic [ref=e47] [cursor=pointer]:
+        - img [ref=e48]
+        - generic [ref=e54]: Graph Visualization
+      - generic [ref=e55] [cursor=pointer]:
+        - img [ref=e56]
+        - generic [ref=e57]: Analytics
+      - generic [ref=e58] [cursor=pointer]:
+        - img [ref=e59]
+        - generic [ref=e65]: Pipeline Editor
+      - generic [ref=e66] [cursor=pointer]:
+        - img [ref=e67]
+        - generic [ref=e69]: Chat
+      - generic [ref=e70] [cursor=pointer]:
+        - img [ref=e71]
+        - generic [ref=e74]: History
+      - generic [ref=e75] [cursor=pointer]:
+        - img [ref=e76]
+        - generic [ref=e79]: Review Queue
+      - generic [ref=e80] [cursor=pointer]:
+        - img [ref=e81]
+        - generic [ref=e83]: GPU Telemetry
+      - generic [ref=e84] [cursor=pointer]:
+        - img [ref=e85]
+        - generic [ref=e87]: Setup Wizard
+      - generic [ref=e88] [cursor=pointer]:
+        - img [ref=e89]
+        - generic [ref=e91]: Model Admin
+      - generic [ref=e92] [cursor=pointer]:
+        - img [ref=e93]
+        - generic [ref=e95]: Providers
+      - generic [ref=e96] [cursor=pointer]:
+        - img [ref=e97]
+        - generic [ref=e99]: Claim/Evidence
+    - generic [ref=e100]:
+      - generic [ref=e101]: Powered by
+      - generic [ref=e102]: PostgreSQL + pgvector + PuppyGraph
+  - main [ref=e103]:
+    - generic [ref=e109]:
+      - generic [ref=e110]:
+        - generic [ref=e111]:
+          - heading "Knowledge Graph" [level=2] [ref=e112]
+          - paragraph [ref=e113]: Interactive visualization of entities and their relationships
+        - button "Refresh Data" [ref=e114] [cursor=pointer]
+      - generic [ref=e115]:
+        - generic [ref=e116]:
+          - generic [ref=e117]:
+            - strong [ref=e118]: "7780"
+            - text: nodes
+          - generic [ref=e119]:
+            - strong [ref=e120]: "6482"
+            - text: edges
+        - generic [ref=e121]:
+          - textbox "Search entities..." [ref=e122]
+          - img [ref=e123]
+        - combobox [ref=e126]:
+          - option "All Types" [selected]
+          - option "CATEGORY"
+          - option "CLAUSE"
+          - option "CONCEPT"
+          - option "DATE"
+          - option "DOCUMENT"
+          - option "EVENT"
+          - option "LOCATION"
+          - option "MATERIAL"
+          - option "METRIC"
+          - option "MONEY"
+          - option "ORGANIZATION"
+          - option "PERSON"
+          - option "PROCESS"
+          - option "PRODUCT"
+          - option "REGULATION"
+          - option "RESOURCE"
+          - option "SERVICE"
+          - option "TECHNICAL_TERM"
+        - generic [ref=e127]:
+          - button "Zoom Out" [ref=e128] [cursor=pointer]:
+            - img [ref=e129]
+          - button "Fit to View" [ref=e132] [cursor=pointer]:
+            - img [ref=e133]
+          - button "Zoom In" [ref=e135] [cursor=pointer]:
+            - img [ref=e136]
+          - button "Resume Physics" [ref=e209] [cursor=pointer]:
+            - img [ref=e141]
+          - button "Graph Configuration" [active] [ref=e145] [cursor=pointer]:
+            - img [ref=e146]
+      - generic [ref=e149]:
+        - button "CATEGORY" [ref=e150] [cursor=pointer]:
+          - generic [ref=e152]: CATEGORY
+        - button "CLAUSE" [ref=e153] [cursor=pointer]:
+          - generic [ref=e155]: CLAUSE
+        - button "CONCEPT" [ref=e156] [cursor=pointer]:
+          - generic [ref=e158]: CONCEPT
+        - button "DATE" [ref=e159] [cursor=pointer]:
+          - generic [ref=e161]: DATE
+        - button "DOCUMENT" [ref=e162] [cursor=pointer]:
+          - generic [ref=e164]: DOCUMENT
+        - button "EVENT" [ref=e165] [cursor=pointer]:
+          - generic [ref=e167]: EVENT
+        - button "LOCATION" [ref=e168] [cursor=pointer]:
+          - generic [ref=e170]: LOCATION
+        - button "MATERIAL" [ref=e171] [cursor=pointer]:
+          - generic [ref=e173]: MATERIAL
+        - button "METRIC" [ref=e174] [cursor=pointer]:
+          - generic [ref=e176]: METRIC
+        - button "MONEY" [ref=e177] [cursor=pointer]:
+          - generic [ref=e179]: MONEY
+        - button "ORGANIZATION" [ref=e180] [cursor=pointer]:
+          - generic [ref=e182]: ORGANIZATION
+        - button "PERSON" [ref=e183] [cursor=pointer]:
+          - generic [ref=e185]: PERSON
+        - button "PROCESS" [ref=e186] [cursor=pointer]:
+          - generic [ref=e188]: PROCESS
+        - button "PRODUCT" [ref=e189] [cursor=pointer]:
+          - generic [ref=e191]: PRODUCT
+        - button "REGULATION" [ref=e192] [cursor=pointer]:
+          - generic [ref=e194]: REGULATION
+        - button "RESOURCE" [ref=e195] [cursor=pointer]:
+          - generic [ref=e197]: RESOURCE
+        - button "SERVICE" [ref=e198] [cursor=pointer]:
+          - generic [ref=e200]: SERVICE
+        - button "TECHNICAL_TERM" [ref=e201] [cursor=pointer]:
+          - generic [ref=e203]: TECHNICAL_TERM
+      - button [ref=e211]
+      - generic [ref=e212]:
+        - generic [ref=e213]:
+          - heading "Graph Configuration" [level=3] [ref=e214]
+          - button "Close" [ref=e215] [cursor=pointer]:
+            - img "Close" [ref=e216]
+        - generic [ref=e219]:
+          - generic [ref=e220]:
+            - generic [ref=e221]: Preset
+            - combobox [ref=e222] [cursor=pointer]:
+              - option "Force-Directed"
+              - option "Hierarchical"
+              - option "Circular"
+              - option "Clustered"
+              - option "Sparse"
+              - option "Compact"
+              - option "Custom" [selected]
+          - group [ref=e223]:
+            - generic "Physics" [ref=e224]
+            - generic [ref=e225]:
+              - generic [ref=e226]: Alpha Decay
+              - generic [ref=e227]:
+                - slider [ref=e228] [cursor=pointer]: "0.02"
+                - spinbutton [ref=e229]: "0.020"
+            - generic [ref=e230]:
+              - generic [ref=e231]: Velocity Decay
+              - generic [ref=e232]:
+                - slider [ref=e233] [cursor=pointer]: "0.35"
+                - spinbutton [ref=e234]: "0.35"
+            - generic [ref=e235]:
+              - generic [ref=e236]: Cooldown Ticks
+              - generic [ref=e237]:
+                - slider [ref=e238] [cursor=pointer]: "120"
+                - spinbutton [ref=e239]: "120"
+            - generic [ref=e240]:
+              - generic [ref=e241]: Warmup Ticks
+              - generic [ref=e242]:
+                - slider [ref=e243] [cursor=pointer]: "30"
+                - spinbutton [ref=e244]: "30"
+            - generic [ref=e245]:
+              - generic [ref=e246]: Enable Node Drag
+              - generic [ref=e248] [cursor=pointer]:
+                - checkbox [checked]
+          - group [ref=e251]:
+            - generic "Links" [ref=e252]
+          - group [ref=e253]:
+            - generic "Nodes" [ref=e254]
+          - group [ref=e255]:
+            - generic "Colors" [ref=e256]
+          - group [ref=e257]:
+            - generic "Camera" [ref=e258]
+        - button "Reset Reset to Defaults" [ref=e260] [cursor=pointer]:
+          - img "Reset" [ref=e261]
+          - text: Reset to Defaults

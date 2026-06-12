@@ -606,7 +606,7 @@ export function useConfig() {
 // METRICS HOOK
 // ═══════════════════════════════════════════════════════════════════════════════
 
-export function useMetrics() {
+export function useMetrics(tenantId = "default") {
 	const [state, setState] = useState<UseFetchState<MetricsResponse>>({
 		data: null,
 		loading: false,
@@ -616,7 +616,9 @@ export function useMetrics() {
 	const fetchMetrics = useCallback(async () => {
 		setState((s) => ({ ...s, loading: true, error: null }));
 		try {
-			const data = await fetchApi<MetricsResponse>("/metrics");
+			const data = await fetchApi<MetricsResponse>("/metrics", {
+				headers: { "X-Tenant-ID": tenantId },
+			});
 			setState({ data, loading: false, error: null });
 			return data;
 		} catch (err) {
@@ -625,7 +627,7 @@ export function useMetrics() {
 			setState({ data: null, loading: false, error: message });
 			return null;
 		}
-	}, []);
+	}, [tenantId]);
 
 	return {
 		...state,

@@ -1,0 +1,20 @@
+Task 16 cycle-safe graph evidence
+Date: 2026-04-29
+
+Command:
+uv run pytest tests/test_graph_characterization.py::test_cycle_safe_bounded_paths -v
+
+Observed result:
+tests/test_graph_characterization.py::test_cycle_safe_bounded_paths PASSED [100%]
+1 passed in 0.07s
+
+Behavior verified:
+- SQL graph path query uses a bounded recursive CTE with max_depth.
+- Recursive expansion includes `NOT r.object_entity_id = ANY(paths.node_ids)` to avoid revisiting nodes.
+- Returned path has unique node IDs and each path edge carries provenance metadata.
+
+Regression command:
+uv run pytest tests/test_sql_graph_fallback.py tests/test_graph_characterization.py -v
+
+Observed result:
+8 passed in 0.08s

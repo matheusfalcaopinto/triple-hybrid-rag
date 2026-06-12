@@ -1,0 +1,16 @@
+Task 10 dashboard Configuration UI live QA evidence
+Date: 2026-05-07
+Tenant intended for live QA: rare-earth
+
+Live dashboard services were not reachable locally, so browser screenshot evidence was not captured.
+
+Checks run:
+- Backend API: curl -k -sS --max-time 3 -H 'thr-tenant-id: rare-earth' https://localhost:8009/api/config
+  Result: curl connection failure, backend_status=000, service unavailable.
+- Frontend: curl -k -sS --max-time 3 https://localhost:5173
+  Result: curl connection failure, frontend_status=000, service unavailable.
+
+Deterministic fallback evidence:
+- ConfigPanel component test renders Chunking and Graph controls from generic /api/config metadata.
+- Backend config API test verifies semantic chunking metadata, ontology review metadata, and redaction.
+- Focused backend pytest, frontend Vitest, Ruff, and frontend build passed.

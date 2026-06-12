@@ -1,0 +1,14 @@
+Script started on 2026-05-08 17:42:34-03:00 [COMMAND="npm run test:e2e:mocked-contract" <not executed on terminal>]
+
+> frontend@0.0.0 test:e2e:mocked-contract
+> playwright test e2e/task34-mocked-dashboard-contract.spec.ts
+
+[1G[0K
+[2mRunning [22m1[2m test using [22m1[2m worker[22m
+
+     [2m1 [22m[2me2e/task34-mocked-dashboard-contract.spec.ts:741:1 › Task 34 mocked dashboard contract flow[22m
+  [32m✓[39m  [2m1 [22me2e/task34-mocked-dashboard-contract.spec.ts:741:1 › Task 34 mocked dashboard contract flow[2m (4.9s)[22m
+
+[32m  1 passed[39m[2m (5.9s)[22m
+[1G[0K⠙[1G[0K
+Script done on 2026-05-08 17:42:40-03:00 [COMMAND_EXIT_CODE="0"]

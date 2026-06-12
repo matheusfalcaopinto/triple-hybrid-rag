@@ -1,0 +1,13 @@
+{
+  "task": 5,
+  "scenario": "provider_timeout_degrades_clearly",
+  "command": "uv run pytest tests/test_provider_endpoint_security.py dashboard/backend/tests/test_provider_config_api.py -q",
+  "result": "passed",
+  "assertions": {
+    "Reachable": false,
+    "reason": "timeout",
+    "connection_attempted": true,
+    "snapshot_persisted": true,
+    "secrets_redacted": true
+  }
+}

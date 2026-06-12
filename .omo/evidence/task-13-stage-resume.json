@@ -1,0 +1,34 @@
+{
+  "task": 13,
+  "evidence": "durable dashboard ingestion jobs and stage-accurate resume",
+  "commands": [
+    {
+      "command": "uv run pytest tests/test_unified_ingestion_service.py tests/test_document_receipts.py tests/test_workflow_jobs.py -q",
+      "result": "passed",
+      "summary": "26 passed, 1 skipped; covers workflow crash resume, dashboard ingestion status reconstruction from rag_workflow_jobs after memory clear, honest legacy atomic stages, and removed unreachable legacy branch."
+    },
+    {
+      "command": "uv run ruff check dashboard/backend/main.py src/triple_hybrid_rag/ingestion/service.py src/triple_hybrid_rag/ingestion/ingest.py src/triple_hybrid_rag/provenance.py tests/test_unified_ingestion_service.py tests/test_document_receipts.py tests/test_workflow_jobs.py",
+      "result": "passed",
+      "summary": "All checks passed."
+    },
+    {
+      "command": "uv run ruff format --check dashboard/backend/main.py src/triple_hybrid_rag/ingestion/service.py src/triple_hybrid_rag/ingestion/ingest.py src/triple_hybrid_rag/provenance.py tests/test_unified_ingestion_service.py tests/test_document_receipts.py tests/test_workflow_jobs.py",
+      "result": "passed",
+      "summary": "7 files already formatted."
+    }
+  ],
+  "lsp_diagnostics": {
+    "severity": "error",
+    "files": [
+      "dashboard/backend/main.py",
+      "src/triple_hybrid_rag/ingestion/service.py",
+      "src/triple_hybrid_rag/ingestion/ingest.py",
+      "src/triple_hybrid_rag/provenance.py",
+      "tests/test_unified_ingestion_service.py",
+      "tests/test_document_receipts.py",
+      "tests/test_workflow_jobs.py"
+    ],
+    "result": "No diagnostics found"
+  }
+}

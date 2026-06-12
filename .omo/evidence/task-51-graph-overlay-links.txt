@@ -1,0 +1,7 @@
+Mocked browser evidence for Task 51
+Focused after Tab navigation: Open Claim/Evidence inspector
+
+Open Claim/Evidence inspector -> #/claims?claim=claim-promoted&evidence=evidence-promoted
+Open Review Queue item -> #/review-queue?fact=fact-promoted
+Open Source Browser source -> #/sources?document=doc-promoted
+Open Export Preview snapshot -> #/export-preview?job=export-promoted

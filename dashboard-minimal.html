@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Triple-Hybrid RAG — Modern Minimal</title>
+  <style>
+    /* ─── tokens ──────────────────────────────────────────────────── */
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --surface-alt: #f5f5f5;
+      --fg: #171717;
+      --fg-2: #404040;
+      --muted: #737373;
+      --border: #e5e5e5;
+      --border-soft: #f0f0f0;
+      --accent: #5b5bd6;
+      --accent-on: #ffffff;
+      --accent-hover: color-mix(in oklch, var(--accent) 88%, black);
+      --accent-soft: color-mix(in oklch, var(--accent) 10%, transparent);
+      --success: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+      --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, monospace;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --elev-raised: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+      --sidebar-w: 240px;
+      --topbar-h: 56px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; border: 0; background: none; }
+    h1, h2, h3, h4 { text-wrap: balance; margin: 0; }
+    p { margin: 0; }
+
+    .sidebar {
+      width: var(--sidebar-w); height: 100vh; position: fixed; left: 0; top: 0;
+      background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; z-index: 20;
+    }
+    .sidebar-brand { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .sidebar-brand .logo-icon { width: 28px; height: 28px; background: var(--accent); border-radius: 6px; display: grid; place-items: center; color: var(--accent-on); font-family: var(--font-mono); font-size: 13px; font-weight: 700; }
+    .sidebar-brand .logo-text { font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+    .sidebar-nav { flex: 1; overflow-y: auto; padding: 12px 12px; display: flex; flex-direction: column; gap: 1px; }
+    .sidebar-nav .nav-section { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 14px 8px 6px; }
+    .sidebar-nav .nav-item { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: var(--radius-sm); font-size: 13px; color: var(--fg-2); transition: background 0.1s, color 0.1s; letter-spacing: -0.005em; }
+    .sidebar-nav .nav-item:hover { background: var(--surface-alt); color: var(--fg); }
+    .sidebar-nav .nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+    .sidebar-nav .nav-item .nav-icon { width: 18px; height: 18px; display: grid; place-items: center; font-size: 14px; }
+    .sidebar-footer { padding: 12px 16px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+
+    .topbar { position: fixed; top: 0; left: var(--sidebar-w); right: 0; height: var(--topbar-h); background: color-mix(in oklch, var(--surface) 90%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; z-index: 10; }
+    .topbar-left { display: flex; align-items: center; gap: 16px; }
+    .tenant-select { padding: 5px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--fg); font-size: 13px; font-family: var(--font-body); cursor: pointer; letter-spacing: -0.005em; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .topbar-right .user-avatar { width: 30px; height: 30px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 13px; font-weight: 600; }
+    .topbar-right .user-name { font-size: 13px; color: var(--fg-2); letter-spacing: -0.005em; }
+    .badge-dot { width: 7px; height: 7px; border-radius: 999px; display: inline-block; }
+    .badge-dot.ok { background: var(--success); }
+    .badge-dot.warn { background: var(--warn); }
+    .badge-dot.err { background: var(--danger); }
+
+    .main { margin-left: var(--sidebar-w); margin-top: var(--topbar-h); flex: 1; min-height: calc(100vh - var(--topbar-h)); padding: 32px 36px; }
+    .page-view { display: none; }
+    .page-view.active { display: block; }
+
+    .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+    .page-header h1 { font-family: var(--font-display); font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+    .page-header .page-actions { display: flex; gap: 8px; }
+
+    .stat-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px; }
+    .stat-card .stat-label { font-size: 11px; font-family: var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    .stat-card .stat-value { font-family: var(--font-display); font-size: 32px; font-weight: 700; letter-spacing: -0.03em; color: var(--fg); font-variant-numeric: tabular-nums; }
+    .stat-card .stat-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .stat-card.accent .stat-value { color: var(--accent); }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--elev-raised); }
+    .card-header { padding: 14px 20px; border-bottom: 1px solid var(--border-soft); display: flex; align-items: center; justify-content: space-between; }
+    .card-header h2 { font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+    .card-body { padding: 14px 20px; }
+    .card-body.no-pad { padding: 0; }
+
+    .ds-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .ds-table th { padding: 10px 14px; text-align: left; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+    .ds-table td { padding: 10px 14px; border-bottom: 1px solid var(--border-soft); color: var(--fg-2); }
+    .ds-table tbody tr:hover { background: var(--surface-alt); }
+    .ds-table .mono { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.03em; font-weight: 500; }
+    .pill-ok { background: color-mix(in oklch, var(--success) 12%, transparent); color: color-mix(in oklch, var(--success) 90%, black); }
+    .pill-warn { background: color-mix(in oklch, var(--warn) 12%, transparent); color: color-mix(in oklch, var(--warn) 85%, black); }
+    .pill-err { background: color-mix(in oklch, var(--danger) 12%, transparent); color: color-mix(in oklch, var(--danger) 85%, black); }
+    .pill-accent { background: var(--accent-soft); color: var(--accent); }
+
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; letter-spacing: -0.01em; transition: background 0.12s, transform 0.05s, box-shadow 0.12s; border: 1px solid transparent; font-family: var(--font-body); }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--accent); color: var(--accent-on); box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+    .btn-primary:hover { background: var(--accent-hover); box-shadow: 0 2px 8px rgba(91,91,214,0.25); }
+    .btn-outline { background: var(--surface); color: var(--fg-2); border-color: var(--border); }
+    .btn-outline:hover { border-color: var(--fg-2); color: var(--fg); }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+    .btn-ghost { color: var(--muted); }
+    .btn-ghost:hover { color: var(--fg); background: var(--surface-alt); }
+
+    .input { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--fg); font: inherit; font-size: 13px; width: 100%; letter-spacing: -0.005em; }
+    .input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    textarea.input { min-height: 80px; resize: vertical; }
+    select.input { cursor: pointer; }
+
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border-soft); }
+    .toggle-row:last-child { border-bottom: 0; }
+    .toggle-row .toggle-label { font-size: 13px; color: var(--fg-2); letter-spacing: -0.005em; }
+    .toggle { width: 38px; height: 22px; border-radius: 999px; background: var(--border); position: relative; cursor: pointer; transition: background 0.15s; border: 0; padding: 0; }
+    .toggle.on { background: var(--accent); }
+    .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 999px; background: var(--surface); transition: transform 0.15s; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+    .toggle.on::after { transform: translateX(16px); }
+
+    .activity-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border-soft); }
+    .activity-item:last-child { border-bottom: 0; }
+    .activity-item .act-icon { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; font-size: 12px; flex-shrink: 0; background: var(--accent-soft); color: var(--accent); }
+    .activity-item .act-body { display: flex; flex-direction: column; gap: 2px; }
+    .activity-item .act-title { font-size: 13px; color: var(--fg-2); }
+    .activity-item .act-time { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+
+    .upload-zone { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 48px; text-align: center; background: var(--surface); transition: border-color 0.15s, background 0.15s; cursor: pointer; border-style: dashed; }
+    .upload-zone:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .upload-zone .upload-icon { font-size: 36px; margin-bottom: 12px; color: var(--accent); }
+    .upload-zone .upload-text { font-size: 15px; color: var(--fg-2); letter-spacing: -0.005em; }
+    .upload-zone .upload-hint { font-size: 12px; color: var(--muted); margin-top: 6px; font-family: var(--font-mono); }
+
+    .pipeline-stages { display: flex; gap: 0; align-items: flex-start; }
+    .pipeline-stage { flex: 1; text-align: center; position: relative; }
+    .pipeline-stage .stage-dot { width: 12px; height: 12px; border-radius: 999px; margin: 0 auto 8px; border: 2px solid var(--border); }
+    .pipeline-stage .stage-dot.done { background: var(--success); border-color: var(--success); }
+    .pipeline-stage .stage-dot.active { background: var(--accent); border-color: var(--accent); }
+    .pipeline-stage .stage-label { font-size: 11px; font-family: var(--font-mono); color: var(--muted); letter-spacing: 0.02em; }
+
+    .provider-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px; display: flex; align-items: flex-start; gap: 14px; box-shadow: var(--elev-raised); }
+    .provider-card .prov-icon { width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; font-size: 18px; flex-shrink: 0; }
+    .provider-card .prov-info { flex: 1; }
+    .provider-card .prov-name { font-family: var(--font-display); font-size: 15px; font-weight: 600; margin-bottom: 2px; letter-spacing: -0.01em; }
+    .provider-card .prov-status { font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
+
+    .chat-container { display: flex; flex-direction: column; height: calc(100vh - var(--topbar-h) - 140px); }
+    .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 8px; }
+    .chat-msg { max-width: 72%; padding: 12px 16px; border-radius: var(--radius-md); font-size: 13px; line-height: 1.55; letter-spacing: -0.005em; }
+    .chat-msg.user { align-self: flex-end; background: var(--accent); color: var(--accent-on); border-bottom-right-radius: 4px; font-weight: 500; }
+    .chat-msg.assistant { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; box-shadow: var(--elev-raised); }
+    .chat-msg .citation { font-family: var(--font-mono); font-size: 11px; color: var(--accent); margin-top: 6px; }
+    .chat-input-row { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+    .chart-bar { display: flex; align-items: flex-end; gap: 4px; height: 140px; padding: 4px 0; }
+    .chart-bar .bar { flex: 1; background: var(--accent-soft); border-radius: 3px 3px 0 0; min-height: 4px; transition: background 0.15s; }
+    .chart-bar .bar:hover { background: var(--accent); }
+
+    .graph-canvas { width: 100%; height: 400px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); position: relative; overflow: hidden; }
+    .graph-node { position: absolute; width: 60px; height: 60px; border-radius: 999px; background: var(--surface); border: 2px solid var(--accent); display: grid; place-items: center; font-size: 10px; font-family: var(--font-mono); color: var(--fg); cursor: pointer; transition: transform 0.12s, box-shadow 0.12s; text-align: center; line-height: 1.1; box-shadow: var(--elev-raised); }
+    .graph-node:hover { transform: scale(1.12); z-index: 5; box-shadow: 0 4px 20px rgba(91,91,214,0.2); }
+    .graph-node.hub { border-color: var(--success); width: 72px; height: 72px; font-weight: 600; }
+
+    .progress-bar { height: 4px; border-radius: 999px; background: var(--border-soft); overflow: hidden; }
+    .progress-bar .fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.4s ease; }
+    .progress-bar .fill.success { background: var(--success); }
+    .progress-bar .fill.warn { background: var(--warn); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .flex-row { display: flex; gap: 20px; }
+    .flex-1 { flex: 1; }
+
+    .settings-group { margin-bottom: 20px; }
+    .settings-group h3 { font-family: var(--font-display); font-size: 13px; font-weight: 600; margin-bottom: 10px; letter-spacing: -0.01em; color: var(--fg-2); }
+
+    .log-line { font-family: var(--font-mono); font-size: 12px; padding: 6px 0; border-bottom: 1px solid var(--border-soft); color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .log-line .log-ts { color: var(--muted); margin-right: 10px; }
+    .log-line.err { color: var(--danger); }
+
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .mt-12 { margin-top: 12px; } .mt-16 { margin-top: 16px; } .mt-24 { margin-top: 24px; }
+    .mb-12 { margin-bottom: 12px; } .mb-16 { margin-bottom: 16px; } .mb-24 { margin-bottom: 24px; }
+    .text-muted { color: var(--muted); } .text-mono { font-family: var(--font-mono); }
+    .text-sm { font-size: 12px; } .text-xs { font-size: 11px; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="logo-icon">R</div>
+      <span class="logo-text">Triple-Hybrid RAG</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <a href="#overview" class="nav-item active" data-page="overview"><span class="nav-icon">◉</span>Overview</a>
+      <a href="#chat" class="nav-item" data-page="chat"><span class="nav-icon">↗</span>Chat / RAG</a>
+      <a href="#upload" class="nav-item" data-page="upload"><span class="nav-icon">↑</span>File Upload</a>
+      <div class="nav-section">Data</div>
+      <a href="#database" class="nav-item" data-page="database"><span class="nav-icon">▣</span>Database Browser</a>
+      <a href="#graph" class="nav-item" data-page="graph"><span class="nav-icon">◈</span>Graph Viewer</a>
+      <a href="#claims" class="nav-item" data-page="claims"><span class="nav-icon">◎</span>Claims & Evidence</a>
+      <a href="#analytics" class="nav-item" data-page="analytics"><span class="nav-icon">▤</span>Analytics</a>
+      <div class="nav-section">Operations</div>
+      <a href="#providers" class="nav-item" data-page="providers"><span class="nav-icon">⬡</span>Providers</a>
+      <a href="#logs" class="nav-item" data-page="logs"><span class="nav-icon">☰</span>Logs & Observability</a>
+      <a href="#vault" class="nav-item" data-page="vault"><span class="nav-icon">⌸</span>Obsidian Vault</a>
+      <div class="nav-section">Admin</div>
+      <a href="#settings" class="nav-item" data-page="settings"><span class="nav-icon">⚙</span>Settings</a>
+      <a href="#admin" class="nav-item" data-page="admin"><span class="nav-icon">▥</span>Admin / Models</a>
+    </nav>
+    <div class="sidebar-footer">v2.4.1 · pgvector 0.7</div>
+  </aside>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <select class="tenant-select"><option>default</option><option>legal-research</option><option>medical-kb</option><option>engineering-docs</option></select>
+      <span class="badge-dot ok"></span>
+      <span class="text-sm text-muted">All systems healthy</span>
+    </div>
+    <div class="topbar-right">
+      <span class="text-sm text-muted" style="font-family:var(--font-mono);">PG:54332</span>
+      <span style="color:var(--border);">|</span>
+      <span class="user-name">Sarah Chen</span>
+      <div class="user-avatar">SC</div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- OVERVIEW -->
+    <div id="page-overview" class="page-view active">
+      <div class="page-header"><h1>Overview</h1><div class="page-actions"><button class="btn btn-outline btn-sm">Last 24h</button><button class="btn btn-primary btn-sm">Refresh</button></div></div>
+      <div class="stat-cards">
+        <div class="stat-card accent"><div class="stat-label">Documents Indexed</div><div class="stat-value">12,847</div><div class="stat-sub">+342 this week</div></div>
+        <div class="stat-card"><div class="stat-label">Queries Today</div><div class="stat-value">4,291</div><div class="stat-sub">Avg latency 184ms</div></div>
+        <div class="stat-card"><div class="stat-label">Graph Entities</div><div class="stat-value">38,512</div><div class="stat-sub">121,844 relationships</div></div>
+        <div class="stat-card"><div class="stat-label">Pipeline Health</div><div class="stat-value" style="color:var(--success);">98.4%</div><div class="stat-sub">All stages nominal</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-header"><h2>Recent Queries</h2></div><div class="card-body no-pad">
+          <table class="ds-table">
+            <thead><tr><th>Query</th><th>Latency</th><th>Results</th><th>Strategy</th></tr></thead>
+            <tbody>
+              <tr><td>What is the capacitor derating guideline for 12V rail?</td><td class="mono">142ms</td><td class="mono">8</td><td><span class="pill pill-accent">HyDE</span></td></tr>
+              <tr><td>Voron 0.2 BOM cost breakdown by subsystem</td><td class="mono">98ms</td><td class="mono">12</td><td><span class="pill pill-accent">Self-RAG</span></td></tr>
+              <tr><td>Compare TPS5430 efficiency curves at 3A vs 5A load</td><td class="mono">203ms</td><td class="mono">6</td><td><span class="pill pill-accent">Agentic</span></td></tr>
+              <tr><td>RAG retrieval latency optimization techniques 2026</td><td class="mono">167ms</td><td class="mono">10</td><td><span class="pill pill-accent">Multi-Query</span></td></tr>
+            </tbody>
+          </table>
+        </div></div>
+        <div class="card"><div class="card-header"><h2>Activity Feed</h2></div><div class="card-body">
+          <div class="activity-item"><div class="act-icon">↑</div><div class="act-body"><span class="act-title">Ingested <strong>datasheet-tps5430.pdf</strong></span><span class="act-time">2 min ago · 847 chunks</span></div></div>
+          <div class="activity-item"><div class="act-icon">✓</div><div class="act-body"><span class="act-title">Blind vote concluded on claim #2841</span><span class="act-time">8 min ago · 5/7 consensus</span></div></div>
+          <div class="activity-item"><div class="act-icon">↗</div><div class="act-body"><span class="act-title">Chat query answered (legal-research tenant)</span><span class="act-time">14 min ago · HyDE + Self-RAG</span></div></div>
+          <div class="activity-item"><div class="act-icon">◈</div><div class="act-body"><span class="act-title">Graph cascade re-eval triggered</span><span class="act-time">22 min ago · 14 claims affected</span></div></div>
+          <div class="activity-item"><div class="act-icon">⌸</div><div class="act-body"><span class="act-title">Obsidian vault export completed</span><span class="act-time">36 min ago · 2,140 notes</span></div></div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- CHAT / RAG -->
+    <div id="page-chat" class="page-view">
+      <div class="page-header"><h1>Chat / RAG Interface</h1><span class="pill pill-accent">streaming</span></div>
+      <div class="chat-container">
+        <div class="chat-messages">
+          <div class="chat-msg user">What is the RRF fusion formula and how does triple-hybrid apply adaptive weights?</div>
+          <div class="chat-msg assistant">The <strong>Reciprocal Rank Fusion (RRF)</strong> formula combines rankings from multiple retrieval channels with per-channel weights and a ranking penalty <em>k</em>:<br><br><code style="font-family:var(--font-mono);font-size:12px;background:var(--surface-alt);padding:2px 6px;border-radius:3px;">score(d) = Σ(w_c / (k + r))</code><br><br>Triple-Hybrid RAG uses <strong>Adaptive RRF Fusion</strong> that tunes weights per-query. Current distribution:<br><br><span style="font-family:var(--font-mono);font-size:12px;">semantic: 0.82 · lexical: 0.64 · graph: 0.91</span><br><br><span class="citation">→ src/core/fusion.py:142-198</span><span class="citation">→ docs/ARCHITECTURE.md §3.2</span></div>
+          <div class="chat-msg user">Show me the top 3 retrieved documents for that query.</div>
+          <div class="chat-msg assistant">Top 3 results (RRF scores, deduped, diversity-optimized):<br><br>1. <strong>docs/ARCHITECTURE.md §3.2</strong><br><span class="text-muted text-xs">RRF: 0.943 · Chunk 847/1,250</span><br>2. <strong>src/core/fusion.py</strong><br><span class="text-muted text-xs">RRF: 0.891 · Chunk 142/198</span><br>3. <strong>tests/test_fusion.py</strong><br><span class="text-muted text-xs">RRF: 0.867 · Entity: RRFWeightConfig</span><br><br><span class="citation">→ Cross-Encoder score ≥ 0.72</span></div>
+        </div>
+        <div class="chat-input-row"><input class="input" placeholder="Ask a question about the RAG pipeline..." value="Compare HyDE vs Self-RAG retrieval quality" /><button class="btn btn-primary">Send</button></div>
+      </div>
+    </div>
+
+    <!-- FILE UPLOAD -->
+    <div id="page-upload" class="page-view">
+      <div class="page-header"><h1>File Upload & Ingestion</h1><button class="btn btn-outline btn-sm">Pipeline Config</button></div>
+      <div class="grid-2 mb-24">
+        <div class="upload-zone"><div class="upload-icon">↑</div><div class="upload-text">Drop files here or click to browse</div><div class="upload-hint">PDF · DOCX · CSV · TXT · PNG · JPG · WEBP · up to 50MB</div></div>
+        <div class="card"><div class="card-header"><h2>Pipeline Stages</h2></div><div class="card-body">
+          <div class="pipeline-stages">
+            <div class="pipeline-stage"><div class="stage-dot done"></div><div class="stage-label">Chunk</div></div>
+            <div class="pipeline-stage"><div class="stage-dot done"></div><div class="stage-label">Embed</div></div>
+            <div class="pipeline-stage"><div class="stage-dot active"></div><div class="stage-label">NER</div></div>
+            <div class="pipeline-stage"><div class="stage-dot"></div><div class="stage-label">Store</div></div>
+            <div class="pipeline-stage"><div class="stage-dot"></div><div class="stage-label">Graph</div></div>
+            <div class="pipeline-stage"><div class="stage-dot"></div><div class="stage-label">Index</div></div>
+          </div>
+          <div class="mt-16"><div class="text-sm text-muted mb-12"><strong>tps5430.pdf</strong> · Stage 3/6</div><div class="progress-bar"><div class="fill" style="width:52%"></div></div><div class="text-xs text-muted mt-12" style="font-family:var(--font-mono);">2,847 chunks · 178.4/s · Est. 26s remaining</div></div>
+        </div></div>
+      </div>
+      <div class="card"><div class="card-header"><h2>Recent Uploads</h2></div><div class="card-body no-pad">
+        <table class="ds-table">
+          <thead><tr><th>File</th><th>Type</th><th>Chunks</th><th>OCR</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody>
+            <tr><td>datasheet-tps5430.pdf</td><td class="mono">PDF</td><td class="mono">847</td><td>auto</td><td><span class="pill pill-ok">done</span></td><td class="mono">14:22</td></tr>
+            <tr><td>voron0.2_bom.csv</td><td class="mono">CSV</td><td class="mono">312</td><td>—</td><td><span class="pill pill-ok">done</span></td><td class="mono">12:08</td></tr>
+            <tr><td>rag-architecture-2026.md</td><td class="mono">MD</td><td class="mono">1,204</td><td>—</td><td><span class="pill pill-ok">done</span></td><td class="mono">09:41</td></tr>
+            <tr><td>circuit-diagram.png</td><td class="mono">PNG</td><td class="mono">18</td><td>qwen</td><td><span class="pill pill-warn">ocr</span></td><td class="mono">08:15</td></tr>
+          </tbody>
+        </table>
+      </div></div>
+    </div>
+
+    <!-- DATABASE -->
+    <div id="page-database" class="page-view">
+      <div class="page-header"><h1>Database Browser</h1><div class="page-actions"><input class="input" style="width:240px;" placeholder="Search documents, tables..." /><button class="btn btn-primary btn-sm">Search</button></div></div>
+      <div class="grid-4 mb-24">
+        <div class="stat-card"><div class="stat-label">Tables</div><div class="stat-value" style="font-size:24px;">14</div></div>
+        <div class="stat-card"><div class="stat-label">Documents</div><div class="stat-value" style="font-size:24px;">12,847</div></div>
+        <div class="stat-card"><div class="stat-label">Chunks</div><div class="stat-value" style="font-size:24px;">4.2M</div></div>
+        <div class="stat-card"><div class="stat-label">Vectors (1024d)</div><div class="stat-value" style="font-size:24px;">4.2M</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-header"><h2>Documents</h2></div><div class="card-body no-pad">
+          <table class="ds-table">
+            <thead><tr><th>ID</th><th>Title</th><th>Tenant</th><th>Chunks</th><th>Actions</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">fc256d19-a067...</td><td>datasheet-tps5430.pdf</td><td>default</td><td class="mono">847</td><td><button class="btn btn-ghost btn-sm">View</button> <button class="btn btn-ghost btn-sm" style="color:var(--danger);">Delete</button></td></tr>
+              <tr><td class="mono">7065dbc6-06f2...</td><td>voron0.2_bom.csv</td><td>engineering</td><td class="mono">312</td><td><button class="btn btn-ghost btn-sm">View</button></td></tr>
+              <tr><td class="mono">a1b2c3d4-e5f6...</td><td>contract-review-q1.md</td><td>legal</td><td class="mono">2,186</td><td><button class="btn btn-ghost btn-sm">View</button></td></tr>
+              <tr><td class="mono">e5f6g7h8-i9j0...</td><td>medical-trial-NCT042.csv</td><td>medical</td><td class="mono">5,420</td><td><button class="btn btn-ghost btn-sm">View</button></td></tr>
+            </tbody>
+          </table>
+        </div></div>
+        <div class="card"><div class="card-header"><h2>Schema Explorer</h2></div><div class="card-body">
+          <div class="toggle-row"><span class="toggle-label">documents</span><span class="text-muted text-mono text-xs">id UUID, tenant TEXT, title TEXT, content TEXT, metadata JSONB, created_at TIMESTAMPTZ</span></div>
+          <div class="toggle-row"><span class="toggle-label">chunks</span><span class="text-muted text-mono text-xs">id UUID, doc_id UUID FK, content TEXT, embedding VECTOR(1024), chunk_index INT</span></div>
+          <div class="toggle-row"><span class="toggle-label">entities</span><span class="text-muted text-mono text-xs">id UUID, name TEXT, type TEXT, metadata JSONB, chunk_id UUID FK</span></div>
+          <div class="toggle-row"><span class="toggle-label">relationships</span><span class="text-muted text-mono text-xs">id UUID, source_id UUID FK, target_id UUID FK, type TEXT, weight FLOAT</span></div>
+          <div class="toggle-row"><span class="toggle-label">queries_log</span><span class="text-muted text-mono text-xs">id UUID, query TEXT, strategy TEXT, latency_ms INT, results INT, tenant TEXT, ts TIMESTAMPTZ</span></div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- GRAPH -->
+    <div id="page-graph" class="page-view">
+      <div class="page-header"><h1>Graph Viewer</h1><div class="page-actions"><button class="btn btn-outline btn-sm">Cypher Query</button><button class="btn btn-primary btn-sm">Refresh</button></div></div>
+      <div class="grid-2 mb-24">
+        <div class="graph-canvas">
+          <div class="graph-node hub" style="top:160px;left:200px;">TPS5430</div>
+          <div class="graph-node" style="top:80px;left:340px;">12V<br>Rail</div>
+          <div class="graph-node" style="top:260px;left:340px;">3A<br>Load</div>
+          <div class="graph-node" style="top:140px;left:440px;">Capacitor</div>
+          <div class="graph-node" style="top:300px;left:440px;">Efficiency</div>
+          <div class="graph-node" style="top:180px;left:60px;">Voron<br>0.2</div>
+          <div class="graph-node" style="top:280px;left:60px;">BOM</div>
+        </div>
+        <div class="card"><div class="card-header"><h2>Graph Stats</h2></div><div class="card-body">
+          <div class="stat-cards" style="grid-template-columns:1fr 1fr;margin-bottom:16px;">
+            <div class="stat-card"><div class="stat-label">Entities</div><div class="stat-value" style="font-size:22px;">38,512</div></div>
+            <div class="stat-card"><div class="stat-label">Relationships</div><div class="stat-value" style="font-size:22px;">121,844</div></div>
+          </div>
+          <div class="toggle-row"><span class="toggle-label">Dual-DB Router</span><span class="pill pill-ok">PuppyGraph</span></div>
+          <div class="toggle-row"><span class="toggle-label">Claim Chains</span><span class="text-mono text-sm">2,847 active</span></div>
+          <div class="toggle-row"><span class="toggle-label">Cascade Re-evals</span><span class="text-mono text-sm">142 pending</span></div>
+          <div class="toggle-row"><span class="toggle-label">Blind Votes Open</span><span class="text-mono text-sm">3 active</span></div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- CLAIMS -->
+    <div id="page-claims" class="page-view">
+      <div class="page-header"><h1>Claims & Evidence</h1><span class="pill pill-accent">3 active votes</span></div>
+      <div class="card mb-24"><div class="card-header"><h2>Claim Chains</h2></div><div class="card-body no-pad">
+        <table class="ds-table">
+          <thead><tr><th>Claim ID</th><th>Statement</th><th>Confidence</th><th>Votes</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">#2841</td><td>"TPS5430 max output current is 3A continuous"</td><td class="mono">0.94</td><td class="mono">5/7</td><td><span class="pill pill-ok">consensus</span></td></tr>
+            <tr><td class="mono">#2842</td><td>"Voron 0.2 BOM total cost estimate $742"</td><td class="mono">0.67</td><td class="mono">3/7</td><td><span class="pill pill-warn">contested</span></td></tr>
+            <tr><td class="mono">#2678</td><td>"RAG retrieval latency < 200ms for 95th percentile"</td><td class="mono">0.88</td><td class="mono">6/7</td><td><span class="pill pill-ok">consensus</span></td></tr>
+            <tr><td class="mono">#2591</td><td>"HyDE improves recall by 12-18% over baseline"</td><td class="mono">0.91</td><td class="mono">7/7</td><td><span class="pill pill-ok">confirmed</span></td></tr>
+          </tbody>
+        </table>
+      </div></div>
+      <div class="grid-2">
+        <div class="card"><div class="card-header"><h2>Blind Voting Protocol</h2></div><div class="card-body">
+          <div class="toggle-row"><span class="toggle-label">Vote #14 — Claim #2842</span><span class="pill pill-warn">open</span></div>
+          <div class="toggle-row"><span class="toggle-label">Vote #15 — Claim #2710</span><span class="pill pill-warn">open</span></div>
+          <div class="toggle-row"><span class="toggle-label">Vote #16 — Claim #2904</span><span class="pill pill-warn">open</span></div>
+          <div class="text-xs text-muted mt-16">Protocol: 7 validators · 5 needed for consensus · keep-both semantics on tie</div>
+        </div></div>
+        <div class="card"><div class="card-header"><h2>Provenance Chain</h2></div><div class="card-body">
+          <div class="activity-item"><div class="act-icon">↓</div><div class="act-body"><span class="act-title">Claim #2842 extracted from voron0.2_bom.csv</span><span class="act-time">Jun 4 · NER pipeline</span></div></div>
+          <div class="activity-item"><div class="act-icon">◎</div><div class="act-body"><span class="act-title">Contested by validator #3 (conflicting source)</span><span class="act-time">Jun 5 · Blind vote opened</span></div></div>
+          <div class="activity-item"><div class="act-icon">⟳</div><div class="act-body"><span class="act-title">Cascade re-eval triggered for 14 downstream claims</span><span class="act-time">Jun 6 · Auto-trigger</span></div></div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div id="page-analytics" class="page-view">
+      <div class="page-header"><h1>Analytics</h1><div class="page-actions"><button class="btn btn-outline btn-sm">7d</button><button class="btn btn-outline btn-sm">30d</button><button class="btn btn-outline btn-sm">90d</button></div></div>
+      <div class="stat-cards">
+        <div class="stat-card accent"><div class="stat-label">Retrieval Precision</div><div class="stat-value">0.94</div><div class="stat-sub">MRR: 0.91 · NDCG@10: 0.88</div></div>
+        <div class="stat-card"><div class="stat-label">Avg Latency</div><div class="stat-value">184ms</div><div class="stat-sub">p95: 312ms · p99: 487ms</div></div>
+        <div class="stat-card"><div class="stat-label">Queries / Day</div><div class="stat-value" style="font-size:28px;">4,291</div><div class="stat-sub">+12.4% week-over-week</div></div>
+        <div class="stat-card"><div class="stat-label">Pipeline Throughput</div><div class="stat-value" style="font-size:28px;">2,679</div><div class="stat-sub">chunks/sec avg</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-header"><h2>Queries by Strategy (7 Days)</h2></div><div class="card-body">
+          <div class="chart-bar">
+            <div class="bar" style="height:92px;"></div><div class="bar" style="height:78px;"></div><div class="bar" style="height:64px;"></div><div class="bar" style="height:88px;"></div><div class="bar" style="height:42px;"></div><div class="bar" style="height:52px;"></div><div class="bar" style="height:28px;"></div>
+          </div>
+          <div class="text-xs text-muted mt-12" style="display:flex;justify-content:space-between;"><span>HyDE</span><span>Self</span><span>Agent</span><span>Multi</span><span>Corr</span><span>SPLADE</span><span>Base</span></div>
+        </div></div>
+        <div class="card"><div class="card-header"><h2>Usage by Tenant</h2></div><div class="card-body no-pad">
+          <table class="ds-table">
+            <thead><tr><th>Tenant</th><th>Docs</th><th>Queries (7d)</th><th>Avg Latency</th></tr></thead>
+            <tbody>
+              <tr><td>default</td><td class="mono">6,421</td><td class="mono">2,184</td><td class="mono">172ms</td></tr>
+              <tr><td>legal-research</td><td class="mono">3,102</td><td class="mono">1,041</td><td class="mono">198ms</td></tr>
+              <tr><td>medical-kb</td><td class="mono">2,118</td><td class="mono">692</td><td class="mono">210ms</td></tr>
+              <tr><td>engineering-docs</td><td class="mono">1,206</td><td class="mono">374</td><td class="mono">148ms</td></tr>
+            </tbody>
+          </table>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- PROVIDERS -->
+    <div id="page-providers" class="page-view">
+      <div class="page-header"><h1>Providers & Integrations</h1><button class="btn btn-primary btn-sm">Add Provider</button></div>
+      <div class="grid-3 mb-24">
+        <div class="provider-card"><div class="prov-icon" style="background:var(--accent-soft);">⬡</div><div class="prov-info"><div class="prov-name">Jina Embeddings v4</div><div class="prov-status">2048d multimodal · <span class="pill pill-ok">healthy</span></div><div class="text-xs text-muted mt-12" style="font-family:var(--font-mono);">Rate limit: 500 RPM · 142,847 used today</div><div class="progress-bar mt-12"><div class="fill" style="width:28%"></div></div></div></div>
+        <div class="provider-card"><div class="prov-icon" style="background:var(--accent-soft);">◈</div><div class="prov-info"><div class="prov-name">Qwen3-VL (Local)</div><div class="prov-status">GPU: RTX 4090 · <span class="pill pill-ok">healthy</span></div><div class="text-xs text-muted mt-12" style="font-family:var(--font-mono);">VRAM: 18.2/24 GB · Temp: 72°C</div><div class="progress-bar mt-12"><div class="fill" style="width:76%"></div></div></div></div>
+        <div class="provider-card"><div class="prov-icon" style="background:var(--accent-soft);">▣</div><div class="prov-info"><div class="prov-name">OpenAI GPT-4o-mini</div><div class="prov-status">HyDE + Self-RAG · <span class="pill pill-ok">healthy</span></div><div class="text-xs text-muted mt-12" style="font-family:var(--font-mono);">Token usage: 1.2M today · $2.41 cost</div><div class="progress-bar mt-12"><div class="fill" style="width:15%"></div></div></div></div>
+      </div>
+      <div class="card"><div class="card-header"><h2>API Usage (Last 30 Days)</h2></div><div class="card-body no-pad">
+        <table class="ds-table">
+          <thead><tr><th>Provider</th><th>Calls</th><th>Tokens</th><th>Cost</th><th>Latency</th><th>Errors</th></tr></thead>
+          <tbody>
+            <tr><td>Jina Embeddings</td><td class="mono">4,281,442</td><td class="mono">—</td><td class="mono">$0.00</td><td class="mono">42ms</td><td class="mono">0.02%</td></tr>
+            <tr><td>OpenAI GPT-4o-mini</td><td class="mono">87,214</td><td class="mono">34.2M</td><td class="mono">$72.41</td><td class="mono">1,240ms</td><td class="mono">0.14%</td></tr>
+            <tr><td>Anthropic Claude</td><td class="mono">12,408</td><td class="mono">8.1M</td><td class="mono">$48.92</td><td class="mono">2,100ms</td><td class="mono">0.08%</td></tr>
+            <tr><td>Jina Reranker v3</td><td class="mono">1,847,200</td><td class="mono">—</td><td class="mono">$0.00</td><td class="mono">48ms</td><td class="mono">0.01%</td></tr>
+          </tbody>
+        </table>
+      </div></div>
+    </div>
+
+    <!-- LOGS -->
+    <div id="page-logs" class="page-view">
+      <div class="page-header"><h1>Logs & Observability</h1><div class="page-actions"><button class="btn btn-outline btn-sm">All</button><button class="btn btn-outline btn-sm">Errors</button><button class="btn btn-outline btn-sm">Traces</button></div></div>
+      <div class="stat-cards" style="grid-template-columns:repeat(3,1fr);">
+        <div class="stat-card accent"><div class="stat-label">Traces (24h)</div><div class="stat-value" style="font-size:26px;">142,847</div></div>
+        <div class="stat-card"><div class="stat-label">Error Rate</div><div class="stat-value" style="font-size:26px;color:var(--warn);">0.12%</div></div>
+        <div class="stat-card"><div class="stat-label">Avg Span Duration</div><div class="stat-value" style="font-size:26px;">42ms</div></div>
+      </div>
+      <div class="card mb-24"><div class="card-header"><h2>Recent Traces</h2></div><div class="card-body no-pad">
+        <table class="ds-table">
+          <thead><tr><th>Trace ID</th><th>Operation</th><th>Duration</th><th>Status</th><th>Time</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">a1b2c3d4</td><td>retrieve/hyde-generate</td><td class="mono">1,240ms</td><td><span class="pill pill-ok">ok</span></td><td class="mono">14:22:08</td></tr>
+            <tr><td class="mono">d4e5f6g7</td><td>ingest/chunk-embed</td><td class="mono">847ms</td><td><span class="pill pill-ok">ok</span></td><td class="mono">14:21:42</td></tr>
+            <tr><td class="mono">g7h8i9j0</td><td>graph/cypher-query</td><td class="mono">142ms</td><td><span class="pill pill-ok">ok</span></td><td class="mono">14:21:18</td></tr>
+            <tr><td class="mono">j0k1l2m3</td><td>rerank/cross-encoder</td><td class="mono">48ms</td><td><span class="pill pill-err">err</span></td><td class="mono">14:20:54</td></tr>
+          </tbody>
+        </table>
+      </div></div>
+      <div class="card"><div class="card-header"><h2>Error Log</h2></div><div class="card-body">
+        <div class="log-line err"><span class="log-ts">14:20:54</span>[ERROR] rerank/cross-encoder: Jina API timeout after 30s (retry 3/3 exhausted)</div>
+        <div class="log-line"><span class="log-ts">13:47:12</span>[WARN] embed/qwen-vl: GPU memory at 92%, consider batching</div>
+        <div class="log-line"><span class="log-ts">12:08:44</span>[INFO] graph/blind-vote: Vote #14 concluded, claim #2841 consensus (5/7)</div>
+        <div class="log-line"><span class="log-ts">11:32:00</span>[INFO] ingest/pipeline: Completed tps5430.pdf → 847 chunks, 178.4/s</div>
+        <div class="log-line"><span class="log-ts">10:15:38</span>[WARN] storage/cleanup: 1,204 orphaned chunks (cascade-delete pending)</div>
+      </div></div>
+    </div>
+
+    <!-- OBSIDIAN VAULT -->
+    <div id="page-vault" class="page-view">
+      <div class="page-header"><h1>Obsidian Vault Manager</h1><div class="page-actions"><button class="btn btn-primary btn-sm">Export Vault</button><button class="btn btn-outline btn-sm">Run Lint</button></div></div>
+      <div class="stat-cards">
+        <div class="stat-card accent"><div class="stat-label">Total Notes</div><div class="stat-value">2,140</div><div class="stat-sub">+47 since last export</div></div>
+        <div class="stat-card"><div class="stat-label">Wiki-Links</div><div class="stat-value">8,412</div><div class="stat-sub">142 broken links detected</div></div>
+        <div class="stat-card"><div class="stat-label">Tags</div><div class="stat-value">284</div><div class="stat-sub">3 governance violations</div></div>
+        <div class="stat-card"><div class="stat-label">Last Export</div><div class="stat-value" style="font-size:16px;">Jun 6, 2026</div><div class="stat-sub">14:22 UTC · 42s duration</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-header"><h2>Lint Results</h2></div><div class="card-body no-pad">
+          <table class="ds-table">
+            <thead><tr><th>File</th><th>Issue</th><th>Severity</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">rag-pipeline.md</td><td>Broken link → [[deprecated-api]]</td><td><span class="pill pill-err">error</span></td></tr>
+              <tr><td class="mono">architecture.md</td><td>Missing YAML frontmatter</td><td><span class="pill pill-warn">warn</span></td></tr>
+              <tr><td class="mono">claims/tps5430.md</td><td>Tag "unverified" exceeds 90d stale threshold</td><td><span class="pill pill-warn">warn</span></td></tr>
+              <tr><td class="mono">daily/2026-06-01.md</td><td>Orphan note (0 incoming links)</td><td><span class="pill pill-warn">warn</span></td></tr>
+            </tbody>
+          </table>
+        </div></div>
+        <div class="card"><div class="card-header"><h2>Governance Rules</h2></div><div class="card-body">
+          <div class="toggle-row"><span class="toggle-label">Require YAML frontmatter</span><button class="toggle on"></button></div>
+          <div class="toggle-row"><span class="toggle-label">Enforce tag taxonomy (max 3 levels)</span><button class="toggle on"></button></div>
+          <div class="toggle-row"><span class="toggle-label">Stale content alert (90 days)</span><button class="toggle on"></button></div>
+          <div class="toggle-row"><span class="toggle-label">Auto-index.md on export</span><button class="toggle on"></button></div>
+          <div class="toggle-row"><span class="toggle-label">Append-only log.md</span><button class="toggle on"></button></div>
+          <div class="toggle-row"><span class="toggle-label">Require 2+ inbound links</span><button class="toggle"></button></div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="page-settings" class="page-view">
+      <div class="page-header"><h1>Settings & Configuration</h1><button class="btn btn-primary btn-sm">Save Changes</button></div>
+      <div class="grid-2">
+        <div class="card"><div class="card-header"><h2>Feature Flags</h2></div><div class="card-body">
+          <div class="toggle-row"><span class="toggle-label">HyDE Generation</span><button class="toggle on"></button></div>
+          <div class="toggle-row"><span class="toggle-label">Self-RAG</span><button class="toggle on"></button></div>
+          <div class="toggle-row"><span class="toggle-label">Agentic RAG</span><button class="toggle on"></button></div>
+          <div class="toggle-row"><span class="toggle-label">Multi-Stage Rerank</span><button class="toggle on"></button></div>
+          <div class="toggle-row"><span class="toggle-label">SPLADE Sparse Retrieval</span><button class="toggle on"></button></div>
+          <div class="toggle-row"><span class="toggle-label">Context Compression</span><button class="toggle on"></button></div>
+          <div class="toggle-row"><span class="toggle-label">Adaptive Fusion</span><button class="toggle on"></button></div>
+          <div class="toggle-row"><span class="toggle-label">Diversity Optimization (MMR)</span><button class="toggle on"></button></div>
+        </div></div>
+        <div class="card"><div class="card-header"><h2>Retrieval Weights</h2></div><div class="card-body">
+          <div class="settings-group"><h3>Lexical (BM25/FTS)</h3><div class="progress-bar mb-12"><div class="fill" style="width:70%"></div></div><div class="text-xs text-muted" style="display:flex;justify-content:space-between;font-family:var(--font-mono);"><span>weight: 0.70</span><span>enabled</span></div></div>
+          <div class="settings-group"><h3>Semantic (HNSW)</h3><div class="progress-bar mb-12"><div class="fill" style="width:80%"></div></div><div class="text-xs text-muted" style="display:flex;justify-content:space-between;font-family:var(--font-mono);"><span>weight: 0.80</span><span>enabled</span></div></div>
+          <div class="settings-group"><h3>Graph (Cypher)</h3><div class="progress-bar mb-12"><div class="fill success" style="width:100%"></div></div><div class="text-xs text-muted" style="display:flex;justify-content:space-between;font-family:var(--font-mono);"><span>weight: 1.00</span><span>enabled</span></div></div>
+        </div></div>
+      </div>
+      <div class="card mt-24"><div class="card-header"><h2>Tenants</h2></div><div class="card-body no-pad">
+        <table class="ds-table">
+          <thead><tr><th>Tenant</th><th>Documents</th><th>Graph Backend</th><th>Strategy</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>default</td><td class="mono">6,421</td><td>PuppyGraph</td><td><span class="pill pill-accent">Agentic</span></td><td><span class="pill pill-ok">active</span></td></tr>
+            <tr><td>legal-research</td><td class="mono">3,102</td><td>SQL Fallback</td><td><span class="pill pill-accent">Self-RAG</span></td><td><span class="pill pill-ok">active</span></td></tr>
+            <tr><td>medical-kb</td><td class="mono">2,118</td><td>PuppyGraph</td><td><span class="pill pill-accent">HyDE</span></td><td><span class="pill pill-ok">active</span></td></tr>
+            <tr><td>engineering-docs</td><td class="mono">1,206</td><td>SQL Fallback</td><td><span class="pill pill-accent">Multi-Query</span></td><td><span class="pill pill-ok">active</span></td></tr>
+          </tbody>
+        </table>
+      </div></div>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="page-admin" class="page-view">
+      <div class="page-header"><h1>Admin / Models</h1><button class="btn btn-primary btn-sm">Save Config</button></div>
+      <div class="grid-3 mb-24">
+        <div class="card"><div class="card-header"><h2>Embedding Model</h2></div><div class="card-body">
+          <div class="settings-group"><h3>Provider</h3><select class="input"><option>jina-embeddings-v4</option><option>qwen3-vl-embedding-2b</option></select></div>
+          <div class="settings-group"><h3>Dimensions</h3><input class="input" value="1024" /></div>
+          <div class="settings-group"><h3>API Key</h3><input class="input" type="password" value="jina_•••••••••••••••••••••••••••" /></div>
+        </div></div>
+        <div class="card"><div class="card-header"><h2>LLM / Generation</h2></div><div class="card-body">
+          <div class="settings-group"><h3>Provider</h3><select class="input"><option>openai</option><option>anthropic</option></select></div>
+          <div class="settings-group"><h3>Model</h3><select class="input"><option>gpt-4o-mini</option><option>gpt-4o</option><option>claude-sonnet-4-20250514</option></select></div>
+          <div class="settings-group"><h3>Temperature</h3><input class="input" value="0.7" /></div>
+        </div></div>
+        <div class="card"><div class="card-header"><h2>Reranker</h2></div><div class="card-body">
+          <div class="settings-group"><h3>Provider</h3><select class="input"><option>jina-reranker-v3</option><option>cross-encoder-local</option></select></div>
+          <div class="settings-group"><h3>Top-N</h3><input class="input" value="20" /></div>
+          <div class="settings-group"><h3>MMR Lambda</h3><input class="input" value="0.7" /></div>
+        </div></div>
+      </div>
+      <div class="card"><div class="card-header"><h2>Capability Lifecycle</h2></div><div class="card-body no-pad">
+        <table class="ds-table">
+          <thead><tr><th>Capability</th><th>Stage</th><th>Status</th><th>Since</th></tr></thead>
+          <tbody>
+            <tr><td>HyDE Generation</td><td>production_ready</td><td><span class="pill pill-ok">stable</span></td><td class="mono">Wave 7</td></tr>
+            <tr><td>Agentic RAG</td><td>production_ready</td><td><span class="pill pill-ok">stable</span></td><td class="mono">Wave 9</td></tr>
+            <tr><td>SPLADE Sparse</td><td>beta</td><td><span class="pill pill-warn">evaluating</span></td><td class="mono">Wave 10</td></tr>
+            <tr><td>MCP Adapter</td><td>alpha</td><td><span class="pill pill-warn">experimental</span></td><td class="mono">Wave 13</td></tr>
+            <tr><td>Docker Runtime</td><td>development</td><td><span class="pill pill-err">in-progress</span></td><td class="mono">Wave 14</td></tr>
+          </tbody>
+        </table>
+      </div></div>
+    </div>
+  </main>
+
+  <script>
+    function navigate() {
+      const hash = location.hash.replace('#', '') || 'overview';
+      document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById('page-' + hash);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelectorAll('[data-page="' + (hash === 'overview' ? 'overview' : hash) + '"]').forEach(n => n.classList.add('active'));
+    }
+    window.addEventListener('hashchange', navigate);
+    navigate();
+    document.querySelectorAll('.toggle').forEach(btn => { btn.addEventListener('click', () => btn.classList.toggle('on')); });
+    const uz = document.querySelector('.upload-zone');
+    if (uz) uz.addEventListener('click', () => alert('File picker would open here. Supported: PDF, DOCX, CSV, TXT, PNG, JPG, WEBP.'));
+    const ci = document.querySelector('.chat-input-row input');
+    const cs = document.querySelector('.chat-input-row .btn-primary');
+    const cm = document.querySelector('.chat-messages');
+    if (cs && ci && cm) {
+      cs.addEventListener('click', () => {
+        const text = ci.value.trim();
+        if (!text) return;
+        const msg = document.createElement('div');
+        msg.className = 'chat-msg user'; msg.textContent = text;
+        cm.appendChild(msg); ci.value = ''; cm.scrollTop = cm.scrollHeight;
+        setTimeout(() => {
+          const reply = document.createElement('div');
+          reply.className = 'chat-msg assistant';
+          reply.innerHTML = 'Processing with <strong>Adaptive RRF Fusion</strong> (semantic:0.82, lexical:0.64, graph:0.91)...<br><br><span class="text-muted text-xs" style="font-family:var(--font-mono);">Multi-Stage Rerank · MMR λ=0.7</span>';
+          cm.appendChild(reply); cm.scrollTop = cm.scrollHeight;
+        }, 800);
+      });
+    }
+    document.querySelectorAll('.graph-node').forEach(node => {
+      node.addEventListener('click', () => alert('Entity: ' + node.textContent.trim().replace(/\n/g, ' ') + '\n\nGraph details would open in entity inspector.'));
+    });
+  </script>
+</body>
+</html>

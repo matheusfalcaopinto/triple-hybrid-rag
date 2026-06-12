@@ -1,0 +1,1264 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/Q7DhI+F5r8WU05hBy91xyvC4By4</id>
+  <title>arXiv Query: search_query=all:"deep research" AND submittedDate:"202604010000 TO 202604302359"&amp;id_list=&amp;start=0&amp;max_results=100</title>
+  <updated>2026-04-28T13:54:26Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:%22deep+research%22+AND+submittedDate:%22202604010000+TO+202604302359%22&amp;start=0&amp;max_results=100&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>100</opensearch:itemsPerPage>
+  <opensearch:totalResults>34</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2604.23815v1</id>
+    <title>DRACULA: Hunting for the Actions Users Want Deep Research Agents to Execute</title>
+    <updated>2026-04-26T17:32:39Z</updated>
+    <link href="https://arxiv.org/abs/2604.23815v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.23815v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Scientific Deep Research (DR) agents answer user queries by synthesizing research papers into multi-section reports. User feedback can improve their utility, but existing protocols only score the final report, making it hard to study and learn which intermediate actions DR agents should take to improve reports. We collect DRACULA, the first dataset with user feedback on intermediate actions for DR. Over five weeks, nineteen expert CS researchers ask queries to a DR system that proposes actions (e.g., "Add a section on datasets"). Our users select actions they prefer, then judge whether an output report applied their selections successfully, yielding 8,103 action preferences and 5,230 execution judgments. After confirming a DR agent can execute DRACULA's actions, we study the predictability of user-preferred actions via simulation-how well LLMs predict the actions users select-a step toward learning to generate useful actions. We discover: (1) LLM judges initially struggle to predict action selections, but improve most when using a user's full selection history, rather than self-reported or extrapolated user context signals; (2) Users' selections for the same query differ based on unstated goals, bottlenecking simulation and motivating affordances that let users steer reports; and (3) Our simulation results inform an online intervention that generates new actions based on the user's past interactions, which users pick most often in follow-up studies. Overall, while work extensively studies execution, DRACULA reveals a key challenge is deciding which actions to execute in the first place. We open-source DRACULA's study design, user feedback, and simulation tasks to spur future work on action feedback for long-horizon agents.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-26T17:32:39Z</published>
+    <arxiv:comment>In-progress Preprint</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Nishant Balepur</name>
+    </author>
+    <author>
+      <name>Malachi Hamada</name>
+    </author>
+    <author>
+      <name>Varsha Kishore</name>
+    </author>
+    <author>
+      <name>Sergey Feldman</name>
+    </author>
+    <author>
+      <name>Amanpreet Singh</name>
+    </author>
+    <author>
+      <name>Pao Siangliulue</name>
+    </author>
+    <author>
+      <name>Joseph Chee Chang</name>
+    </author>
+    <author>
+      <name>Rachel Rudinger</name>
+    </author>
+    <author>
+      <name>Eunsol Choi</name>
+    </author>
+    <author>
+      <name>Jordan Lee Boyd-Graber</name>
+    </author>
+    <author>
+      <name>Doug Downey</name>
+    </author>
+    <author>
+      <name>Aakanksha Naik</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.23072v1</id>
+    <title>Analytica: Soft Propositional Reasoning for Robust and Scalable LLM-Driven Analysis</title>
+    <updated>2026-04-24T23:56:53Z</updated>
+    <link href="https://arxiv.org/abs/2604.23072v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.23072v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Large language model (LLM) agents are increasingly tasked with complex real-world analysis (e.g., in financial forecasting, scientific discovery), yet their reasoning suffers from stochastic instability and lacks a verifiable, compositional structure. To address this, we introduce Analytica, a novel agent architecture built on the principle of Soft Propositional Reasoning (SPR). SPR reframes complex analysis as a structured process of estimating the soft truth values of different outcome propositions, allowing us to formally model and minimize the estimation error in terms of its bias and variance. Analytica operationalizes this through a parallel, divide-and-conquer framework that systematically reduces both sources of error. To reduce bias, problems are first decomposed into a tree of subpropositions, and tool-equipped LLM grounder agents are employed, including a novel Jupyter Notebook agent for data-driven analysis, that help to validate and score facts. To reduce variance, Analytica recursively synthesizes these grounded leaves using robust linear models that average out stochastic noise with superior efficiency, scalability, and enable interactive "what-if" scenario analysis. Our theoretical and empirical results on economic, financial, and political forecasting tasks show that Analytica improves 15.84% accuracy on average over diverse base models, achieving 71.06% accuracy with the lowest variance of 6.02% when working with a Deep Research grounder. Our Jupyter Notebook grounder shows strong cost-effectiveness that achieves a close 70.11% accuracy with 90.35% less cost and 52.85% less time. Analytica also exhibits highly noise-resilient and stable performance growth as the analysis depth increases, with a near-linear time complexity, as well as good adaptivity to open-weight LLMs and scientific domains.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-24T23:56:53Z</published>
+    <arxiv:comment>ICLR 2026 Camera-ready</arxiv:comment>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Junyan Cheng</name>
+    </author>
+    <author>
+      <name>Kyle Richardson</name>
+    </author>
+    <author>
+      <name>Peter Chin</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.21006v1</id>
+    <title>Deep FinResearch Bench: Evaluating AI's Ability to Conduct Professional Financial Investment Research</title>
+    <updated>2026-04-22T18:53:34Z</updated>
+    <link href="https://arxiv.org/abs/2604.21006v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.21006v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We introduce Deep FinResearch Bench, a practical and comprehensive evaluation framework for deep research (DR) agents in financial investment research. The benchmark assesses three dimensions of report quality: qualitative rigor, quantitative forecasting and valuation accuracy, and claim credibility and verifiability. Particularly, we define corresponding qualitative and quantitative evaluation metrics and implement an automated scoring procedure to enable scalable assessment. Applying the benchmark to financial reports from frontier DR agents and comparing them with reports authored by financial professionals, we find that AI-generated reports still fall short across these dimensions. These findings underscore the need for domain-specialized DR agents tailored to finance, and we hope the work establishes a foundation for standardized benchmarking of DR agents in financial research.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-22T18:53:34Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Mirazul Haque</name>
+    </author>
+    <author>
+      <name>Antony Papadimitriou</name>
+    </author>
+    <author>
+      <name>Samuel Mensah</name>
+    </author>
+    <author>
+      <name>Zhiqiang Ma</name>
+    </author>
+    <author>
+      <name>Zhijin Guo</name>
+    </author>
+    <author>
+      <name>Joy Prakash Sain</name>
+    </author>
+    <author>
+      <name>Simerjot Kaur</name>
+    </author>
+    <author>
+      <name>Charese Smiley</name>
+    </author>
+    <author>
+      <name>Xiaomo Liu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.19859v1</id>
+    <title>DR-Venus: Towards Frontier Edge-Scale Deep Research Agents with Only 10K Open Data</title>
+    <updated>2026-04-21T17:59:02Z</updated>
+    <link href="https://arxiv.org/abs/2604.19859v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.19859v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Edge-scale deep research agents based on small language models are attractive for real-world deployment due to their advantages in cost, latency, and privacy. In this work, we study how to train a strong small deep research agent under limited open-data by improving both data quality and data utilization. We present DR-Venus, a frontier 4B deep research agent for edge-scale deployment, built entirely on open data. Our training recipe consists of two stages. In the first stage, we use agentic supervised fine-tuning (SFT) to establish basic agentic capability, combining strict data cleaning with resampling of long-horizon trajectories to improve data quality and utilization. In the second stage, we apply agentic reinforcement learning (RL) to further improve execution reliability on long-horizon deep research tasks. To make RL effective for small agents in this setting, we build on IGPO and design turn-level rewards based on information gain and format-aware regularization, thereby enhancing supervision density and turn-level credit assignment. Built entirely on roughly 10K open-data, DR-Venus-4B significantly outperforms prior agentic models under 9B parameters on multiple deep research benchmarks, while also narrowing the gap to much larger 30B-class systems. Our further analysis shows that 4B agents already possess surprisingly strong performance potential, highlighting both the deployment promise of small models and the value of test-time scaling in this setting. We release our models, code, and key recipes to support reproducible research on edge-scale deep research agents.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.IR" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-21T17:59:02Z</published>
+    <arxiv:comment>Technical Report of DR-Venus</arxiv:comment>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name> Venus Team</name>
+    </author>
+    <author>
+      <name>Sunhao Dai</name>
+    </author>
+    <author>
+      <name>Yong Deng</name>
+    </author>
+    <author>
+      <name>Jinzhen Lin</name>
+    </author>
+    <author>
+      <name>Yusheng Song</name>
+    </author>
+    <author>
+      <name>Guoqing Wang</name>
+    </author>
+    <author>
+      <name>Xiaofeng Wu</name>
+    </author>
+    <author>
+      <name>Yuqi Zhou</name>
+    </author>
+    <author>
+      <name>Shuo Yang</name>
+    </author>
+    <author>
+      <name>Zhenzhe Ying</name>
+    </author>
+    <author>
+      <name>Zhanwei Zhang</name>
+    </author>
+    <author>
+      <name>Changhua Meng</name>
+    </author>
+    <author>
+      <name>Weiqiang Wang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.18418v1</id>
+    <title>MedProbeBench: Systematic Benchmarking at Deep Evidence Integration for Expert-level Medical Guideline</title>
+    <updated>2026-04-20T15:37:46Z</updated>
+    <link href="https://arxiv.org/abs/2604.18418v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.18418v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Recent advances in deep research systems enable large language models to retrieve, synthesize, and reason over large-scale external knowledge. In medicine, developing clinical guidelines critically depends on such deep evidence integration. However, existing benchmarks fail to evaluate this capability in realistic workflows requiring multi-step evidence integration and expert-level judgment. To address this gap, we introduce MedProbeBench, the first benchmark leveraging high-quality clinical guidelines as expert-level references. Medical guidelines, with their rigorous standards in neutrality and verifiability, represent the pinnacle of medical expertise and pose substantial challenges for deep research agents. For evaluation, we propose MedProbe-Eval, a comprehensive evaluation framework featuring: (1) Holistic Rubrics with 1,200+ task-adaptive rubric criteria for comprehensive quality assessment, and (2) Fine-grained Evidence Verification for rigorous validation of evidence precision, grounded in 5,130+ atomic claims. Evaluation of 17 LLMs and deep research agents reveals critical gaps in evidence integration and guideline generation, underscoring the substantial distance between current capabilities and expert-level clinical guideline development. Project: https://github.com/uni-medical/MedProbeBench</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-20T15:37:46Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Jiyao Liu</name>
+    </author>
+    <author>
+      <name>Jianghan Shen</name>
+    </author>
+    <author>
+      <name>Sida Song</name>
+    </author>
+    <author>
+      <name>Tianbin Li</name>
+    </author>
+    <author>
+      <name>Xiaojia Liu</name>
+    </author>
+    <author>
+      <name>Rongbin Li</name>
+    </author>
+    <author>
+      <name>Ziyan Huang</name>
+    </author>
+    <author>
+      <name>Jiashi Lin</name>
+    </author>
+    <author>
+      <name>Junzhi Ning</name>
+    </author>
+    <author>
+      <name>Changkai Ji</name>
+    </author>
+    <author>
+      <name>Siqi Luo</name>
+    </author>
+    <author>
+      <name>Wenjie Li</name>
+    </author>
+    <author>
+      <name>Chenglong Ma</name>
+    </author>
+    <author>
+      <name>Ming Hu</name>
+    </author>
+    <author>
+      <name>Jing Xiong</name>
+    </author>
+    <author>
+      <name>Jin Ye</name>
+    </author>
+    <author>
+      <name>Bin Fu</name>
+    </author>
+    <author>
+      <name>Ningsheng Xu</name>
+    </author>
+    <author>
+      <name>Yirong Chen</name>
+    </author>
+    <author>
+      <name>Lei Jin</name>
+    </author>
+    <author>
+      <name>Hong Chen</name>
+    </author>
+    <author>
+      <name>Junjun He</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.17931v2</id>
+    <title>LiteResearcher: A Scalable Agentic RL Training Framework for Deep Research Agent</title>
+    <updated>2026-04-22T09:13:22Z</updated>
+    <link href="https://arxiv.org/abs/2604.17931v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.17931v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Reinforcement Learning (RL) has emerged as a powerful training paradigm for LLM-based agents. However, scaling agentic RL for deep research remains constrained by two coupled challenges: hand-crafted synthetic data fails to elicit genuine real-world search capabilities, and real-world search dependency during RL training introduces instability and prohibitive cost, which limits the scalability of Agentic RL. LiteResearcher is a training framework that makes Agentic RL scalable: by constructing a lite virtual world that mirrors real-world search dynamics, we enable a continuously improving training recipe that empowers a tiny search agent to outperform large-scale open-source and commercial models (e.g., Tongyi DeepResearch and Claude-4.5 Sonnet). Specifically, on common benchmarks such as GAIA and Xbench, our LiteResearcher-4B achieves open-source state-of-the-art results of 71.3% and 78.0% respectively, demonstrating that scalable RL training is a key enabler for Deep Research Agents.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-20T08:11:09Z</published>
+    <arxiv:comment>Preprint. Under review</arxiv:comment>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Wanli Li</name>
+    </author>
+    <author>
+      <name>Bince Qu</name>
+    </author>
+    <author>
+      <name>Bo Pan</name>
+    </author>
+    <author>
+      <name>Jianyu Zhang</name>
+    </author>
+    <author>
+      <name>Zheng Liu</name>
+    </author>
+    <author>
+      <name>Pan Zhang</name>
+    </author>
+    <author>
+      <name>Wei Chen</name>
+    </author>
+    <author>
+      <name>Bo Zhang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.17143v1</id>
+    <title>SeekerGym: A Benchmark for Reliable Information Seeking</title>
+    <updated>2026-04-18T20:33:58Z</updated>
+    <link href="https://arxiv.org/abs/2604.17143v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.17143v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Despite their substantial successes, AI agents continue to face fundamental challenges in terms of trustworthiness. Consider deep research agents, tasked with searching for information relevant to a given topic-while AI agents can perform effective information retrieval, there is little guarantee regarding the completeness of this information. Gaps in retrieved information can leave biases that mislead users even if the information they are given is correct and relevant. We introduce SeekerGym, a benchmark designed to evaluate the completeness of information retrieved by AI agents. In addition, SeekerGym also measures how well agents quantify their uncertainty in the completeness of their information; if an agent fails to retrieve all relevant information, it is useful for it to at least quantify how much might be missing. At a high level, each task in SeekerGym is a document (e.g., a Wikipedia article), and the AI agent must issue queries to retrieve passages from that document. Intuitively, the document comprehensively covers a topic, so the ability to retrieve its sections directly measures completeness of information retrieval. In addition to Wikipedia, we also consider machine learning survey papers, where the goal is to retrieve relevant sections of a survey paper. We benchmark several models and algorithms; the best approaches retrieve 42.5% of passages on Wikipedia and 29.2% on ML Surveys, leaving substantial room for improvement.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-18T20:33:58Z</published>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Remy Kim</name>
+    </author>
+    <author>
+      <name>Minseung Lee</name>
+    </author>
+    <author>
+      <name>Shuo Li</name>
+    </author>
+    <author>
+      <name>Osbert Bastani</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.17072v2</id>
+    <title>CogGen: A Cognitively Inspired Recursive Framework for Deep Research Report Generation</title>
+    <updated>2026-04-21T02:48:52Z</updated>
+    <link href="https://arxiv.org/abs/2604.17072v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.17072v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The autonomous synthesis of deep research reports represents a critical frontier for Large Language Models (LLMs), demanding sophisticated information orchestration and non-linear narrative logic. Current approaches rely on rigid predefined linear workflows, which cause error accumulation, preclude global restructuring from subsequent insights, and ultimately limit in-depth multimodal fusion and report quality. We propose CogGen, a Cognitively inspired recursive framework for deep research report Generation. Leveraging a Hierarchical Recursive Architecture to simulate cognitive writing, CogGen enables flexible planning and global restructuring. To extend this recursivity to multimodal content, we introduce Abstract Visual Representation (AVR): a concise intent-driven language that iteratively refines visual-text layouts without pixel-level regeneration overhead. We further present CLEF, a Cognitive Load Evaluation Framework, and curate a new benchmark from Our World in Data (OWID). Extensive experiments show CogGen achieves state-of-the-art results among open-source systems, generating reports comparable to professional analysts' outputs and surpassing Gemini Deep Research. Our code and dataset are available at https://github.com/NJUNLP/CogGen.</summary>
+    <category term="cs.MA" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-18T17:21:04Z</published>
+    <arxiv:comment>28 pages, 3 figures, Accepted to ACL 2026 Findings</arxiv:comment>
+    <arxiv:primary_category term="cs.MA"/>
+    <author>
+      <name>Kuo Tian</name>
+    </author>
+    <author>
+      <name>Pengfei Sun</name>
+    </author>
+    <author>
+      <name>Zhen Wu</name>
+    </author>
+    <author>
+      <name>Junran Ding</name>
+    </author>
+    <author>
+      <name>Xinyu Dai</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.15456v1</id>
+    <title>DeepER-Med: Advancing Deep Evidence-Based Research in Medicine Through Agentic AI</title>
+    <updated>2026-04-16T18:17:24Z</updated>
+    <link href="https://arxiv.org/abs/2604.15456v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.15456v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Trustworthiness and transparency are essential for the clinical adoption of artificial intelligence (AI) in healthcare and biomedical research. Recent deep research systems aim to accelerate evidence-grounded scientific discovery by integrating AI agents with multi-hop information retrieval, reasoning, and synthesis. However, most existing systems lack explicit and inspectable criteria for evidence appraisal, creating a risk of compounding errors and making it difficult for researchers and clinicians to assess the reliability of their outputs. In parallel, current benchmarking approaches rarely evaluate performance on complex, real-world medical questions. Here, we introduce DeepER-Med, a Deep Evidence-based Research framework for Medicine with an agentic AI system. DeepER-Med frames deep medical research as an explicit and inspectable workflow of evidence-based generation, consisting of three modules: research planning, agentic collaboration, and evidence synthesis. To support realistic evaluation, we also present DeepER-MedQA, an evidence-grounded dataset comprising 100 expert-level research questions derived from authentic medical research scenarios and curated by a multidisciplinary panel of 11 biomedical experts. Expert manual evaluation demonstrates that DeepER-Med consistently outperforms widely used production-grade platforms across multiple criteria, including the generation of novel scientific insights. We further demonstrate the practical utility of DeepER-Med through eight real-world clinical cases. Human clinician assessment indicates that DeepER-Med's conclusions align with clinical recommendations in seven cases, highlighting its potential for medical research and decision support.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-16T18:17:24Z</published>
+    <arxiv:comment>37 pages, 6 figures, 5 tables</arxiv:comment>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Zhizheng Wang</name>
+    </author>
+    <author>
+      <name>Chih-Hsuan Wei</name>
+    </author>
+    <author>
+      <name>Joey Chan</name>
+    </author>
+    <author>
+      <name>Robert Leaman</name>
+    </author>
+    <author>
+      <name>Chi-Ping Day</name>
+    </author>
+    <author>
+      <name>Chuan Wu</name>
+    </author>
+    <author>
+      <name>Mark A Knepper</name>
+    </author>
+    <author>
+      <name>Antolin Serrano Farias</name>
+    </author>
+    <author>
+      <name>Jordina Rincon-Torroella</name>
+    </author>
+    <author>
+      <name>Hasan Slika</name>
+    </author>
+    <author>
+      <name>Betty Tyler</name>
+    </author>
+    <author>
+      <name>Ryan Huu-Tuan Nguyen</name>
+    </author>
+    <author>
+      <name>Asmita Indurkar</name>
+    </author>
+    <author>
+      <name>Mélanie Hébert</name>
+    </author>
+    <author>
+      <name>Shubo Tian</name>
+    </author>
+    <author>
+      <name>Lauren He</name>
+    </author>
+    <author>
+      <name>Noor Naffakh</name>
+    </author>
+    <author>
+      <name>Aseem Aseem</name>
+    </author>
+    <author>
+      <name>Nicholas Wan</name>
+    </author>
+    <author>
+      <name>Emily Y Chew</name>
+    </author>
+    <author>
+      <name>Tiarnan D L Keenan</name>
+    </author>
+    <author>
+      <name>Zhiyong Lu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.14683v1</id>
+    <title>DR$^{3}$-Eval: Towards Realistic and Reproducible Deep Research Evaluation</title>
+    <updated>2026-04-16T06:40:02Z</updated>
+    <link href="https://arxiv.org/abs/2604.14683v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.14683v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Deep Research Agents (DRAs) aim to solve complex, long-horizon research tasks involving planning, retrieval, multimodal understanding, and report generation, yet their evaluation remains challenging due to dynamic web environments and ambiguous task definitions. We propose DR$^{3}$-Eval, a realistic and reproducible benchmark for evaluating deep research agents on multimodal, multi-file report generation. DR$^{3}$-Eval is constructed from authentic user-provided materials and paired with a per-task static research sandbox corpus that simulates open-web complexity while remaining fully verifiable, containing supportive documents, distractors, and noise. Moreover, we introduce a multi-dimensional evaluation framework measuring Information Recall, Factual Accuracy, Citation Coverage, Instruction Following, and Depth Quality, and validate its alignment with human judgments. Experiments with our developed multi-agent system DR$^{3}$-Agent based on multiple state-of-the-art language models demonstrate that DR$^{3}$-Eval is highly challenging and reveals critical failure modes in retrieval robustness and hallucination control. Our code and data are publicly available.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-16T06:40:02Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Qianqian Xie</name>
+    </author>
+    <author>
+      <name>Qingheng Xiong</name>
+    </author>
+    <author>
+      <name>He Zhu</name>
+    </author>
+    <author>
+      <name>Tiantian Xia</name>
+    </author>
+    <author>
+      <name>Xueming Han</name>
+    </author>
+    <author>
+      <name>Fanyu Meng</name>
+    </author>
+    <author>
+      <name>Jiakai Wang</name>
+    </author>
+    <author>
+      <name>Zhiqi Bai</name>
+    </author>
+    <author>
+      <name>Chengkang Jiang</name>
+    </author>
+    <author>
+      <name>Zhaohui Wang</name>
+    </author>
+    <author>
+      <name>Yubin Guo</name>
+    </author>
+    <author>
+      <name>Yuqing Wen</name>
+    </author>
+    <author>
+      <name>Jiayang Mao</name>
+    </author>
+    <author>
+      <name>Zijie Zhang</name>
+    </author>
+    <author>
+      <name>Shihao Li</name>
+    </author>
+    <author>
+      <name>Yanghai Wang</name>
+    </author>
+    <author>
+      <name>Yuxiang Ren</name>
+    </author>
+    <author>
+      <name>Junlan Feng</name>
+    </author>
+    <author>
+      <name>Jiaheng Liu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.14518v2</id>
+    <title>Mind DeepResearch Technical Report</title>
+    <updated>2026-04-17T01:58:48Z</updated>
+    <link href="https://arxiv.org/abs/2604.14518v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.14518v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We present Mind DeepResearch (MindDR), an efficient multi-agent deep research framework that achieves leading performance with only ~30B-parameter models through a meticulously designed data synthesis and multi-stage training pipeline. The core innovation of MindDR lies in a collaborative three-agent architecture (Planning Agent, DeepSearch Agent, and Report Agent) and a four-stage agent-specialized training pipeline comprising SFT cold-start, Search-RL, Report-RL and preference alignment. With this regime, MindDR demonstrates competitive performance even with ~30B-scale models. Specifically, MindDR achieves 45.7% on BrowseComp-ZH, 42.8% on BrowseComp, 46.5% on WideSearch, 75.0% on xbench-DS, and 52.5 on DeepResearch Bench, outperforming comparable-scale open-source agent systems and rivaling larger-scale models. MindDR has been deployed as an online product in Li Auto. Furthermore, we introduce MindDR Bench, a curated benchmark of 500 real-world Chinese queries from our internal product user interactions, evaluated through a comprehensive multi-dimensional rubric system rather than relying on a single RACE metric. On MindDR Bench, MindDR achieves a state-of-the-art score of 51.8.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-16T01:20:06Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name> MindDR Team</name>
+    </author>
+    <author>
+      <name>Li Auto Inc</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.13418v1</id>
+    <title>MERRIN: A Benchmark for Multimodal Evidence Retrieval and Reasoning in Noisy Web Environments</title>
+    <updated>2026-04-15T02:37:47Z</updated>
+    <link href="https://arxiv.org/abs/2604.13418v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.13418v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Motivated by the underspecified, multi-hop nature of search queries and the multimodal, heterogeneous, and often conflicting nature of real-world web results, we introduce MERRIN (Multimodal Evidence Retrieval and Reasoning in Noisy Web Environments), a human-annotated benchmark for evaluating search-augmented agents. MERRIN measures AI agents' ability to identify relevant modalities, retrieve multimodal evidence, and perform multi-hop reasoning over noisy web sources. It differs from prior work in three important aspects: (1) using natural language queries without explicit modality cues, (2) incorporating underexplored modalities such as video and audio, and (3) requiring the retrieval of complex, often noisy or conflicting multimodal evidence during web search. We evaluate diverse search agents powered by ten models, including strong closed-source models (e.g., GPT-5.4-mini, Gemini 3/3.1 Flash/Pro) and open-weight models (Qwen3-4B/30B/235B), across three search settings (no search, native search, and agentic search). Our results show that MERRIN is highly challenging: the average accuracy across all agents is 22.3%, with the best-performing agent reaching only 40.1%. We further observe that while stronger agents like Gemini Deep Research achieve higher performance, gains are modest due to over-exploration; they take more steps and use more tools, but are often distracted by conflicting or partially relevant web content, leading to incorrect answers. Compared to humans, these agents consume more resources yet achieve lower accuracy, largely due to inefficient source selection and an overreliance on text modalities. These findings highlight the need for search agents capable of robust search and reasoning across diverse modalities in noisy web environments, making MERRIN a valuable testbed for evaluating such capabilities.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-15T02:37:47Z</published>
+    <arxiv:comment>First three authors contributed equally. Project Page: https://merrin-benchmark.github.io/</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Han Wang</name>
+    </author>
+    <author>
+      <name>David Wan</name>
+    </author>
+    <author>
+      <name>Hyunji Lee</name>
+    </author>
+    <author>
+      <name>Thinh Pham</name>
+    </author>
+    <author>
+      <name>Mikaela Cankosyan</name>
+    </author>
+    <author>
+      <name>Weiyuan Chen</name>
+    </author>
+    <author>
+      <name>Elias Stengel-Eskin</name>
+    </author>
+    <author>
+      <name>Tu Vu</name>
+    </author>
+    <author>
+      <name>Mohit Bansal</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.13346v1</id>
+    <title>AgentSPEX: An Agent SPecification and EXecution Language</title>
+    <updated>2026-04-14T23:16:25Z</updated>
+    <link href="https://arxiv.org/abs/2604.13346v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.13346v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Language-model agent systems commonly rely on reactive prompting, in which a single instruction guides the model through an open-ended sequence of reasoning and tool-use steps, leaving control flow and intermediate state implicit and making agent behavior potentially difficult to control. Orchestration frameworks such as LangGraph, DSPy, and CrewAI impose greater structure through explicit workflow definitions, but tightly couple workflow logic with Python, making agents difficult to maintain and modify. In this paper, we introduce AgentSPEX, an Agent SPecification and EXecution Language for specifying LLM-agent workflows with explicit control flow and modular structure, along with a customizable agent harness. AgentSPEX supports typed steps, branching and loops, parallel execution, reusable submodules, and explicit state management, and these workflows execute within an agent harness that provides tool access, a sandboxed virtual environment, and support for checkpointing, verification, and logging. Furthermore, we provide a visual editor with synchronized graph and workflow views for authoring and inspection. We include ready-to-use agents for deep research and scientific research, and we evaluate AgentSPEX on 7 benchmarks. Finally, we show through a user study that AgentSPEX provides a more interpretable and accessible workflow-authoring paradigm than a popular existing agent framework.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-14T23:16:25Z</published>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Pengcheng Wang</name>
+    </author>
+    <author>
+      <name>Jerry Huang</name>
+    </author>
+    <author>
+      <name>Jiarui Yao</name>
+    </author>
+    <author>
+      <name>Rui Pan</name>
+    </author>
+    <author>
+      <name>Peizhi Niu</name>
+    </author>
+    <author>
+      <name>Yaowenqi Liu</name>
+    </author>
+    <author>
+      <name>Ruida Wang</name>
+    </author>
+    <author>
+      <name>Renhao Lu</name>
+    </author>
+    <author>
+      <name>Yuwei Guo</name>
+    </author>
+    <author>
+      <name>Tong Zhang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.11753v1</id>
+    <title>Agentic Aggregation for Parallel Scaling of Long-Horizon Agentic Tasks</title>
+    <updated>2026-04-13T17:26:31Z</updated>
+    <link href="https://arxiv.org/abs/2604.11753v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.11753v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We study parallel test-time scaling for long-horizon agentic tasks such as agentic search and deep research, where multiple rollouts are generated in parallel and aggregated into a final response. While such scaling has proven effective for chain-of-thought reasoning, agentic tasks pose unique challenges: trajectories are long, multi-turn, and tool-augmented, and outputs are often open-ended. Aggregating only final answers discards rich information from trajectories, while concatenating all trajectories exceeds the model's context window. To address this, we propose AggAgent, an aggregation agent that treats parallel trajectories as an environment. We equip it with lightweight tools to inspect candidate solutions and search across trajectories, enabling it to navigate and synthesize information on demand. Across six benchmarks and three model families (GLM-4.7, Qwen3.5, MiniMax-M2.5), AggAgent outperforms all existing aggregation methods-by up to 5.3% absolute on average and 10.3% on two deep research tasks-while adding minimal overhead, as the aggregation cost remains bounded by a single agentic rollout. Our findings establish agentic aggregation as an effective and cost-efficient approach to parallel test-time scaling.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-13T17:26:31Z</published>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Yoonsang Lee</name>
+    </author>
+    <author>
+      <name>Howard Yen</name>
+    </author>
+    <author>
+      <name>Xi Ye</name>
+    </author>
+    <author>
+      <name>Danqi Chen</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.11307v1</id>
+    <title>PaperScope: A Multi-Modal Multi-Document Benchmark for Agentic Deep Research Across Massive Scientific Papers</title>
+    <updated>2026-04-13T11:07:08Z</updated>
+    <link href="https://arxiv.org/abs/2604.11307v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.11307v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Leveraging Multi-modal Large Language Models (MLLMs) to accelerate frontier scientific research is promising, yet how to rigorously evaluate such systems remains unclear. Existing benchmarks mainly focus on single-document understanding, whereas real scientific workflows require integrating evidence from multiple papers, including their text, tables, and figures. As a result, multi-modal, multi-document scientific reasoning remains underexplored and lacks systematic evaluation. To address this gap, we introduce PaperScope, a multi-modal multi-document benchmark designed for agentic deep research. PaperScope presents three advantages: (1) Structured scientific grounding. It is built on a knowledge graph of over 2,000 AI papers spanning three years, providing a structured foundation for research-oriented queries. (2) Semantically dense evidence construction. It integrates semantically related key information nodes and employs optimized random-walk article selector to sample thematically coherent paper sets, thereby ensuring adequate semantic density and task complexity. (3) Multi-task evaluation of scientific reasoning. It contains over 2,000 QA pairs across reasoning, retrieval, summarization, and problem solving, enabling evaluation of multi-step scientific reasoning. Experimental results show that even advanced systems such as OpenAI Deep Research and Tongyi Deep Research achieve limited scores on PaperScope, highlighting the difficulty of long-context retrieval and deep multi-source reasoning. PaperScope thus provides a rigorous benchmark alongside a scalable pipeline for constructing large-scale multi-modal, multi-source deep research datasets.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-13T11:07:08Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Lei Xiong</name>
+    </author>
+    <author>
+      <name>Huaying Yuan</name>
+    </author>
+    <author>
+      <name>Zheng Liu</name>
+    </author>
+    <author>
+      <name>Zhao Cao</name>
+    </author>
+    <author>
+      <name>Zhicheng Dou</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.11201v2</id>
+    <title>CocoaBench: Evaluating Unified Digital Agents in the Wild</title>
+    <updated>2026-04-14T08:14:40Z</updated>
+    <link href="https://arxiv.org/abs/2604.11201v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.11201v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>LLM agents now perform strongly in software engineering, deep research, GUI automation, and various other applications, while recent agent scaffolds and models are increasingly integrating these capabilities into unified systems. Yet, most evaluations still test these capabilities in isolation, which leaves a gap for more diverse use cases that require agents to combine different capabilities. We introduce CocoaBench, a benchmark for unified digital agents built from human-designed, long-horizon tasks that require flexible composition of vision, search, and coding. Tasks are specified only by an instruction and an automatic evaluation function over the final output, enabling reliable and scalable evaluation across diverse agent infrastructures. We also present CocoaAgent, a lightweight shared scaffold for controlled comparison across model backbones. Experiments show that current agents remain far from reliable on CocoaBench, with the best evaluated system achieving only 45.1% success rate. Our analysis further points to substantial room for improvement in reasoning and planning, tool use and execution, and visual grounding.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-13T09:00:10Z</published>
+    <arxiv:comment>Project page: https://cocoabench.github.io/</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name> CocoaBench Team</name>
+    </author>
+    <author>
+      <name>Shibo Hao</name>
+    </author>
+    <author>
+      <name>Zhining Zhang</name>
+    </author>
+    <author>
+      <name>Zhiqi Liang</name>
+    </author>
+    <author>
+      <name>Tianyang Liu</name>
+    </author>
+    <author>
+      <name>Yuheng Zha</name>
+    </author>
+    <author>
+      <name>Qiyue Gao</name>
+    </author>
+    <author>
+      <name>Jixuan Chen</name>
+    </author>
+    <author>
+      <name>Zilong Wang</name>
+    </author>
+    <author>
+      <name>Zhoujun Cheng</name>
+    </author>
+    <author>
+      <name>Haoxiang Zhang</name>
+    </author>
+    <author>
+      <name>Junli Wang</name>
+    </author>
+    <author>
+      <name>Hexi Jin</name>
+    </author>
+    <author>
+      <name>Boyuan Zheng</name>
+    </author>
+    <author>
+      <name>Kun Zhou</name>
+    </author>
+    <author>
+      <name>Yu Wang</name>
+    </author>
+    <author>
+      <name>Feng Yao</name>
+    </author>
+    <author>
+      <name>Licheng Liu</name>
+    </author>
+    <author>
+      <name>Yijiang Li</name>
+    </author>
+    <author>
+      <name>Zhifei Li</name>
+    </author>
+    <author>
+      <name>Zhengtao Han</name>
+    </author>
+    <author>
+      <name>Pracha Promthaw</name>
+    </author>
+    <author>
+      <name>Tommaso Cerruti</name>
+    </author>
+    <author>
+      <name>Xiaohan Fu</name>
+    </author>
+    <author>
+      <name>Ziqiao Ma</name>
+    </author>
+    <author>
+      <name>Jingbo Shang</name>
+    </author>
+    <author>
+      <name>Lianhui Qin</name>
+    </author>
+    <author>
+      <name>Julian McAuley</name>
+    </author>
+    <author>
+      <name>Eric P. Xing</name>
+    </author>
+    <author>
+      <name>Zhengzhong Liu</name>
+    </author>
+    <author>
+      <name>Rupesh Kumar Srivastava</name>
+    </author>
+    <author>
+      <name>Zhiting Hu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.10938v1</id>
+    <title>AgentWebBench: Benchmarking Multi-Agent Coordination in Agentic Web</title>
+    <updated>2026-04-13T03:18:34Z</updated>
+    <link href="https://arxiv.org/abs/2604.10938v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.10938v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Agentic Web is an emerging paradigm where autonomous agents help users use online information. As the paradigm develops, content providers are also deploying agents to manage their data and serve it through controlled interfaces. This shift moves information access from centralized retrieval to decentralized coordination. To study this setting, we introduce AgentWebBench, a benchmark that evaluates how well a user agent synthesizes answers by interacting with website-specific content agents. We evaluate four tasks that cover common web information needs, spanning ranked retrieval (web search, web recommendation) and open-ended synthesis (question answering, deep research). Across seven advanced LLMs and three coordination strategies, multi-agent coordination generally lags behind centralized retrieval as expected, because user agent cannot directly access the corpus, but the gap shrinks with model scale and can even outperform centralized retrieval on question answering. This benchmark also enables us to study properties of the emerging paradigm of the digital world. We find that decentralized access concentrates traffic toward a small set of websites, test time scaling improves both interaction reliability and task performance, and strong results require sufficient interactions guided by careful planning. Finally, our failure analysis suggests that user agents need better planning and answer synthesis, while content agents need more reliable retrieval and evidence quality. Code, data, and APIs are released on https://github.com/cxcscmu/AgentWebBench.</summary>
+    <category term="cs.MA" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-13T03:18:34Z</published>
+    <arxiv:primary_category term="cs.MA"/>
+    <author>
+      <name>Shanshan Zhong</name>
+    </author>
+    <author>
+      <name>Kate Shen</name>
+    </author>
+    <author>
+      <name>Chenyan Xiong</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.10741v2</id>
+    <title>Deep-Reporter: Deep Research for Grounded Multimodal Long-Form Generation</title>
+    <updated>2026-04-19T17:04:51Z</updated>
+    <link href="https://arxiv.org/abs/2604.10741v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.10741v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Recent agentic search frameworks enable deep research via iterative planning and retrieval, reducing hallucinations and enhancing factual grounding. However, they remain text-centric, overlooking the multimodal evidence that characterizes real-world expert reports. We introduce a pressing task: multimodal long-form generation. Accordingly, we propose Deep-Reporter, a unified agentic framework for grounded multimodal long-form generation. It orchestrates: (i) Agentic Multimodal Search and Filtering to retrieve and filter textual passages and information-dense visuals; (ii) Checklist-Guided Incremental Synthesis to ensure coherent image-text integration and optimal citation placement; and (iii) Recurrent Context Management to balance long-range coherence with local fluency. We develop a rigorous curation pipeline producing 8K high-quality agentic traces for model optimization. We further introduce M2LongBench, a comprehensive testbed comprising 247 research tasks across 9 domains and a stable multimodal sandbox. Extensive experiments demonstrate that long-form multimodal generation is a challenging task, especially in multimodal selection and integration, and effective post-training can bridge the gap.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.IR" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-12T17:30:44Z</published>
+    <arxiv:comment>41 pages, 6 figures, 8 tables. Code available at https://github.com/fangda-ye/Deep-Report. v2: corrected typos and updated experimental results</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Fangda Ye</name>
+    </author>
+    <author>
+      <name>Zhifei Xie</name>
+    </author>
+    <author>
+      <name>Yuxin Hu</name>
+    </author>
+    <author>
+      <name>Yihang Yin</name>
+    </author>
+    <author>
+      <name>Shurui Huang</name>
+    </author>
+    <author>
+      <name>Shikai Dong</name>
+    </author>
+    <author>
+      <name>Jianzhu Bao</name>
+    </author>
+    <author>
+      <name>Shuicheng Yan</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.09251v2</id>
+    <title>DRBENCHER: Can Your Agent Identify the Entity, Retrieve Its Properties and Do the Math?</title>
+    <updated>2026-04-23T09:41:06Z</updated>
+    <link href="https://arxiv.org/abs/2604.09251v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.09251v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Deep research agents increasingly interleave web browsing with multi-step computation, yet existing benchmarks evaluate these capabilities in isolation, creating a blind spot in assessing real-world performance. We introduce DRBENCHER, a synthetic benchmark generator for questions that require both browsing and computation. It enforces four criteria: verifiability (gold answers are computed by executing parameterized code over knowledge-graph values), complexity (multi-hop entity identification, property retrieval, and domain-specific computation), difficulty (a two-stage verification cascade filters out questions solvable by the generating model), and diversity (a greedy max-min embedding filter maximizes coverage). These criteria are realized via a unified answer-first pipeline spanning five domains: biochemistry, financial, geophysical, security, and history. Human evaluation shows 76% validity (84% excluding stale data), with 35% of errors due to outdated knowledge-graph entries, highlighting an inherent limitation of systems that reason over evolving data. Automatic evaluation shows that the strongest frontier model achieves only 20% answer accuracy. Compared to manually constructed benchmarks (BrowseComp+, MATH-500, GPQA), DRBENCHER achieves the highest semantic diversity.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-10T12:07:22Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Young-Suk Lee</name>
+    </author>
+    <author>
+      <name>Ramon Fernandez Astudillo</name>
+    </author>
+    <author>
+      <name>Radu Florian</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.08898v1</id>
+    <title>Omakase: proactive assistance with actionable suggestions for evolving scientific research projects</title>
+    <updated>2026-04-10T03:05:02Z</updated>
+    <link href="https://arxiv.org/abs/2604.08898v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.08898v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>As AI agents become increasingly capable of complex knowledge tasks, the lack of context limits their capability to proactively reason about a user's latent needs throughout a long evolving project. In scientific research, many researchers still manually query a deep research system and compress their rich project contexts into short, targeted queries. Further, a deep research system produces exhaustive reports, making it difficult to identify concrete actions. To explore the opportunities of research assistants that are proactive throughout a research project, we conducted several studies (N=42) with a technology probe and an iterative prototype. The latest iteration of our system, Omakase, is a research assistant that monitors a user's project documents to infer timely queries to a deep research system. Omakase then distills long reports into suggestions contextualized to their evolving projects. Our evaluations showed that participants found the generated queries to be useful and timely, and rated Omakase's suggestions as significantly more actionable than the original reports.</summary>
+    <category term="cs.HC" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-10T03:05:02Z</published>
+    <arxiv:primary_category term="cs.HC"/>
+    <author>
+      <name>Pao Siangliulue</name>
+    </author>
+    <author>
+      <name>Jonathan Bragg</name>
+    </author>
+    <author>
+      <name>Doug Downey</name>
+    </author>
+    <author>
+      <name>Joseph Chee Chang</name>
+    </author>
+    <author>
+      <name>Daniel S. Weld</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.07927v2</id>
+    <title>EigentSearch-Q+: Enhancing Deep Research Agents with Structured Reasoning Tools</title>
+    <updated>2026-04-10T17:14:03Z</updated>
+    <link href="https://arxiv.org/abs/2604.07927v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.07927v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Deep research requires reasoning over web evidence to answer open-ended questions, and it is a core capability for AI agents. Yet many deep research agents still rely on implicit, unstructured search behavior that causes redundant exploration and brittle evidence aggregation. Motivated by Anthropic's "think" tool paradigm and insights from the information-retrieval literature, we introduce Q+, a set of query and evidence processing tools that make web search more deliberate by guiding query planning, monitoring search progress, and extracting evidence from long web snapshots. We integrate Q+ into the browser sub-agent of Eigent, an open-source, production-ready multi-agent workforce for computer use, yielding EigentSearch-Q+. Across four benchmarks (SimpleQA-Verified, FRAMES, WebWalkerQA, and X-Bench DeepSearch), Q+ improves Eigent's browser agent benchmark-size-weighted average accuracy by 3.0, 3.8, and 0.6 percentage points (pp) for GPT-4.1, GPT-5.1, and Minimax M2.5 model backends, respectively. Case studies further suggest that EigentSearch-Q+ produces more coherent tool-calling trajectories by making search progress and evidence handling explicit.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-09T07:47:31Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Boer Zhang</name>
+    </author>
+    <author>
+      <name>Mingyan Wu</name>
+    </author>
+    <author>
+      <name>Dongzhuoran Zhou</name>
+    </author>
+    <author>
+      <name>Yuqicheng Zhu</name>
+    </author>
+    <author>
+      <name>Wendong Fan</name>
+    </author>
+    <author>
+      <name>Puzhen Zhang</name>
+    </author>
+    <author>
+      <name>Zifeng Ding</name>
+    </author>
+    <author>
+      <name>Guohao Li</name>
+    </author>
+    <author>
+      <name>Yuan He</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.07720v2</id>
+    <title>Towards Knowledgeable Deep Research: Framework and Benchmark</title>
+    <updated>2026-04-10T16:24:42Z</updated>
+    <link href="https://arxiv.org/abs/2604.07720v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.07720v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Deep Research (DR) requires LLM agents to autonomously perform multi-step information seeking, processing, and reasoning to generate comprehensive reports. In contrast to existing studies that mainly focus on unstructured web content, a more challenging DR task should additionally utilize structured knowledge to provide a solid data foundation, facilitate quantitative computation, and lead to in-depth analyses. In this paper, we refer to this novel task as Knowledgeable Deep Research (KDR), which requires DR agents to generate reports with both structured and unstructured knowledge. Furthermore, we propose the Hybrid Knowledge Analysis framework (HKA), a multi-agent architecture that reasons over both kinds of knowledge and integrates the texts, figures, and tables into coherent multimodal reports. The key design is the Structured Knowledge Analyzer, which utilizes both coding and vision-language models to produce figures, tables, and corresponding insights. To support systematic evaluation, we construct KDR-Bench, which covers 9 domains, includes 41 expert-level questions, and incorporates a large number of structured knowledge resources (e.g., 1,252 tables). We further annotate the main conclusions and key points for each question and propose three categories of evaluation metrics including general-purpose, knowledge-centric, and vision-enhanced ones. Experimental results demonstrate that HKA consistently outperforms most existing DR agents on general-purpose and knowledge-centric metrics, and even surpasses the Gemini DR agent on vision-enhanced metrics, highlighting its effectiveness in deep, structure-aware knowledge analysis. Finally, we hope this work can serve as a new foundation for structured knowledge analysis in DR agents and facilitate future multimodal DR studies.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-09T02:06:27Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Wenxuan Liu</name>
+    </author>
+    <author>
+      <name>Zixuan Li</name>
+    </author>
+    <author>
+      <name>Long Bai</name>
+    </author>
+    <author>
+      <name>Chunmao Zhang</name>
+    </author>
+    <author>
+      <name>Fenghui Zhang</name>
+    </author>
+    <author>
+      <name>Zhuo Chen</name>
+    </author>
+    <author>
+      <name>Wei Li</name>
+    </author>
+    <author>
+      <name>Yuxin Zuo</name>
+    </author>
+    <author>
+      <name>Fei Wang</name>
+    </author>
+    <author>
+      <name>Bingbing Xu</name>
+    </author>
+    <author>
+      <name>Xuhui Jiang</name>
+    </author>
+    <author>
+      <name>Jin Zhang</name>
+    </author>
+    <author>
+      <name>Xiaolong Jin</name>
+    </author>
+    <author>
+      <name>Jiafeng Guo</name>
+    </author>
+    <author>
+      <name>Tat-Seng Chua</name>
+    </author>
+    <author>
+      <name>Xueqi Cheng</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.06474v1</id>
+    <title>DataSTORM: Deep Research on Large-Scale Databases using Exploratory Data Analysis and Data Storytelling</title>
+    <updated>2026-04-07T21:19:26Z</updated>
+    <link href="https://arxiv.org/abs/2604.06474v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.06474v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Deep research with Large Language Model (LLM) agents is emerging as a powerful paradigm for multi-step information discovery, synthesis, and analysis. However, existing approaches primarily focus on unstructured web data, while the challenges of conducting deep research over large-scale structured databases remain relatively underexplored. Unlike web-based research, effective data-centric research requires more than retrieval and summarization and demands iterative hypothesis generation, quantitative reasoning over structured schemas, and convergence toward a coherent analytical narrative.
+  In this paper, we present DataSTORM, an LLM-based agentic system capable of autonomously conducting research across both large-scale structured databases and internet sources. Grounded in principles from Exploratory Data Analysis and Data Storytelling, DataSTORM reframes deep research over structured data as a thesis-driven analytical process: discovering candidate theses from data, validating them through iterative cross-source investigation, and developing them into coherent analytical narratives. We evaluate DataSTORM on InsightBench, where it achieves a new state-of-the-art result with a 19.4% relative improvement in insight-level recall and 7.2% in summary-level score. We further introduce a new dataset built on ACLED, a real-world complex database, and demonstrate that DataSTORM outperforms proprietary systems such as ChatGPT Deep Research across both automated metrics and human evaluations.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-07T21:19:26Z</published>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Shicheng Liu</name>
+    </author>
+    <author>
+      <name>Yucheng Jiang</name>
+    </author>
+    <author>
+      <name>Sajid Farook</name>
+    </author>
+    <author>
+      <name>Camila Nicollier Sanchez</name>
+    </author>
+    <author>
+      <name>David Fernando Castro Pena</name>
+    </author>
+    <author>
+      <name>Monica S. Lam</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.05952v1</id>
+    <title>Towards Trustworthy Report Generation: A Deep Research Agent with Progressive Confidence Estimation and Calibration</title>
+    <updated>2026-04-07T14:46:26Z</updated>
+    <link href="https://arxiv.org/abs/2604.05952v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.05952v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>As agent-based systems continue to evolve, deep research agents are capable of automatically generating research-style reports across diverse domains. While these agents promise to streamline information synthesis and knowledge exploration, existing evaluation frameworks-typically based on subjective dimensions-fail to capture a critical aspect of report quality: trustworthiness. In open-ended research scenarios where ground-truth answers are unavailable, current evaluation methods cannot effectively measure the epistemic confidence of generated content, making calibration difficult and leaving users susceptible to misleading or hallucinated information. To address this limitation, we propose a novel deep research agent that incorporates progressive confidence estimation and calibration within the report generation pipeline. Our system leverages a deliberative search model, featuring deep retrieval and multi-hop reasoning to ground outputs in verifiable evidence while assigning confidence scores to individual claims. Combined with a carefully designed workflow, this approach produces trustworthy reports with enhanced transparency. Experimental results and case studies demonstrate that our method substantially improves interpretability and significantly increases user trust.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-07T14:46:26Z</published>
+    <arxiv:comment>20 pages, 3 tables, 2 figures</arxiv:comment>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Yi Yuan</name>
+    </author>
+    <author>
+      <name>Xuhong Wang</name>
+    </author>
+    <author>
+      <name>Shanzhe Lei</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.05854v1</id>
+    <title>Deep Researcher Agent: An Autonomous Framework for 24/7 Deep Learning Experimentation with Zero-Cost Monitoring</title>
+    <updated>2026-04-07T13:16:31Z</updated>
+    <link href="https://arxiv.org/abs/2604.05854v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.05854v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We present \textbf{Deep Researcher Agent}, an open-source framework that enables large language model (LLM) agents to autonomously conduct deep learning experiments around the clock. Unlike existing AI research assistants that focus on paper writing or code generation, our system addresses the full experiment lifecycle: hypothesis formation, code implementation, training execution, result analysis, and iterative refinement. The framework introduces three key innovations: (1) \textbf{Zero-Cost Monitoring} -- a monitoring paradigm that incurs zero LLM API costs during model training by relying solely on process-level checks and log file reads; (2) \textbf{Two-Tier Constant-Size Memory} -- a memory architecture capped at $\sim$5K characters regardless of runtime duration, preventing the unbounded context growth that plagues long-running agents; and (3) \textbf{Minimal-Toolset Leader-Worker Architecture} -- a multi-agent design where each worker agent is equipped with only 3--5 tools, reducing per-call token overhead by up to 73\%. In sustained deployments spanning 30+ days, the framework autonomously completed 500+ experiment cycles across four concurrent research projects, achieving a 52\% improvement over baseline metrics in one project through 200+ automated experiments -- all at an average LLM cost of \$0.08 per 24-hour cycle. Code is available at https://github.com/Xiangyue-Zhang/auto-deep-researcher-24x7.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-07T13:16:31Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Xiangyue Zhang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.04503v4</id>
+    <title>Memory Intelligence Agent</title>
+    <updated>2026-04-19T09:08:36Z</updated>
+    <link href="https://arxiv.org/abs/2604.04503v4" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.04503v4" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Deep research agents (DRAs) integrate LLM reasoning with external tools. Memory systems enable DRAs to leverage historical experiences, which are essential for efficient reasoning and autonomous evolution. Existing methods rely on retrieving similar trajectories from memory to aid reasoning, while suffering from key limitations of ineffective memory evolution and increasing storage and retrieval costs. To address these problems, we propose a novel Memory Intelligence Agent (MIA) framework, consisting of a Manager-Planner-Executor architecture. Memory Manager is a non-parametric memory system that can store compressed historical search trajectories. Planner is a parametric memory agent that can produce search plans for questions. Executor is another agent that can search and analyze information guided by the search plan. To build the MIA framework, we first adopt an alternating reinforcement learning paradigm to enhance cooperation between the Planner and the Executor. Furthermore, we enable the Planner to continuously evolve during test-time learning, with updates performed on-the-fly alongside inference without interrupting the reasoning process. Additionally, we establish a bidirectional conversion loop between parametric and non-parametric memories to achieve efficient memory evolution. Finally, we incorporate a reflection and an unsupervised judgment mechanisms to boost reasoning and self-evolution in the open world. Extensive experiments across eleven benchmarks demonstrate the superiority of MIA.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.MA" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-06T07:59:52Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Jingyang Qiao</name>
+    </author>
+    <author>
+      <name>Weicheng Meng</name>
+    </author>
+    <author>
+      <name>Yu Cheng</name>
+    </author>
+    <author>
+      <name>Zhihang Lin</name>
+    </author>
+    <author>
+      <name>Zhizhong Zhang</name>
+    </author>
+    <author>
+      <name>Xin Tan</name>
+    </author>
+    <author>
+      <name>Jingyu Gong</name>
+    </author>
+    <author>
+      <name>Kun Shao</name>
+    </author>
+    <author>
+      <name>Yuan Xie</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.04017v1</id>
+    <title>GeoBrowse: A Geolocation Benchmark for Agentic Tool Use with Expert-Annotated Reasoning Traces</title>
+    <updated>2026-04-05T08:29:52Z</updated>
+    <link href="https://arxiv.org/abs/2604.04017v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.04017v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Deep research agents integrate fragmented evidence through multi-step tool use. BrowseComp offers a text-only testbed for such agents, but existing multimodal benchmarks rarely require both weak visual cues composition and BrowseComp-style multi-hop verification. Geolocation is a natural testbed because answers depend on combining multiple ambiguous visual cues and validating them with open-web evidence. Thus, we introduce GeoBrowse, a geolocation benchmark that combines visual reasoning with knowledge-intensive multi-hop queries. Level 1 tests extracting and composing fragmented visual cues, and Level 2 increases query difficulty by injecting long-tail knowledge and obfuscating key entities. To support evaluation, we provide an agentic workflow GATE with five think-with-image tools and four knowledge-intensive tools, and release expert-annotated stepwise traces grounded in verifiable evidence for trajectory-level analysis. Experiments show that GATE outperforms direct inference and open-source agents, indicating that no-tool, search-only or image-only setups are insufficient. Gains come from coherent, level-specific tool-use plans rather than more tool calls, as they more reliably reach annotated key evidence steps and make fewer errors when integrating into the final decision. The GeoBrowse bernchmark and codes are provided in https://github.com/ornamentt/GeoBrowse</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-05T08:29:52Z</published>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Xinyu Geng</name>
+    </author>
+    <author>
+      <name>Yanjing Xiao</name>
+    </author>
+    <author>
+      <name>Yuyang Zhang</name>
+    </author>
+    <author>
+      <name>Hanwen Wang</name>
+    </author>
+    <author>
+      <name>Xinyan Liu</name>
+    </author>
+    <author>
+      <name>Rui Min</name>
+    </author>
+    <author>
+      <name>Tianqing Fang</name>
+    </author>
+    <author>
+      <name>Yi R. Fung</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.03173v1</id>
+    <title>Detecting and Correcting Reference Hallucinations in Commercial LLMs and Deep Research Agents</title>
+    <updated>2026-04-03T16:49:02Z</updated>
+    <link href="https://arxiv.org/abs/2604.03173v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.03173v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Large language models and deep research agents supply citation URLs to support their claims, yet the reliability of these citations has not been systematically measured. We address six research questions about citation URL validity using 10 models and agents on DRBench (53,090 URLs) and 3 models on ExpertQA (168,021 URLs across 32 academic fields). We find that 3--13\% of citation URLs are hallucinated -- they have no record in the Wayback Machine and likely never existed -- while 5--18\% are non-resolving overall. Deep research agents generate substantially more citations per query than search-augmented LLMs but hallucinate URLs at higher rates. Domain effects are pronounced: non-resolving rates range from 5.4\% (Business) to 11.4\% (Theology), with per-model effects even larger. Decomposing failures reveals that some models fabricate every non-resolving URL, while others show substantial link-rot fractions indicating genuine retrieval. As a solution, we release urlhealth, an open-source tool for URL liveness checking and stale-vs-hallucinated classification using the Wayback Machine. In agentic self-correction experiments, models equipped with urlhealth reduce non-resolving citation URLs by $6\textrm{--}79\times$ to under 1\%, though effectiveness depends on the model's tool-use competence. The tool and all data are publicly available. Our characterization findings, failure taxonomy, and open-source tooling establish that citation URL validity is both measurable at scale and correctable in practice.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-03T16:49:02Z</published>
+    <arxiv:comment>25 pages</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Delip Rao</name>
+    </author>
+    <author>
+      <name>Eric Wong</name>
+    </author>
+    <author>
+      <name>Chris Callison-Burch</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.03004v1</id>
+    <title>R2-Write: Reflection and Revision for Open-Ended Writing with Deep Reasoning</title>
+    <updated>2026-04-03T12:43:26Z</updated>
+    <link href="https://arxiv.org/abs/2604.03004v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.03004v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>While deep reasoning with long chain-of-thought has dramatically improved large language models in verifiable domains like mathematics, its effectiveness for open-ended tasks such as writing remains unexplored. In this paper, we conduct a systematic investigation revealing that existing mainstream reasoning models achieve limited gains on open-ended writing tasks. Our further analysis shows that these models lack deep reflection and revision patterns in open-ended writing, resulting in substantially smaller improvements compared to mathematical reasoning tasks. To address this limitation, we introduce R2-Write: an automated framework that synthesizes high-quality thinking trajectories enriched with explicit reflection and revision patterns through iterative writer-judge interaction. To prevent redundant reflections, we design a process reward mechanism that supervises reflection quality during reinforcement learning, improving both performance and token efficiency. Extensive experiments across multiple creative writing and deep-research benchmarks demonstrate significant improvements, validating that explicitly incorporating reflection and revision patterns unlocks deep reasoning capabilities for open-ended writing tasks.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-03T12:43:26Z</published>
+    <arxiv:comment>31 pages</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Wanlong Liu</name>
+    </author>
+    <author>
+      <name>Bo Zhang</name>
+    </author>
+    <author>
+      <name>Chenliang Li</name>
+    </author>
+    <author>
+      <name>Shaopeng Lai</name>
+    </author>
+    <author>
+      <name>Yuning Wu</name>
+    </author>
+    <author>
+      <name>Xuanyu Lei</name>
+    </author>
+    <author>
+      <name>Ming Yan</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.02988v1</id>
+    <title>Self-Optimizing Multi-Agent Systems for Deep Research</title>
+    <updated>2026-04-03T11:48:38Z</updated>
+    <link href="https://arxiv.org/abs/2604.02988v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.02988v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Given a user's complex information need, a multi-agent Deep Research system iteratively plans, retrieves, and synthesizes evidence across hundreds of documents to produce a high-quality answer. In one possible architecture, an orchestrator agent coordinates the process, while parallel worker agents execute tasks. Current Deep Research systems, however, often rely on hand-engineered prompts and static architectures, making improvement brittle, expensive, and time-consuming. We therefore explore various multi-agent optimization methods to show that enabling agents to self-play and explore different prompt combinations can produce high-quality Deep Research systems that match or outperform expert-crafted prompts.</summary>
+    <category term="cs.IR" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-03T11:48:38Z</published>
+    <arxiv:comment>Accepted at the Workshop on Conversational Search for Complex Information Needs at ECIR 2026</arxiv:comment>
+    <arxiv:primary_category term="cs.IR"/>
+    <author>
+      <name>Arthur Câmara</name>
+    </author>
+    <author>
+      <name>Vincent Slot</name>
+    </author>
+    <author>
+      <name>Jakub Zavrel</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.02592v2</id>
+    <title>AI Fact-Checking in the Wild: A Field Evaluation of LLM-Written Community Notes on X</title>
+    <updated>2026-04-13T21:26:34Z</updated>
+    <link href="https://arxiv.org/abs/2604.02592v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.02592v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Large language models show promising capabilities for contextual fact-checking on social media: they can verify contested claims through deep research, synthesize evidence from multiple sources, and draft explanations at scale. However, prior work evaluates LLM fact-checking only in controlled settings using benchmarks or crowdworker judgments, leaving open how these systems perform in authentic platform environments. We present the first field evaluation of LLM-based fact-checking deployed on a live social media platform, testing performance directly through X Community Notes' AI writer feature over a three-month period. Our LLM writer, a multi-step pipeline that handles multimodal content (text, images, and videos), conducts web and platform-native search, and writes contextual notes, was deployed to write 1,614 notes on 1,597 tweets and compared against 1,332 human-written notes on the same tweets using 108,169 ratings from 42,521 raters. Direct comparison of note-level platform outcomes is complicated by differences in submission timing and rating exposure between LLM and human notes; we therefore pursue two complementary strategies: a rating-level analysis modeling individual rater evaluations, and a note-level analysis that equalizes rater exposure across note types. Rating-level analysis shows that LLM notes receive more positive ratings than human notes across raters with different political viewpoints, suggesting the potential for LLM-written notes to achieve the cross-partisan consensus. Note-level analysis confirms this advantage: among raters who evaluated all notes on the same post, LLM notes achieve significantly higher helpfulness scores. Our findings demonstrate that LLMs can contribute high-quality, broadly helpful fact-checking at scale, while highlighting that real-world evaluation requires careful attention to platform dynamics absent from controlled settings.</summary>
+    <category term="cs.CY" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-03T00:01:29Z</published>
+    <arxiv:primary_category term="cs.CY"/>
+    <author>
+      <name>Haiwen Li</name>
+    </author>
+    <author>
+      <name>Michiel A. Bakker</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.01375v2</id>
+    <title>RIFT: A RubrIc Failure Mode Taxonomy and Automated Diagnostics</title>
+    <updated>2026-04-20T23:25:41Z</updated>
+    <link href="https://arxiv.org/abs/2604.01375v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.01375v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Rubric-based evaluation is widely used in LLM benchmarks and training pipelines for open-ended, less verifiable tasks. While prior work has demonstrated the effectiveness of rubrics using downstream signals such as reinforcement learning outcomes, there remains no principled way to diagnose how a rubric itself fails from such aggregated or downstream signals alone. To address this gap, we introduce RIFT: RubrIc Failure mode Taxonomy, a taxonomy for systematically characterizing failure modes in rubric composition and design. RIFT consists of eight failure modes organized into three high-level categories: Reliability Failures, Content Validity Failures, and Consequential Validity Failures. RIFT is developed using grounded theory by iteratively annotating rubrics drawn from five diverse data sources spanning general instruction following, code generation, creative writing, and expert-level deep research, until no new failure modes are identified. We evaluate the consistency of the taxonomy by measuring agreement among independent human annotators, observing fair agreement overall (87% pairwise agreement and 0.64 average Cohen's kappa). Finally, to support scalable diagnosis, we propose automated rubric quality metrics and show that they align with human failure-mode annotations, achieving up to 0.925 F1.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-01T20:34:43Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Zhengyang Qi</name>
+    </author>
+    <author>
+      <name>Charles Dickens</name>
+    </author>
+    <author>
+      <name>Derek Pham</name>
+    </author>
+    <author>
+      <name>Amanda Dsouza</name>
+    </author>
+    <author>
+      <name>Armin Parchami</name>
+    </author>
+    <author>
+      <name>Frederic Sala</name>
+    </author>
+    <author>
+      <name>Paroma Varma</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.01354v1</id>
+    <title>Open-Domain Safety Policy Construction</title>
+    <updated>2026-04-01T20:07:34Z</updated>
+    <link href="https://arxiv.org/abs/2604.01354v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.01354v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Moderation layers are increasingly a core component of many products built on user- or model-generated content. However, drafting and maintaining domain-specific safety policies remains costly. We present Deep Policy Research (DPR), a minimal agentic system that drafts a full content moderation policy based on only human-written seed domain information. DPR uses a single web search tool and lightweight scaffolding to iteratively propose search queries, distill diverse web sources into policy rules, and organize rules into an indexed document. We evaluate DPR on (1) the OpenAI undesired content benchmark across five domains with two compact reader LLMs and (2) an in-house multimodal advertisement moderation benchmark. DPR consistently outperforms definition-only and in-context learning baselines, and in our end-to-end setting it is competitive with expert-written policy sections in several domains. Moreover, under the same seed specification and evaluation protocol, DPR outperforms a general-purpose deep research system, suggesting that a task-specific, structured research loop can be more effective than generic web research for policy drafting. We release our experiment code at https://github.com/xiaowu0162/deep-policy-research.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-01T20:07:34Z</published>
+    <arxiv:comment>EACL 2026 (Findings)</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Di Wu</name>
+    </author>
+    <author>
+      <name>Siyue Liu</name>
+    </author>
+    <author>
+      <name>Zixiang Ji</name>
+    </author>
+    <author>
+      <name>Ya-Liang Chang</name>
+    </author>
+    <author>
+      <name>Zhe-Yu Liu</name>
+    </author>
+    <author>
+      <name>Andrew Pleffer</name>
+    </author>
+    <author>
+      <name>Kai-Wei Chang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.01195v2</id>
+    <title>ORBIT: Scalable and Verifiable Data Generation for Search Agents on a Tight Budget</title>
+    <updated>2026-04-02T17:27:04Z</updated>
+    <link href="https://arxiv.org/abs/2604.01195v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.01195v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Search agents, which integrate language models (LMs) with web search, are becoming crucial for answering complex user queries. Constructing training datasets for deep research tasks, involving multi-step retrieval and reasoning, remains challenging due to expensive human annotation, or cumbersome prerequisites. In this work, we introduce ORBIT, a training dataset with 20K reasoning-intensive queries with short verifiable answers, generated using a frugal framework without relying on paid API services. The modular framework relies on four stages: seed creation, question-answer pair generation, and two stages of verification: self and external. ORBIT spans 15 domains and each training pair requires 4-5 reasoning steps, with external search verification required from the complete web. We train Qwen3-4B as the base model on ORBIT using GRPO and evaluate it on Wikipedia question answering tasks. Extensive experiment results demonstrate that ORBIT-4B achieves strong performance among sub-4B LLMs as search agents, proving the utility of synthetic datasets. Our framework, code and datasets are open-sourced and available publicly.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.IR" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-01T17:42:41Z</published>
+    <arxiv:comment>Preprint</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Nandan Thakur</name>
+    </author>
+    <author>
+      <name>Zijian Chen</name>
+    </author>
+    <author>
+      <name>Xueguang Ma</name>
+    </author>
+    <author>
+      <name>Jimmy Lin</name>
+    </author>
+  </entry>
+</feed>

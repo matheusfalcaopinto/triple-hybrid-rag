@@ -1,0 +1,15 @@
+Task 5.6 Mem0 memory happy-path evidence
+
+Commands run:
+- `uv run pytest tests/test_mem0_memory.py -v`
+- `uv run pytest tests/test_mem0_memory.py -v -k test_create_and_search`
+- `uv run ruff check src/triple_hybrid_rag/memory_mem0.py tests/test_mem0_memory.py`
+- `uv run mypy src/triple_hybrid_rag/memory_mem0.py`
+- `uv run pytest tests/test_capability_registry.py -v`
+
+Outcomes:
+- Mem0 focused suite: 7 passed.
+- Create/search scenario: 1 passed, 6 deselected. Memory created with `memory_provider=mem0`, `memory_namespace=mem0_memory`, and `corpus_graph_backend=none`; tenant-a search returned only `mem-a`, tenant-b search returned only `mem-b`.
+- Ruff on the requested Mem0 files: passed.
+- Mypy on `src/triple_hybrid_rag/memory_mem0.py`: passed.
+- Capability registry suite after touching `capabilities.py`: 8 passed.

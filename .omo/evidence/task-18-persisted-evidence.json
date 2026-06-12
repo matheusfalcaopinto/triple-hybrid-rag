@@ -1,0 +1,35 @@
+{
+  "task": 18,
+  "scenario": "persisted evidence ids and source spans are preferred over synthetic candidate ids",
+  "facts": {
+    "persisted_evidence_id": "evidence-retrieval-1",
+    "candidate_id_not_used_when_persisted_evidence_exists": true,
+    "evidence_metadata_generated_fallback": false,
+    "source_span_metadata_generated_fallback": false,
+    "context_pack_includes_source_document_display_fields": [
+      "title",
+      "source_uri",
+      "page_start",
+      "page_end"
+    ],
+    "sql_search_functions_project_evidence_columns": true
+  },
+  "verification": [
+    {
+      "command": "uv run pytest tests/test_citation_verifier.py dashboard/backend/tests/test_api_contracts.py -q",
+      "result": "20 passed"
+    },
+    {
+      "command": "lsp_diagnostics severity=error on changed Python files",
+      "result": "No diagnostics found"
+    },
+    {
+      "command": "uv run ruff check src/triple_hybrid_rag/retrieval/service.py tests/test_citation_verifier.py dashboard/backend/tests/test_api_contracts.py",
+      "result": "All checks passed"
+    },
+    {
+      "command": "uv run ruff format --check src/triple_hybrid_rag/retrieval/service.py tests/test_citation_verifier.py dashboard/backend/tests/test_api_contracts.py",
+      "result": "3 files already formatted"
+    }
+  ]
+}

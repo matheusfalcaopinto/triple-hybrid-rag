@@ -1,0 +1,203 @@
+COMMAND: cd dashboard/frontend && npm run lint
+WORKDIR: /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+START: 2026-06-02T21:29:35Z
+
+
+> frontend@0.0.0 lint
+> eslint .
+
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/components/AnalyticsPanel.tsx
+  269:31  error  '_title' is defined but never used  @typescript-eslint/no-unused-vars
+  335:31  error  '_title' is defined but never used  @typescript-eslint/no-unused-vars
+  399:31  error  '_title' is defined but never used  @typescript-eslint/no-unused-vars
+  436:31  error  '_title' is defined but never used  @typescript-eslint/no-unused-vars
+  464:31  error  '_title' is defined but never used  @typescript-eslint/no-unused-vars
+  505:31  error  '_title' is defined but never used  @typescript-eslint/no-unused-vars
+  560:31  error  '_title' is defined but never used  @typescript-eslint/no-unused-vars
+  610:31  error  '_title' is defined but never used  @typescript-eslint/no-unused-vars
+  668:31  error  '_title' is defined but never used  @typescript-eslint/no-unused-vars
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/components/ConfigPanel.tsx
+  148:9   error    Error: Cannot access variable before it is declared
+
+`loadConfig` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/components/ConfigPanel.tsx:148:9
+  146 |
+  147 |     useEffect(() => {
+> 148 |         loadConfig();
+      |         ^^^^^^^^^^ `loadConfig` accessed before it is declared
+  149 |     }, []);
+  150 |
+  151 |     const loadConfig = async () => {
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/components/ConfigPanel.tsx:151:5
+  149 |     }, []);
+  150 |
+> 151 |     const loadConfig = async () => {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 152 |         const data = await getConfig();
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 153 |         if (data) {
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 154 |             setConfig(data.config);
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 155 |             setCategories(data.categories);
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 156 |             if (data.categories.length > 0 && !activeCategory) {
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 157 |                 setActiveCategory(data.categories[0]);
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 158 |             }
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 159 |         }
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 160 |     };
+      | ^^^^^^^ `loadConfig` is declared here
+  161 |
+  162 |     const handleValueChange = useCallback((key: string, value: unknown) => {
+  163 |         setPendingChanges(prev => ({ ...prev, [key]: value }));  react-hooks/immutability
+  149:8   warning  React Hook useEffect has a missing dependency: 'loadConfig'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                react-hooks/exhaustive-deps
+  246:30  error    Redundant Boolean call                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       no-extra-boolean-cast
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/components/DatabaseBrowser.tsx
+  13:40  error    Unexpected any. Specify a different type                                                                     @typescript-eslint/no-explicit-any
+  26:8   warning  React Hook useEffect has a missing dependency: 'loadData'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  76:21  error    Unexpected any. Specify a different type                                                                     @typescript-eslint/no-explicit-any
+  96:21  error    Unexpected any. Specify a different type                                                                     @typescript-eslint/no-explicit-any
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/components/FileUpload.tsx
+  298:9   error    Error: Cannot access variable before it is declared
+
+`loadJobs` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/components/FileUpload.tsx:298:9
+  296 |     // Load jobs on mount
+  297 |     useEffect(() => {
+> 298 |         loadJobs();
+      |         ^^^^^^^^ `loadJobs` accessed before it is declared
+  299 |     }, []);
+  300 |
+  301 |     // Poll for active job status
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/components/FileUpload.tsx:326:5
+  324 |     }, [activeJobId, getJobStatus]);
+  325 |
+> 326 |     const loadJobs = async () => {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 327 |         const jobList = await listJobs();
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 328 |         setJobs(jobList);
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 329 |     };
+      | ^^^^^^^ `loadJobs` is declared here
+  330 |
+  331 |     const handleDragOver = useCallback((e: React.DragEvent) => {
+  332 |         e.preventDefault();                                                                                                                                                                      react-hooks/immutability
+  299:8   warning  React Hook useEffect has a missing dependency: 'loadJobs'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  react-hooks/exhaustive-deps
+  347:19  error    Error: Cannot access variable before it is declared
+
+`handleUpload` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/components/FileUpload.tsx:347:19
+  345 |         const files = Array.from(e.dataTransfer.files);
+  346 |         if (files.length > 0) {
+> 347 |             await handleUpload(files[0]);
+      |                   ^^^^^^^^^^^^ `handleUpload` accessed before it is declared
+  348 |         }
+  349 |     }, []);
+  350 |
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/components/FileUpload.tsx:360:5
+  358 |     }, []);
+  359 |
+> 360 |     const handleUpload = async (file: File) => {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 361 |         const result = await uploadFile(file);
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 362 |         if (result) {
+      …
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 375 |         }
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 376 |     };
+      | ^^^^^^^ `handleUpload` is declared here
+  377 |
+  378 |     const refreshJob = async (jobId: string) => {
+  379 |         const job = await getJobStatus(jobId);  react-hooks/immutability
+  349:8   warning  React Hook useCallback has a missing dependency: 'handleUpload'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            react-hooks/exhaustive-deps
+  358:8   warning  React Hook useCallback has a missing dependency: 'handleUpload'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            react-hooks/exhaustive-deps
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/components/GPUTelemetry.tsx
+  11:11  error  'GpuError' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       @typescript-eslint/no-unused-vars
+  91:17  error  Error: Cannot access variable before it is declared
+
+`connect` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/components/GPUTelemetry.tsx:91:17
+  89 |             reconnectTimerRef.current = setTimeout(() => {
+  90 |                 setError(null);
+> 91 |                 connect();
+     |                 ^^^^^^^ `connect` accessed before it is declared
+  92 |             }, 3000);
+  93 |         });
+  94 |
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/components/GPUTelemetry.tsx:62:5
+   60 |     }, []);
+   61 |
+>  62 |     const connect = useCallback(() => {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+>  63 |         cleanup();
+      | ^^^^^^^^^^^^^^^^^^
+>  64 |
+      …
+      | ^^^^^^^^^^^^^^^^^^
+> 124 |         };
+      | ^^^^^^^^^^^^^^^^^^
+> 125 |     }, [cleanup]);
+      | ^^^^^^^^^^^^^^^^^^^ `connect` is declared here
+  126 |
+  127 |     useEffect(() => {
+  128 |         connect();  react-hooks/immutability
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/components/GraphViewer.tsx
+  346:8  warning  React Hook useCallback has a missing dependency: 'getNodeRadius'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  379:8  warning  React Hook useCallback has a missing dependency: 'getNodeRadius'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/components/WizardFlow.tsx
+  143:9  warning  Unused eslint-disable directive (no problems were reported from 'no-console')
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/context/TenantContext.tsx
+  152:17  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/hooks/useGraphConfig.ts
+  92:3  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/hooks/useGraphConfig.ts:92:3
+  90 | 	// Mark as loaded after the first render (lazy initialiser already read storage)
+  91 | 	useEffect(() => {
+> 92 | 		setIsLoaded(true)
+     | 		^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  93 | 	}, [])
+  94 |
+  95 | 	// ── Debounced persist ──────────────────────────────────────────────────  react-hooks/set-state-in-effect
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/types/index.ts
+   2:9   error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  67:15  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 30 problems (22 errors, 8 warnings)
+  1 error and 1 warning potentially fixable with the `--fix` option.
+
+
+EXIT_CODE: 1
+END: 2026-06-02T21:29:38Z
+SUMMARY: frontend lint completed with exit code 1

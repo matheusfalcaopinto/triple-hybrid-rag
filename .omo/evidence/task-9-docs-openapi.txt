@@ -1,0 +1,30 @@
+## Task 9 docs and OpenAPI verification
+$ uv run pytest tests/test_docs_consistency.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.0.2, pluggy-1.6.0 -- /home/linuxbrew/.linuxbrew/opt/python@3.14/bin/python3.14
+cachedir: .pytest_cache
+rootdir: /mnt/nvme1tb/repos/triple-hybrid-rag
+configfile: pyproject.toml
+plugins: langsmith-0.7.32, anyio-4.13.0, asyncio-1.3.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 11 items
+
+tests/test_docs_consistency.py::test_required_operational_docs_exist_and_cover_topics PASSED [  9%]
+tests/test_docs_consistency.py::test_docs_match_compose_and_kubernetes_profiles PASSED [ 18%]
+tests/test_docs_consistency.py::test_docs_label_advanced_features_and_optional_providers_safely PASSED [ 27%]
+tests/test_docs_consistency.py::test_api_reference_tracks_openapi_v1_contract PASSED [ 36%]
+tests/test_docs_consistency.py::test_task24_dashboard_contract_docs_are_explicit PASSED [ 45%]
+tests/test_docs_consistency.py::test_frontend_api_types_are_single_sourced PASSED [ 54%]
+tests/test_docs_consistency.py::test_governance_cli_docs_include_exit_codes PASSED [ 63%]
+tests/test_docs_consistency.py::test_governance_cli_docs_cover_no_mutation_and_offline_defaults PASSED [ 72%]
+tests/test_docs_consistency.py::test_claim_chain_docs_define_export_governance_and_status_semantics PASSED [ 81%]
+tests/test_docs_consistency.py::test_docs_include_user_decision_and_migration_safety_contracts PASSED [ 90%]
+tests/test_docs_consistency.py::test_web_server_implementation_ledger_exists_and_covers_contract_surface PASSED [100%]
+
+============================== 11 passed in 0.02s ==============================
+
+$ uv run python scripts/export_openapi.py --check
+OpenAPI v1 contract check passed
+
+docs_consistency_exit= 0
+openapi_check_exit= 0

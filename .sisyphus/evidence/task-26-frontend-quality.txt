@@ -1,0 +1,21 @@
+Task 26 frontend quality evidence
+Date: 2026-04-30
+
+Commands:
+- cd dashboard/frontend && npm run lint
+- cd dashboard/frontend && npm run build
+- uv run ruff check src/ tests/ dashboard/backend/
+
+Results:
+- npm run lint: PASS. ESLint completed with exit 0.
+- npm run build: PASS. TypeScript build and Vite production build completed with exit 0.
+- npm run build warning: Vite reported the existing GraphViewer chunk is larger than 500 kB after minification; this is a bundle-size warning, not a build failure.
+- uv run ruff check src/ tests/ dashboard/backend/: PASS. Ruff reported all checks passed.
+
+Changed-file diagnostics:
+- dashboard/frontend/src/hooks/TenantContext.tsx: no diagnostics.
+- dashboard/frontend/src/hooks/tenantContextCore.ts: no diagnostics.
+- dashboard/frontend/src/hooks/useApi.ts: no diagnostics.
+- dashboard/frontend/src/components/DatabaseBrowser.tsx: no diagnostics.
+- dashboard/frontend/src/components/Sidebar.tsx: no diagnostics.
+- dashboard/frontend/src/components/TenantManager.tsx: no diagnostics.

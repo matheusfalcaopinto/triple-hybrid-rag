@@ -1,0 +1,166 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - heading "Triple-Hybrid-RAG" [level=1] [ref=e6]
+      - generic [ref=e7]: Dashboard v1.0
+    - combobox [ref=e10] [cursor=pointer]:
+      - option "Default Tenant" [selected]
+      - option "Rare Earth — Critical Minerals"
+      - option "Tenant A — Research"
+      - option "Tenant B — Legal"
+      - option "Tenant C — Engineering"
+    - navigation [ref=e12]:
+      - generic [ref=e13] [cursor=pointer]:
+        - img [ref=e14]
+        - generic [ref=e19]: Dashboard
+      - generic [ref=e20] [cursor=pointer]:
+        - img [ref=e21]
+        - generic [ref=e24]: Configuration
+      - generic [ref=e25] [cursor=pointer]:
+        - img [ref=e26]
+        - generic [ref=e29]: File Ingestion
+      - generic [ref=e30] [cursor=pointer]:
+        - img [ref=e31]
+        - generic [ref=e34]: Query Interface
+      - generic [ref=e35] [cursor=pointer]:
+        - img [ref=e36]
+        - generic [ref=e40]: RAG Studio
+      - generic [ref=e41] [cursor=pointer]:
+        - img [ref=e42]
+        - generic [ref=e46]: Database Browser
+      - generic [ref=e47] [cursor=pointer]:
+        - img [ref=e48]
+        - generic [ref=e54]: Graph Visualization
+      - generic [ref=e55] [cursor=pointer]:
+        - img [ref=e56]
+        - generic [ref=e57]: Analytics
+      - generic [ref=e58] [cursor=pointer]:
+        - img [ref=e59]
+        - generic [ref=e65]: Pipeline Editor
+      - generic [ref=e66] [cursor=pointer]:
+        - img [ref=e67]
+        - generic [ref=e69]: Chat
+      - generic [ref=e70] [cursor=pointer]:
+        - img [ref=e71]
+        - generic [ref=e74]: History
+      - generic [ref=e75] [cursor=pointer]:
+        - img [ref=e76]
+        - generic [ref=e79]: Review Queue
+      - generic [ref=e80] [cursor=pointer]:
+        - img [ref=e81]
+        - generic [ref=e83]: GPU Telemetry
+      - generic [ref=e84] [cursor=pointer]:
+        - img [ref=e85]
+        - generic [ref=e87]: Setup Wizard
+      - generic [ref=e88] [cursor=pointer]:
+        - img [ref=e89]
+        - generic [ref=e91]: Model Admin
+      - generic [ref=e92] [cursor=pointer]:
+        - img [ref=e93]
+        - generic [ref=e95]: Providers
+      - generic [ref=e96] [cursor=pointer]:
+        - img [ref=e97]
+        - generic [ref=e99]: Claim/Evidence
+    - generic [ref=e100]:
+      - generic [ref=e101]: Powered by
+      - generic [ref=e102]: PostgreSQL + pgvector + PuppyGraph
+  - main [ref=e103]:
+    - generic [ref=e109]:
+      - generic [ref=e110]:
+        - heading "LLM Providers" [level=2] [ref=e111]
+        - paragraph [ref=e112]: Configure and manage AI model providers for answer generation
+      - generic [ref=e113]:
+        - button "Llm 1" [ref=e114] [cursor=pointer]:
+          - text: Llm
+          - generic [ref=e115]: "1"
+        - button "Embedding 1" [ref=e116] [cursor=pointer]:
+          - text: Embedding
+          - generic [ref=e117]: "1"
+        - button "Reranker 1" [ref=e118] [cursor=pointer]:
+          - text: Reranker
+          - generic [ref=e119]: "1"
+        - button "Ocr 2" [ref=e120] [cursor=pointer]:
+          - text: Ocr
+          - generic [ref=e121]: "2"
+      - generic [ref=e122]:
+        - heading "Provider Catalog" [level=3] [ref=e124]
+        - paragraph [ref=e125]: Select a provider type to add a new profile. Each tenant can have multiple profiles per type.
+        - generic [ref=e126]:
+          - generic [ref=e127] [cursor=pointer]:
+            - img [ref=e129]
+            - heading "OpenAI-Compatible" [level=4] [ref=e132]
+            - paragraph [ref=e133]: Any OpenAI-compatible API endpoint
+            - generic [ref=e134]:
+              - generic [ref=e135]: API Key Required
+              - generic [ref=e136]: Add Profile
+          - generic [ref=e137] [cursor=pointer]:
+            - img [ref=e139]
+            - heading "Local VRAG" [level=4] [ref=e141]
+            - paragraph [ref=e142]: Local Vision-RAG inference server
+            - generic [ref=e143]:
+              - generic [ref=e144]: No API Key
+              - generic [ref=e145]: Add Profile
+          - generic [ref=e146] [cursor=pointer]:
+            - img [ref=e148]
+            - heading "Ollama" [level=4] [ref=e150]
+            - paragraph [ref=e151]: Local Ollama server at localhost:11434
+            - generic [ref=e152]:
+              - generic [ref=e153]: No API Key
+              - generic [ref=e154]: Add Profile
+          - generic [ref=e155] [cursor=pointer]:
+            - img [ref=e157]
+            - heading "Anthropic" [level=4] [ref=e159]
+            - paragraph [ref=e160]: Anthropic Claude models via API
+            - generic [ref=e161]:
+              - generic [ref=e162]: API Key Required
+              - generic [ref=e163]: Add Profile
+      - generic [ref=e164]:
+        - generic [ref=e165]:
+          - generic [ref=e166]:
+            - generic [ref=e167]:
+              - heading "GLM-OCR" [level=4] [ref=e168]
+              - generic [ref=e169]: local_vrag
+              - generic [ref=e170]: ocr
+              - generic [ref=e171]: Active
+            - generic [ref=e172]:
+              - generic [ref=e173]: Ready
+              - generic [ref=e174]: 6/10/2026, 6:37:04 PM
+          - generic [ref=e175]:
+            - generic [ref=e176]:
+              - generic [ref=e177]: "Model:"
+              - code [ref=e178]: ocr
+            - generic [ref=e179]:
+              - generic [ref=e180]: "URL:"
+              - code [ref=e181]: http://127.0.0.1:5455
+            - generic [ref=e182]:
+              - generic [ref=e183]: "API Key:"
+              - generic [ref=e184]: No API key
+          - generic [ref=e185]:
+            - button "Check Readiness" [ref=e186] [cursor=pointer]
+            - button "Deactivate" [ref=e187] [cursor=pointer]
+            - button "Edit" [ref=e188] [cursor=pointer]
+            - button "Delete" [ref=e189] [cursor=pointer]
+        - generic [ref=e190]:
+          - generic [ref=e191]:
+            - generic [ref=e192]:
+              - heading "Tesseract-OCR" [level=4] [ref=e193]
+              - generic [ref=e194]: local_vrag
+              - generic [ref=e195]: ocr
+            - generic [ref=e196]:
+              - generic [ref=e197]: Ready
+              - generic [ref=e198]: 6/11/2026, 6:35:42 PM
+          - generic [ref=e199]:
+            - generic [ref=e200]:
+              - generic [ref=e201]: "Model:"
+              - code [ref=e202]: tesseract
+            - generic [ref=e203]:
+              - generic [ref=e204]: "URL:"
+              - code [ref=e205]: http://127.0.0.1:5455
+            - generic [ref=e206]:
+              - generic [ref=e207]: "API Key:"
+              - generic [ref=e208]: No API key
+          - generic [ref=e209]:
+            - button "Check Readiness" [ref=e210] [cursor=pointer]
+            - button "Activate" [ref=e211] [cursor=pointer]
+            - button "Edit" [ref=e212] [cursor=pointer]
+            - button "Delete" [ref=e213] [cursor=pointer]

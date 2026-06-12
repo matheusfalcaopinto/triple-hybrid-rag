@@ -1,0 +1,22 @@
+Task 9 docs consistency evidence, 2026-05-07
+
+Command run:
+uv run pytest tests/test_docs_consistency.py -v
+
+Result:
+Passed. 11 tests passed in 0.02s.
+
+Relevant updated references:
+- docs/ARCHITECTURE.md:79 documents opt-in semantic boundary planning, default disabled state, parent and child chunk compatibility, no direct SemanticChunk storage, and provider-backed boundary detection staying off by default.
+- docs/ARCHITECTURE.md:81 documents that existing corpora, including rare-earth, are not automatically re-chunked or re-embedded.
+- docs/ARCHITECTURE.md:83 documents durable tenant-scoped ontology suggestions, explicit review, unknown safe label policy, and unsafe label rejection.
+- docs/ARCHITECTURE.md:94 adds chunk and embedding replacement to the explicit approval rule for destructive migration work.
+- docs/SYSTEM_ARCHITECTURE_WALKTHROUGH.md:245 updates the semantic chunking section to the current semantic boundary planner contract.
+- docs/SYSTEM_ARCHITECTURE_WALKTHROUGH.md:251 confirms parent and child chunk output compatibility and no direct SemanticChunk row storage.
+- docs/SYSTEM_ARCHITECTURE_WALKTHROUGH.md:253 confirms no automatic existing-corpus rewrite and provider-backed boundary detection disabled by default.
+- docs/SYSTEM_ARCHITECTURE_WALKTHROUGH.md:281 records current semantic chunking defaults, including `rag_semantic_chunking_embedding_boundary_enabled` and env `RAG_SEMANTIC_CHUNKING_EMBEDDING_BOUNDARY_ENABLED`.
+- docs/SYSTEM_ARCHITECTURE_WALKTHROUGH.md:401 documents reviewed tenant ontology suggestions and no automatic canonical label promotion.
+- docs/SYSTEM_ARCHITECTURE_WALKTHROUGH.md:403 documents unknown safe label policy and unsafe label guardrails.
+- docs/legacy-implementation/ARCHITECTURE.md:34 notes opt-in semantic boundary planning while preserving parent and child chunks.
+- docs/legacy-implementation/ARCHITECTURE.md:36 notes no automatic re-chunking or re-embedding of existing corpora.
+- docs/legacy-implementation/ARCHITECTURE.md:48 notes durable reviewed ontology suggestions and safe-label policy.

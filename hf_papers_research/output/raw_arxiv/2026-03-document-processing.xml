@@ -1,0 +1,157 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/C6OVUysR7si+5yUH+rhlNKKOw5Q</id>
+  <title>arXiv Query: search_query=all:"document processing" AND submittedDate:"202603010000 TO 202603312359"&amp;id_list=&amp;start=0&amp;max_results=100</title>
+  <updated>2026-04-28T13:54:51Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:%22document+processing%22+AND+submittedDate:%22202603010000+TO+202603312359%22&amp;start=0&amp;max_results=100&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>100</opensearch:itemsPerPage>
+  <opensearch:totalResults>6</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2603.29231v1</id>
+    <title>Beyond pass@1: A Reliability Science Framework for Long-Horizon LLM Agents</title>
+    <updated>2026-03-31T03:56:39Z</updated>
+    <link href="https://arxiv.org/abs/2603.29231v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.29231v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Existing benchmarks measure capability -- whether a model succeeds on a single attempt -- but production deployments
+  require reliability -- consistent success across repeated attempts on tasks of varying duration. We show these
+  properties diverge systematically as task duration grows, and that pass@1 on short tasks is structurally blind to
+  this divergence.
+  We introduce a reliability science framework for long-horizon LLM agents with four metrics: Reliability Decay Curve
+  (RDC), Variance Amplification Factor (VAF), Graceful Degradation Score (GDS), and Meltdown Onset Point (MOP). We
+  evaluate 10 models across 23,392 episodes on a 396-task benchmark spanning four duration buckets and three domains.
+  Key findings: (1) reliability decay is domain-stratified -- SE GDS drops from 0.90 to 0.44 while document processing
+  is nearly flat (0.74 to 0.71); (2) VAF bifurcates by capability tier -- high VAF is a capability signature, not an
+  instability signal; (3) capability and reliability rankings diverge substantially, with multi-rank inversions at long
+  horizons; (4) frontier models have the highest meltdown rates (up to 19%) because they attempt ambitious multi-step
+  strategies that sometimes spiral; and (5) memory scaffolds universally hurt long-horizon performance across all 10
+  models. These results motivate reliability as a first-class evaluation dimension alongside capability.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-31T03:56:39Z</published>
+    <arxiv:comment>23 pages, 4 figures</arxiv:comment>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Aaditya Khanal</name>
+    </author>
+    <author>
+      <name>Yangyang Tao</name>
+    </author>
+    <author>
+      <name>Junxiu Zhou</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.22651v1</id>
+    <title>Benchmarking Multi-Agent LLM Architectures for Financial Document Processing: A Comparative Study of Orchestration Patterns, Cost-Accuracy Tradeoffs and Production Scaling Strategies</title>
+    <updated>2026-03-24T00:02:47Z</updated>
+    <link href="https://arxiv.org/abs/2603.22651v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.22651v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The adoption of large language models (LLMs) for structured information extraction from financial documents has accelerated rapidly, yet production deployments face fundamental architectural decisions with limited empirical guidance. We present a systematic benchmark comparing four multi-agent orchestration architectures: sequential pipeline, parallel fan-out with merge, hierarchical supervisor-worker and reflexive self-correcting loop. These are evaluated across five frontier and open-weight LLMs on a corpus of 10,000 SEC filings (10-K, 10-Q and 8-K forms). Our evaluation spans 25 extraction field types covering governance structures, executive compensation and financial metrics, measured along five axes: field-level F1, document-level accuracy, end-to-end latency, cost per document and token efficiency. We find that reflexive architectures achieve the highest field-level F1 (0.943) but at 2.3x the cost of sequential baselines, while hierarchical architectures occupy the most favorable position on the cost-accuracy Pareto frontier (F1 0.921 at 1.4x cost). We further present ablation studies on semantic caching, model routing and adaptive retry strategies, demonstrating that hybrid configurations can recover 89\% of the reflexive architecture's accuracy gains at only 1.15x baseline cost. Our scaling analysis from 1K to 100K documents per day reveals non-obvious throughput-accuracy degradation curves that inform capacity planning. These findings provide actionable guidance for practitioners deploying multi-agent LLM systems in regulated financial environments.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-24T00:02:47Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Siddhant Kulkarni</name>
+    </author>
+    <author>
+      <name>Yukta Kulkarni</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.12824v1</id>
+    <title>NanoVDR: Distilling a 2B Vision-Language Retriever into a 70M Text-Only Encoder for Visual Document Retrieval</title>
+    <updated>2026-03-13T09:24:23Z</updated>
+    <link href="https://arxiv.org/abs/2603.12824v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.12824v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Vision-Language Model (VLM) based retrievers have advanced visual document retrieval (VDR) to impressive quality. They require the same multi-billion parameter encoder for both document indexing and query encoding, incurring high latency and GPU dependence even for plain-text queries. We observe that this design is unnecessarily symmetric: documents are visually complex and demand strong visual understanding, whereas queries are just short text strings. NanoVDR exploits this query--document asymmetry by decoupling the two encoding paths: a frozen 2B VLM teacher indexes documents offline, while a distilled text-only student as small as 69M parameters encodes queries at inference. The key design choice is the distillation objective. Through systematic comparison of six objectives across three backbones and 22 ViDoRe benchmark datasets, we find that pointwise cosine alignment on query text consistently outperforms ranking-based and contrastive alternatives, while requiring only pre-cached teacher query embeddings and no document processing during training. Furthermore, we identify cross-lingual transfer as the primary performance bottleneck, and resolve it cheaply by augmenting training data with machine-translated queries. The resulting NanoVDR-S-Multi (DistilBERT, 69M) retains 95.1\% of teacher quality and outperforms DSE-Qwen2 (2B) on v2 and v3 with 32$\times$ fewer parameters and 50$\times$ lower CPU query latency, at a total training cost under 13 GPU-hours.</summary>
+    <category term="cs.IR" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-13T09:24:23Z</published>
+    <arxiv:primary_category term="cs.IR"/>
+    <author>
+      <name>Zhuchenyang Liu</name>
+    </author>
+    <author>
+      <name>Yao Zhang</name>
+    </author>
+    <author>
+      <name>Yu Xiao</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.10249v2</id>
+    <title>DUCTILE: Agentic LLM Orchestration of Engineering Analysis in Product Development Practice</title>
+    <updated>2026-03-17T02:22:06Z</updated>
+    <link href="https://arxiv.org/abs/2603.10249v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.10249v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Engineering analysis automation in product development relies on rigid interfaces between tools, data formats and documented processes. When these interfaces change, as they routinely do as the product evolves in the engineering ecosystem, the automation support breaks. This paper presents a DUCTILE (Delegated, User-supervised Coordination of Tool- and document-Integrated LLM-Enabled) agentic orchestration, an approach for developing, executing and evaluating LLM-based agentic automation support of engineering analysis tasks. The approach separates adaptive orchestration, performed by the LLM agent, from deterministic execution, performed by verified engineering tools. The agent interprets documented design practices, inspects input data and adapts the processing path, while the engineer supervises and exercises final judgment. DUCTILE is demonstrated on an industrial structural analysis task at an aerospace manufacturer, where the agent handled input deviations in format, units, naming conventions and methodology that would break traditional scripted pipelines. Evaluation against expert-defined acceptance criteria and deployment with practicing engineers confirm that the approach produces correct, methodologically compliant results across 10 repeated independent runs. The paper discusses the paradigm shift and the practical consequences of adopting agentic automation, including unintended effects on the nature of engineering work when removing mundane tasks and creating an exhausting supervisory role.</summary>
+    <category term="cs.SE" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.HC" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-10T22:00:47Z</published>
+    <arxiv:comment>22 pages, including supplemental material. 9 Figures</arxiv:comment>
+    <arxiv:primary_category term="cs.SE"/>
+    <author>
+      <name>Alejandro Pradas-Gomez</name>
+    </author>
+    <author>
+      <name>Arindam Brahma</name>
+    </author>
+    <author>
+      <name>Ola Isaksson</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.05942v1</id>
+    <title>Adaptive Radial Projection on Fourier Magnitude Spectrum for Document Image Skew Estimation</title>
+    <updated>2026-03-06T06:20:41Z</updated>
+    <link href="https://arxiv.org/abs/2603.05942v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.05942v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Skew estimation is one of the vital tasks in document processing systems, especially for scanned document images, because its performance impacts subsequent steps directly. Over the years, an enormous number of researches focus on this challenging problem in the rise of digitization age. In this research, we first propose a novel skew estimation method that extracts the dominant skew angle of the given document image by applying an Adaptive Radial Projection on the 2D Discrete Fourier Magnitude spectrum. Second, we introduce a high quality skew estimation dataset DISE-2021 to assess the performance of different estimators. Finally, we provide comprehensive analyses that focus on multiple improvement aspects of Fourier-based methods. Our results show that the proposed method is robust, reliable, and outperforms all compared methods. The source code is available at https://github.com/phamquiluan/jdeskew.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-06T06:20:41Z</published>
+    <arxiv:comment>This paper has been accepted to ICIP 2022</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Luan Pham</name>
+    </author>
+    <author>
+      <name>Phu Hao Hoang</name>
+    </author>
+    <author>
+      <name>Xuan Toan Mai</name>
+    </author>
+    <author>
+      <name>Tuan Anh Tran</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.23511v1</id>
+    <title>DISCO: Document Intelligence Suite for COmparative Evaluation</title>
+    <updated>2026-03-04T14:47:34Z</updated>
+    <link href="https://arxiv.org/abs/2603.23511v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.23511v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Document intelligence requires accurate text extraction and reliable reasoning over document content. We introduce \textbf{DISCO}, a \emph{Document Intelligence Suite for COmparative Evaluation}, that evaluates optical character recognition (OCR) pipelines and vision-language models (VLMs) separately on parsing and question answering across diverse document types, including handwritten text, multilingual scripts, medical forms, infographics, and multi-page documents. Our evaluation shows that performance varies substantially across tasks and document characteristics, underscoring the need for complexity-aware approach selection. OCR pipelines are generally more reliable for handwriting and for long or multi-page documents, where explicit text grounding supports text-heavy reasoning, while VLMs perform better on multilingual text and visually rich layouts. Task-aware prompting yields mixed effects, improving performance on some document types while degrading it on others. These findings provide empirical guidance for selecting document processing strategies based on document structure and reasoning demands.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-04T14:47:34Z</published>
+    <arxiv:comment>Accepted at the ICLR 2026 Workshop on Multimodal Intelligence (MMIntelligence). 10 pages, 7 figures</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Kenza Benkirane</name>
+    </author>
+    <author>
+      <name>Dan Goldwater</name>
+    </author>
+    <author>
+      <name>Martin Asenov</name>
+    </author>
+    <author>
+      <name>Aneiss Ghodsi</name>
+    </author>
+  </entry>
+</feed>

@@ -1,0 +1,14 @@
+Task 4 session isolation curl evidence
+
+# create tenant-a
+{"session":{"session_id":"task4-tenant-a","tenant_id":"tenant-a","subject_id":"alice","state":{"current_tenant":"tenant-a"},"metadata":{"source":"curl-evidence","persistence":"memory","persistence_degraded":true},"last_trace_id":null,"expires_at":"2026-06-03T21:45:53.197795+00:00","created_at":"2026-06-02T21:45:53.197795+00:00","updated_at":"2026-06-02T21:45:53.197795+00:00"}}
+# create tenant-b
+{"session":{"session_id":"task4-tenant-b","tenant_id":"tenant-b","subject_id":"bob","state":{"current_tenant":"tenant-b"},"metadata":{"source":"curl-evidence","persistence":"memory","persistence_degraded":true},"last_trace_id":null,"expires_at":"2026-06-03T21:45:53.204361+00:00","created_at":"2026-06-02T21:45:53.204361+00:00","updated_at":"2026-06-02T21:45:53.204361+00:00"}}
+# cross-tenant patch tenant-b against tenant-a session; expect 404 and no mutation
+{"detail":"Session not found"}
+status=404
+
+# owner read tenant-a; expect no current_page mutation
+{"session":{"session_id":"task4-tenant-a","tenant_id":"tenant-a","subject_id":"alice","state":{"current_tenant":"tenant-a"},"metadata":{"source":"curl-evidence","persistence":"memory","persistence_degraded":true},"last_trace_id":null,"expires_at":"2026-06-03T21:45:53.197795+00:00","created_at":"2026-06-02T21:45:53.197795+00:00","updated_at":"2026-06-02T21:45:53.197795+00:00"}}
+# current by explicit wrong tenant; expect null session
+{"session":null}

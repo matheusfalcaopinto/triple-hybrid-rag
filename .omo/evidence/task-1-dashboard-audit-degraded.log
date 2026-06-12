@@ -1,0 +1,10 @@
+COMMAND: degraded audit record for safe startup/API smoke
+WORKDIR: /mnt/nvme1tb/repos/triple-hybrid-rag
+EXIT_CODE: 0
+SUMMARY: See dashboard-runtime-audit/api-smoke.log and backend-startup.log; missing services/provider keys/DB are degraded findings, not audit blockers.
+DETAILS:
+- Backend was unavailable initially during API smoke, then safe uvicorn startup succeeded.
+- Missing/disabled optional GPU telemetry rendered as an unavailable state in the browser, not as an audit blocker.
+- /v1/query returned 404 and is recorded as a runtime failure rather than blocking ledger completion.
+- Browser HTTPS required self-signed certificate bypass via Playwright CDP for local audit.
+UPDATED_AT: 2026-06-02T21:34:11+00:00

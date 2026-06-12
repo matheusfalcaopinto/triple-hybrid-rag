@@ -1,0 +1,12 @@
+Task 24 docs, fake provider, and readiness contract evidence
+
+Command: uv run pytest tests/test_docs_consistency.py -v
+Outcome: passed, 8 tests passed.
+
+Focused checks added or updated:
+- API docs track every required /v1 path from scripts/export_openapi.py, including provider config/readiness, traces, ingestion jobs, database browser, protected blobs, and graph entity detail.
+- Dashboard docs and frontend docs must mention readiness conditions: Configured, PolicyAllowed, EndpointSafe, Reachable, Authenticated, ModelCompatible, DimensionsCompatible, and Ready.
+- Docs must describe retrieval_only, generated, refused, and verification_failed answer states, answer verification status, fake and test-only provider limits, and live provider test gating.
+- Frontend API type contracts are checked so useApi.ts imports and re-exports types from src/types/index.ts and does not redeclare core API interfaces.
+
+Docs outcome: fake and test-only providers are documented as test or mock surfaces only, not production-ready runtime providers. Compatibility /api routes remain documented only for /api/config, /api/info, /api/ingest/upload, and /api/tenants.

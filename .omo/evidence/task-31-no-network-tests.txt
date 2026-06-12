@@ -1,0 +1,11 @@
+Task 31 no-network integration evidence
+
+Command:
+NO_NETWORK=1 uv run pytest tests/ dashboard/backend/tests/ -v
+
+Result:
+744 passed, 9 skipped in 10.73s.
+
+Notes:
+- Jina E2E tests skipped as expected without JINA_API_KEY under the no-network profile.
+- This command was rerun after the final module-form mypy hardening changes.

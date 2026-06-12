@@ -1,0 +1,6 @@
+Command summary:
+- `uv run pytest tests/test_chunker.py tests/test_entity_extraction.py tests/test_entity_extractor.py tests/test_graph_fact_promotion.py tests/test_ontology_suggestions.py -v` passed.
+
+Verified coverage:
+- Approved dynamic labels, suggestion-pending labels, and rejected unsafe labels remain covered.
+- Relation candidate inserts preserve raw metadata and confidence while staying deterministic.

@@ -1,0 +1,19 @@
+Task 24 frontend API type contract evidence
+
+Command: lsp_diagnostics dashboard/frontend/src/types/index.ts dashboard/frontend/src/hooks/useApi.ts scripts/export_openapi.py tests/test_docs_consistency.py
+Outcome: passed, no diagnostics found on all changed TypeScript and Python files after fixes.
+
+Command: uv run python scripts/export_openapi.py --check
+Outcome: passed, printed "OpenAPI v1 contract check passed".
+
+Command: npm run build
+Working directory: dashboard/frontend
+Outcome: passed. TypeScript project build completed and Vite built 921 modules. Vite reported the existing chunk-size warning for GraphViewer, but exited successfully.
+
+Command: uv run ruff check scripts/export_openapi.py tests/test_docs_consistency.py
+Outcome: passed, printed "All checks passed!".
+
+Command: uv run ruff format --check scripts/export_openapi.py tests/test_docs_consistency.py
+Outcome: passed, printed "2 files already formatted".
+
+Contract change: dashboard/frontend/src/types/index.ts is now the shared frontend API type source. dashboard/frontend/src/hooks/useApi.ts imports and re-exports those types instead of declaring duplicate API interfaces.

@@ -1,0 +1,5 @@
+Verification passed on 2026-05-13.
+
+- `npx tsc --noEmit` completed successfully in `dashboard/frontend`.
+- `npx eslint src/types/index.ts` completed successfully in `dashboard/frontend`.
+- `lsp_diagnostics` reported no diagnostics for `dashboard/frontend/src/types/index.ts`.

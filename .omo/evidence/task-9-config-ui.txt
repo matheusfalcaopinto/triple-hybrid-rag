@@ -1,0 +1,17 @@
+Task 9 frontend config UI evidence
+
+Command:
+npm test -- Task23OperationalPanels.test.tsx --run
+
+Working directory:
+dashboard/frontend
+
+Result:
+Exit code 0
+
+Summary:
+src/components/Task23OperationalPanels.test.tsx passed
+5 tests passed
+
+Observed:
+The config panel masks secret values, keeps metadata options working, shows reload failure without false success, demotes Jina/provider raw fields into Advanced Runtime Overrides, points recommended LLM setup to Providers, and preserves existing operational panel contracts.

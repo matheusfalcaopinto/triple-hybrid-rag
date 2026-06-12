@@ -1,0 +1,1930 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Triple-Hybrid RAG — Cyber Command</title>
+  <style>
+    /* ═══════════════════════════════════════════════════════════════════
+       CYBER COMMAND — Bold Tech Utility Dark
+       Deep void + neon green accent + glow effects + glass panels
+       ═══════════════════════════════════════════════════════════════════ */
+
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+    :root {
+      /* ── Core surfaces ── */
+      --bg:            #050a05;
+      --surface:       #0a100a;
+      --surface-alt:   #0e180e;
+      --surface-glass: color-mix(in oklch, #0a100a 75%, transparent);
+
+      /* ── Foreground ── */
+      --fg:            #e8ecf2;
+      --fg-2:          #b0b8c8;
+      --muted:         #5c6478;
+
+      /* ── Accent — electric green ── */
+      --accent:        #00ff66;
+      --accent-on:     #001a0a;
+      --accent-glow:   0 0 18px rgba(0, 255, 102, 0.35), 0 0 4px rgba(0, 255, 102, 0.6);
+      --accent-soft:   color-mix(in oklch, var(--accent) 12%, transparent);
+      --accent-solid:  color-mix(in oklch, var(--accent) 25%, transparent);
+
+      /* ── Status colors ── */
+      --success:       #00ff88;
+      --success-glow:  0 0 12px rgba(0, 255, 136, 0.3);
+      --warn:          #ffb800;
+      --warn-glow:     0 0 12px rgba(255, 184, 0, 0.3);
+      --danger:        #ff3366;
+      --danger-glow:   0 0 12px rgba(255, 51, 102, 0.3);
+
+      /* ── Borders ── */
+      --border:        #142214;
+      --border-glow:   #1e301e;
+      --border-accent: color-mix(in oklch, var(--accent) 30%, transparent);
+
+      /* ── Typography ── */
+      --font-display: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --font-body:    'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --font-mono:    'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+      /* ── Radii ── */
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+
+      /* ── Elevation ── */
+      --elev-card:    0 4px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border);
+      --elev-glow:    0 4px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border-accent), 0 0 32px rgba(0, 255, 102, 0.06);
+
+      /* ── Layout ── */
+      --sidebar-w: 260px;
+      --sidebar-collapsed-w: 58px;
+      --topbar-h:  60px;
+      --sidebar-transition: 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; font-size: 15px; }
+
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ═══════ Background grid ═══════ */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 255, 102, 0.014) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 102, 0.014) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+    h1, h2, h3, h4 { text-wrap: balance; }
+
+    /* ════════════════════════════════════════════════
+       SIDEBAR
+       ════════════════════════════════════════════════ */
+    .sidebar {
+      width: var(--sidebar-w); height: 100vh; position: fixed; left: 0; top: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border-glow);
+      display: flex; flex-direction: column;
+      z-index: 30; overflow: hidden;
+    }
+
+    .sidebar-brand {
+      padding: 18px 22px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .sidebar-brand .logo-icon {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), color-mix(in oklch, var(--accent) 50%, #00aa44));
+      display: grid; place-items: center;
+      color: var(--accent-on); font-family: var(--font-mono);
+      font-size: 18px; font-weight: 800;
+      box-shadow: var(--accent-glow);
+    }
+    .sidebar-brand .logo-text {
+      font-family: var(--font-display); font-size: 16px;
+      font-weight: 700; letter-spacing: -0.02em;
+      color: var(--fg);
+    }
+
+    .sidebar-nav {
+      flex: 1; overflow-y: auto; padding: 10px 14px;
+      display: flex; flex-direction: column; gap: 1px;
+    }
+    .sidebar-nav .nav-section {
+      font-family: var(--font-mono); font-size: 10px;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--muted); padding: 14px 8px 6px;
+      font-weight: 600;
+    }
+    .sidebar-nav .nav-section:first-child { padding-top: 6px; }
+
+    .sidebar-nav .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 14px; border-radius: var(--radius-sm);
+      font-size: 13px; font-weight: 500;
+      color: var(--fg-2); transition: all 0.15s ease;
+      position: relative; overflow: hidden;
+    }
+    .sidebar-nav .nav-item::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(90deg, var(--accent-soft), transparent);
+      opacity: 0; transition: opacity 0.2s;
+    }
+    .sidebar-nav .nav-item:hover::before { opacity: 1; }
+    .sidebar-nav .nav-item:hover { color: var(--fg); }
+    .sidebar-nav .nav-item.active {
+      background: var(--accent-soft); color: var(--accent);
+      font-weight: 600;
+    }
+    .sidebar-nav .nav-item .nav-icon {
+      width: 20px; height: 20px; display: grid; place-items: center;
+      font-size: 14px; position: relative; z-index: 1;
+    }
+
+    .sidebar-footer {
+      padding: 14px 20px; border-top: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 11px;
+      color: var(--muted); letter-spacing: 0.03em;
+    }
+    .sidebar-footer .dot { color: var(--success); margin-right: 6px; }
+
+    /* ── Sidebar toggle button ── */
+    .sidebar-toggle {
+      width: 28px; height: 28px; border-radius: 6px;
+      display: grid; place-items: center;
+      color: var(--muted); cursor: pointer;
+      transition: all 0.2s; background: transparent; border: none;
+      font-size: 11px; font-family: var(--font-mono);
+      flex-shrink: 0; margin-left: auto;
+    }
+    .sidebar-toggle:hover { color: var(--accent); background: var(--accent-soft); }
+    .sidebar-toggle .chevron { transition: transform var(--sidebar-transition); display: inline-block; }
+
+    /* ═══════ Collapsed sidebar state ═══════ */
+    body.sidebar-collapsed .sidebar {
+      width: var(--sidebar-collapsed-w);
+    }
+    body.sidebar-collapsed .sidebar-brand .logo-text,
+    body.sidebar-collapsed .sidebar-nav .nav-section,
+    body.sidebar-collapsed .sidebar-nav .nav-item .nav-label,
+    body.sidebar-collapsed .sidebar-footer .version-text { display: none; }
+
+    body.sidebar-collapsed .sidebar-brand { justify-content: center; padding: 18px 10px; }
+    body.sidebar-collapsed .sidebar-nav { padding: 10px 8px; align-items: center; }
+    body.sidebar-collapsed .sidebar-nav .nav-item {
+      justify-content: center; padding: 11px 8px; border-radius: var(--radius-sm);
+    }
+    body.sidebar-collapsed .sidebar-nav .nav-item .nav-icon {
+      margin: 0; font-size: 17px; width: 24px; height: 24px;
+    }
+    body.sidebar-collapsed .sidebar-footer { padding: 12px 10px; justify-content: center; }
+    body.sidebar-collapsed .sidebar-toggle .chevron { transform: rotate(180deg); }
+
+    body.sidebar-collapsed .topbar { left: var(--sidebar-collapsed-w); }
+    body.sidebar-collapsed .main { margin-left: var(--sidebar-collapsed-w); }
+
+    /* ════════════════════════════════════════════════
+       TOPBAR
+       ════════════════════════════════════════════════ */
+    .topbar {
+      position: fixed; top: 0; left: var(--sidebar-w); right: 0;
+      height: var(--topbar-h); z-index: 20;
+      background: color-mix(in oklch, var(--surface) 88%, transparent);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border-glow);
+      display: flex; align-items: center;
+      justify-content: space-between; padding: 0 28px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 16px; }
+    .topbar-right { display: flex; align-items: center; gap: 14px; }
+
+    .tenant-select {
+      padding: 6px 14px; border: 1px solid var(--border-glow);
+      border-radius: var(--radius-sm); background: var(--surface);
+      color: var(--fg); font-size: 13px; font-family: var(--font-mono);
+      cursor: pointer; font-weight: 500;
+      transition: border-color 0.15s;
+    }
+    .tenant-select:focus { border-color: var(--accent); outline: none; }
+
+    .topbar-right .user-avatar {
+      width: 34px; height: 34px; border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent), color-mix(in oklch, var(--accent) 60%, #008833));
+      color: var(--accent-on); display: grid; place-items: center;
+      font-size: 13px; font-weight: 700; font-family: var(--font-mono);
+      box-shadow: 0 0 12px rgba(0, 255, 102, 0.2);
+    }
+    .topbar-right .user-name { font-size: 13px; color: var(--fg-2); font-weight: 500; }
+
+    .badge-dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
+    .badge-dot.ok    { background: var(--success); box-shadow: var(--success-glow); }
+    .badge-dot.warn  { background: var(--warn);    box-shadow: var(--warn-glow); }
+    .badge-dot.err   { background: var(--danger);  box-shadow: var(--danger-glow); }
+
+    /* ════════════════════════════════════════════════
+       MAIN CONTENT
+       ════════════════════════════════════════════════ */
+    .main {
+      margin-left: var(--sidebar-w); margin-top: var(--topbar-h);
+      flex: 1; min-height: calc(100vh - var(--topbar-h));
+      padding: 32px 36px; position: relative; z-index: 1;
+    }
+    .page-view { display: none; }
+    .page-view.active { display: block; }
+
+    /* ── Page header ── */
+    .page-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 28px;
+    }
+    .page-header h1 {
+      font-family: var(--font-display); font-size: 28px;
+      font-weight: 800; letter-spacing: -0.03em;
+      color: var(--fg);
+    }
+    .page-header .page-actions { display: flex; gap: 10px; }
+
+    /* ════════════════════════════════════════════════
+       STAT CARDS — dramatic numbers
+       ════════════════════════════════════════════════ */
+    .stat-cards {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 18px; margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 22px 24px;
+      position: relative; overflow: hidden;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .stat-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 2px; background: var(--accent);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .stat-card:hover { border-color: var(--border-accent); }
+    .stat-card.accent {
+      border-color: var(--border-accent);
+      box-shadow: inset 0 0 40px rgba(0, 255, 102, 0.03);
+    }
+    .stat-card.accent::before { opacity: 1; }
+    .stat-card .stat-label {
+      font-family: var(--font-mono); font-size: 10px;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 10px; font-weight: 600;
+    }
+    .stat-card .stat-value {
+      font-family: var(--font-display); font-size: 36px;
+      font-weight: 900; letter-spacing: -0.04em; color: var(--fg);
+      line-height: 1;
+    }
+    .stat-card.accent .stat-value {
+      color: var(--accent);
+    }
+    .stat-card .stat-sub {
+      font-size: 12px; color: var(--muted); margin-top: 6px;
+      font-family: var(--font-mono);
+    }
+
+    /* ════════════════════════════════════════════════
+       CARDS
+       ════════════════════════════════════════════════ */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-md); overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .card.accent-glow { border-color: var(--border-accent); box-shadow: var(--elev-glow); }
+    .card-header {
+      padding: 16px 22px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: color-mix(in oklch, var(--surface-alt) 40%, transparent);
+    }
+    .card-header h2 {
+      font-family: var(--font-display); font-size: 15px;
+      font-weight: 700; letter-spacing: -0.01em;
+    }
+    .card-body { padding: 18px 22px; }
+    .card-body.no-pad { padding: 0; }
+
+    /* ════════════════════════════════════════════════
+       TABLE
+       ════════════════════════════════════════════════ */
+    .ds-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .ds-table th {
+      padding: 11px 16px; text-align: left;
+      font-family: var(--font-mono); font-size: 10px;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--muted); font-weight: 600;
+      background: color-mix(in oklch, var(--surface-alt) 40%, transparent);
+      border-bottom: 1px solid var(--border-glow);
+    }
+    .ds-table td {
+      padding: 11px 16px; border-bottom: 1px solid var(--border);
+      color: var(--fg-2); font-size: 13px;
+    }
+    .ds-table tbody tr:hover { background: var(--surface-alt); }
+    .ds-table .mono { font-family: var(--font-mono); font-size: 12px; }
+
+    /* ════════════════════════════════════════════════
+       PILLS / BADGES
+       ════════════════════════════════════════════════ */
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 12px; border-radius: 999px;
+      font-family: var(--font-mono); font-size: 11px;
+      letter-spacing: 0.04em; font-weight: 600;
+    }
+    .pill-ok      { background: color-mix(in oklch, var(--success) 14%, transparent); color: var(--success); }
+    .pill-warn    { background: color-mix(in oklch, var(--warn) 14%, transparent); color: var(--warn); }
+    .pill-err     { background: color-mix(in oklch, var(--danger) 14%, transparent); color: var(--danger); }
+    .pill-accent  { background: var(--accent-soft); color: var(--accent); }
+
+    /* ════════════════════════════════════════════════
+       BUTTONS
+       ════════════════════════════════════════════════ */
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 8px 18px; border-radius: var(--radius-sm);
+      font-size: 13px; font-weight: 600; letter-spacing: -0.005em;
+      transition: all 0.15s ease; font-family: var(--font-body);
+      position: relative; overflow: hidden;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), color-mix(in oklch, var(--accent) 60%, #00aa44));
+      color: var(--accent-on); font-weight: 700;
+      box-shadow: 0 2px 16px rgba(0, 255, 102, 0.25);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 4px 24px rgba(0, 255, 102, 0.4);
+      transform: translateY(-1px);
+    }
+    .btn-outline {
+      background: transparent; color: var(--fg-2);
+      border: 1px solid var(--border-glow);
+    }
+    .btn-outline:hover {
+      border-color: var(--accent); color: var(--fg);
+      box-shadow: 0 0 12px rgba(0, 255, 102, 0.1);
+    }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+    .btn-ghost { color: var(--muted); }
+    .btn-ghost:hover { color: var(--fg); background: var(--surface-alt); }
+
+    /* ════════════════════════════════════════════════
+       INPUTS / SELECTS
+       ════════════════════════════════════════════════ */
+    .input {
+      padding: 9px 14px; border: 1px solid var(--border-glow);
+      border-radius: var(--radius-sm); background: var(--bg);
+      color: var(--fg); font: inherit; font-size: 13px;
+      width: 100%; font-family: var(--font-mono);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 255, 102, 0.12);
+    }
+    textarea.input { min-height: 80px; resize: vertical; }
+    select.input { cursor: pointer; }
+
+    /* ════════════════════════════════════════════════
+       TOGGLES
+       ════════════════════════════════════════════════ */
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 0; border-bottom: 1px solid var(--border);
+    }
+    .toggle-row:last-child { border-bottom: 0; }
+    .toggle-row .toggle-label { font-size: 13px; color: var(--fg-2); font-weight: 500; }
+
+    .toggle {
+      width: 44px; height: 24px; border-radius: 999px;
+      background: var(--border); position: relative; cursor: pointer;
+      transition: all 0.2s ease; border: 0; padding: 0; flex-shrink: 0;
+    }
+    .toggle.on {
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(0, 255, 102, 0.4);
+    }
+    .toggle::after {
+      content: ''; position: absolute; top: 2px; left: 2px;
+      width: 20px; height: 20px; border-radius: 999px;
+      background: var(--fg); transition: transform 0.2s ease;
+    }
+    .toggle.on::after { transform: translateX(20px); }
+
+    /* ════════════════════════════════════════════════
+       ACTIVITY FEED
+       ════════════════════════════════════════════════ */
+    .activity-item {
+      display: flex; gap: 14px; padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      align-items: flex-start;
+    }
+    .activity-item:last-child { border-bottom: 0; }
+    .activity-item .act-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      display: grid; place-items: center; font-size: 13px;
+      flex-shrink: 0; background: var(--accent-soft);
+      color: var(--accent); font-weight: 700;
+    }
+    .activity-item .act-body { display: flex; flex-direction: column; gap: 3px; }
+    .activity-item .act-title { font-size: 13px; color: var(--fg-2); font-weight: 500; }
+    .activity-item .act-title strong { color: var(--fg); }
+    .activity-item .act-time {
+      font-size: 11px; color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    /* ════════════════════════════════════════════════
+       UPLOAD ZONE
+       ════════════════════════════════════════════════ */
+    .upload-zone {
+      border: 2px dashed var(--border-glow); border-radius: var(--radius-lg);
+      padding: 56px; text-align: center; background: var(--surface);
+      transition: all 0.2s ease; cursor: pointer;
+    }
+    .upload-zone:hover {
+      border-color: var(--accent); background: var(--accent-soft);
+      box-shadow: inset 0 0 60px rgba(0, 255, 102, 0.04);
+    }
+    .upload-zone .upload-icon {
+      font-size: 42px; margin-bottom: 14px; color: var(--accent);
+    }
+    .upload-zone .upload-text { font-size: 16px; color: var(--fg-2); font-weight: 500; }
+    .upload-zone .upload-hint {
+      font-size: 12px; color: var(--muted); margin-top: 8px;
+      font-family: var(--font-mono);
+    }
+
+    /* ════════════════════════════════════════════════
+       PIPELINE STAGES
+       ════════════════════════════════════════════════ */
+    .pipeline-stages { display: flex; gap: 0; align-items: flex-start; }
+    .pipeline-stage { flex: 1; text-align: center; position: relative; }
+    .pipeline-stage .stage-dot {
+      width: 16px; height: 16px; border-radius: 999px;
+      margin: 0 auto 10px; border: 2px solid var(--border-glow);
+      transition: all 0.3s;
+    }
+    .pipeline-stage .stage-dot.done {
+      background: var(--success); border-color: var(--success);
+      box-shadow: var(--success-glow);
+    }
+    .pipeline-stage .stage-dot.active {
+      background: var(--accent); border-color: var(--accent);
+      box-shadow: var(--accent-glow);
+    }
+    .pipeline-stage .stage-label {
+      font-size: 10px; font-family: var(--font-mono);
+      color: var(--muted); letter-spacing: 0.04em; font-weight: 600;
+    }
+
+    /* ════════════════════════════════════════════════
+       PROVIDER CARDS
+       ════════════════════════════════════════════════ */
+    .provider-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 20px;
+      display: flex; align-items: flex-start; gap: 16px;
+      transition: border-color 0.2s;
+    }
+    .provider-card:hover { border-color: var(--border-accent); }
+    .provider-card .prov-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      display: grid; place-items: center; font-size: 20px;
+      flex-shrink: 0; background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .provider-card .prov-info { flex: 1; }
+    .provider-card .prov-name {
+      font-family: var(--font-display); font-size: 15px;
+      font-weight: 700; margin-bottom: 4px;
+    }
+    .provider-card .prov-status {
+      font-size: 12px; color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    /* ════════════════════════════════════════════════
+       CHAT
+       ════════════════════════════════════════════════ */
+    .chat-container {
+      display: flex; flex-direction: column;
+      height: calc(100vh - var(--topbar-h) - 140px);
+    }
+    .chat-messages {
+      flex: 1; overflow-y: auto; display: flex; flex-direction: column;
+      gap: 16px; padding-right: 8px;
+    }
+    .chat-msg {
+      max-width: 70%; padding: 14px 18px; border-radius: var(--radius-md);
+      font-size: 14px; line-height: 1.6;
+    }
+    .chat-msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, color-mix(in oklch, var(--accent) 70%, #00aa44), var(--accent));
+      color: var(--accent-on); border-bottom-right-radius: 4px;
+      font-weight: 600; box-shadow: 0 4px 16px rgba(0, 255, 102, 0.2);
+    }
+    .chat-msg.assistant {
+      align-self: flex-start; background: var(--surface);
+      border: 1px solid var(--border-glow);
+      border-bottom-left-radius: 4px;
+    }
+    .chat-msg .citation {
+      font-family: var(--font-mono); font-size: 11px;
+      color: var(--accent); margin-top: 8px;
+      display: block; font-weight: 500;
+    }
+    .chat-msg code {
+      background: var(--surface-alt); padding: 1px 6px;
+      border-radius: 3px; font-family: var(--font-mono);
+      font-size: 12px; color: var(--accent);
+    }
+    .chat-input-row {
+      display: flex; gap: 10px; margin-top: 14px;
+      padding-top: 14px; border-top: 1px solid var(--border-glow);
+    }
+
+    /* ════════════════════════════════════════════════
+       GRAPH CANVAS
+       ════════════════════════════════════════════════ */
+    .graph-canvas {
+      width: 100%; height: 420px; background: var(--bg);
+      border: 1px solid var(--border-glow); border-radius: var(--radius-md);
+      position: relative; overflow: hidden;
+    }
+    .graph-canvas::before {
+      content: ''; position: absolute; inset: 0;
+      background-image: radial-gradient(circle at 50% 50%, rgba(0,255,102,0.02) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .graph-node {
+      position: absolute; width: 66px; height: 66px;
+      border-radius: 999px; background: var(--surface);
+      border: 2px solid var(--accent);
+      display: grid; place-items: center;
+      font-size: 10px; font-family: var(--font-mono);
+      color: var(--fg); cursor: pointer;
+      transition: all 0.2s ease; text-align: center; line-height: 1.1;
+      font-weight: 600;
+    }
+    .graph-node:hover {
+      transform: scale(1.15); z-index: 5;
+      box-shadow: 0 0 24px rgba(0, 255, 102, 0.5);
+      border-color: var(--fg);
+    }
+    .graph-node.hub {
+      border-color: var(--success); width: 80px; height: 80px;
+      font-weight: 700; font-size: 11px;
+      box-shadow: 0 0 20px rgba(0, 255, 136, 0.2);
+    }
+
+    /* ════════════════════════════════════════════════
+       CHART BARS
+       ════════════════════════════════════════════════ */
+    .chart-bar {
+      display: flex; align-items: flex-end; gap: 4px;
+      height: 150px; padding: 4px 0;
+    }
+    .chart-bar .bar {
+      flex: 1; border-radius: 4px 4px 0 0; min-height: 4px;
+      background: linear-gradient(to top, var(--accent-soft), var(--accent));
+      transition: opacity 0.15s; opacity: 0.7;
+    }
+    .chart-bar .bar:hover { opacity: 1; }
+
+    /* ════════════════════════════════════════════════
+       PROGRESS BAR
+       ════════════════════════════════════════════════ */
+    .progress-bar {
+      height: 5px; border-radius: 999px; background: var(--border);
+      overflow: hidden;
+    }
+    .progress-bar .fill {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), color-mix(in oklch, var(--accent) 80%, #00ff88));
+      transition: width 0.5s ease;
+      box-shadow: 0 0 8px rgba(0, 255, 102, 0.3);
+    }
+    .progress-bar .fill.success { background: linear-gradient(90deg, var(--success), color-mix(in oklch, var(--success) 70%, var(--accent))); }
+    .progress-bar .fill.warn { background: linear-gradient(90deg, var(--warn), color-mix(in oklch, var(--warn) 70%, #ff8800)); }
+
+    /* ════════════════════════════════════════════════
+       LOG LINES
+       ════════════════════════════════════════════════ */
+    .log-line {
+      font-family: var(--font-mono); font-size: 12px;
+      padding: 8px 0; border-bottom: 1px solid var(--border);
+      color: var(--fg-2); white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .log-line .log-ts { color: var(--muted); margin-right: 12px; }
+    .log-line.err { color: var(--danger); }
+
+    /* ════════════════════════════════════════════════
+       LAYOUT UTILITIES
+       ════════════════════════════════════════════════ */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    .flex-row { display: flex; gap: 20px; }
+    .flex-1 { flex: 1; }
+
+    .settings-group { margin-bottom: 16px; }
+    .settings-group h3 {
+      font-family: var(--font-display); font-size: 12px;
+      font-weight: 700; margin-bottom: 8px; letter-spacing: -0.005em;
+      color: var(--fg-2); text-transform: uppercase;
+    }
+
+    .empty-state {
+      text-align: center; padding: 60px 20px;
+      color: var(--muted); font-family: var(--font-mono);
+    }
+
+    .mt-12 { margin-top: 12px; } .mt-16 { margin-top: 16px; }
+    .mt-24 { margin-top: 24px; } .mb-12 { margin-bottom: 12px; }
+    .mb-16 { margin-bottom: 16px; } .mb-24 { margin-bottom: 24px; }
+
+    .text-muted { color: var(--muted); }
+    .text-mono  { font-family: var(--font-mono); }
+    .text-sm    { font-size: 12px; }
+    .text-xs    { font-size: 11px; }
+    .text-accent { color: var(--accent); }
+
+    /* ════════════════════════════════════════════════
+       SCROLLBAR
+       ════════════════════════════════════════════════ */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-glow); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border-accent); }
+
+    /* ════════════════════════════════════════════════
+       CONFIG PANEL (Settings page)
+       ════════════════════════════════════════════════ */
+    .config-layout { display: grid; grid-template-columns: 240px 1fr; gap: 0; margin-top: 16px; }
+    .config-cats { background: var(--surface-hover); border-radius: var(--radius-md); padding: 8px 0; overflow: hidden; }
+    .config-cat-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 16px; background: none; border: none; color: var(--fg-2); font-size: 13px; font-family: var(--font-body); cursor: pointer; text-align: left; transition: all var(--motion-fast); }
+    .config-cat-btn:hover { background: var(--surface); color: var(--fg); }
+    .config-cat-btn.active { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 600; }
+    .config-cat-btn .cat-icon { width: 20px; text-align: center; font-size: 13px; flex-shrink: 0; }
+    .config-cat-btn .cat-badge { margin-left: auto; font-size: 10px; background: var(--accent-soft); color: var(--accent); padding: 1px 6px; border-radius: 99px; font-weight: 600; }
+    .config-main { padding: 0 0 0 24px; overflow-y: auto; max-height: calc(100vh - 180px); }
+    .config-section-title { font-size: 14px; font-weight: 700; color: var(--fg); margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; }
+    .config-section-title .count { font-size: 11px; color: var(--muted); font-weight: 400; }
+    .config-item { padding: 14px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent); display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+    .config-item:last-child { border-bottom: none; }
+    .config-item-info { flex: 1; min-width: 0; }
+    .config-item-label { font-size: 13px; font-weight: 600; color: var(--fg); display: block; }
+    .config-item-desc { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+    .config-item-ctrl { flex-shrink: 0; display: flex; align-items: center; gap: 10px; }
+    /* Slider + number input combo */
+    .slider-row { display: flex; align-items: center; gap: 12px; }
+    .slider-row input[type=range] { -webkit-appearance: none; width: 120px; height: 4px; background: var(--border-glow); border-radius: 2px; outline: none; }
+    .slider-row input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; background: var(--accent); border-radius: 50%; cursor: pointer; border: 2px solid var(--bg-dark); }
+    .slider-row input[type=number] { width: 64px; padding: 4px 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--fg); font-family: var(--font-mono); font-size: 12px; text-align: center; }
+    /* Form inputs for config */
+    .cfg-select, .cfg-input { padding: 5px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--fg); font-family: var(--font-mono); font-size: 12px; }
+    .cfg-input { width: 180px; }
+    .cfg-select { min-width: 220px; }
+    .cfg-select option { background: var(--bg-dark); color: var(--fg); }
+    /* Modified state */
+    .config-item.modified { background: color-mix(in srgb, var(--accent) 4%, transparent); margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: var(--radius-sm); }
+    .config-item .mod-badge { font-size: 9px; background: var(--accent-soft); color: var(--accent); padding: 1px 5px; border-radius: 99px; font-weight: 600; text-transform: uppercase; }
+
+    /* ════════════════════════════════════════════════
+       PROVIDER PAGE
+       ════════════════════════════════════════════════ */
+    .prov-catalog { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+    .prov-cat-card { padding: 20px; background: var(--surface-hover); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; transition: all var(--motion-fast); }
+    .prov-cat-card:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 4%, var(--surface-hover)); }
+    .prov-cat-card h4 { font-size: 14px; font-weight: 700; margin-bottom: 6px; color: var(--fg); }
+    .prov-cat-card p { font-size: 11px; color: var(--muted); line-height: 1.4; }
+    .prov-cat-card .cat-badge { display: inline-block; margin-top: 10px; font-size: 9px; padding: 2px 7px; border-radius: 99px; font-weight: 600; text-transform: uppercase; }
+    .cat-badge.key-req { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); }
+    .cat-badge.no-key { background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); }
+    .profile-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 16px; }
+    .profile-card { padding: 20px; background: var(--surface-hover); border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .profile-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .profile-card .prof-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .profile-card .prof-name { font-size: 14px; font-weight: 700; color: var(--fg); }
+    .profile-card .prof-type { font-size: 10px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; }
+    .profile-card .prof-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+    .profile-card .prof-meta span { color: var(--fg-2); font-family: var(--font-mono); font-size: 10px; word-break: break-all; }
+    .readiness-conds { margin-top: 12px; padding: 12px; background: rgba(0,0,0,0.2); border-radius: var(--radius-sm); }
+    .cond-row { display: flex; align-items: center; gap: 8px; font-size: 11px; padding: 3px 0; }
+    .cond-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .cond-dot.pass { background: var(--success); box-shadow: 0 0 6px var(--success); }
+    .cond-dot.fail { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+    .cond-dot.checking { background: var(--warn); animation: pulse 1s infinite; }
+    .profile-card .prof-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+    /* modal */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 1000; display: flex; align-items: center; justify-content: center; }
+    .modal-box { background: var(--bg-dark); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; width: 500px; max-width: 90vw; max-height: 85vh; overflow-y: auto; }
+    .modal-box h3 { font-size: 16px; font-weight: 800; margin-bottom: 16px; }
+    .modal-box .form-row { margin-bottom: 14px; }
+    .modal-box .form-row label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .modal-box .form-row input, .modal-box .form-row select { width: 100%; padding: 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--fg); font-size: 13px; }
+    .modal-box .form-row select option { background: var(--bg-dark); }
+    .modal-box .form-row input[type=password] { font-family: monospace; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+    /* ════════════════════════════════════════════════
+       ADMIN / MODELS PAGE
+       ════════════════════════════════════════════════ */
+    .admin-layout { display: grid; grid-template-columns: 220px 1fr; gap: 24px; }
+    .model-groups { padding: 4px 0; }
+    .model-group-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 14px; background: none; border: none; color: var(--fg-2); font-size: 12px; font-family: var(--font-body); cursor: pointer; text-align: left; transition: all var(--motion-fast); border-radius: var(--radius-sm); }
+    .model-group-btn:hover { background: var(--surface-hover); color: var(--fg); }
+    .model-group-btn.active { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 600; }
+    .model-config-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 16px; }
+    .model-config-card { padding: 16px; background: var(--surface-hover); border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .model-config-card h4 { font-size: 13px; font-weight: 700; margin-bottom: 10px; color: var(--fg-2); }
+    .model-config-card .field { margin-bottom: 10px; }
+    .model-config-card .field:last-child { margin-bottom: 0; }
+    .model-config-card .field label { display: block; font-size: 10px; font-weight: 600; color: var(--muted); margin-bottom: 3px; text-transform: uppercase; }
+    .model-config-card .field input, .model-config-card .field select { width: 100%; padding: 6px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--fg); font-size: 12px; font-family: var(--font-mono); }
+    .model-config-card .field select option { background: var(--bg-dark); }
+    .audit-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    .audit-table th { text-align: left; font-size: 10px; font-weight: 600; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--border); text-transform: uppercase; letter-spacing: 0.05em; }
+    .audit-table td { font-size: 11px; color: var(--fg-2); padding: 8px 12px; border-bottom: 1px solid color-mix(in srgb, var(--border) 40%, transparent); font-family: var(--font-mono); }
+    .audit-table .audit-change { color: var(--accent); }
+
+    /* Config save bar */
+    .save-bar { position: fixed; bottom: 0; left: 260px; right: 0; background: var(--bg-dark); border-top: 1px solid var(--border-glow); padding: 14px 32px; display: flex; align-items: center; justify-content: space-between; z-index: 100; }
+    .sidebar-collapsed .save-bar { left: 58px; }
+    .save-bar .unsaved-count { font-size: 13px; font-weight: 600; color: var(--fg); }
+    .save-bar .unsaved-count span { color: var(--accent); }
+    .save-bar .actions { display: flex; gap: 10px; }
+  </style>
+</head>
+<body>
+  <!-- ════════════════════════════════════════════════
+       SIDEBAR
+       ════════════════════════════════════════════════ -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="logo-icon">R</div>
+      <span class="logo-text">Triple-Hybrid RAG</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Command Center</div>
+      <a href="#overview" class="nav-item active" data-page="overview" title="Overview"><span class="nav-icon">◉</span><span class="nav-label">Overview</span></a>
+      <a href="#chat" class="nav-item" data-page="chat" title="Chat / RAG"><span class="nav-icon">↗</span><span class="nav-label">Chat / RAG</span></a>
+      <a href="#upload" class="nav-item" data-page="upload" title="File Upload"><span class="nav-icon">↑</span><span class="nav-label">File Upload</span></a>
+      <div class="nav-section">Data Ops</div>
+      <a href="#database" class="nav-item" data-page="database" title="Database Browser"><span class="nav-icon">▣</span><span class="nav-label">Database Browser</span></a>
+      <a href="#graph" class="nav-item" data-page="graph" title="Graph Viewer"><span class="nav-icon">◈</span><span class="nav-label">Graph Viewer</span></a>
+      <a href="#claims" class="nav-item" data-page="claims" title="Claims & Evidence"><span class="nav-icon">◎</span><span class="nav-label">Claims & Evidence</span></a>
+      <a href="#analytics" class="nav-item" data-page="analytics" title="Analytics"><span class="nav-icon">▤</span><span class="nav-label">Analytics</span></a>
+      <div class="nav-section">Infrastructure</div>
+      <a href="#providers" class="nav-item" data-page="providers" title="Providers"><span class="nav-icon">⬡</span><span class="nav-label">Providers</span></a>
+      <a href="#logs" class="nav-item" data-page="logs" title="Logs & Observability"><span class="nav-icon">☰</span><span class="nav-label">Logs & Observability</span></a>
+      <a href="#vault" class="nav-item" data-page="vault" title="Obsidian Vault"><span class="nav-icon">⌸</span><span class="nav-label">Obsidian Vault</span></a>
+      <div class="nav-section">Administration</div>
+      <a href="#settings" class="nav-item" data-page="settings" title="Settings"><span class="nav-icon">⚙</span><span class="nav-label">Settings</span></a>
+      <a href="#admin" class="nav-item" data-page="admin" title="Admin / Models"><span class="nav-icon">▥</span><span class="nav-label">Admin / Models</span></a>
+    </nav>
+      <div class="sidebar-footer"><span class="dot">●</span><span class="version-text">v2.4.1 · pgvector 0.7</span><button class="sidebar-toggle" title="Collapse menu" aria-label="Toggle sidebar"><span class="chevron">◀</span></button></div>
+  </aside>
+
+  <!-- ════════════════════════════════════════════════
+       TOPBAR
+       ════════════════════════════════════════════════ -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <select class="tenant-select">
+        <option>default</option><option>legal-research</option><option>medical-kb</option><option>engineering-docs</option>
+      </select>
+      <span class="badge-dot ok"></span>
+      <span class="text-sm" style="color:var(--fg-2);font-weight:500;">All systems healthy</span>
+    </div>
+    <div class="topbar-right">
+      <span class="text-sm text-muted" style="font-family:var(--font-mono);">PG:54332</span>
+      <span style="color:var(--border);">│</span>
+      <span class="user-name">Sarah Chen</span>
+      <div class="user-avatar">SC</div>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- ════════════════════════════════════════════════
+         PAGE: OVERVIEW
+         ════════════════════════════════════════════════ -->
+    <div id="page-overview" class="page-view active">
+      <div class="page-header">
+        <h1>Overview</h1>
+        <div class="page-actions">
+          <button class="btn btn-outline btn-sm">24h</button>
+          <button class="btn btn-outline btn-sm">7d</button>
+          <button class="btn btn-primary btn-sm">⟳ Refresh</button>
+        </div>
+      </div>
+
+      <div class="stat-cards">
+        <div class="stat-card accent">
+          <div class="stat-label">Documents Indexed</div>
+          <div class="stat-value">12,847</div>
+          <div class="stat-sub">+342 this week · 4 tenants</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Queries Today</div>
+          <div class="stat-value">4,291</div>
+          <div class="stat-sub">avg 184ms · p99 487ms</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Graph Entities</div>
+          <div class="stat-value">38.5K</div>
+          <div class="stat-sub">121,844 relationships</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Pipeline Health</div>
+          <div class="stat-value" style="color:var(--success);">98.4%</div>
+          <div class="stat-sub">All 6 stages nominal</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h2>Recent Queries</h2><span class="text-xs text-muted">HyDE · Self-RAG · Agentic</span></div>
+          <div class="card-body no-pad">
+            <table class="ds-table">
+              <thead><tr><th>Query</th><th>Latency</th><th>Results</th><th>Strategy</th></tr></thead>
+              <tbody>
+                <tr><td>What is the capacitor derating guideline for 12V rail?</td><td class="mono">142ms</td><td class="mono">8</td><td><span class="pill pill-accent">HyDE</span></td></tr>
+                <tr><td>Voron 0.2 BOM cost breakdown by subsystem</td><td class="mono">98ms</td><td class="mono">12</td><td><span class="pill pill-accent">Self-RAG</span></td></tr>
+                <tr><td>Compare TPS5430 efficiency curves at 3A vs 5A load</td><td class="mono">203ms</td><td class="mono">6</td><td><span class="pill pill-accent">Agentic</span></td></tr>
+                <tr><td>RAG retrieval latency optimization techniques 2026</td><td class="mono">167ms</td><td class="mono">10</td><td><span class="pill pill-accent">Multi-Query</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2>Activity Feed</h2><span class="badge-dot ok" style="width:8px;height:8px;"></span></div>
+          <div class="card-body">
+            <div class="activity-item"><div class="act-icon">↑</div><div class="act-body"><span class="act-title">Ingested <strong>datasheet-tps5430.pdf</strong></span><span class="act-time">2 min ago · 847 chunks · 178.4/s</span></div></div>
+            <div class="activity-item"><div class="act-icon">✓</div><div class="act-body"><span class="act-title">Blind vote concluded on claim <strong>#2841</strong></span><span class="act-time">8 min ago · 5/7 consensus · keep-both</span></div></div>
+            <div class="activity-item"><div class="act-icon">↗</div><div class="act-body"><span class="act-title">Chat query answered (<strong>legal-research</strong> tenant)</span><span class="act-time">14 min ago · HyDE + Self-RAG · 1.2s</span></div></div>
+            <div class="activity-item"><div class="act-icon">◈</div><div class="act-body"><span class="act-title">Graph cascade re-eval triggered</span><span class="act-time">22 min ago · 14 downstream claims affected</span></div></div>
+            <div class="activity-item"><div class="act-icon">⌸</div><div class="act-body"><span class="act-title">Obsidian vault export completed</span><span class="act-time">36 min ago · 2,140 notes · 8,412 wiki-links</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         PAGE: CHAT / RAG
+         ════════════════════════════════════════════════ -->
+    <div id="page-chat" class="page-view">
+      <div class="page-header"><h1>Chat / RAG Interface</h1><span class="pill pill-accent">● streaming</span></div>
+      <div class="chat-container">
+        <div class="chat-messages">
+          <div class="chat-msg user">What is the RRF fusion formula and how does triple-hybrid apply adaptive weights?</div>
+          <div class="chat-msg assistant">
+            The <strong>Reciprocal Rank Fusion (RRF)</strong> formula combines rankings from multiple retrieval channels:
+            <br><br>
+            <code>score(d) = Σ(w_c / (k + r))</code>
+            <br><br>
+            <strong>Adaptive RRF Fusion</strong> tunes channel weights per-query. Current weight distribution:
+            <br><br>
+            <code>semantic: 0.82</code> · <code>lexical: 0.64</code> · <code>graph: 0.91</code>
+            <br><br>
+            <span class="citation">→ src/triple_hybrid_rag/core/fusion.py:142</span>
+            <span class="citation">→ docs/ARCHITECTURE.md §3.2</span>
+          </div>
+          <div class="chat-msg user">Show me the top 3 retrieved documents for that query.</div>
+          <div class="chat-msg assistant">
+            Top 3 results (RRF scores, diversity-optimized MMR λ=0.7):
+            <br><br>
+            1. <strong>docs/ARCHITECTURE.md §3.2</strong> — RRF Fusion<br><span class="text-muted text-xs">RRF: 0.943 · Chunk 847/1,250</span><br>
+            2. <strong>src/core/fusion.py</strong> — AdaptiveFusion class<br><span class="text-muted text-xs">RRF: 0.891 · Chunk 142/198</span><br>
+            3. <strong>tests/test_fusion.py</strong> — RRF score test<br><span class="text-muted text-xs">RRF: 0.867 · Entity: RRFWeightConfig</span>
+            <br><br>
+            <span class="citation">→ Cross-Encoder score ≥ 0.72 · p95 latency 312ms</span>
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <input class="input" placeholder="Ask a question about the RAG pipeline..." value="Compare HyDE vs Self-RAG retrieval quality metrics" />
+          <button class="btn btn-primary">Send →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         PAGE: FILE UPLOAD
+         ════════════════════════════════════════════════ -->
+    <div id="page-upload" class="page-view">
+      <div class="page-header"><h1>File Upload & Ingestion</h1><button class="btn btn-outline btn-sm">⚙ Pipeline Config</button></div>
+
+      <div class="grid-2 mb-24">
+        <div class="upload-zone">
+          <div class="upload-icon">↑</div>
+          <div class="upload-text">Drop files here or click to browse</div>
+          <div class="upload-hint">PDF · DOCX · CSV · TXT · PNG · JPG · WEBP · up to 50MB</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2>Active Pipeline</h2><span class="pill pill-accent">tps5430.pdf</span></div>
+          <div class="card-body">
+            <div class="pipeline-stages">
+              <div class="pipeline-stage"><div class="stage-dot done"></div><div class="stage-label">Chunk</div></div>
+              <div class="pipeline-stage"><div class="stage-dot done"></div><div class="stage-label">Embed</div></div>
+              <div class="pipeline-stage"><div class="stage-dot active"></div><div class="stage-label">NER</div></div>
+              <div class="pipeline-stage"><div class="stage-dot"></div><div class="stage-label">Store</div></div>
+              <div class="pipeline-stage"><div class="stage-dot"></div><div class="stage-label">Graph</div></div>
+              <div class="pipeline-stage"><div class="stage-dot"></div><div class="stage-label">Index</div></div>
+            </div>
+            <div class="mt-16">
+              <div class="text-sm text-muted mb-12">Stage 3/6 · NER Entity Extraction</div>
+              <div class="progress-bar"><div class="fill" style="width:52%"></div></div>
+              <div class="text-xs text-muted mt-12">2,847 chunks · 178.4/s · Est. 26s remaining</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2>Recent Uploads</h2><span class="text-xs text-muted">24h window</span></div>
+        <div class="card-body no-pad">
+          <table class="ds-table">
+            <thead><tr><th>File</th><th>Type</th><th>Chunks</th><th>OCR</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody>
+              <tr><td>datasheet-tps5430.pdf</td><td class="mono">PDF</td><td class="mono">847</td><td class="mono">auto</td><td><span class="pill pill-ok">done</span></td><td class="mono">14:22</td></tr>
+              <tr><td>voron0.2_bom.csv</td><td class="mono">CSV</td><td class="mono">312</td><td>—</td><td><span class="pill pill-ok">done</span></td><td class="mono">12:08</td></tr>
+              <tr><td>rag-architecture-2026.md</td><td class="mono">MD</td><td class="mono">1,204</td><td>—</td><td><span class="pill pill-ok">done</span></td><td class="mono">09:41</td></tr>
+              <tr><td>circuit-diagram.png</td><td class="mono">PNG</td><td class="mono">18</td><td class="mono">qwen</td><td><span class="pill pill-warn">ocr</span></td><td class="mono">08:15</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         PAGE: DATABASE BROWSER
+         ════════════════════════════════════════════════ -->
+    <div id="page-database" class="page-view">
+      <div class="page-header">
+        <h1>Database Browser</h1>
+        <div class="page-actions">
+          <input class="input" style="width:260px;" placeholder="Search documents, tables, entities..." />
+          <button class="btn btn-primary btn-sm">Search</button>
+        </div>
+      </div>
+
+      <div class="grid-4 mb-24">
+        <div class="stat-card accent"><div class="stat-label">Tables</div><div class="stat-value" style="font-size:28px;">14</div></div>
+        <div class="stat-card"><div class="stat-label">Documents</div><div class="stat-value" style="font-size:28px;">12,847</div></div>
+        <div class="stat-card"><div class="stat-label">Chunks</div><div class="stat-value" style="font-size:28px;">4.2M</div></div>
+        <div class="stat-card"><div class="stat-label">Vectors</div><div class="stat-value" style="font-size:28px;">4.2M</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h2>Documents</h2><button class="btn btn-outline btn-sm">+ New</button></div>
+          <div class="card-body no-pad">
+            <table class="ds-table">
+              <thead><tr><th>ID</th><th>Title</th><th>Tenant</th><th>Chunks</th><th>Actions</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">fc256d19-a067...</td><td>datasheet-tps5430.pdf</td><td>default</td><td class="mono">847</td><td><button class="btn btn-ghost btn-sm">View</button> <button class="btn btn-ghost btn-sm" style="color:var(--danger);">Delete</button></td></tr>
+                <tr><td class="mono">7065dbc6-06f2...</td><td>voron0.2_bom.csv</td><td>engineering</td><td class="mono">312</td><td><button class="btn btn-ghost btn-sm">View</button></td></tr>
+                <tr><td class="mono">a1b2c3d4-e5f6...</td><td>contract-review-q1.md</td><td>legal</td><td class="mono">2,186</td><td><button class="btn btn-ghost btn-sm">View</button></td></tr>
+                <tr><td class="mono">e5f6g7h8-i9j0...</td><td>medical-trial-NCT042.csv</td><td>medical</td><td class="mono">5,420</td><td><button class="btn btn-ghost btn-sm">View</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2>Schema Explorer</h2></div>
+          <div class="card-body">
+            <div class="toggle-row"><span class="toggle-label">documents</span><span class="text-muted text-mono text-xs">id UUID, tenant TEXT, title TEXT, content TEXT, metadata JSONB, created_at TIMESTAMPTZ</span></div>
+            <div class="toggle-row"><span class="toggle-label">chunks</span><span class="text-muted text-mono text-xs">id UUID, doc_id UUID FK, content TEXT, embedding VECTOR(1024), chunk_index INT</span></div>
+            <div class="toggle-row"><span class="toggle-label">entities</span><span class="text-muted text-mono text-xs">id UUID, name TEXT, type TEXT, metadata JSONB, chunk_id UUID FK</span></div>
+            <div class="toggle-row"><span class="toggle-label">relationships</span><span class="text-muted text-mono text-xs">id UUID, source_id UUID FK, target_id UUID FK, type TEXT, weight FLOAT</span></div>
+            <div class="toggle-row"><span class="toggle-label">queries_log</span><span class="text-muted text-mono text-xs">id UUID, query TEXT, strategy TEXT, latency_ms INT, results INT, tenant TEXT, ts TIMESTAMPTZ</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         PAGE: GRAPH VIEWER
+         ════════════════════════════════════════════════ -->
+    <div id="page-graph" class="page-view">
+      <div class="page-header"><h1>Graph Viewer</h1><div class="page-actions"><button class="btn btn-outline btn-sm">Cypher Query</button><button class="btn btn-primary btn-sm">Refresh</button></div></div>
+
+      <div class="grid-2 mb-24">
+        <div class="graph-canvas">
+          <div class="graph-node hub" style="top:160px;left:190px;">TPS5430</div>
+          <div class="graph-node" style="top:70px;left:340px;">12V<br>Rail</div>
+          <div class="graph-node" style="top:270px;left:320px;">3A<br>Load</div>
+          <div class="graph-node" style="top:130px;left:450px;">Capacitor</div>
+          <div class="graph-node" style="top:300px;left:460px;">Efficiency</div>
+          <div class="graph-node" style="top:170px;left:50px;">Voron<br>0.2</div>
+          <div class="graph-node" style="top:290px;left:60px;">BOM</div>
+          <div class="graph-node" style="top:200px;left:530px;">Thermal</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2>Graph Statistics</h2></div>
+          <div class="card-body">
+            <div class="stat-cards" style="grid-template-columns:1fr 1fr;margin-bottom:18px;">
+              <div class="stat-card accent" style="padding:16px;"><div class="stat-label">Entities</div><div class="stat-value" style="font-size:24px;">38,512</div></div>
+              <div class="stat-card" style="padding:16px;"><div class="stat-label">Relationships</div><div class="stat-value" style="font-size:24px;">121,844</div></div>
+            </div>
+            <div class="toggle-row"><span class="toggle-label">Dual-DB Router</span><span class="pill pill-ok">● PuppyGraph</span></div>
+            <div class="toggle-row"><span class="toggle-label">Claim Chains Active</span><span class="text-mono text-sm">2,847</span></div>
+            <div class="toggle-row"><span class="toggle-label">Cascade Re-evals Pending</span><span class="text-mono text-sm" style="color:var(--warn);">142</span></div>
+            <div class="toggle-row"><span class="toggle-label">Blind Votes Open</span><span class="text-mono text-sm">3 active</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         PAGE: CLAIMS & EVIDENCE
+         ════════════════════════════════════════════════ -->
+    <div id="page-claims" class="page-view">
+      <div class="page-header"><h1>Claims & Evidence</h1><span class="pill pill-accent">3 active votes</span></div>
+
+      <div class="card mb-24">
+        <div class="card-header"><h2>Claim Chains</h2><span class="text-xs text-muted">2,847 active · 142 pending cascade</span></div>
+        <div class="card-body no-pad">
+          <table class="ds-table">
+            <thead><tr><th>Claim ID</th><th>Statement</th><th>Confidence</th><th>Votes</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">#2841</td><td>"TPS5430 max output current is 3A continuous"</td><td class="mono">0.94</td><td class="mono">5/7</td><td><span class="pill pill-ok">consensus</span></td></tr>
+              <tr><td class="mono">#2842</td><td>"Voron 0.2 BOM total cost estimate $742"</td><td class="mono">0.67</td><td class="mono">3/7</td><td><span class="pill pill-warn">contested</span></td></tr>
+              <tr><td class="mono">#2678</td><td>"RAG retrieval latency < 200ms for 95th percentile"</td><td class="mono">0.88</td><td class="mono">6/7</td><td><span class="pill pill-ok">consensus</span></td></tr>
+              <tr><td class="mono">#2591</td><td>"HyDE improves recall by 12-18% over baseline"</td><td class="mono">0.91</td><td class="mono">7/7</td><td><span class="pill pill-ok">confirmed</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h2>Blind Voting Protocol</h2><span class="badge-dot warn" style="width:8px;height:8px;"></span></div>
+          <div class="card-body">
+            <div class="toggle-row"><span class="toggle-label">Vote #14 — Claim #2842</span><span class="pill pill-warn">open</span></div>
+            <div class="toggle-row"><span class="toggle-label">Vote #15 — Claim #2710</span><span class="pill pill-warn">open</span></div>
+            <div class="toggle-row"><span class="toggle-label">Vote #16 — Claim #2904</span><span class="pill pill-warn">open</span></div>
+            <div class="text-xs text-muted mt-16">7 validators · 5 needed for consensus · keep-both on tie</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2>Provenance Chain</h2></div>
+          <div class="card-body">
+            <div class="activity-item"><div class="act-icon">↓</div><div class="act-body"><span class="act-title">Claim <strong>#2842</strong> extracted from voron0.2_bom.csv</span><span class="act-time">Jun 4 · NER pipeline</span></div></div>
+            <div class="activity-item"><div class="act-icon">◎</div><div class="act-body"><span class="act-title">Contested by validator <strong>#3</strong> (conflicting source)</span><span class="act-time">Jun 5 · Blind vote opened</span></div></div>
+            <div class="activity-item"><div class="act-icon">⟳</div><div class="act-body"><span class="act-title">Cascade re-eval triggered for <strong>14</strong> downstream claims</span><span class="act-time">Jun 6 · Auto-trigger</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         PAGE: ANALYTICS
+         ════════════════════════════════════════════════ -->
+    <div id="page-analytics" class="page-view">
+      <div class="page-header"><h1>Analytics</h1><div class="page-actions"><button class="btn btn-outline btn-sm">7d</button><button class="btn btn-outline btn-sm">30d</button><button class="btn btn-primary btn-sm">90d</button></div></div>
+
+      <div class="stat-cards">
+        <div class="stat-card accent"><div class="stat-label">Retrieval Precision</div><div class="stat-value">0.94</div><div class="stat-sub">MRR: 0.91 · NDCG@10: 0.88</div></div>
+        <div class="stat-card"><div class="stat-label">Avg Latency</div><div class="stat-value">184ms</div><div class="stat-sub">p95:312ms · p99:487ms</div></div>
+        <div class="stat-card"><div class="stat-label">Queries / Day</div><div class="stat-value" style="font-size:30px;">4,291</div><div class="stat-sub">+12.4% WoW growth</div></div>
+        <div class="stat-card"><div class="stat-label">Throughput</div><div class="stat-value" style="font-size:30px;">2,679</div><div class="stat-sub">chunks/sec avg ingestion</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h2>Queries by Strategy (7 days)</h2></div>
+          <div class="card-body">
+            <div class="chart-bar">
+              <div class="bar" style="height:95px;"></div>
+              <div class="bar" style="height:80px;"></div>
+              <div class="bar" style="height:62px;"></div>
+              <div class="bar" style="height:90px;"></div>
+              <div class="bar" style="height:38px;"></div>
+              <div class="bar" style="height:48px;"></div>
+              <div class="bar" style="height:22px;"></div>
+            </div>
+            <div class="text-xs text-muted mt-12" style="display:flex;justify-content:space-between;font-family:var(--font-mono);">
+              <span>HyDE 1,247</span><span>Self 982</span><span>Agent 741</span><span>Multi 1,103</span><span>Corr 312</span><span>SPLADE 418</span><span>Base 88</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2>Usage by Tenant</h2></div>
+          <div class="card-body no-pad">
+            <table class="ds-table">
+              <thead><tr><th>Tenant</th><th>Docs</th><th>Queries (7d)</th><th>Avg Latency</th></tr></thead>
+              <tbody>
+                <tr><td>default</td><td class="mono">6,421</td><td class="mono">2,184</td><td class="mono">172ms</td></tr>
+                <tr><td>legal-research</td><td class="mono">3,102</td><td class="mono">1,041</td><td class="mono">198ms</td></tr>
+                <tr><td>medical-kb</td><td class="mono">2,118</td><td class="mono">692</td><td class="mono">210ms</td></tr>
+                <tr><td>engineering-docs</td><td class="mono">1,206</td><td class="mono">374</td><td class="mono">148ms</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         PAGE: PROVIDERS
+         ════════════════════════════════════════════════ -->
+    <div id="page-providers" class="page-view">
+      <div class="page-header"><h1>LLM Providers & Integrations</h1><div style="display:flex;gap:10px;"><button class="btn btn-outline btn-sm" onclick="alert('Profile list refreshed')">⟳ Refresh</button><button class="btn btn-primary btn-sm" onclick="openProviderModal('create')">+ Add Profile</button></div></div>
+
+      <!-- Provider Catalog -->
+      <div class="card mb-24">
+        <div class="card-header"><h2>Provider Catalog</h2></div>
+        <div class="card-body">
+          <p style="font-size:11px;color:var(--muted);margin-bottom:16px;">Select a provider type to add a new profile. Each tenant can have multiple profiles per type.</p>
+          <div class="prov-catalog">
+            <div class="prov-cat-card" onclick="openProviderModal('create','openai_compatible')">
+              <h4>OpenAI-Compatible</h4><p>Any OpenAI-compatible API endpoint</p>
+              <span class="cat-badge key-req">API Key Required</span>
+            </div>
+            <div class="prov-cat-card" onclick="openProviderModal('create','local_vrag')">
+              <h4>Local VRAG</h4><p>Local Vision-RAG inference server</p>
+              <span class="cat-badge no-key">No API Key</span>
+            </div>
+            <div class="prov-cat-card" onclick="openProviderModal('create','ollama')">
+              <h4>Ollama</h4><p>Local Ollama at localhost:11434</p>
+              <span class="cat-badge no-key">No API Key</span>
+            </div>
+            <div class="prov-cat-card" onclick="openProviderModal('create','anthropic')">
+              <h4>Anthropic</h4><p>Claude models via API</p>
+              <span class="cat-badge key-req">API Key Required</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Profile Card -->
+      <div class="profile-card active mb-24" id="active-profile-card">
+        <div class="prof-header">
+          <div><span class="pill pill-accent" style="margin-right:8px;">ACTIVE</span><span class="prof-name">Production OpenAI</span></div>
+          <button class="btn btn-outline btn-sm" onclick="alert('Profile deactivated')">Deactivate</button>
+        </div>
+        <div class="prof-meta">
+          <div>Provider Type:<span>openai_compatible</span></div><div>Model:<span>gpt-4o-mini</span></div>
+          <div>Base URL:<span>https://api.openai.com/v1</span></div><div>Readiness:<span class="pill pill-ok">ready</span></div>
+          <div>API Key:<span class="pill pill-ok">Key configured</span></div><div>Last Check:<span>Jun 7, 2026 14:22</span></div>
+        </div>
+        <div class="readiness-conds" id="active-readiness">
+          <div class="cond-row"><span class="cond-dot pass"></span>Configured <span style="margin-left:auto;color:var(--success);">OK</span></div>
+          <div class="cond-row"><span class="cond-dot pass"></span>PolicyAllowed <span style="margin-left:auto;color:var(--success);">OK</span></div>
+          <div class="cond-row"><span class="cond-dot pass"></span>EndpointSafe <span style="margin-left:auto;color:var(--success);">OK</span></div>
+          <div class="cond-row"><span class="cond-dot pass"></span>Reachable <span style="margin-left:auto;color:var(--success);">OK</span></div>
+          <div class="cond-row"><span class="cond-dot pass"></span>Authenticated <span style="margin-left:auto;color:var(--success);">OK</span></div>
+          <div class="cond-row"><span class="cond-dot pass"></span>ModelCompatible <span style="margin-left:auto;color:var(--success);">OK</span></div>
+          <div class="cond-row"><span class="cond-dot pass"></span>Ready <span style="margin-left:auto;color:var(--success);">OK</span></div>
+        </div>
+      </div>
+
+      <!-- Profile Cards Grid -->
+      <h3 style="font-size:14px;font-weight:700;margin-bottom:14px;">All Profiles</h3>
+      <div class="profile-grid mb-24" id="profile-grid">
+        <div class="profile-card">
+          <div class="prof-header"><div><span class="prof-name">Jina Embeddings v4</span><div class="prof-type">openai_compatible</div></div><span class="pill pill-ok">ready</span></div>
+          <div class="prof-meta"><div>Model:<span>jina-embeddings-v4</span></div><div>URL:<span>https://api.jina.ai/v1</span></div><div>API Key:<span class="pill pill-ok">Key configured</span></div><div>Active:<span>no</span></div></div>
+          <div class="prof-actions"><button class="btn btn-primary btn-sm" onclick="simReadiness(this)">Check Readiness</button><button class="btn btn-outline btn-sm" onclick="alert('Profile activated')">Activate</button><button class="btn btn-outline btn-sm" onclick="openProviderModal('edit','openai_compatible','Jina Embeddings v4','jina-embeddings-v4','https://api.jina.ai/v1')">Edit</button><button class="btn btn-outline btn-sm" style="color:var(--danger);border-color:rgba(239,68,68,0.3);">Delete</button></div>
+        </div>
+        <div class="profile-card">
+          <div class="prof-header"><div><span class="prof-name">Local Qwen3-VL GPU</span><div class="prof-type">local_vrag</div></div><span class="pill pill-ok">ready</span></div>
+          <div class="prof-meta"><div>Model:<span>Qwen3.5-4B-Q4_K_M.gguf</span></div><div>URL:<span>https://localhost:8087/v1</span></div><div>API Key:<span class="pill pill-ok">No API key</span></div><div>Active:<span>no</span></div></div>
+          <div class="prof-actions"><button class="btn btn-primary btn-sm" onclick="simReadiness(this)">Check Readiness</button><button class="btn btn-outline btn-sm" onclick="alert('Profile activated')">Activate</button><button class="btn btn-outline btn-sm" onclick="openProviderModal('edit','local_vrag','Local Qwen3-VL GPU','Qwen3.5-4B-Q4_K_M.gguf','https://localhost:8087/v1')">Edit</button><button class="btn btn-outline btn-sm" style="color:var(--danger);border-color:rgba(239,68,68,0.3);">Delete</button></div>
+        </div>
+        <div class="profile-card">
+          <div class="prof-header"><div><span class="prof-name">Anthropic Claude</span><div class="prof-type">anthropic</div></div><span class="pill pill-warn">degraded</span></div>
+          <div class="prof-meta"><div>Model:<span>claude-3-5-sonnet-latest</span></div><div>URL:<span>https://api.anthropic.com/v1</span></div><div>API Key:<span class="pill pill-ok">Key configured</span></div><div>Active:<span>no</span></div></div>
+          <div class="prof-actions"><button class="btn btn-primary btn-sm" onclick="simReadiness(this)">Check Readiness</button><button class="btn btn-outline btn-sm" onclick="alert('Profile activated')">Activate</button><button class="btn btn-outline btn-sm" onclick="openProviderModal('edit','anthropic','Anthropic Claude','claude-3-5-sonnet-latest','https://api.anthropic.com/v1')">Edit</button><button class="btn btn-outline btn-sm" style="color:var(--danger);border-color:rgba(239,68,68,0.3);">Delete</button></div>
+        </div>
+        <div class="profile-card">
+          <div class="prof-header"><div><span class="prof-name">Local Ollama</span><div class="prof-type">ollama</div></div><span class="pill pill-warn">checking</span></div>
+          <div class="prof-meta"><div>Model:<span>llama3.2</span></div><div>URL:<span>http://localhost:11434/v1</span></div><div>API Key:<span class="pill pill-ok">No API key</span></div><div>Active:<span>no</span></div></div>
+          <div class="prof-actions"><button class="btn btn-primary btn-sm" onclick="simReadiness(this)">Check Readiness</button><button class="btn btn-outline btn-sm" onclick="alert('Profile activated')">Activate</button><button class="btn btn-outline btn-sm" onclick="openProviderModal('edit','ollama','Local Ollama','llama3.2','http://localhost:11434/v1')">Edit</button><button class="btn btn-outline btn-sm" style="color:var(--danger);border-color:rgba(239,68,68,0.3);">Delete</button></div>
+        </div>
+      </div>
+
+      <!-- API Usage Table -->
+      <div class="card">
+        <div class="card-header"><h2>API Usage (30d rolling)</h2></div>
+        <div class="card-body no-pad">
+          <table class="ds-table">
+            <thead><tr><th>Provider</th><th>Calls</th><th>Tokens</th><th>Cost</th><th>Avg Latency</th><th>Error Rate</th></tr></thead>
+            <tbody>
+              <tr><td>Jina Embeddings v4</td><td class="mono">4,281,442</td><td class="mono">—</td><td class="mono">$0.00</td><td class="mono">42ms</td><td class="mono" style="color:var(--success);">0.02%</td></tr>
+              <tr><td>OpenAI GPT-4o-mini</td><td class="mono">87,214</td><td class="mono">34.2M</td><td class="mono">$72.41</td><td class="mono">1,240ms</td><td class="mono">0.14%</td></tr>
+              <tr><td>Anthropic Claude Sonnet 4</td><td class="mono">12,408</td><td class="mono">8.1M</td><td class="mono">$48.92</td><td class="mono">2,100ms</td><td class="mono">0.08%</td></tr>
+              <tr><td>Jina Reranker v3</td><td class="mono">1,847,200</td><td class="mono">—</td><td class="mono">$0.00</td><td class="mono">48ms</td><td class="mono" style="color:var(--success);">0.01%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Provider Create/Edit Modal -->
+    <div class="modal-bg" id="provider-modal" style="display:none;">
+      <div class="modal-box">
+        <h3 id="prov-modal-title">Add Provider Profile</h3>
+        <div class="form-row"><label>Provider Type</label><select id="prov-type"><option value="openai_compatible">OpenAI-Compatible</option><option value="local_vrag">Local VRAG</option><option value="ollama">Ollama</option><option value="anthropic">Anthropic</option></select></div>
+        <div class="form-row"><label>Display Name</label><input type="text" id="prov-name" placeholder="e.g. Production OpenAI"></div>
+        <div class="form-row"><label>Base URL</label><input type="text" id="prov-url" placeholder="https://api.openai.com/v1"></div>
+        <div class="form-row"><label>Model</label><input type="text" id="prov-model" placeholder="gpt-4o-mini"></div>
+        <div class="form-row"><label>API Key</label><input type="password" id="prov-key" placeholder="Enter API key"></div>
+        <div class="form-row" id="prov-clear-key-row" style="display:none;"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;"><input type="checkbox" id="prov-clear-key"> Clear existing API key</label></div>
+        <div class="modal-actions"><button class="btn btn-outline btn-sm" onclick="closeProviderModal()">Cancel</button><button class="btn btn-primary btn-sm" id="prov-save-btn" onclick="alert('Profile saved')">Create Profile</button></div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         PAGE: LOGS & OBSERVABILITY
+         ════════════════════════════════════════════════ -->
+    <div id="page-logs" class="page-view">
+      <div class="page-header"><h1>Logs & Observability</h1><div class="page-actions"><button class="btn btn-outline btn-sm">All</button><button class="btn btn-outline btn-sm">Errors</button><button class="btn btn-primary btn-sm">Traces</button></div></div>
+
+      <div class="stat-cards" style="grid-template-columns:repeat(3,1fr);">
+        <div class="stat-card accent"><div class="stat-label">Traces (24h)</div><div class="stat-value" style="font-size:28px;">142,847</div></div>
+        <div class="stat-card"><div class="stat-label">Error Rate</div><div class="stat-value" style="font-size:28px;color:var(--warn);">0.12%</div></div>
+        <div class="stat-card"><div class="stat-label">Avg Span Duration</div><div class="stat-value" style="font-size:28px;">42ms</div></div>
+      </div>
+
+      <div class="card mb-24">
+        <div class="card-header"><h2>Recent Traces</h2><span class="text-xs text-muted">OpenTelemetry · sampling 10%</span></div>
+        <div class="card-body no-pad">
+          <table class="ds-table">
+            <thead><tr><th>Trace ID</th><th>Operation</th><th>Duration</th><th>Status</th><th>Timestamp</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">a1b2c3d4</td><td>retrieve/hyde-generate</td><td class="mono">1,240ms</td><td><span class="pill pill-ok">ok</span></td><td class="mono">14:22:08</td></tr>
+              <tr><td class="mono">d4e5f6g7</td><td>ingest/chunk-embed</td><td class="mono">847ms</td><td><span class="pill pill-ok">ok</span></td><td class="mono">14:21:42</td></tr>
+              <tr><td class="mono">g7h8i9j0</td><td>graph/cypher-query</td><td class="mono">142ms</td><td><span class="pill pill-ok">ok</span></td><td class="mono">14:21:18</td></tr>
+              <tr><td class="mono">j0k1l2m3</td><td>rerank/cross-encoder</td><td class="mono">48ms</td><td><span class="pill pill-err">err</span></td><td class="mono">14:20:54</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2>Error Log</h2><span class="badge-dot err" style="width:8px;height:8px;"></span></div>
+        <div class="card-body">
+          <div class="log-line err"><span class="log-ts">14:20:54</span>[ERROR] rerank/cross-encoder: Jina API timeout after 30s (retry 3/3 exhausted)</div>
+          <div class="log-line"><span class="log-ts">13:47:12</span>[WARN]  embed/qwen-vl: GPU memory at 92%, consider batching</div>
+          <div class="log-line"><span class="log-ts">12:08:44</span>[INFO]  graph/blind-vote: Vote #14 concluded, claim #2841 consensus (5/7)</div>
+          <div class="log-line"><span class="log-ts">11:32:00</span>[INFO]  ingest/pipeline: Completed tps5430.pdf → 847 chunks</div>
+          <div class="log-line"><span class="log-ts">10:15:38</span>[WARN]  storage/cleanup: 1,204 orphaned chunks (cascade-delete pending)</div>
+          <div class="log-line"><span class="log-ts">09:02:17</span>[INFO]  web/bluesky: Jetstream connected · 142 events ingested</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         PAGE: OBSIDIAN VAULT MANAGER
+         ════════════════════════════════════════════════ -->
+    <div id="page-vault" class="page-view">
+      <div class="page-header"><h1>Obsidian Vault Manager</h1><div class="page-actions"><button class="btn btn-primary btn-sm">⟳ Export Vault</button><button class="btn btn-outline btn-sm">Run Lint</button></div></div>
+
+      <div class="stat-cards">
+        <div class="stat-card accent"><div class="stat-label">Total Notes</div><div class="stat-value">2,140</div><div class="stat-sub">+47 since last export</div></div>
+        <div class="stat-card"><div class="stat-label">Wiki-Links</div><div class="stat-value">8,412</div><div class="stat-sub">142 broken links detected</div></div>
+        <div class="stat-card"><div class="stat-label">Tags</div><div class="stat-value">284</div><div class="stat-sub">3 taxonomy violations</div></div>
+        <div class="stat-card"><div class="stat-label">Last Export</div><div class="stat-value" style="font-size:18px;">Jun 6, 2026</div><div class="stat-sub">14:22 UTC · 42s duration</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h2>Lint Results</h2><span class="pill pill-warn">4 issues</span></div>
+          <div class="card-body no-pad">
+            <table class="ds-table">
+              <thead><tr><th>File</th><th>Issue</th><th>Severity</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">rag-pipeline.md</td><td>Broken link → [[deprecated-api]]</td><td><span class="pill pill-err">error</span></td></tr>
+                <tr><td class="mono">architecture.md</td><td>Missing YAML frontmatter</td><td><span class="pill pill-warn">warn</span></td></tr>
+                <tr><td class="mono">claims/tps5430.md</td><td>Tag "unverified" exceeds 90d threshold</td><td><span class="pill pill-warn">warn</span></td></tr>
+                <tr><td class="mono">daily/2026-06-01.md</td><td>Orphan note (0 inbound wiki-links)</td><td><span class="pill pill-warn">warn</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2>Governance Rules</h2></div>
+          <div class="card-body">
+            <div class="toggle-row"><span class="toggle-label">Require YAML frontmatter</span><button class="toggle on"></button></div>
+            <div class="toggle-row"><span class="toggle-label">Enforce tag taxonomy (max 3)</span><button class="toggle on"></button></div>
+            <div class="toggle-row"><span class="toggle-label">Stale content alert (90 days)</span><button class="toggle on"></button></div>
+            <div class="toggle-row"><span class="toggle-label">Auto-generate index.md on export</span><button class="toggle on"></button></div>
+            <div class="toggle-row"><span class="toggle-label">Append-only log.md</span><button class="toggle on"></button></div>
+            <div class="toggle-row"><span class="toggle-label">Require 2+ inbound wiki-links</span><button class="toggle"></button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         PAGE: SETTINGS
+         ════════════════════════════════════════════════ -->
+    <div id="page-settings" class="page-view">
+      <div class="page-header"><h1>Settings & Configuration</h1><div style="display:flex;gap:10px;"><button class="btn btn-outline btn-sm" onclick="alert('Config reloaded from .env')">⟳ Reload from .env</button><button class="btn btn-primary btn-sm" onclick="alert('Configuration saved.\n(Non-secret keys written to runtime overrides)')">Save Changes</button></div></div>
+
+      <div class="config-layout">
+        <!-- Categories Sidebar -->
+        <div class="config-cats">
+          <button class="config-cat-btn active" data-cat="Feature Flags" onclick="switchConfigCat(this)"><span class="cat-icon">⚑</span>Feature Flags<span class="cat-badge">10</span></button>
+          <button class="config-cat-btn" data-cat="OCR Settings" onclick="switchConfigCat(this)"><span class="cat-icon">◉</span>OCR Settings<span class="cat-badge">4</span></button>
+          <button class="config-cat-btn" data-cat="HyDE" onclick="switchConfigCat(this)"><span class="cat-icon">◈</span>HyDE<span class="cat-badge">4</span></button>
+          <button class="config-cat-btn" data-cat="Query Expansion" onclick="switchConfigCat(this)"><span class="cat-icon">⊕</span>Query Expansion<span class="cat-badge">4</span></button>
+          <button class="config-cat-btn" data-cat="Retrieval Weights" onclick="switchConfigCat(this)"><span class="cat-icon">▤</span>Retrieval Weights<span class="cat-badge">3</span></button>
+          <button class="config-cat-btn" data-cat="Top-K Settings" onclick="switchConfigCat(this)"><span class="cat-icon">≣</span>Top-K Settings<span class="cat-badge">5</span></button>
+          <button class="config-cat-btn" data-cat="Multi-Stage Reranking" onclick="switchConfigCat(this)"><span class="cat-icon">☰</span>Multi-Stage Reranking<span class="cat-badge">6</span></button>
+          <button class="config-cat-btn" data-cat="Diversity" onclick="switchConfigCat(this)"><span class="cat-icon">◈</span>Diversity<span class="cat-badge">3</span></button>
+          <button class="config-cat-btn" data-cat="Chunking" onclick="switchConfigCat(this)"><span class="cat-icon">⊞</span>Chunking<span class="cat-badge">4</span></button>
+          <button class="config-cat-btn" data-cat="Embedding" onclick="switchConfigCat(this)"><span class="cat-icon">◎</span>Embedding<span class="cat-badge">4</span></button>
+          <button class="config-cat-btn" data-cat="Jina AI" onclick="switchConfigCat(this)"><span class="cat-icon">⬡</span>Jina AI<span class="cat-badge">6</span></button>
+          <button class="config-cat-btn" data-cat="Database" onclick="switchConfigCat(this)"><span class="cat-icon">⫸</span>Database<span class="cat-badge">2</span></button>
+          <button class="config-cat-btn" data-cat="Entity Extraction" onclick="switchConfigCat(this)"><span class="cat-icon">◈</span>Entity Extraction<span class="cat-badge">2</span></button>
+          <button class="config-cat-btn" data-cat="Observability" onclick="switchConfigCat(this)"><span class="cat-icon">◎</span>Observability<span class="cat-badge">2</span></button>
+          <button class="config-cat-btn" data-cat="Tenants" onclick="switchConfigCat(this)"><span class="cat-icon">⬡</span>Tenants<span class="cat-badge">4</span></button>
+        </div>
+
+        <!-- Config Detail Panel -->
+        <div class="config-main" id="config-detail">
+
+          <!-- Feature Flags (default active) -->
+          <div class="config-cat-panel" data-cat="Feature Flags">
+            <div class="config-section-title">Feature Flags<span class="count">10 parameters</span></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">RAG Enabled</span><span class="config-item-desc">Master enable/disable switch for the RAG pipeline</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Lexical Search (BM25)</span><span class="config-item-desc">PostgreSQL full-text search with ts_rank_cd</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_lexical_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Semantic Search (Vector)</span><span class="config-item-desc">HNSW vector similarity via pgvector (1024d)</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_semantic_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Graph Search (SQL/Cypher)</span><span class="config-item-desc">Knowledge graph traversal via PuppyGraph/SQL fallback</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_graph_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Reranking</span><span class="config-item-desc">Post-retrieval reranking with cross-encoder</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_rerank_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Conformal Denoising</span><span class="config-item-desc">Statistical noise reduction on retrieval scores</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_denoise_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Query Planner</span><span class="config-item-desc">Intelligent query decomposition and routing</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_query_planner_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Entity Extraction</span><span class="config-item-desc">NER/RE during ingestion pipeline</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_entity_extraction_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">OCR for Images</span><span class="config-item-desc">Extract text from images (Qwen3-VL / DeepSeek OCR)</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_ocr_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Multimodal Embeddings</span><span class="config-item-desc">Direct image embeddings for multimodal retrieval</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_multimodal_embedding_enabled"></button></div></div>
+          </div>
+
+          <!-- OCR Settings -->
+          <div class="config-cat-panel" data-cat="OCR Settings" style="display:none;">
+            <div class="config-section-title">OCR Settings<span class="count">4 parameters</span></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Image Ingestion Mode</span><span class="config-item-desc">How images are processed: text (OCR only), image (direct embedding), both, or auto-detect</span></div><div class="config-item-ctrl"><select class="cfg-select" data-key="rag_image_ingestion_mode"><option selected>auto</option><option>text</option><option>image</option><option>both</option></select></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Gundam Tiling</span><span class="config-item-desc">Enable tiling for large/high-res images</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_gundam_tiling_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Local VRAG API Base URL</span><span class="config-item-desc">Local Visual RAG API endpoint for OCR processing</span></div><div class="config-item-ctrl"><input class="cfg-input" value="http://127.0.0.1:1234/v1" data-key="local_vrag_api_base"></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Local VRAG Timeout (s)</span><span class="config-item-desc">API timeout in seconds (10–300)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="10" max="300" value="60"><input type="number" min="10" max="300" value="60" data-key="local_vrag_timeout"></div></div></div>
+          </div>
+
+          <!-- HyDE -->
+          <div class="config-cat-panel" data-cat="HyDE" style="display:none;">
+            <div class="config-section-title">HyDE Settings<span class="count">4 parameters</span></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">HyDE Enabled</span><span class="config-item-desc">Generate hypothetical documents for query-to-document bridging</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_hyde_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">HyDE Model</span><span class="config-item-desc">LLM model used for hypothetical document generation</span></div><div class="config-item-ctrl"><select class="cfg-select" data-key="rag_hyde_model"><option selected>gpt-4o-mini</option><option>gpt-4o</option><option>claude-sonnet-4</option><option>llama3.2</option></select></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">HyDE Temperature</span><span class="config-item-desc">Creativity/randomness for generation (0–2)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="0" max="2" step="0.01" value="0.7"><input type="number" min="0" max="2" step="0.01" value="0.7" data-key="rag_hyde_temperature"></div></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Number of Hypotheticals</span><span class="config-item-desc">How many hypothetical documents to generate per query (1–5)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="1" max="5" value="1"><input type="number" min="1" max="5" value="1" data-key="rag_hyde_num_hypotheticals"></div></div></div>
+          </div>
+
+          <!-- Query Expansion -->
+          <div class="config-cat-panel" data-cat="Query Expansion" style="display:none;">
+            <div class="config-section-title">Query Expansion<span class="count">4 parameters</span></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Query Expansion Enabled</span><span class="config-item-desc">Generate multiple query variants for broader recall</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_query_expansion_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Number of Variants</span><span class="config-item-desc">How many query variants to generate (1–10)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="1" max="10" value="3"><input type="number" min="1" max="10" value="3" data-key="rag_query_expansion_num_variants"></div></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Pseudo-Relevance Feedback</span><span class="config-item-desc">Use top results to refine subsequent queries</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_query_prf_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Query Decomposition</span><span class="config-item-desc">Break complex queries into sub-queries</span></div><div class="config-item-ctrl"><button class="toggle" data-key="rag_query_decomposition_enabled"></button></div></div>
+          </div>
+
+          <!-- Retrieval Weights -->
+          <div class="config-cat-panel" data-cat="Retrieval Weights" style="display:none;">
+            <div class="config-section-title">Retrieval Channel Weights<span class="count">3 parameters</span></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Lexical Weight</span><span class="config-item-desc">RRF weight for BM25 full-text search (0–2)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="0" max="2" step="0.01" value="0.7"><input type="number" min="0" max="2" step="0.01" value="0.7" data-key="rag_lexical_weight"></div></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Semantic Weight</span><span class="config-item-desc">RRF weight for vector/HNSW search (0–2)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="0" max="2" step="0.01" value="0.8"><input type="number" min="0" max="2" step="0.01" value="0.8" data-key="rag_semantic_weight"></div></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Graph Weight</span><span class="config-item-desc">RRF weight for knowledge graph/Cypher search (0–2)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="0" max="2" step="0.01" value="1.0"><input type="number" min="0" max="2" step="0.01" value="1.0" data-key="rag_graph_weight"></div></div></div>
+          </div>
+
+          <!-- Top-K Settings -->
+          <div class="config-cat-panel" data-cat="Top-K Settings" style="display:none;">
+            <div class="config-section-title">Top-K Settings<span class="count">5 parameters</span></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Lexical Top-K</span><span class="config-item-desc">Max results from BM25/FTS search (1–500)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="1" max="500" value="100"><input type="number" min="1" max="500" value="100" data-key="rag_lexical_top_k"></div></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Semantic Top-K</span><span class="config-item-desc">Max results from vector/HNSW search (1–500)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="1" max="500" value="100"><input type="number" min="1" max="500" value="100" data-key="rag_semantic_top_k"></div></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Graph Top-K</span><span class="config-item-desc">Max results from Cypher graph search (1–500)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="1" max="500" value="50"><input type="number" min="1" max="500" value="50" data-key="rag_graph_top_k"></div></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Rerank Top-K</span><span class="config-item-desc">Results to pass through reranker (1–100)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="1" max="100" value="50"><input type="number" min="1" max="100" value="50" data-key="rag_rerank_top_k"></div></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Final Top-K</span><span class="config-item-desc">Final results returned after rerank/diversity (1–50)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="1" max="50" value="10"><input type="number" min="1" max="50" value="10" data-key="rag_final_top_k"></div></div></div>
+          </div>
+
+          <!-- Multi-Stage Reranking -->
+          <div class="config-cat-panel" data-cat="Multi-Stage Reranking" style="display:none;">
+            <div class="config-section-title">Multi-Stage Reranking<span class="count">6 parameters</span></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Multi-Stage Rerank Enabled</span><span class="config-item-desc">Enable progressive multi-stage reranking pipeline</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_multistage_rerank_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Stage 1: Bi-Encoder Filter</span><span class="config-item-desc">Fast bi-encoder cosine similarity filtering</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_rerank_stage1_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Stage 2: Cross-Encoder Scoring</span><span class="config-item-desc">Deep cross-encoder relevance scoring</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_rerank_stage2_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Stage 3: MMR Diversity</span><span class="config-item-desc">Maximal Marginal Relevance for non-redundant results</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_rerank_stage3_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Stage 4: Score Calibration</span><span class="config-item-desc">Statistical score calibration/normalization</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_rerank_stage4_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">MMR Lambda</span><span class="config-item-desc">Balance relevance vs diversity (0=diversity, 1=relevance)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="0" max="1" step="0.01" value="0.7"><input type="number" min="0" max="1" step="0.01" value="0.7" data-key="rag_rerank_mmr_lambda"></div></div></div>
+          </div>
+
+          <!-- Diversity -->
+          <div class="config-cat-panel" data-cat="Diversity" style="display:none;">
+            <div class="config-section-title">Diversity Optimization<span class="count">3 parameters</span></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Diversity Enabled</span><span class="config-item-desc">Enable diversity optimization post-retrieval</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_diversity_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">MMR Lambda</span><span class="config-item-desc">Relevance-diversity trade-off (0–1)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="0" max="1" step="0.01" value="0.7"><input type="number" min="0" max="1" step="0.01" value="0.7" data-key="rag_diversity_mmr_lambda"></div></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Max Per Document</span><span class="config-item-desc">Max results allowed from a single document (1–10)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="1" max="10" value="3"><input type="number" min="1" max="10" value="3" data-key="rag_diversity_max_per_document"></div></div></div>
+          </div>
+
+          <!-- Chunking -->
+          <div class="config-cat-panel" data-cat="Chunking" style="display:none;">
+            <div class="config-section-title">Hierarchical Chunking<span class="count">4 parameters</span></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Parent-Child Chunking</span><span class="config-item-desc">Enable hierarchical parent/child chunk architecture</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_parent_child_chunking"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Parent Chunk Size (tokens)</span><span class="config-item-desc">Target size for context parent chunks (100–2000)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="100" max="2000" step="10" value="900"><input type="number" min="100" max="2000" value="900" data-key="rag_parent_chunk_tokens"></div></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Child Chunk Size (tokens)</span><span class="config-item-desc">Target size for retrieval child chunks (50–500)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="50" max="500" step="10" value="200"><input type="number" min="50" max="500" value="200" data-key="rag_child_chunk_tokens"></div></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Chunk Overlap (tokens)</span><span class="config-item-desc">Token overlap between consecutive chunks (0–200)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="0" max="200" step="10" value="50"><input type="number" min="0" max="200" value="50" data-key="rag_chunk_overlap_tokens"></div></div></div>
+          </div>
+
+          <!-- Embedding -->
+          <div class="config-cat-panel" data-cat="Embedding" style="display:none;">
+            <div class="config-section-title">Embedding Configuration<span class="count">4 parameters</span></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Embedding API Base URL</span><span class="config-item-desc">Local embedding API endpoint</span></div><div class="config-item-ctrl"><input class="cfg-input" value="http://127.0.0.1:1234/v1" data-key="rag_embed_api_base"></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Embedding Model</span><span class="config-item-desc">Model name for local embeddings</span></div><div class="config-item-ctrl"><input class="cfg-input" value="qwen3-vl-embedding-2b" data-key="rag_embed_model"></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Storage Dimension</span><span class="config-item-desc">Truncated dimension for pgvector storage (Matryoshka, 256–4096)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="256" max="4096" step="64" value="1024"><input type="number" min="256" max="4096" value="1024" data-key="rag_embed_dim_store"></div></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Batch Size</span><span class="config-item-desc">Texts per embedding batch (1–1000)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="1" max="1000" step="10" value="200"><input type="number" min="1" max="1000" value="200" data-key="rag_embed_batch_size"></div></div></div>
+          </div>
+
+          <!-- Jina AI -->
+          <div class="config-cat-panel" data-cat="Jina AI" style="display:none;">
+            <div class="config-section-title">Jina AI Provider<span class="count">6 parameters</span></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Embedding Provider</span><span class="config-item-desc">jina (cloud API) or local (Qwen3-VL)</span></div><div class="config-item-ctrl"><select class="cfg-select" data-key="rag_embed_provider"><option selected>jina</option><option>local</option></select></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Reranker Provider</span><span class="config-item-desc">jina (cloud API) or local (Qwen3-VL)</span></div><div class="config-item-ctrl"><select class="cfg-select" data-key="rag_rerank_provider"><option selected>jina</option><option>local</option></select></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Jina API Key</span><span class="config-item-desc">API key from jina.ai (redacted in UI)</span></div><div class="config-item-ctrl"><input class="cfg-input" type="password" value="jina_•••••••••••••••••••••••••••" data-key="jina_api_key"></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Embedding Model</span><span class="config-item-desc">Jina embedding model name</span></div><div class="config-item-ctrl"><select class="cfg-select" data-key="jina_embed_model"><option selected>jina-embeddings-v4</option><option>jina-embeddings-v3</option></select></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Embedding Dimensions</span><span class="config-item-desc">Output dimensions (Matryoshka, 256–2048)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="256" max="2048" step="64" value="1024"><input type="number" min="256" max="2048" value="1024" data-key="jina_embed_dimensions"></div></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Reranker Model</span><span class="config-item-desc">Jina reranker model name</span></div><div class="config-item-ctrl"><select class="cfg-select" data-key="jina_rerank_model"><option selected>jina-reranker-v3</option><option>jina-reranker-v2</option></select></div></div>
+          </div>
+
+          <!-- Database -->
+          <div class="config-cat-panel" data-cat="Database" style="display:none;">
+            <div class="config-section-title">Database Connection<span class="count">2 parameters</span></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Database URL</span><span class="config-item-desc">PostgreSQL connection string with pgvector</span></div><div class="config-item-ctrl"><input class="cfg-input" value="postgresql://postgres:postgres@localhost:54332/rag_db" data-key="database_url" style="width:320px;"></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Connection Pool Size</span><span class="config-item-desc">Max database connections in pool (1–100)</span></div><div class="config-item-ctrl"><div class="slider-row"><input type="range" min="1" max="100" value="10"><input type="number" min="1" max="100" value="10" data-key="database_pool_size"></div></div></div>
+          </div>
+
+          <!-- Entity Extraction -->
+          <div class="config-cat-panel" data-cat="Entity Extraction" style="display:none;">
+            <div class="config-section-title">Entity Extraction<span class="count">2 parameters</span></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">NER Model</span><span class="config-item-desc">Model used for named entity recognition</span></div><div class="config-item-ctrl"><select class="cfg-select" data-key="rag_ner_model"><option selected>gpt-4o-mini</option><option>gpt-4o</option><option>llama3.2</option></select></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Entity Types</span><span class="config-item-desc">Comma-separated entity types to extract</span></div><div class="config-item-ctrl"><input class="cfg-input" value="PERSON,ORG,GPE,PRODUCT,DATE,MONEY" data-key="rag_entity_types" style="width:320px;"></div></div>
+          </div>
+
+          <!-- Observability -->
+          <div class="config-cat-panel" data-cat="Observability" style="display:none;">
+            <div class="config-section-title">Observability<span class="count">2 parameters</span></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Prometheus Metrics</span><span class="config-item-desc">Enable in-memory Prometheus metrics registry</span></div><div class="config-item-ctrl"><button class="toggle on" data-key="rag_metrics_enabled"></button></div></div>
+            <div class="config-item"><div class="config-item-info"><span class="config-item-label">Log Level</span><span class="config-item-desc">Python logging level for the RAG pipeline</span></div><div class="config-item-ctrl"><select class="cfg-select" data-key="log_level"><option selected>INFO</option><option>DEBUG</option><option>WARNING</option><option>ERROR</option></select></div></div>
+          </div>
+
+          <!-- Tenants -->
+          <div class="config-cat-panel" data-cat="Tenants" style="display:none;">
+            <div class="config-section-title">Tenant Configuration<span class="count">4 tenants</span></div>
+            <div class="card-body no-pad" style="margin-top:16px;">
+              <table class="ds-table">
+                <thead><tr><th>Tenant</th><th>Documents</th><th>Graph Backend</th><th>Default Strategy</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td>default</td><td class="mono">6,421</td><td>PuppyGraph</td><td><span class="pill pill-accent">Agentic</span></td><td><span class="pill pill-ok">active</span></td></tr>
+                  <tr><td>legal-research</td><td class="mono">3,102</td><td>SQL Fallback</td><td><span class="pill pill-accent">Self-RAG</span></td><td><span class="pill pill-ok">active</span></td></tr>
+                  <tr><td>medical-kb</td><td class="mono">2,118</td><td>PuppyGraph</td><td><span class="pill pill-accent">HyDE</span></td><td><span class="pill pill-ok">active</span></td></tr>
+                  <tr><td>engineering-docs</td><td class="mono">1,206</td><td>SQL Fallback</td><td><span class="pill pill-accent">Multi-Query</span></td><td><span class="pill pill-ok">active</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating save bar (shown when changes exist) -->
+      <div class="save-bar" id="settings-save-bar" style="display:none;">
+        <div class="unsaved-count"><span id="unsaved-n">0</span> unsaved changes</div>
+        <div class="actions">
+          <button class="btn btn-outline btn-sm" onclick="discardConfigChanges()">Discard</button>
+          <button class="btn btn-primary btn-sm" onclick="alert('Configuration saved.\n(Non-secret keys written to runtime overrides)')">Save Changes</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         PAGE: ADMIN / MODELS
+         ════════════════════════════════════════════════ -->
+    <div id="page-admin" class="page-view">
+      <div class="page-header"><h1>Admin / Model Setup</h1><button class="btn btn-outline btn-sm" onclick="alert('Refreshed model config from server')">⟳ Refresh</button></div>
+
+      <!-- Tenant / Subject Selectors -->
+      <div class="card mb-24" style="padding:16px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;">
+          <div class="form-row" style="margin:0;"><label>Tenant</label><input class="cfg-input" value="default" style="width:100%;"></div>
+          <div class="form-row" style="margin:0;"><label>Admin Subject</label><input class="cfg-input" value="dashboard-admin" style="width:100%;"></div>
+        </div>
+      </div>
+
+      <!-- Model Groups Layout -->
+      <div class="admin-layout mb-24">
+        <!-- Model Groups Sidebar -->
+        <div class="model-groups">
+          <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;padding:0 14px 8px;letter-spacing:0.05em;">Model Groups</div>
+          <button class="model-group-btn active" onclick="switchModelGroup(this,'embedding')">Embedding <span class="pill pill-ok">ready</span></button>
+          <button class="model-group-btn" onclick="switchModelGroup(this,'llm-generation')">LLM Generation <span class="pill pill-ok">ready</span></button>
+          <button class="model-group-btn" onclick="switchModelGroup(this,'reranker')">Reranker <span class="pill pill-ok">ready</span></button>
+          <button class="model-group-btn" onclick="switchModelGroup(this,'chunker')">Chunker <span class="pill pill-ok">ready</span></button>
+          <button class="model-group-btn" onclick="switchModelGroup(this,'ocr')">OCR <span class="pill pill-warn">needs_attention</span></button>
+          <button class="model-group-btn" onclick="switchModelGroup(this,'graph')">Graph Backend <span class="pill pill-ok">ready</span></button>
+          <button class="model-group-btn" onclick="switchModelGroup(this,'observability')">Observability <span class="pill pill-ok">ready</span></button>
+        </div>
+
+        <!-- Model Config Panel -->
+        <div>
+          <!-- Embedding config (default active) -->
+          <div class="model-group-panel" data-model="embedding">
+            <div class="card">
+              <div class="card-header"><h3>Embedding Model Configuration</h3><span class="badge-dot" style="width:8px;height:8px;background:var(--success);"></span><span class="text-xs text-muted">No lifecycle mutation</span></div>
+              <div class="card-body">
+                <div class="model-config-grid">
+                  <div class="model-config-card"><h4>Provider</h4><div class="field"><label>Embed Provider</label><select><option selected>jina</option><option>local</option></select></div><div class="field"><label>API Base URL</label><input value="https://api.jina.ai/v1"></div></div>
+                  <div class="model-config-card"><h4>Model</h4><div class="field"><label>Model Name</label><select><option selected>jina-embeddings-v4</option><option>jina-embeddings-v3</option><option>qwen3-vl-embedding-2b</option></select></div><div class="field"><label>Dimensions</label><input type="number" value="1024"></div></div>
+                  <div class="model-config-card"><h4>Performance</h4><div class="field"><label>Batch Size</label><input type="number" value="200"></div><div class="field"><label>Concurrent Batches</label><input type="number" value="8"></div></div>
+                  <div class="model-config-card"><h4>API Key</h4><div class="field"><label>Jina API Key</label><input type="password" value="jina_••••••••••••••••"></div><div class="field"><label>Timeout (s)</label><input type="number" value="60"></div></div>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
+                  <button class="btn btn-outline btn-sm" onclick="alert('Pre-flight validation passed:\n✓ All config keys present\n✓ Endpoint reachable\n✓ Model compatibility confirmed')">Validate</button>
+                  <button class="btn btn-primary btn-sm" onclick="alert('Model overrides saved as runtime config')">Save Overrides</button>
+                  <button class="btn btn-outline btn-sm" onclick="alert('Changes discarded')">Discard</button>
+                  <button class="btn btn-outline btn-sm" onclick="alert('Embedding group reset to defaults')">Reset Group</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LLM Generation config -->
+          <div class="model-group-panel" data-model="llm-generation" style="display:none;">
+            <div class="card">
+              <div class="card-header"><h3>LLM Generation Configuration</h3><span class="badge-dot" style="width:8px;height:8px;background:var(--success);"></span><span class="text-xs text-muted">No lifecycle mutation</span></div>
+              <div class="card-body">
+                <div class="model-config-grid">
+                  <div class="model-config-card"><h4>Provider</h4><div class="field"><label>Provider Type</label><select><option selected>openai_compatible</option><option>anthropic</option></select></div><div class="field"><label>API Base URL</label><input value="https://api.openai.com/v1"></div></div>
+                  <div class="model-config-card"><h4>Model</h4><div class="field"><label>Model Name</label><select><option selected>gpt-4o-mini</option><option>gpt-4o</option><option>claude-sonnet-4</option></select></div><div class="field"><label>Temperature</label><input type="number" value="0.7" step="0.01"></div></div>
+                  <div class="model-config-card"><h4>Limits</h4><div class="field"><label>Max Tokens</label><input type="number" value="4096"></div><div class="field"><label>Timeout (s)</label><input type="number" value="120"></div></div>
+                  <div class="model-config-card"><h4>API Key</h4><div class="field"><label>OpenAI API Key</label><input type="password" value="sk-••••••••••••••••"></div></div>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;"><button class="btn btn-outline btn-sm" onclick="alert('Pre-flight validation passed')">Validate</button><button class="btn btn-primary btn-sm" onclick="alert('Model overrides saved')">Save Overrides</button><button class="btn btn-outline btn-sm" onclick="alert('Changes discarded')">Discard</button><button class="btn btn-outline btn-sm">Reset Group</button></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reranker config -->
+          <div class="model-group-panel" data-model="reranker" style="display:none;">
+            <div class="card">
+              <div class="card-header"><h3>Reranker Configuration</h3><span class="badge-dot" style="width:8px;height:8px;background:var(--success);"></span></div>
+              <div class="card-body">
+                <div class="model-config-grid">
+                  <div class="model-config-card"><h4>Provider</h4><div class="field"><label>Rerank Provider</label><select><option selected>jina</option><option>local</option></select></div><div class="field"><label>API Base URL</label><input value="https://api.jina.ai/v1"></div></div>
+                  <div class="model-config-card"><h4>Model</h4><div class="field"><label>Model Name</label><select><option selected>jina-reranker-v3</option><option>jina-reranker-v2</option></select></div><div class="field"><label>Top-N</label><input type="number" value="20"></div></div>
+                  <div class="model-config-card"><h4>Quality</h4><div class="field"><label>MMR Lambda</label><input type="number" value="0.7" step="0.01"></div><div class="field"><label>Timeout (s)</label><input type="number" value="30"></div></div>
+                  <div class="model-config-card"><h4>API Key</h4><div class="field"><label>Jina API Key</label><input type="password" value="jina_••••••••••••••••"></div></div>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;"><button class="btn btn-outline btn-sm" onclick="alert('Pre-flight validation passed')">Validate</button><button class="btn btn-primary btn-sm" onclick="alert('Model overrides saved')">Save Overrides</button><button class="btn btn-outline btn-sm" onclick="alert('Changes discarded')">Discard</button><button class="btn btn-outline btn-sm">Reset Group</button></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chunker config -->
+          <div class="model-group-panel" data-model="chunker" style="display:none;">
+            <div class="card">
+              <div class="card-header"><h3>Chunker Configuration</h3><span class="badge-dot" style="width:8px;height:8px;background:var(--success);"></span></div>
+              <div class="card-body">
+                <div class="model-config-grid">
+                  <div class="model-config-card"><h4>Architecture</h4><div class="field"><label>Chunking Mode</label><select><option selected>parent_child</option><option>sliding_window</option><option>semantic_boundary</option></select></div><div class="field"><label>Tokenizer</label><select><option selected>tiktoken/cl100k_base</option><option>sentencepiece</option></select></div></div>
+                  <div class="model-config-card"><h4>Sizing</h4><div class="field"><label>Parent Chunk Tokens</label><input type="number" value="900"></div><div class="field"><label>Child Chunk Tokens</label><input type="number" value="200"></div></div>
+                  <div class="model-config-card"><h4>Overlap</h4><div class="field"><label>Token Overlap</label><input type="number" value="50"></div><div class="field"><label>Min Chunk Tokens</label><input type="number" value="100"></div></div>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;"><button class="btn btn-outline btn-sm" onclick="alert('Pre-flight validation passed')">Validate</button><button class="btn btn-primary btn-sm" onclick="alert('Model overrides saved')">Save Overrides</button><button class="btn btn-outline btn-sm" onclick="alert('Changes discarded')">Discard</button><button class="btn btn-outline btn-sm">Reset Group</button></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- OCR config -->
+          <div class="model-group-panel" data-model="ocr" style="display:none;">
+            <div class="card">
+              <div class="card-header"><h3>OCR Configuration</h3><span class="pill pill-warn">needs_attention</span></div>
+              <div class="card-body">
+                <div class="model-config-grid">
+                  <div class="model-config-card"><h4>Provider</h4><div class="field"><label>OCR Mode</label><select><option selected>auto</option><option>qwen</option><option>deepseek</option><option>off</option></select></div><div class="field"><label>Preferred Provider</label><select><option selected>qwen</option><option>deepseek</option></select></div></div>
+                  <div class="model-config-card"><h4>Model</h4><div class="field"><label>OCR Model</label><select><option selected>qwen3-vl-8b</option><option>qwen3-vl-4b</option></select></div><div class="field"><label>Auto Threshold</label><input type="number" value="0.3" step="0.01"></div></div>
+                  <div class="model-config-card"><h4>Endpoints</h4><div class="field"><label>Qwen OCR API URL</label><input value="http://127.0.0.1:1234/v1"></div><div class="field"><label>DeepSeek OCR URL</label><input value="http://127.0.0.1:8000/v1"></div></div>
+                  <div class="model-config-card"><h4>Timeouts</h4><div class="field"><label>OCR Timeout (s)</label><input type="number" value="60"></div><div class="field"><label>Gundam Tiling</label><select><option selected>enabled</option><option>disabled</option></select></div></div>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;"><button class="btn btn-outline btn-sm" onclick="alert('Pre-flight validation passed')">Validate</button><button class="btn btn-primary btn-sm" onclick="alert('Model overrides saved')">Save Overrides</button><button class="btn btn-outline btn-sm" onclick="alert('Changes discarded')">Discard</button><button class="btn btn-outline btn-sm">Reset Group</button></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Graph Backend config -->
+          <div class="model-group-panel" data-model="graph" style="display:none;">
+            <div class="card">
+              <div class="card-header"><h3>Graph Backend Configuration</h3><span class="badge-dot" style="width:8px;height:8px;background:var(--success);"></span></div>
+              <div class="card-body">
+                <div class="model-config-grid">
+                  <div class="model-config-card"><h4>Backend</h4><div class="field"><label>Graph Backend</label><select><option selected>puppygraph</option><option>neo4j</option><option>sql_fallback</option></select></div><div class="field"><label>PuppyGraph Bolt URL</label><input value="bolt://localhost:7697"></div></div>
+                  <div class="model-config-card"><h4>Connection</h4><div class="field"><label>HTTP URL</label><input value="http://localhost:8192"></div><div class="field"><label>Web UI URL</label><input value="http://localhost:8091"></div></div>
+                  <div class="model-config-card"><h4>Auth</h4><div class="field"><label>Username</label><input value="admin"></div><div class="field"><label>Password</label><input type="password" value="puppygraph123"></div></div>
+                  <div class="model-config-card"><h4>Performance</h4><div class="field"><label>Timeout (s)</label><input type="number" value="30"></div><div class="field"><label>SQL Fallback Timeout (s)</label><input type="number" value="30"></div></div>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;"><button class="btn btn-outline btn-sm" onclick="alert('Pre-flight validation passed')">Validate</button><button class="btn btn-primary btn-sm" onclick="alert('Model overrides saved')">Save Overrides</button><button class="btn btn-outline btn-sm" onclick="alert('Changes discarded')">Discard</button><button class="btn btn-outline btn-sm">Reset Group</button></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Observability config -->
+          <div class="model-group-panel" data-model="observability" style="display:none;">
+            <div class="card">
+              <div class="card-header"><h3>Observability Configuration</h3><span class="badge-dot" style="width:8px;height:8px;background:var(--success);"></span></div>
+              <div class="card-body">
+                <div class="model-config-grid">
+                  <div class="model-config-card"><h4>Metrics</h4><div class="field"><label>Prometheus Metrics</label><select><option selected>enabled</option><option>disabled</option></select></div><div class="field"><label>Log Level</label><select><option selected>INFO</option><option>DEBUG</option><option>WARNING</option><option>ERROR</option></select></div></div>
+                  <div class="model-config-card"><h4>Tracing</h4><div class="field"><label>OpenTelemetry</label><select><option selected>enabled</option><option>disabled</option></select></div><div class="field"><label>Sampling Rate</label><input type="number" value="0.1" step="0.01"></div></div>
+                  <div class="model-config-card"><h4>Langfuse</h4><div class="field"><label>Langfuse Host</label><input value=""></div><div class="field"><label>Public Key</label><input type="password" value=""></div></div>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;"><button class="btn btn-outline btn-sm" onclick="alert('Pre-flight validation passed')">Validate</button><button class="btn btn-primary btn-sm" onclick="alert('Model overrides saved')">Save Overrides</button><button class="btn btn-outline btn-sm" onclick="alert('Changes discarded')">Discard</button><button class="btn btn-outline btn-sm">Reset Group</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audit History -->
+      <div class="card mb-24">
+        <div class="card-header"><h2>Model Setup Audit History</h2><span class="text-xs text-muted">Runtime override changes filtered to model setup keys</span></div>
+        <div class="card-body no-pad">
+          <table class="audit-table">
+            <thead><tr><th>Config Key</th><th>Change</th><th>Actor</th><th>Timestamp</th></tr></thead>
+            <tbody>
+              <tr><td>rag embed provider</td><td class="audit-change">local → jina</td><td>Sarah Chen</td><td>Jun 7, 2026 14:22</td></tr>
+              <tr><td>rag embed dim store</td><td class="audit-change">2048 → 1024</td><td>Sarah Chen</td><td>Jun 6, 2026 18:45</td></tr>
+              <tr><td>rag rerank provider</td><td class="audit-change">local → jina</td><td>Sarah Chen</td><td>Jun 6, 2026 14:10</td></tr>
+              <tr><td>openai model</td><td class="audit-change">gpt-4o → gpt-4o-mini</td><td>David Kim</td><td>Jun 5, 2026 09:32</td></tr>
+              <tr><td>rag graph backend</td><td class="audit-change">sql_fallback → puppygraph</td><td>Sarah Chen</td><td>Jun 4, 2026 16:18</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Capability Lifecycle -->
+      <div class="card">
+        <div class="card-header"><h2>Capability Lifecycle</h2><span class="text-xs text-muted">from docs/FEATURE_LEDGER.md</span></div>
+        <div class="card-body no-pad">
+          <table class="ds-table">
+            <thead><tr><th>Capability</th><th>Stage</th><th>Status</th><th>Introduced</th></tr></thead>
+            <tbody>
+              <tr><td>HyDE Generation</td><td>production_ready</td><td><span class="pill pill-ok">● stable</span></td><td class="mono">Wave 7</td></tr>
+              <tr><td>Agentic RAG (ReAct)</td><td>production_ready</td><td><span class="pill pill-ok">● stable</span></td><td class="mono">Wave 9</td></tr>
+              <tr><td>SPLADE Sparse Retrieval</td><td>beta</td><td><span class="pill pill-warn">● evaluating</span></td><td class="mono">Wave 10</td></tr>
+              <tr><td>MCP Adapter</td><td>alpha</td><td><span class="pill pill-warn">● experimental</span></td><td class="mono">Wave 13</td></tr>
+              <tr><td>Docker Runtime</td><td>development</td><td><span class="pill pill-err">● in-progress</span></td><td class="mono">Wave 14</td></tr>
+              <tr><td>Blind Voting Protocol</td><td>production_ready</td><td><span class="pill pill-ok">● stable</span></td><td class="mono">Wave 8</td></tr>
+              <tr><td>Obsidian Vault Export</td><td>beta</td><td><span class="pill pill-warn">● evaluating</span></td><td class="mono">Wave 12</td></tr>
+              <tr><td>Config Governance</td><td>beta</td><td><span class="pill pill-warn">● evaluating</span></td><td class="mono">Wave 14</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    /* ═══════════════════════════════════════════════════
+       SIDEBAR COLLAPSE TOGGLE — localStorage persistence
+       ═══════════════════════════════════════════════════ */
+    const sidebarToggle = document.querySelector('.sidebar-toggle');
+    const STORAGE_KEY = 'sidebar-collapsed';
+
+    function setSidebarCollapsed(collapsed) {
+      if (collapsed) {
+        document.body.classList.add('sidebar-collapsed');
+        sidebarToggle.title = 'Expand menu';
+      } else {
+        document.body.classList.remove('sidebar-collapsed');
+        sidebarToggle.title = 'Collapse menu';
+      }
+      localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0');
+    }
+
+    function isSidebarCollapsed() {
+      return localStorage.getItem(STORAGE_KEY) === '1';
+    }
+
+    sidebarToggle.addEventListener('click', () => {
+      setSidebarCollapsed(!document.body.classList.contains('sidebar-collapsed'));
+    });
+
+    /* Restore persisted state on load */
+    if (isSidebarCollapsed()) {
+      document.body.classList.add('sidebar-collapsed');
+      sidebarToggle.title = 'Expand menu';
+    }
+
+    /* ═══════════════════════════════════════════════════
+       ROUTING — explicit click handling (avoids anchor-scroll
+       interference with hash-only fragment targets)
+       ═══════════════════════════════════════════════════ */
+    function navTo(page) {
+      document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById('page-' + page);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelectorAll('[data-page="' + page + '"]').forEach(n => n.classList.add('active'));
+    }
+    /* Bind click on every sidebar nav-item */
+    document.querySelectorAll('.nav-item[data-page]').forEach(link => {
+      link.addEventListener('click', e => {
+        e.preventDefault();
+        const page = link.getAttribute('data-page');
+        location.hash = '#' + page;
+        navTo(page);
+      });
+    });
+    /* Respond to back/forward and manual hash changes */
+    window.addEventListener('hashchange', () => {
+      const hash = location.hash.replace('#', '') || 'overview';
+      navTo(hash);
+    });
+    /* Initial load */
+    navTo((location.hash.replace('#', '') || 'overview'));
+
+    /* ═══════════════════════════════════════════════════
+       TOGGLES
+       ═══════════════════════════════════════════════════ */
+    document.querySelectorAll('.toggle').forEach(btn => {
+      btn.addEventListener('click', () => btn.classList.toggle('on'));
+    });
+
+    /* ═══════════════════════════════════════════════════
+       UPLOAD ZONE
+       ═══════════════════════════════════════════════════ */
+    const uploadZone = document.querySelector('.upload-zone');
+    if (uploadZone) {
+      uploadZone.addEventListener('click', () => {
+        alert('File picker would open here.\nSupported formats: PDF, DOCX, CSV, TXT, PNG, JPG, WEBP.\nMax size: 50MB per file.');
+      });
+    }
+
+    /* ═══════════════════════════════════════════════════
+       CHAT SIMULATION
+       ═══════════════════════════════════════════════════ */
+    const chatInput = document.querySelector('.chat-input-row input');
+    const chatSend  = document.querySelector('.chat-input-row .btn-primary');
+    const chatMsgs  = document.querySelector('.chat-messages');
+    if (chatSend && chatInput && chatMsgs) {
+      chatSend.addEventListener('click', () => {
+        const text = chatInput.value.trim();
+        if (!text) return;
+        const msg = document.createElement('div');
+        msg.className = 'chat-msg user'; msg.textContent = text;
+        chatMsgs.appendChild(msg);
+        chatInput.value = '';
+        chatMsgs.scrollTop = chatMsgs.scrollHeight;
+
+        setTimeout(() => {
+          const reply = document.createElement('div');
+          reply.className = 'chat-msg assistant';
+          reply.innerHTML = 'Processing with <strong>Adaptive RRF Fusion</strong> (<code>semantic:0.82</code> <code>lexical:0.64</code> <code>graph:0.91</code>)…<br><br>Multi-Stage Rerank complete. Cross-Encoder threshold ≥ 0.72. <br><span class="text-muted text-xs">(simulated — connect to real endpoint for live results)</span>';
+          chatMsgs.appendChild(reply);
+          chatMsgs.scrollTop = chatMsgs.scrollHeight;
+        }, 900);
+      });
+
+      chatInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') chatSend.click();
+      });
+    }
+
+    /* ═══════════════════════════════════════════════════
+       GRAPH NODE CLICKS
+       ═══════════════════════════════════════════════════ */
+    document.querySelectorAll('.graph-node').forEach(node => {
+      node.addEventListener('click', () => {
+        const label = node.textContent.trim().replace(/\n/g, ' ');
+        alert('Entity: ' + label + '\n\nGraph details would open in entity inspector.\n\n— Connected entities\n— Relationship types\n— Provenance chain\n— Claim references');
+      });
+    });
+
+    /* ═══════════════════════════════════════════════════
+       CONFIG PANEL — category switching
+       ═══════════════════════════════════════════════════ */
+    function switchConfigCat(btn) {
+      document.querySelectorAll('.config-cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const cat = btn.getAttribute('data-cat');
+      document.querySelectorAll('.config-cat-panel').forEach(p => p.style.display = 'none');
+      const panel = document.querySelector('.config-cat-panel[data-cat="' + cat + '"]');
+      if (panel) panel.style.display = '';
+    }
+    /* Slider-number sync */
+    document.querySelectorAll('.slider-row').forEach(row => {
+      const range = row.querySelector('input[type=range]');
+      const num = row.querySelector('input[type=number]');
+      if (range && num) {
+        range.addEventListener('input', () => { num.value = range.value; markConfigChanged(num); });
+        num.addEventListener('change', () => { range.value = num.value; markConfigChanged(num); });
+      }
+    });
+    /* Track unsaved changes */
+    let unsavedConfig = 0;
+    function markConfigChanged(el) {
+      if (!el.dataset.marked) { el.dataset.marked = '1'; unsavedConfig++; updateSaveBar(); }
+    }
+    function updateSaveBar() {
+      const bar = document.getElementById('settings-save-bar');
+      const n = document.getElementById('unsaved-n');
+      if (!bar || !n) return;
+      if (unsavedConfig > 0) { bar.style.display = 'flex'; n.textContent = unsavedConfig; }
+      else bar.style.display = 'none';
+    }
+    function discardConfigChanges() { unsavedConfig = 0; updateSaveBar(); document.querySelectorAll('[data-marked]').forEach(el => delete el.dataset.marked); alert('All changes discarded.'); }
+    /* Mark select/input changes */
+    document.querySelectorAll('#page-settings .cfg-select, #page-settings .cfg-input').forEach(el => {
+      el.addEventListener('change', () => markConfigChanged(el));
+      el.addEventListener('input', () => markConfigChanged(el));
+    });
+
+    /* ═══════════════════════════════════════════════════
+       PROVIDER MODAL
+       ═══════════════════════════════════════════════════ */
+    function openProviderModal(mode, type, name, model, url) {
+      const modal = document.getElementById('provider-modal');
+      const title = document.getElementById('prov-modal-title');
+      const saveBtn = document.getElementById('prov-save-btn');
+      document.getElementById('prov-clear-key-row').style.display = mode === 'edit' ? '' : 'none';
+      title.textContent = mode === 'create' ? 'Add Provider Profile' : 'Edit Provider Profile';
+      saveBtn.textContent = mode === 'create' ? 'Create Profile' : 'Save Changes';
+      if (type) document.getElementById('prov-type').value = type;
+      document.getElementById('prov-name').value = name || '';
+      document.getElementById('prov-model').value = model || '';
+      document.getElementById('prov-url').value = url || (type === 'openai_compatible' ? 'https://api.openai.com/v1' : type === 'local_vrag' ? 'https://localhost:8087/v1' : type === 'ollama' ? 'http://localhost:11434/v1' : 'https://api.anthropic.com/v1');
+      document.getElementById('prov-key').value = '';
+      document.getElementById('prov-clear-key').checked = false;
+      modal.style.display = 'flex';
+    }
+    function closeProviderModal() { document.getElementById('provider-modal').style.display = 'none'; }
+    document.getElementById('provider-modal').addEventListener('click', function(e) { if (e.target === this) closeProviderModal(); });
+
+    /* Simulate readiness check */
+    function simReadiness(btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner" style="width:12px;height:12px;border-width:2px;"></div> Checking...';
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = 'Check Readiness';
+        alert('Readiness check complete:\n\n✓ Configured\n✓ PolicyAllowed\n✓ EndpointSafe\n✓ Reachable\n✓ Authenticated\n✓ ModelCompatible\n✓ Ready');
+      }, 1200);
+    }
+
+    /* ═══════════════════════════════════════════════════
+       ADMIN MODEL GROUPS — switching
+       ═══════════════════════════════════════════════════ */
+    function switchModelGroup(btn, modelId) {
+      document.querySelectorAll('.model-group-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.model-group-panel').forEach(p => p.style.display = 'none');
+      const panel = document.querySelector('.model-group-panel[data-model="' + modelId + '"]');
+      if (panel) panel.style.display = '';
+    }
+  </script>
+</body>
+</html>

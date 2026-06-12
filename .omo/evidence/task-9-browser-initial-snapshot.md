@@ -1,0 +1,105 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - heading "Triple-Hybrid-RAG" [level=1] [ref=e6]
+      - generic [ref=e7]: Dashboard v1.0
+    - generic [ref=e9]:
+      - generic "Session persistence is degraded; reload persistence is not guaranteed." [ref=e109]: ⚠
+      - combobox [ref=e10] [cursor=pointer]:
+        - option "Default Tenant" [selected]
+        - option "Rare Earth — Critical Minerals"
+        - option "Tenant A — Research"
+        - option "Tenant B — Legal"
+        - option "Tenant C — Engineering"
+    - navigation [ref=e12]:
+      - generic [ref=e13] [cursor=pointer]:
+        - img [ref=e14]
+        - generic [ref=e19]: Dashboard
+      - generic [ref=e20] [cursor=pointer]:
+        - img [ref=e21]
+        - generic [ref=e24]: Configuration
+      - generic [ref=e25] [cursor=pointer]:
+        - img [ref=e26]
+        - generic [ref=e29]: File Ingestion
+      - generic [ref=e30] [cursor=pointer]:
+        - img [ref=e31]
+        - generic [ref=e34]: Query Interface
+      - generic [ref=e35] [cursor=pointer]:
+        - img [ref=e36]
+        - generic [ref=e40]: RAG Studio
+      - generic [ref=e41] [cursor=pointer]:
+        - img [ref=e42]
+        - generic [ref=e46]: Database Browser
+      - generic [ref=e47] [cursor=pointer]:
+        - img [ref=e48]
+        - generic [ref=e54]: Graph Visualization
+      - generic [ref=e55] [cursor=pointer]:
+        - img [ref=e56]
+        - generic [ref=e57]: Analytics
+      - generic [ref=e58] [cursor=pointer]:
+        - img [ref=e59]
+        - generic [ref=e65]: Pipeline Editor
+      - generic [ref=e66] [cursor=pointer]:
+        - img [ref=e67]
+        - generic [ref=e69]: Chat
+      - generic [ref=e70] [cursor=pointer]:
+        - img [ref=e71]
+        - generic [ref=e74]: History
+      - generic [ref=e75] [cursor=pointer]:
+        - img [ref=e76]
+        - generic [ref=e79]: Review Queue
+      - generic [ref=e80] [cursor=pointer]:
+        - img [ref=e81]
+        - generic [ref=e83]: GPU Telemetry
+      - generic [ref=e84] [cursor=pointer]:
+        - img [ref=e85]
+        - generic [ref=e87]: Setup Wizard
+      - generic [ref=e88] [cursor=pointer]:
+        - img [ref=e89]
+        - generic [ref=e91]: Model Admin
+      - generic [ref=e92] [cursor=pointer]:
+        - img [ref=e93]
+        - generic [ref=e95]: Providers
+      - generic [ref=e96] [cursor=pointer]:
+        - img [ref=e97]
+        - generic [ref=e99]: Claim/Evidence
+    - generic [ref=e100]:
+      - generic [ref=e101]: Powered by
+      - generic [ref=e102]: PostgreSQL + pgvector + PuppyGraph
+  - main [ref=e103]:
+    - generic [ref=e104]:
+      - generic [ref=e105]:
+        - generic [ref=e110]
+        - button "Refresh" [ref=e113] [cursor=pointer]
+      - heading "Database Statistics" [level=3] [ref=e118]
+      - generic [ref=e119]:
+        - generic [ref=e120]
+        - generic [ref=e127]
+        - generic [ref=e133]
+        - generic [ref=e139]
+        - generic [ref=e146]
+        - generic [ref=e151]
+      - heading "Feature Status" [level=3] [ref=e158]
+      - generic [ref=e160]:
+        - generic [ref=e163]: RAG Enabled
+        - generic [ref=e166]: Lexical Search
+        - generic [ref=e169]: Semantic Search
+        - generic [ref=e172]: Graph Search
+        - generic [ref=e175]: Reranking
+        - generic [ref=e178]: HyDE
+        - generic [ref=e181]: Query Expansion
+        - generic [ref=e184]: Diversity
+        - generic [ref=e187]: OCR
+      - heading "Ingestion Jobs" [level=3] [ref=e188]
+      - generic [ref=e189]:
+        - generic [ref=e190]
+        - generic [ref=e193]
+        - generic [ref=e196]
+        - generic [ref=e199]
+        - generic [ref=e202]
+      - heading "System Info" [level=3] [ref=e205]
+      - generic [ref=e207]:
+        - generic [ref=e208]
+        - generic [ref=e211]
+        - generic [ref=e214]
+        - generic [ref=e217]

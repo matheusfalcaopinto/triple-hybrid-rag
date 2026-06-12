@@ -1,0 +1,9 @@
+Command:
+uv run pytest dashboard/backend/tests/test_middleware.py -v
+
+Result:
+The oversized-body case passed with HTTP 413 and preserved security headers.
+
+Notes:
+- Request bodies above 10MB are rejected before the route runs.
+- The access log only records request metadata, not body content.

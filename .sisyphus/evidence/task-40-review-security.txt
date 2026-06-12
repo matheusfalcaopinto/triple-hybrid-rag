@@ -1,0 +1,18 @@
+# Task 40 Review Queue Security Regression Evidence
+
+Status: passed
+
+Commands:
+- `uv run pytest tests/test_graph_fact_promotion.py dashboard/backend/tests/test_ingestion_review_queue_api.py tests/test_review_queue_tenant_isolation.py -v` passed: 16 tests.
+- `uv run python scripts/export_openapi.py --check` passed: OpenAPI v1 contract check passed.
+- `uv run ruff check dashboard/backend/main.py dashboard/backend/tests/test_ingestion_review_queue_api.py tests/test_graph_fact_promotion.py tests/test_review_queue_tenant_isolation.py scripts/export_openapi.py` passed.
+- `cd dashboard/frontend && npm run test -- --run && npm run build` passed: 7 test files, 18 tests, production build succeeded with the known GraphViewer chunk-size warning.
+- `PLAYWRIGHT_BACKEND_URL=https://127.0.0.1:8010 VITE_BACKEND_URL=https://127.0.0.1:8010 npm run test:e2e:review-real-backend` passed: 1 real-backend Playwright smoke, no route mocks.
+
+Coverage:
+- Tenant mismatch and cross-tenant hiding/denial.
+- Stale precondition conflict.
+- Insufficient evidence without override and conflict approval override behavior.
+- Reject/supersede without physical candidate deletion or graph materialization.
+- Promotion approval requirement and idempotency.
+- Rejected/superseded candidate records do not materialize canonical in-memory graph facts.

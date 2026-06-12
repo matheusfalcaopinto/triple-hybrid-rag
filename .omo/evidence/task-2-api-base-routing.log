@@ -1,0 +1,99 @@
+command: npm run build
+cwd: /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+exit_code: 2
+stdout:
+
+> frontend@0.0.0 build
+> tsc -b && vite build
+
+src/App.tsx(44,34): error TS2322: Type 'import("/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/hooks/useApi").MetricsResponse | null' is not assignable to type 'import("/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/types/index").MetricsResponse | null'.
+  Type 'import("/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/hooks/useApi").MetricsResponse' is not assignable to type 'import("/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/types/index").MetricsResponse'.
+    Types of property 'config' are incompatible.
+      Property 'ocr_mode' is missing in type '{ rag_enabled: boolean; lexical_enabled: boolean; semantic_enabled: boolean; graph_enabled: boolean; rerank_enabled: boolean; hyde_enabled: boolean; query_expansion_enabled: boolean; diversity_enabled: boolean; ocr_enabled: boolean; }' but required in type '{ rag_enabled: boolean; lexical_enabled: boolean; semantic_enabled: boolean; graph_enabled: boolean; rerank_enabled: boolean; hyde_enabled: boolean; query_expansion_enabled: boolean; diversity_enabled: boolean; ocr_enabled: boolean; ocr_mode: string; }'.
+src/App.tsx(78,34): error TS2322: Type 'import("/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/hooks/useApi").MetricsResponse | null' is not assignable to type 'import("/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/types/index").MetricsResponse | null'.
+  Type 'import("/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/hooks/useApi").MetricsResponse' is not assignable to type 'import("/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/types/index").MetricsResponse'.
+    Types of property 'config' are incompatible.
+      Property 'ocr_mode' is missing in type '{ rag_enabled: boolean; lexical_enabled: boolean; semantic_enabled: boolean; graph_enabled: boolean; rerank_enabled: boolean; hyde_enabled: boolean; query_expansion_enabled: boolean; diversity_enabled: boolean; ocr_enabled: boolean; }' but required in type '{ rag_enabled: boolean; lexical_enabled: boolean; semantic_enabled: boolean; graph_enabled: boolean; rerank_enabled: boolean; hyde_enabled: boolean; query_expansion_enabled: boolean; diversity_enabled: boolean; ocr_enabled: boolean; ocr_mode: string; }'.
+src/components/AdminModelSetup.tsx(44,42): error TS2339: Property 'id' does not exist on type 'AdminModelConfig'.
+src/components/AdminModelSetup.tsx(53,45): error TS2551: Property 'values' does not exist on type 'AdminModelConfig'. Did you mean 'value'?
+src/components/AdminModelSetup.tsx(61,42): error TS2554: Expected 0 arguments, but got 2.
+src/components/AdminModelSetup.tsx(62,14): error TS1345: An expression of type 'void' cannot be tested for truthiness.
+src/components/AdminModelSetup.tsx(63,28): error TS2339: Property 'models' does not exist on type 'never'.
+src/components/AdminModelSetup.tsx(64,34): error TS2339: Property 'audit_history' does not exist on type 'never'.
+src/components/AdminModelSetup.tsx(65,46): error TS2339: Property 'models' does not exist on type 'never'.
+src/components/AdminModelSetup.tsx(65,58): error TS7006: Parameter 'model' implicitly has an 'any' type.
+src/components/AdminModelSetup.tsx(67,24): error TS2339: Property 'models' does not exist on type 'never'.
+src/components/AdminModelSetup.tsx(81,45): error TS2554: Expected 0 arguments, but got 3.
+src/components/AdminModelSetup.tsx(82,14): error TS1345: An expression of type 'void' cannot be tested for truthiness.
+src/components/AdminModelSetup.tsx(85,26): error TS2339: Property 'valid' does not exist on type 'never'.
+src/components/AdminModelSetup.tsx(86,26): error TS2339: Property 'valid' does not exist on type 'never'.
+src/components/AdminModelSetup.tsx(92,78): error TS2554: Expected 0 arguments, but got 3.
+src/components/AdminModelSetup.tsx(98,52): error TS2554: Expected 1 arguments, but got 4.
+src/components/AdminModelSetup.tsx(98,75): error TS2339: Property 'id' does not exist on type 'AdminModelConfig'.
+src/components/AdminModelSetup.tsx(99,14): error TS1345: An expression of type 'void' cannot be tested for truthiness.
+src/components/AdminModelSetup.tsx(100,28): error TS2339: Property 'models' does not exist on type 'never'.
+src/components/AdminModelSetup.tsx(101,34): error TS2339: Property 'audit_history' does not exist on type 'never'.
+src/components/AdminModelSetup.tsx(109,44): error TS2554: Expected 0 arguments, but got 3.
+src/components/AdminModelSetup.tsx(109,78): error TS2339: Property 'id' does not exist on type 'AdminModelConfig'.
+src/components/AdminModelSetup.tsx(110,14): error TS1345: An expression of type 'void' cannot be tested for truthiness.
+src/components/AdminModelSetup.tsx(111,28): error TS2339: Property 'models' does not exist on type 'never'.
+src/components/AdminModelSetup.tsx(112,34): error TS2339: Property 'audit_history' does not exist on type 'never'.
+src/components/AdminModelSetup.tsx(115,60): error TS2339: Property 'label' does not exist on type 'AdminModelConfig'.
+src/components/AdminModelSetup.tsx(180,44): error TS2339: Property 'id' does not exist on type 'AdminModelConfig'.
+src/components/AdminModelSetup.tsx(181,80): error TS2339: Property 'id' does not exist on type 'AdminModelConfig'.
+src/components/AdminModelSetup.tsx(181,93): error TS2339: Property 'id' does not exist on type 'AdminModelConfig'.
+src/components/AdminModelSetup.tsx(183,73): error TS2339: Property 'id' does not exist on type 'AdminModelConfig'.
+src/components/AdminModelSetup.tsx(185,84): error TS2339: Property 'label' does not exist on type 'AdminModelConfig'.
+src/components/AdminModelSetup.tsx(186,65): error TS2339: Property 'validation_status' does not exist on type 'AdminModelConfig'.
+src/components/AdminModelSetup.tsx(187,44): error TS2339: Property 'validation_status' does not exist on type 'AdminModelConfig'.
+src/components/AdminModelSetup.tsx(201,54): error TS2339: Property 'label' does not exist on type 'AdminModelConfig'.
+src/components/AdminModelSetup.tsx(202,92): error TS2339: Property 'provider_kind' does not exist on type 'AdminModelConfig'.
+src/components/AdminModelSetup.tsx(207,46): error TS2339: Property 'config_keys' does not exist on type 'AdminModelConfig'.
+src/components/AdminModelSetup.tsx(207,62): error TS7006: Parameter 'key' implicitly has an 'any' type.
+src/components/AdminModelSetup.tsx(213,71): error TS2551: Property 'values' does not exist on type 'AdminModelConfig'. Did you mean 'value'?
+src/components/AdminModelSetup.tsx(214,54): error TS2339: Property 'errors' does not exist on type 'AdminModelValidation'.
+src/components/AdminModelSetup.tsx(216,61): error TS2339: Property 'errors' does not exist on type 'AdminModelValidation'.
+src/components/AdminModelSetup.tsx(245,75): error TS2339: Property 'id' does not exist on type 'ConfigAuditRecord'.
+src/components/AdminModelSetup.tsx(247,92): error TS2339: Property 'config_key' does not exist on type 'ConfigAuditRecord'.
+src/components/AdminModelSetup.tsx(248,95): error TS2339: Property 'old_value' does not exist on type 'ConfigAuditRecord'.
+src/components/AdminModelSetup.tsx(248,133): error TS2339: Property 'new_value' does not exist on type 'ConfigAuditRecord'.
+src/components/AdminModelSetup.tsx(251,51): error TS2339: Property 'actor' does not exist on type 'ConfigAuditRecord'.
+src/components/GPUTelemetry.tsx(11,11): error TS6196: 'GpuError' is declared but never used.
+src/components/ProvidersPage.tsx(76,7): error TS2741: Property 'degraded' is missing in type '{ not_ready: { label: string; cls: string; }; checking: { label: string; cls: string; }; ready: { label: string; cls: string; }; failed: { label: string; cls: string; }; }' but required in type 'Record<LlmReadinessStatus, { label: string; cls: string; }>'.
+src/components/ReviewQueue.tsx(26,48): error TS2339: Property 'fact_id' does not exist on type 'ReviewQueueItem'.
+src/components/ReviewQueue.tsx(29,51): error TS2554: Expected 0-1 arguments, but got 2.
+src/components/ReviewQueue.tsx(30,14): error TS1345: An expression of type 'void' cannot be tested for truthiness.
+src/components/ReviewQueue.tsx(31,27): error TS2339: Property 'candidate_facts' does not exist on type 'never'.
+src/components/ReviewQueue.tsx(32,45): error TS2339: Property 'candidate_facts' does not exist on type 'never'.
+src/components/ReviewQueue.tsx(32,66): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/components/ReviewQueue.tsx(34,24): error TS2339: Property 'candidate_facts' does not exist on type 'never'.
+src/components/ReviewQueue.tsx(43,71): error TS2339: Property 'fact_id' does not exist on type 'ReviewQueueItem'.
+src/components/ReviewQueue.tsx(43,80): error TS2554: Expected 2-3 arguments, but got 5.
+src/components/ReviewQueue.tsx(44,14): error TS1345: An expression of type 'void' cannot be tested for truthiness.
+src/components/ReviewQueue.tsx(46,32): error TS2339: Property 'candidate_fact' does not exist on type 'never'.
+src/components/ReviewQueue.tsx(94,47): error TS2339: Property 'fact_id' does not exist on type 'ReviewQueueItem'.
+src/components/ReviewQueue.tsx(96,81): error TS2339: Property 'fact_id' does not exist on type 'ReviewQueueItem'.
+src/components/ReviewQueue.tsx(96,98): error TS2339: Property 'fact_id' does not exist on type 'ReviewQueueItem'.
+src/components/ReviewQueue.tsx(97,73): error TS2339: Property 'fact_id' does not exist on type 'ReviewQueueItem'.
+src/components/ReviewQueue.tsx(99,79): error TS2339: Property 'subject' does not exist on type 'ReviewQueueItem'.
+src/components/ReviewQueue.tsx(99,94): error TS2339: Property 'predicate' does not exist on type 'ReviewQueueItem'.
+src/components/ReviewQueue.tsx(99,111): error TS2339: Property 'object_value' does not exist on type 'ReviewQueueItem'.
+src/components/ReviewQueue.tsx(102,64): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'number'.
+  Type 'undefined' is not assignable to type 'number'.
+src/components/ReviewQueue.tsx(117,53): error TS2339: Property 'subject' does not exist on type 'ReviewQueueItem'.
+src/components/ReviewQueue.tsx(117,74): error TS2339: Property 'predicate' does not exist on type 'ReviewQueueItem'.
+src/components/ReviewQueue.tsx(117,97): error TS2339: Property 'object_value' does not exist on type 'ReviewQueueItem'.
+src/components/ReviewQueue.tsx(118,83): error TS2339: Property 'fact_id' does not exist on type 'ReviewQueueItem'.
+src/components/ReviewQueue.tsx(120,85): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'number'.
+  Type 'undefined' is not assignable to type 'number'.
+src/components/ReviewQueue.tsx(126,55): error TS2339: Property 'document_id' does not exist on type 'ReviewQueueItem'.
+src/components/ReviewQueue.tsx(134,55): error TS2339: Property 'claim_ids' does not exist on type 'ReviewQueueItem'.
+src/components/ReviewQueue.tsx(134,85): error TS2339: Property 'claim_ids' does not exist on type 'ReviewQueueItem'.
+stderr:
+
+--- regression note: DASH-AUDIT-005 ---
+command: node --experimental-strip-types scripts/api-routing-regression.ts
+cwd: /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+exit_code: 0
+output: api routing regression passed
+validated: resolveApiUrl("/v1/history", "https://dashboard.example.com:8009/api", "https://dashboard.example.com:8009/v1") -> https://dashboard.example.com:8009/v1/history

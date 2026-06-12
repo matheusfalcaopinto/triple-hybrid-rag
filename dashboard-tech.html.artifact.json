@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "kind": "html",
+  "title": "dashboard-tech.html",
+  "entry": "dashboard-tech.html",
+  "renderer": "html",
+  "status": "complete",
+  "exports": [
+    "html",
+    "pdf",
+    "zip"
+  ],
+  "createdAt": "2026-06-07T22:11:55.536Z",
+  "updatedAt": "2026-06-07T22:11:55.536Z",
+  "metadata": {
+    "inferred": true,
+    "reconciled": true
+  }
+}

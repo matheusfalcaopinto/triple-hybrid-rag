@@ -1,0 +1,81 @@
+{
+  "$schema": "https://raw.githubusercontent.com/code-yeongyu/oh-my-openagent/dev/assets/oh-my-opencode.schema.json",
+  "agents": {
+    "sisyphus": {
+      "model": "kimi-for-coding/k2p6",
+      "reasoning": "enabled"
+    },
+    "hephaestus": {
+      "model": "kimi-for-coding/k2p6",
+      "reasoning": "enabled"
+    },
+    "oracle": {
+      "model": "deepseek/deepseek-v4-pro",
+      "variant": "high"
+    },
+    "librarian": {
+      "model": "deepseek/deepseek-v4-flash"
+    },
+    "explore": {
+      "model": "deepseek/deepseek-v4-flash"
+    },
+    "multimodal-looker": {
+      "model": "kimi-for-coding/k2p6",
+      "reasoning": "enabled",
+      "fallback_models": [
+        {
+          "model": "deepseek/deepseek-v4-flash"
+        }
+      ]
+    },
+    "prometheus": {
+      "model": "kimi-for-coding/k2p6",
+      "reasoning": "enabled"
+    },
+    "metis": {
+      "model": "kimi-for-coding/k2p6",
+      "reasoning": "enabled"
+    },
+    "momus": {
+      "model": "deepseek/deepseek-v4-pro",
+      "variant": "xhigh"
+    },
+    "atlas": {
+      "model": "deepseek/deepseek-v4-pro",
+      "reasoning": "enabled"
+    },
+    "sisyphus-junior": {
+      "model": "minimax-token-plan/minimax-m2.7"
+    }
+  },
+  "categories": {
+    "visual-engineering": {
+      "model": "kimi-for-coding/k2p6",
+      "reasoning": "enabled"
+    },
+    "ultrabrain": {
+      "model": "deepseek/deepseek-v4-pro",
+      "variant": "xhigh"
+    },
+    "deep": {
+      "model": "deepseek/deepseek-v4-pro",
+      "variant": "high"
+    },
+    "quick": {
+      "model": "deepseek/deepseek-v4-flash"
+    },
+    "unspecified-low": {
+      "model": "minimax-token-plan/minimax-m2.7"
+    },
+    "unspecified-high": {
+      "model": "minimax-token-plan/minimax-m2.7"
+    },
+    "writing": {
+      "model": "minimax-token-plan/minimax-m2.7"
+    },
+    "artistry": {
+      "model": "kimi-for-coding/k2p6",
+      "reasoning": "enabled"
+    }
+  }
+}

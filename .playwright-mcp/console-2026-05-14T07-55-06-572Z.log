@@ -1,0 +1,77 @@
+[   85282ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:20102
+[   85359ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://localhost:5178/api/tenants:0
+[   85359ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://localhost:5178/api/tenants:0
+[   85359ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://localhost:5178/v1/providers/config:0
+[   85359ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://localhost:5178/v1/providers/config:0
+[   85360ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://localhost:5178/v1/evals:0
+[   85360ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://localhost:5178/v1/evals:0
+[   85418ms] TypeError: Cannot read properties of undefined (reading 'rag_enabled')
+    at https://localhost:5178/src/components/MetricsDashboard.tsx:108:29
+    at updateMemo (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:6545:21)
+    at Object.useMemo (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:18969:20)
+    at exports.useMemo (https://localhost:5178/node_modules/.vite/deps/chunk-LWZC46US.js?v=8d71bef8:947:36)
+    at MetricsDashboard (https://localhost:5178/src/components/MetricsDashboard.tsx:103:31)
+    at Object.react_stack_bottom_frame (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:18509:20)
+    at renderWithHooks (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:5654:24)
+    at updateFunctionComponent (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:7475:21)
+    at beginWork (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:8525:20)
+    at runWithFiberInDEV (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:997:72)
+[   85418ms] [WARNING] %s
+
+%s
+ An error occurred in the <MetricsDashboard> component. Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries. @ https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:6965
+[  494172ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:20102
+[  528775ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:20102
+[  528901ms] TypeError: Cannot read properties of undefined (reading 'entity_types')
+    at https://localhost:5178/src/components/D3GraphViewer.tsx:2546:26
+    at updateMemo (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:6545:21)
+    at Object.useMemo (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:18969:20)
+    at exports.useMemo (https://localhost:5178/node_modules/.vite/deps/chunk-LWZC46US.js?v=8d71bef8:947:36)
+    at D3GraphViewerContent (https://localhost:5178/src/components/D3GraphViewer.tsx:2544:36)
+    at Object.react_stack_bottom_frame (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:18509:20)
+    at renderWithHooks (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:5654:24)
+    at updateFunctionComponent (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:7475:21)
+    at beginWork (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:8525:20)
+    at runWithFiberInDEV (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:997:72)
+[  528901ms] [WARNING] %s
+
+%s
+ An error occurred in the <D3GraphViewerContent> component. Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries. @ https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:6965
+[  662706ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:20102
+[  663042ms] TypeError: Cannot read properties of undefined (reading 'entity_types')
+    at https://localhost:5178/src/components/D3GraphViewer.tsx:2546:26
+    at updateMemo (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:6545:21)
+    at Object.useMemo (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:18969:20)
+    at exports.useMemo (https://localhost:5178/node_modules/.vite/deps/chunk-LWZC46US.js?v=8d71bef8:947:36)
+    at D3GraphViewerContent (https://localhost:5178/src/components/D3GraphViewer.tsx:2544:36)
+    at Object.react_stack_bottom_frame (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:18509:20)
+    at renderWithHooks (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:5654:24)
+    at updateFunctionComponent (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:7475:21)
+    at beginWork (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:8525:20)
+    at runWithFiberInDEV (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:997:72)
+[  663043ms] [WARNING] %s
+
+%s
+ An error occurred in the <D3GraphViewerContent> component. Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries. @ https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:6965
+[  816188ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:20102
+[  816537ms] TypeError: Cannot read properties of undefined (reading '0')
+    at overlayBadgeStyle (https://localhost:5178/src/components/D3GraphViewer.tsx:1325:38)
+    at https://localhost:5178/src/components/D3GraphViewer.tsx:1341:60
+    at Array.map (<anonymous>)
+    at OverlayBadges (https://localhost:5178/src/components/D3GraphViewer.tsx:1340:132)
+    at Object.react_stack_bottom_frame (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:18509:20)
+    at renderWithHooks (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:5654:24)
+    at updateFunctionComponent (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:7475:21)
+    at beginWork (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:8525:20)
+    at runWithFiberInDEV (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:997:72)
+    at performUnitOfWork (https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:12561:98)
+[  816537ms] [WARNING] %s
+
+%s
+ An error occurred in the <OverlayBadges> component. Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries. @ https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:6965
+[ 1038269ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://localhost:5178/node_modules/.vite/deps/react-dom_client.js?v=8d71bef8:20102
+[ 1493853ms] [LOG] [vite] server connection lost. Polling for restart... @ https://localhost:5178/@vite/client:864

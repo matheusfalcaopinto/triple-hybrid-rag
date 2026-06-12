@@ -1,0 +1,6 @@
+Task 9 Mem0 tenant isolation evidence
+
+Command: uv run pytest tests/contracts/test_memory_provider_contract.py -v
+Observed: Mem0 contract path passed create, update, search, delete, retention, export, and tenant A versus tenant B isolation assertions.
+Separation: Contract client recorded zero corpus graph writes; adapter methods operate through memory provider seams only.
+Default posture: Memory provider selection remains postgres by default and memory-backed retrieval was not enabled.

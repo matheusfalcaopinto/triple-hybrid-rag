@@ -1,0 +1,25 @@
+Task 3.1 QA Evidence: Fake provider injects failure
+
+Plan scenario:
+- Create FakeEmbedder.
+- Call inject_failure(Exception) with a provider-operation failure.
+- Call embed() and verify the injected failure is raised.
+
+Focused test proving scenario:
+- tests/contracts/test_fake_providers.py::test_fake_provider_injected_failure_is_raised_once
+
+Scenario-specific command:
+uv run pytest tests/contracts/test_fake_providers.py::test_fake_provider_injected_failure_is_raised_once -v
+
+Actual verification command executed after evidence closeout:
+uv run pytest tests/contracts/test_fake_providers.py -v
+
+Expected result:
+- Test exits 0.
+- FakeEmbedder.inject_failure(RuntimeError("boom")) causes the next embed() call to raise RuntimeError("boom").
+- The injected failure is one-shot: a subsequent embed() call succeeds and returns one embedding.
+- get_call_log() records both embed attempts as ["embed", "embed"].
+
+Observed result:
+- Observed output: 8 passed.
+- The named test passed, proving inject_failure(Exception) raises on the next provider operation and subsequent calls recover.

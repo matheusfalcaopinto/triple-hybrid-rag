@@ -1,0 +1,45 @@
+Command:
+uv run python -c 'import json; from triple_hybrid_rag.capabilities import GateStatus, resolve_capability; from triple_hybrid_rag.config import RAGConfig; config=RAGConfig(rag_feature_rollback_enabled=True, rag_hyde_enabled=True, rag_query_expansion_enabled=True, rag_splade_enabled=True); gates={"eval.hyde.retrieval_quality": GateStatus.PASSING, "eval.query_expansion.retrieval_quality": GateStatus.PASSING, "eval.splade.retrieval_quality": GateStatus.PASSING}; print(json.dumps({cap: resolve_capability(cap, config=config, eval_gate_status=gates).__dict__ for cap in ("hyde", "query_expansion", "splade")}, sort_keys=True, indent=2))'
+
+Output:
+{
+  "hyde": {
+    "capability_id": "hyde",
+    "config_enabled": true,
+    "default_enabled": false,
+    "enabled": false,
+    "gate_id": "eval.hyde.retrieval_quality",
+    "gate_status": "passing",
+    "policy_decision": null,
+    "policy_reason": null,
+    "reason": "global_rollback_active",
+    "requested_enabled": true,
+    "tenant_override": null
+  },
+  "query_expansion": {
+    "capability_id": "query_expansion",
+    "config_enabled": true,
+    "default_enabled": false,
+    "enabled": false,
+    "gate_id": "eval.query_expansion.retrieval_quality",
+    "gate_status": "passing",
+    "policy_decision": null,
+    "policy_reason": null,
+    "reason": "global_rollback_active",
+    "requested_enabled": true,
+    "tenant_override": null
+  },
+  "splade": {
+    "capability_id": "splade",
+    "config_enabled": true,
+    "default_enabled": false,
+    "enabled": false,
+    "gate_id": "eval.splade.retrieval_quality",
+    "gate_status": "passing",
+    "policy_decision": null,
+    "policy_reason": null,
+    "reason": "global_rollback_active",
+    "requested_enabled": true,
+    "tenant_override": null
+  }
+}

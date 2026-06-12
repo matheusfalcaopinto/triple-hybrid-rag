@@ -1,0 +1,20 @@
+Task 11 combined semantic ingestion + ontology review regression
+
+Commands:
+- uv run pytest tests/test_unified_ingestion_service.py::test_semantic_ingestion_and_ontology_review_coexist_without_provider_calls -v
+- uv run pytest tests/test_unified_ingestion_service.py -v
+- uv run ruff check tests/test_unified_ingestion_service.py tests/test_sql_graph_fallback.py src/triple_hybrid_rag/graph/puppygraph.py
+- lsp_diagnostics tests/test_unified_ingestion_service.py
+
+Results:
+- Focused combined fixture: 1 passed in 0.48s.
+- Full unified ingestion regression file: 9 passed in 0.81s.
+- Ruff on changed Python files: all checks passed.
+- LSP diagnostics reported existing warning-only noise in the unified ingestion test file, including optional dependency stubs, private test seam usage, Any-heavy fake classes, and missing type stubs; no errors were reported.
+
+Coverage notes:
+- Semantic chunking stayed opt-in, parent/child compatible, and provider-free through a fake embedder.
+- Semantic metadata included boundary planner strategy/version, sentence boundary reason, no fallback split, and embedding-boundary disabled.
+- Mocked extraction returned MATERIAL, SUPPLIES, and CRITICAL_MINERAL_ASSET.
+- MATERIAL and SUPPLIES remained canonical approved labels with raw/canonical/confidence metadata preserved.
+- CRITICAL_MINERAL_ASSET remained a pending ontology suggestion and did not become a canonical graph label.

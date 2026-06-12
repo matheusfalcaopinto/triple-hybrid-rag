@@ -1,0 +1,12 @@
+Command: uv run ruff check src/triple_hybrid_rag/ingestion/ingest.py src/triple_hybrid_rag/ingestion/pipeline.py src/triple_hybrid_rag/ingestion/obsidian_sync.py src/triple_hybrid_rag/ingestion/service.py src/triple_hybrid_rag/rag.py tests/test_unified_ingestion_service.py tests/test_layout_aware_ingestion.py tests/test_obsidian_sync.py
+Output:
+All checks passed!
+
+Forbidden marker grep:
+Command: Grep `TODO|FIXME|HACK|xxx|as any|@ts-ignore|console\.log` in `src/triple_hybrid_rag/ingestion` and `tests` Python files
+Output: No matches found
+
+LSP diagnostics:
+src/triple_hybrid_rag/ingestion/obsidian_sync.py: No diagnostics found
+tests/test_unified_ingestion_service.py: No error diagnostics found
+tests/test_obsidian_sync.py: No diagnostics found

@@ -1,0 +1,234 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.11, pytest-9.0.2, pluggy-1.6.0 -- /mnt/nvme1tb/repos/triple-hybrid-rag/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /mnt/nvme1tb/repos/triple-hybrid-rag
+configfile: pyproject.toml
+plugins: cov-7.0.0, asyncio-1.3.0, anyio-4.12.1
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 17 items
+
+tests/test_docs_consistency.py::test_required_operational_docs_exist_and_cover_topics FAILED [  5%]
+tests/test_docs_consistency.py::test_docs_match_compose_and_kubernetes_profiles FAILED [ 11%]
+tests/test_docs_consistency.py::test_docs_label_advanced_features_and_optional_providers_safely FAILED [ 17%]
+tests/test_docs_consistency.py::test_api_reference_tracks_openapi_v1_contract FAILED [ 23%]
+tests/test_docs_consistency.py::test_task24_dashboard_contract_docs_are_explicit FAILED [ 29%]
+tests/test_docs_consistency.py::test_frontend_api_types_are_single_sourced FAILED [ 35%]
+tests/test_docs_consistency.py::test_governance_cli_docs_include_exit_codes FAILED [ 41%]
+tests/test_docs_consistency.py::test_governance_cli_docs_cover_no_mutation_and_offline_defaults FAILED [ 47%]
+tests/test_docs_consistency.py::test_claim_chain_docs_define_export_governance_and_status_semantics FAILED [ 52%]
+tests/test_docs_consistency.py::test_docs_include_user_decision_and_migration_safety_contracts FAILED [ 58%]
+tests/test_docs_consistency.py::test_web_server_implementation_ledger_exists_and_covers_contract_surface FAILED [ 64%]
+tests/test_docs_consistency.py::test_w14_api_reference_exists_and_mentions_all_modules PASSED [ 70%]
+tests/test_docs_consistency.py::test_w14_api_reference_has_all_expected_sections PASSED [ 76%]
+tests/test_docs_consistency.py::test_w14_readme_mentions_all_new_feature_categories PASSED [ 82%]
+tests/test_docs_consistency.py::test_w14_feature_ledger_version_updated PASSED [ 88%]
+tests/test_docs_consistency.py::test_w14_feature_ledger_done_count_minimum PASSED [ 94%]
+tests/test_docs_consistency.py::test_w14_no_broken_internal_md_links_in_docs PASSED [100%]
+
+=================================== FAILURES ===================================
+____________ test_required_operational_docs_exist_and_cover_topics _____________
+
+    def test_required_operational_docs_exist_and_cover_topics() -> None:
+        docs = _all_current_docs()
+    
+        for path in REQUIRED_DOCS:
+            assert path.exists(), f"missing required doc: {path.relative_to(ROOT)}"
+    
+        for topic in REQUIRED_OPERATIONAL_TOPICS:
+>           assert topic in docs
+E           assert 'Provider Matrix' in "# Triple-Hybrid-RAG\n\n> **State-of-the-Art RAG System: Lexical + Semantic + Graph with Advanced Retrieval Enhancements**\n\nA production-ready Retrieval-Augmented Generation (RAG) library featuring triple-hybrid search, multimodal support, and cutting-edge retrieval techniques including HyDE, Self-RAG, Agentic RAG, and more.\n\n[![Tests](https://img.shields.io/badge/tests-400%2B%20passed-brightgreen)]()\n[![Python](https://img.shields.io/badge/python-3.12+-blue)]()\n[![License](https://img.shields.io/badge/license-MIT-green)]()\n\n## ✨ What's New (Waves 7-14)\n\n### 🧠 Advanced RAG Techniques\n\n- **HyDE (Hypothetical Document Embeddings)** - Bridge semantic gap with generated hypotheticals\n- **Self-RAG** - Self-reflective retrieval with relevance assessment\n- **Corrective RAG** - Dynamic knowledge refinement and correction\n- **Agentic RAG** - Tool-using agents with ReAct reasoning\n- **Multi-Query Expansion** - RAG-Fusion with query variants\n\n### ⚡ Performance & Infrastructure\n\n- **Semantic Chunking** - Boundary-aware document splitting\n- **Multi-Stage Reranking** - Progressive refinement pipeline\n- **Query Caching** - Semantic similarity-based cache\n- **Batch Process...\n4. Real operations for the provider kind (embed, rerank, search, store, generate, etc.).\n5. Tenant isolation and policy enforcement.\n6. Honest error mapping and redaction.\n7. Tests for happy path, failure path, and no-network/no-lifecycle constraints.\n\n## Oracle review constraints\n\n- Sequence contract honesty first, provider implementation second.\n- Do not allow readiness to claim operational success without safe live checks.\n- Persist jobs, provenance, and traces before UI drilldowns.\n- Keep Obsidian read-only and idempotent.\n- Keep MCP read-only and disabled by default.\n- Keep review, claim, wiki export, governance, and contradiction features additive and auditable.\n\n## Metis review constraints\n\n- Canonical `/v1/*` first; `/api/*` only as compatibility where documented.\n- PostgreSQL remains canonical persistence unless a provider-specific store is explicitly selected.\n- No direct `.env` mutation from web requests.\n- Every endpoint and provider needs both happy-path and failure-path coverage.\n- Provider readiness must validate safety and redaction, not shape alone.\n- Documentation must stay aligned with the current implementation and migration contracts.\n"
+
+tests/test_docs_consistency.py:151: AssertionError
+_______________ test_docs_match_compose_and_kubernetes_profiles ________________
+
+    def test_docs_match_compose_and_kubernetes_profiles() -> None:
+        compose = _read(COMPOSE_FILE)
+        manifest = _read(KUBERNETES_BLUEPRINT)
+        deployment_docs = _read(DEPLOYMENT_PROFILES)
+    
+>       assert "/mnt/raid0" not in compose
+E       assert '/mnt/raid0' not in "version: '3...er: bridge\n"
+E         
+E         '/mnt/raid0' is contained here:
+E           version: '3.8'
+E           
+E           # ═══════════════════════════════════════════════════════════════════════════════
+E           # TRIPLE-HYBRID-RAG INFRASTRUCTURE
+E           # PostgreSQL + pgvector + PuppyGraph...
+E         
+E         ...Full output truncated (67 lines hidden), use '-vv' to show
+
+tests/test_docs_consistency.py:164: AssertionError
+_______ test_docs_label_advanced_features_and_optional_providers_safely ________
+
+    def test_docs_label_advanced_features_and_optional_providers_safely() -> None:
+        docs = _all_current_docs()
+        lower_docs = docs.lower()
+    
+        for feature in ADVANCED_FEATURES:
+>           assert feature.lower() in lower_docs
+E           assert 'multimodal retrieval' in "# triple-hybrid-rag\n\n> **state-of-the-art rag system: lexical + semantic + graph with advanced retrieval enhancements**\n\na production-ready retrieval-augmented generation (rag) library featuring triple-hybrid search, multimodal support, and cutting-edge retrieval techniques including hyde, self-rag, agentic rag, and more.\n\n[![tests](https://img.shields.io/badge/tests-400%2b%20passed-brightgreen)]()\n[![python](https://img.shields.io/badge/python-3.12+-blue)]()\n[![license](https://img.shields.io/badge/license-mit-green)]()\n\n## ✨ what's new (waves 7-14)\n\n### 🧠 advanced rag techniques\n\n- **hyde (hypothetical document embeddings)** - bridge semantic gap with generated hypotheticals\n- **self-rag** - self-reflective retrieval with relevance assessment\n- **corrective rag** - dynamic knowledge refinement and correction\n- **agentic rag** - tool-using agents with react reasoning\n- **multi-query expansion** - rag-fusion with query variants\n\n### ⚡ performance & infrastructure\n\n- **semantic chunking** - boundary-aware document splitting\n- **multi-stage reranking** - progressive refinement pipeline\n- **query caching** - semantic similarity-based cache\n- **batch process...\n4. real operations for the provider kind (embed, rerank, search, store, generate, etc.).\n5. tenant isolation and policy enforcement.\n6. honest error mapping and redaction.\n7. tests for happy path, failure path, and no-network/no-lifecycle constraints.\n\n## oracle review constraints\n\n- sequence contract honesty first, provider implementation second.\n- do not allow readiness to claim operational success without safe live checks.\n- persist jobs, provenance, and traces before ui drilldowns.\n- keep obsidian read-only and idempotent.\n- keep mcp read-only and disabled by default.\n- keep review, claim, wiki export, governance, and contradiction features additive and auditable.\n\n## metis review constraints\n\n- canonical `/v1/*` first; `/api/*` only as compatibility where documented.\n- postgresql remains canonical persistence unless a provider-specific store is explicitly selected.\n- no direct `.env` mutation from web requests.\n- every endpoint and provider needs both happy-path and failure-path coverage.\n- provider readiness must validate safety and redaction, not shape alone.\n- documentation must stay aligned with the current implementation and migration contracts.\n"
+E            +  where 'multimodal retrieval' = <built-in method lower of str object at 0x7dfa1e53aab0>()
+E            +    where <built-in method lower of str object at 0x7dfa1e53aab0> = 'multimodal retrieval'.lower
+
+tests/test_docs_consistency.py:190: AssertionError
+________________ test_api_reference_tracks_openapi_v1_contract _________________
+
+    def test_api_reference_tracks_openapi_v1_contract() -> None:
+        api_docs = _read(API_REFERENCE)
+        dashboard_docs = _read(DASHBOARD_README)
+        frontend_docs = _read(DASHBOARD_FRONTEND_README)
+>       required_paths = _required_v1_paths()
+                         ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_docs_consistency.py:209: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def _required_v1_paths() -> dict[str, set[str]]:
+        source = _read(EXPORT_OPENAPI)
+        block_match = re.search(
+            r"REQUIRED_V1_PATHS: dict\[str, set\[str\]\] = \{(?P<body>.*?)\n\}",
+            source,
+            re.DOTALL,
+        )
+>       assert block_match is not None, "scripts/export_openapi.py must define REQUIRED_V1_PATHS"
+E       AssertionError: scripts/export_openapi.py must define REQUIRED_V1_PATHS
+E       assert None is not None
+
+tests/test_docs_consistency.py:136: AssertionError
+_______________ test_task24_dashboard_contract_docs_are_explicit _______________
+
+    def test_task24_dashboard_contract_docs_are_explicit() -> None:
+        docs = "\n".join(
+            (_read(API_REFERENCE), _read(DASHBOARD_README), _read(DASHBOARD_FRONTEND_README))
+        )
+        lower_docs = docs.lower()
+    
+        for condition in (
+            "Configured",
+            "PolicyAllowed",
+            "EndpointSafe",
+            "Reachable",
+            "Authenticated",
+            "ModelCompatible",
+            "DimensionsCompatible",
+            "Ready",
+        ):
+>           assert condition in docs
+E           assert 'Configured' in "# API Reference\n\n## Python Library Modules\n\nThis reference catalogs the `triple_hybrid_rag` Python package surface. Import paths\nfollow the `triple_hybrid_rag.<package>.<module>` convention.\n\n---\n\n### Core Services\n\n| Module | Import | Description |\n|--------|--------|-------------|\n| `config` | `triple_hybrid_rag.config` | `RAGConfig(BaseSettings)` — single source of all feature flags, provider endpoints, and operational parameters. Access via `get_settings()`. |\n| `types` | `triple_hybrid_rag.types` | Shared dataclasses: `SearchResult`, `Document`, `Chunk`, `TripleProvenance`, `Evidence`. |\n| `capabilities` | `triple_hybrid_rag.capabilities` | Capability registry and feature-flag gate resolution. Defines `CapabilityLifecycle` (absent → production_ready) and runtime maturity checks. |\n| `loop_manager` | `triple_hybrid_rag.core.loop_manager` | `LoopManager` — 24/7 async loop for recurring background tasks with graceful shutdown, health monitoring, and per-task status tracking. |\n\n---\n\n### Retrieval & Search\n\n| Module | Import | Description |\n|--------|--------|-------------|\n| `hyde` | `triple_hybrid_rag.retrieval.hyde` | `HyDEGenerator` — hypothetical do...// Other configs...\n    ],\n    languageOptions: {\n      parserOptions: {\n        project: ['./tsconfig.node.json', './tsconfig.app.json'],\n        tsconfigRootDir: import.meta.dirname,\n      },\n      // other options...\n    },\n  },\n])\n```\n\nYou can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:\n\n```js\n// eslint.config.js\nimport reactX from 'eslint-plugin-react-x'\nimport reactDom from 'eslint-plugin-react-dom'\n\nexport default defineConfig([\n  globalIgnores(['dist']),\n  {\n    files: ['**/*.{ts,tsx}'],\n    extends: [\n      // Other configs...\n      // Enable lint rules for React\n      reactX.configs['recommended-typescript'],\n      // Enable lint rules for React DOM\n      reactDom.configs.recommended,\n    ],\n    languageOptions: {\n      parserOptions: {\n        project: ['./tsconfig.node.json', './tsconfig.app.json'],\n        tsconfigRootDir: import.meta.dirname,\n      },\n      // other options...\n    },\n  },\n])\n```\n"
+
+tests/test_docs_consistency.py:262: AssertionError
+__________________ test_frontend_api_types_are_single_sourced __________________
+
+    def test_frontend_api_types_are_single_sourced() -> None:
+        types_source = _read(FRONTEND_TYPES)
+        hook_source = _read(USE_API)
+    
+>       assert "from '../types'" in hook_source
+E       assert "from '../types'" in '/**\n * API Hooks for Triple-Hybrid-RAG Dashboard\n */\n\nimport { useCallback, useState } from "react";\n\nimport { useTenant } from "../context/useTenant";\nimport type {\n\tAdminModelConfig,\n\tAdminModelValidation,\n\tCitation,\n\tClaim,\n\tClaimChain,\n\tClaimChainsResponse,\n\tClaimEvidenceResponse,\n\tClaimsResponse,\n\tConfigAuditRecord,\n\tEvidenceLink,\n\tLlmProfileCreatePayload,\n\tLlmProfileListResponse,\n\tLlmProfileReadinessResponse,\n\tLlmProfileUpdatePayload,\n\tLlmProviderProfile,\n\tReviewQueueItem,\n} from "../types";\n\nimport { API_BASE, readJsonResponse, resolveApiUrl } from "./apiUtils";\n\nexport type {\n\tAdminModelConfig,\n\tAdminModelValidation,\n\tConfigAuditRecord,\n\tReviewQueueItem,\n} from "../types";\n\n// ═══════════════════════════════════════════════════════════════════════════════\n// TYPES\n// ═══════════════════════════════════════════════════════════════════════════════\n\nexport interface IngestionStage {\n\tname: string;\n\tstatus: "pending" | "running" | "completed" | "failed";\n\titems_processed: number;\n\terror?: string;\n}\n\nexport interface IngestionJob {\n\tjob_id: string;\n\tstatus: "pending" | "processing" | "completed" | "fail...\n\t\t\t} catch (err) {\n\t\t\t\tconst message =\n\t\t\t\t\terr instanceof Error ? err.message : "Failed to activate profile";\n\t\t\t\tsetError(message);\n\t\t\t\treturn null;\n\t\t\t} finally {\n\t\t\t\tsetLoading(false);\n\t\t\t}\n\t\t},\n\t\t[tenantId],\n\t);\n\n\tconst deactivateProfile = useCallback(\n\t\tasync (id: string): Promise<LlmProviderProfile | null> => {\n\t\t\tsetLoading(true);\n\t\t\tsetError(null);\n\t\t\ttry {\n\t\t\t\tconst data = await fetchApi<LlmProviderProfile>(\n\t\t\t\t\t`/v1/llm-profiles/${encodeURIComponent(id)}/deactivate`,\n\t\t\t\t\t{\n\t\t\t\t\t\tmethod: "POST",\n\t\t\t\t\t\theaders: tenantHeaders(tenantId),\n\t\t\t\t\t\tbody: JSON.stringify({}),\n\t\t\t\t\t},\n\t\t\t\t);\n\t\t\t\treturn data;\n\t\t\t} catch (err) {\n\t\t\t\tconst message =\n\t\t\t\t\terr instanceof Error ? err.message : "Failed to deactivate profile";\n\t\t\t\tsetError(message);\n\t\t\t\treturn null;\n\t\t\t} finally {\n\t\t\t\tsetLoading(false);\n\t\t\t}\n\t\t},\n\t\t[tenantId],\n\t);\n\n\treturn {\n\t\tloading,\n\t\terror,\n\t\tfetchProfiles,\n\t\tcreateProfile,\n\t\tupdateProfile,\n\t\tdeleteProfile,\n\t\tcheckReadiness,\n\t\tactivateProfile,\n\t\tdeactivateProfile,\n\t};\n}\n'
+
+tests/test_docs_consistency.py:279: AssertionError
+_________________ test_governance_cli_docs_include_exit_codes __________________
+
+    def test_governance_cli_docs_include_exit_codes() -> None:
+        docs = "\n".join((_read(README), _read(API_REFERENCE), _read(DEPLOYMENT_PROFILES)))
+    
+        for command in GOVERNANCE_COMMANDS:
+            assert f"`{command}`" in docs or f"thr {command}" in docs
+    
+        for flag in GOVERNANCE_COMMON_FLAGS:
+>           assert f"`{flag}`" in docs or flag in docs
+E           assert ('`--fail-on warning|error`' in "# Triple-Hybrid-RAG\n\n> **State-of-the-Art RAG System: Lexical + Semantic + Graph with Advanced Retrieval Enhancements**\n\nA production-ready Retrieval-Augmented Generation (RAG) library featuring triple-hybrid search, multimodal support, and cutting-edge retrieval techniques including HyDE, Self-RAG, Agentic RAG, and more.\n\n[![Tests](https://img.shields.io/badge/tests-400%2B%20passed-brightgreen)]()\n[![Python](https://img.shields.io/badge/python-3.12+-blue)]()\n[![License](https://img.shields.io/badge/license-MIT-green)]()\n\n## ✨ What's New (Waves 7-14)\n\n### 🧠 Advanced RAG Techniques\n\n- **HyDE (Hypothetical Document Embeddings)** - Bridge semantic gap with generated hypotheticals\n- **Self-RAG** - Self-reflective retrieval with relevance assessment\n- **Corrective RAG** - Dynamic knowledge refinement and correction\n- **Agentic RAG** - Tool-using agents with ReAct reasoning\n- **Multi-Query Expansion** - RAG-Fusion with query variants\n\n### ⚡ Performance & Infrastructure\n\n- **Semantic Chunking** - Boundary-aware document splitting\n- **Multi-Stage Reranking** - Progressive refinement pipeline\n- **Query Caching** - Semantic similarity-based cache\n- **Batch Process...tion general\nuv run thr provenance-check --json --tenant default --collection general\nuv run thr eval-gates --json --tenant default --strict\nuv run thr stale-claims --json --tenant default --collection general\nuv run thr export-wiki --json --tenant default --format json\n```\n\nThese commands require no OpenAI, Jina, Brave, Exa, LLM, reranker, OCR, or other live external provider key by default. DB-backed commands need PostgreSQL and return exit code `3` when it is unavailable. `thr export-wiki --json` without `--output` is a dry-run stdout report; add `--output <path>` only when CI intentionally wants deterministic export artifacts, and ensure the target doesn't already exist.\n\nGovernance exit codes are `0` pass, `1` findings at or above threshold, `2` invalid CLI usage/config, `3` dependency unavailable, and `4` unexpected internal error.\n\n## Verification\n\nValidate local Compose before starting services:\n\n```bash\ndocker compose config\n```\n\nValidate the static deployment and docs contracts without Kubernetes access:\n\n```bash\nuv run pytest tests/test_deployment_profiles.py tests/test_docs_consistency.py -v\nuv run python scripts/export_openapi.py --check\n```\n" or '--fail-on warning|error' in "# Triple-Hybrid-RAG\n\n> **State-of-the-Art RAG System: Lexical + Semantic + Graph with Advanced Retrieval Enhancements**\n\nA production-ready Retrieval-Augmented Generation (RAG) library featuring triple-hybrid search, multimodal support, and cutting-edge retrieval techniques including HyDE, Self-RAG, Agentic RAG, and more.\n\n[![Tests](https://img.shields.io/badge/tests-400%2B%20passed-brightgreen)]()\n[![Python](https://img.shields.io/badge/python-3.12+-blue)]()\n[![License](https://img.shields.io/badge/license-MIT-green)]()\n\n## ✨ What's New (Waves 7-14)\n\n### 🧠 Advanced RAG Techniques\n\n- **HyDE (Hypothetical Document Embeddings)** - Bridge semantic gap with generated hypotheticals\n- **Self-RAG** - Self-reflective retrieval with relevance assessment\n- **Corrective RAG** - Dynamic knowledge refinement and correction\n- **Agentic RAG** - Tool-using agents with ReAct reasoning\n- **Multi-Query Expansion** - RAG-Fusion with query variants\n\n### ⚡ Performance & Infrastructure\n\n- **Semantic Chunking** - Boundary-aware document splitting\n- **Multi-Stage Reranking** - Progressive refinement pipeline\n- **Query Caching** - Semantic similarity-based cache\n- **Batch Process...tion general\nuv run thr provenance-check --json --tenant default --collection general\nuv run thr eval-gates --json --tenant default --strict\nuv run thr stale-claims --json --tenant default --collection general\nuv run thr export-wiki --json --tenant default --format json\n```\n\nThese commands require no OpenAI, Jina, Brave, Exa, LLM, reranker, OCR, or other live external provider key by default. DB-backed commands need PostgreSQL and return exit code `3` when it is unavailable. `thr export-wiki --json` without `--output` is a dry-run stdout report; add `--output <path>` only when CI intentionally wants deterministic export artifacts, and ensure the target doesn't already exist.\n\nGovernance exit codes are `0` pass, `1` findings at or above threshold, `2` invalid CLI usage/config, `3` dependency unavailable, and `4` unexpected internal error.\n\n## Verification\n\nValidate local Compose before starting services:\n\n```bash\ndocker compose config\n```\n\nValidate the static deployment and docs contracts without Kubernetes access:\n\n```bash\nuv run pytest tests/test_deployment_profiles.py tests/test_docs_consistency.py -v\nuv run python scripts/export_openapi.py --check\n```\n")
+
+tests/test_docs_consistency.py:300: AssertionError
+_______ test_governance_cli_docs_cover_no_mutation_and_offline_defaults ________
+
+    def test_governance_cli_docs_cover_no_mutation_and_offline_defaults() -> None:
+        docs = "\n".join(
+            (_read(README), _read(API_REFERENCE), _read(DEPLOYMENT_PROFILES), _read(DASHBOARD_README))
+        )
+        lower_docs = docs.lower()
+    
+>       assert "read-only reporting surface" in lower_docs
+E       assert 'read-only reporting surface' in '# triple-hybrid-rag\n\n> **state-of-the-art rag system: lexical + semantic + graph with advanced retrieval enhancements**\n\na production-ready retrieval-augmented generation (rag) library featuring triple-hybrid search, multimodal support, and cutting-edge retrieval techniques including hyde, self-rag, agentic rag, and more.\n\n[![tests](https://img.shields.io/badge/tests-400%2b%20passed-brightgreen)]()\n[![python](https://img.shields.io/badge/python-3.12+-blue)]()\n[![license](https://img.shields.io/badge/license-mit-green)]()\n\n## ✨ what\'s new (waves 7-14)\n\n### 🧠 advanced rag techniques\n\n- **hyde (hypothetical document embeddings)** - bridge semantic gap with generated hypotheticals\n- **self-rag** - self-reflective retrieval with relevance assessment\n- **corrective rag** - dynamic knowledge refinement and correction\n- **agentic rag** - tool-using agents with react reasoning\n- **multi-query expansion** - rag-fusion with query variants\n\n### ⚡ performance & infrastructure\n\n- **semantic chunking** - boundary-aware document splitting\n- **multi-stage reranking** - progressive refinement pipeline\n- **query caching** - semantic similarity-based cache\n- **batch proces...-cmd --reload\n   ```\n\n2. **certificate issues**: accept certificates on both ports in your browser\n\n3. **network**: ensure both machines are on the same network\n\n### ssl certificate errors\n\nif you see certificate errors, regenerate certificates with the correct ip:\n\n```bash\ncd dashboard/certs\nopenssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365 -nodes \\\n  -subj "/c=us/st=local/l=local/o=dev/cn=localhost" \\\n  -addext "subjectaltname=dns:localhost,ip:127.0.0.1,ip:<your_ip>"\n```\n\n### backend not starting with https\n\nensure certificates exist at `dashboard/certs/key.pem` and `dashboard/certs/cert.pem`. the backend will fall back to http if certificates are not found.\n\n## development\n\n### running in http mode (no certificates)\n\nif you don\'t need network access, you can run without https:\n\n1. delete or rename the `dashboard/certs` directory\n2. update `useapi.ts` to use `http://localhost:8009/api` directly\n3. start backend and frontend normally\n\n### custom ports\n\nto change ports, update:\n- backend: `uvicorn.run(..., port=new_port)` in `main.py`\n- frontend: `server.port` in `vite.config.ts`\n- proxy target in `vite.config.ts`\n'
+
+tests/test_docs_consistency.py:337: AssertionError
+_____ test_claim_chain_docs_define_export_governance_and_status_semantics ______
+
+    def test_claim_chain_docs_define_export_governance_and_status_semantics() -> None:
+        docs = "\n".join((_read(API_REFERENCE), _read(README)))
+        lower_docs = docs.lower()
+    
+        for phrase in (
+            "supersedes",
+            "contradicts",
+            "invalidates",
+            "review_action",
+            "promotion_conflict",
+            "manual_import_metadata",
+            "invalidation_event",
+            "deleted > invalidated > superseded > disputed > active",
+            "stale_span",
+            "source_event_id",
+            "recommended_next_action",
+            "non_authoritative",
+            "review_required",
+            "tenant-local",
+            "depth 2",
+        ):
+>           assert phrase in lower_docs
+E           AssertionError: assert 'supersedes' in '# api reference\n\n## python library modules\n\nthis reference catalogs the `triple_hybrid_rag` python package surface. import paths\nfollow the `triple_hybrid_rag.<package>.<module>` convention.\n\n---\n\n### core services\n\n| module | import | description |\n|--------|--------|-------------|\n| `config` | `triple_hybrid_rag.config` | `ragconfig(basesettings)` — single source of all feature flags, provider endpoints, and operational parameters. access via `get_settings()`. |\n| `types` | `triple_hybrid_rag.types` | shared dataclasses: `searchresult`, `document`, `chunk`, `tripleprovenance`, `evidence`. |\n| `capabilities` | `triple_hybrid_rag.capabilities` | capability registry and feature-flag gate resolution. defines `capabilitylifecycle` (absent → production_ready) and runtime maturity checks. |\n| `loop_manager` | `triple_hybrid_rag.core.loop_manager` | `loopmanager` — 24/7 async loop for recurring background tasks with graceful shutdown, health monitoring, and per-task status tracking. |\n\n---\n\n### retrieval & search\n\n| module | import | description |\n|--------|--------|-------------|\n| `hyde` | `triple_hybrid_rag.retrieval.hyde` | `hydegenerator` — hypothetical do...ts.py -v  # phase 3\nuv run pytest tests/test_p4_pipeline.py -v      # phase 4\nuv run pytest tests/test_p5_advanced_rag.py -v  # phase 5\nuv run pytest tests/test_p6_multimodal_agentic.py -v  # phase 6\n\n# run e2e pipeline test\nuv run python scripts/full_pipeline_test.py\n```\n\n## 🤝 contributing\n\n1. fork the repository\n2. create a feature branch\n3. make your changes\n4. run tests: `uv run pytest`\n5. submit a pull request\n\n## 📄 license\n\nmit license - see license file for details.\n\n## 🙏 acknowledgments\n\nbuilt on these excellent technologies:\n\n- [pgvector](https://github.com/pgvector/pgvector) - vector similarity for postgresql\n- [puppygraph](https://www.puppygraph.com/) - graph layer over relational databases\n- [qwen3-vl](https://github.com/qwenlm/qwen-vl) - multimodal embeddings and vision\n- [tiktoken](https://github.com/openai/tiktoken) - token counting\n\ninspired by research:\n\n- [hyde](https://arxiv.org/abs/2212.10496) - hypothetical document embeddings\n- [self-rag](https://arxiv.org/abs/2310.11511) - self-reflective rag\n- [rag-fusion](https://arxiv.org/abs/2402.03367) - multi-query fusion\n- [ragas](https://arxiv.org/abs/2309.15217) - rag assessment\n'
+
+tests/test_docs_consistency.py:379: AssertionError
+________ test_docs_include_user_decision_and_migration_safety_contracts ________
+
+    def test_docs_include_user_decision_and_migration_safety_contracts() -> None:
+        docs = _all_current_docs()
+        lower_docs = docs.lower()
+    
+        for phrase in (
+            "license or provenance risk",
+            "external provider use for sensitive",
+            "destructive migrations",
+            "tenant or provenance failure",
+            "latency, cost, or security conflicts",
+        ):
+>           assert phrase in lower_docs
+E           assert 'license or provenance risk' in "# triple-hybrid-rag\n\n> **state-of-the-art rag system: lexical + semantic + graph with advanced retrieval enhancements**\n\na production-ready retrieval-augmented generation (rag) library featuring triple-hybrid search, multimodal support, and cutting-edge retrieval techniques including hyde, self-rag, agentic rag, and more.\n\n[![tests](https://img.shields.io/badge/tests-400%2b%20passed-brightgreen)]()\n[![python](https://img.shields.io/badge/python-3.12+-blue)]()\n[![license](https://img.shields.io/badge/license-mit-green)]()\n\n## ✨ what's new (waves 7-14)\n\n### 🧠 advanced rag techniques\n\n- **hyde (hypothetical document embeddings)** - bridge semantic gap with generated hypotheticals\n- **self-rag** - self-reflective retrieval with relevance assessment\n- **corrective rag** - dynamic knowledge refinement and correction\n- **agentic rag** - tool-using agents with react reasoning\n- **multi-query expansion** - rag-fusion with query variants\n\n### ⚡ performance & infrastructure\n\n- **semantic chunking** - boundary-aware document splitting\n- **multi-stage reranking** - progressive refinement pipeline\n- **query caching** - semantic similarity-based cache\n- **batch process...\n4. real operations for the provider kind (embed, rerank, search, store, generate, etc.).\n5. tenant isolation and policy enforcement.\n6. honest error mapping and redaction.\n7. tests for happy path, failure path, and no-network/no-lifecycle constraints.\n\n## oracle review constraints\n\n- sequence contract honesty first, provider implementation second.\n- do not allow readiness to claim operational success without safe live checks.\n- persist jobs, provenance, and traces before ui drilldowns.\n- keep obsidian read-only and idempotent.\n- keep mcp read-only and disabled by default.\n- keep review, claim, wiki export, governance, and contradiction features additive and auditable.\n\n## metis review constraints\n\n- canonical `/v1/*` first; `/api/*` only as compatibility where documented.\n- postgresql remains canonical persistence unless a provider-specific store is explicitly selected.\n- no direct `.env` mutation from web requests.\n- every endpoint and provider needs both happy-path and failure-path coverage.\n- provider readiness must validate safety and redaction, not shape alone.\n- documentation must stay aligned with the current implementation and migration contracts.\n"
+
+tests/test_docs_consistency.py:401: AssertionError
+___ test_web_server_implementation_ledger_exists_and_covers_contract_surface ___
+
+    def test_web_server_implementation_ledger_exists_and_covers_contract_surface() -> None:
+        ledger = _read(WEB_SERVER_LEDGER)
+        lower_ledger = ledger.lower()
+    
+        assert "Web Server Implementation Ledger" in ledger
+        for section in REQUIRED_WEB_SERVER_LEDGER_SECTIONS:
+            assert section in ledger
+        for term in REQUIRED_WEB_SERVER_LEDGER_TERMS:
+>           assert term.lower() in lower_ledger
+E           AssertionError: assert '/v1/documents' in '# web server implementation ledger\n\nthis ledger inventories every first-party fake, mock, scaffold, placeholder, legacy shim, and docs gap discovered during task 1. it is read-only documentation for later implementation waves; it does not change runtime behavior.\n\n## source contract\n\n- plan source: `.sisyphus/plans/web-server-real-implementation.md:45-88,274-312`\n- canonical api reference: `docs/api-reference.md:1-39,61-91,111-168`\n- dashboard posture: `dashboard/readme.md:3-16,55-66`\n- repo posture: `readme.md:5-18,39-63`\n\n## research findings matrix\n\n### backend findings\n\n- `dashboard/backend/main.py:432-433` — in-memory ingestion jobs.\n- `dashboard/backend/main.py:642-645` — snippet-as-answer synthesis placeholder.\n- `dashboard/backend/main.py:1028-1102` — readiness without connection, safe endpoint checks, and redacted secrets.\n- `dashboard/backend/main.py:1353-1363` — hardcoded eval gates / `not_configured` samples.\n- `dashboard/backend/main.py:1764-1829` — direct `.env` mutation from web requests.\n- `dashboard/backend/main.py:1982-2068` — unreachable legacy ingestion branch after canonical ingestion path.\n- `src/triple_hybrid_rag/ingestion/service.py:1...\n4. real operations for the provider kind (embed, rerank, search, store, generate, etc.).\n5. tenant isolation and policy enforcement.\n6. honest error mapping and redaction.\n7. tests for happy path, failure path, and no-network/no-lifecycle constraints.\n\n## oracle review constraints\n\n- sequence contract honesty first, provider implementation second.\n- do not allow readiness to claim operational success without safe live checks.\n- persist jobs, provenance, and traces before ui drilldowns.\n- keep obsidian read-only and idempotent.\n- keep mcp read-only and disabled by default.\n- keep review, claim, wiki export, governance, and contradiction features additive and auditable.\n\n## metis review constraints\n\n- canonical `/v1/*` first; `/api/*` only as compatibility where documented.\n- postgresql remains canonical persistence unless a provider-specific store is explicitly selected.\n- no direct `.env` mutation from web requests.\n- every endpoint and provider needs both happy-path and failure-path coverage.\n- provider readiness must validate safety and redaction, not shape alone.\n- documentation must stay aligned with the current implementation and migration contracts.\n'
+E            +  where '/v1/documents' = <built-in method lower of str object at 0x7dfa1e3bc8b0>()
+E            +    where <built-in method lower of str object at 0x7dfa1e3bc8b0> = '/v1/documents'.lower
+
+tests/test_docs_consistency.py:497: AssertionError
+=============================== warnings summary ===============================
+tests/test_docs_consistency.py:10
+  /mnt/nvme1tb/repos/triple-hybrid-rag/tests/test_docs_consistency.py:10: PytestUnknownMarkWarning: Unknown pytest.mark.slow - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    pytestmark = pytest.mark.slow
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_docs_consistency.py::test_required_operational_docs_exist_and_cover_topics
+FAILED tests/test_docs_consistency.py::test_docs_match_compose_and_kubernetes_profiles
+FAILED tests/test_docs_consistency.py::test_docs_label_advanced_features_and_optional_providers_safely
+FAILED tests/test_docs_consistency.py::test_api_reference_tracks_openapi_v1_contract
+FAILED tests/test_docs_consistency.py::test_task24_dashboard_contract_docs_are_explicit
+FAILED tests/test_docs_consistency.py::test_frontend_api_types_are_single_sourced
+FAILED tests/test_docs_consistency.py::test_governance_cli_docs_include_exit_codes
+FAILED tests/test_docs_consistency.py::test_governance_cli_docs_cover_no_mutation_and_offline_defaults
+FAILED tests/test_docs_consistency.py::test_claim_chain_docs_define_export_governance_and_status_semantics
+FAILED tests/test_docs_consistency.py::test_docs_include_user_decision_and_migration_safety_contracts
+FAILED tests/test_docs_consistency.py::test_web_server_implementation_ledger_exists_and_covers_contract_surface
+=================== 11 failed, 6 passed, 1 warning in 0.09s ====================

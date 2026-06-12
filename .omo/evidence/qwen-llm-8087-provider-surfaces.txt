@@ -1,0 +1,66 @@
+Qwen LLM 8087 provider surfaces evidence
+
+Implementation summary:
+- Backend Local VRAG LLM catalog preset now defaults to https://localhost:8087/v1 with Qwen3.5-4B-Q4_K_M.
+- Backend advanced provider config/readiness maps provider_kind=llm and provider_name=local_vrag to openai_base_url/openai_model, while embedding/reranker/OCR local_vrag still use local_vrag_api_base.
+- Frontend fallback and mocked fixtures assert the Local VRAG LLM wizard defaults to https://localhost:8087/v1 and Qwen3.5-4B-Q4_K_M.
+
+Verification:
+- uv run ruff check dashboard/backend/main.py dashboard/backend/tests/test_llm_provider_profiles_api.py dashboard/backend/tests/test_provider_config_api.py dashboard/backend/tests/test_query_answer_synthesis.py
+  Result: All checks passed.
+- uv run ruff format --check dashboard/backend/main.py dashboard/backend/tests/test_llm_provider_profiles_api.py dashboard/backend/tests/test_provider_config_api.py dashboard/backend/tests/test_query_answer_synthesis.py
+  Result: 4 files already formatted.
+- uv run pytest dashboard/backend/tests/test_llm_provider_profiles_api.py dashboard/backend/tests/test_provider_config_api.py dashboard/backend/tests/test_query_answer_synthesis.py tests/test_config_migration.py tests/contracts/test_provider_factories.py -q
+  Result: 95 passed in 9.26s.
+- npm test -- ProviderConfig.test.tsx useLlmProviderProfiles.test.tsx --run
+  Result: Test Files 2 passed (2); Tests 5 passed (5).
+- npm run build
+  Result: built successfully in 3.13s; Vite reported existing large chunk warnings for GraphViewer/index bundles.
+- npm run test:e2e:mocked-contract
+  Result: 1 passed (5.6s).
+- lsp_diagnostics severity=error on changed backend/frontend files
+  Result: no diagnostics found for all changed files. Full all-severity backend diagnostics remain noisy with pre-existing basedpyright warnings.
+
+Live checks:
+- curl -k --fail --max-time 2 https://localhost:5173
+  Result: frontend served the Vite HTML shell.
+- curl -k --fail --max-time 2 https://localhost:8009/api/health
+  Result: {"status":"healthy","timestamp":"2026-05-09T01:02:23.542311"}
+- Playwright MCP navigation to https://localhost:5173/#/providers
+  Blocker: net::ERR_CERT_AUTHORITY_INVALID.
+- Playwright MCP navigation to http://localhost:5173/#/providers
+  Blocker: net::ERR_EMPTY_RESPONSE.
+- curl -k --fail --max-time 5 -H 'X-Tenant-ID: tenant-a' -H 'X-Subject-ID: dashboard-user' -H 'X-Subject-Tenants: tenant-a' https://localhost:8009/v1/llm-profiles
+  Blocker: curl: (22) The requested URL returned error: 404 from the currently running live backend, so live catalog inspection was not used as pass evidence.
+
+Follow-up verification on 2026-05-08 session:
+- Reviewed targeted backend and frontend code paths: backend catalog keeps `local_vrag` fixed at `https://localhost:8087/v1` / `Qwen3.5-4B-Q4_K_M`; `_provider_config_field_names()` maps `llm:local_vrag` to `openai_base_url` / `openai_model`; embedding/reranker/OCR local_vrag continue through `local_vrag_api_base` with normalization.
+- Reviewed profile card rendering: stored `profile.base_url` is displayed directly, falling back only when absent.
+- Targeted anti-pattern grep for TODO/FIXME/HACK/xxx/as any/@ts-ignore/console.log in changed provider files found no matches.
+- lsp_diagnostics: no diagnostics for changed TypeScript provider files; backend Python files still show broad pre-existing basedpyright warning noise, not specific new errors from the targeted provider changes.
+- uv run ruff check dashboard/backend/main.py dashboard/backend/tests/test_llm_provider_profiles_api.py dashboard/backend/tests/test_provider_config_api.py dashboard/backend/tests/test_query_answer_synthesis.py tests/test_config_migration.py tests/contracts/test_provider_factories.py
+  Result: All checks passed.
+- uv run ruff format --check dashboard/backend/main.py dashboard/backend/tests/test_llm_provider_profiles_api.py dashboard/backend/tests/test_provider_config_api.py dashboard/backend/tests/test_query_answer_synthesis.py tests/test_config_migration.py tests/contracts/test_provider_factories.py
+  Result: 6 files already formatted.
+- uv run pytest dashboard/backend/tests/test_llm_provider_profiles_api.py dashboard/backend/tests/test_provider_config_api.py dashboard/backend/tests/test_query_answer_synthesis.py tests/test_config_migration.py tests/contracts/test_provider_factories.py -q
+  Result: 95 passed in 9.36s.
+- npm test -- ProviderConfig.test.tsx useLlmProviderProfiles.test.tsx --run
+  Result: Test Files 2 passed (2); Tests 5 passed (5).
+- npm run build
+  Result: build succeeded; Vite emitted existing chunk-size warning.
+- npm run test:e2e:mocked-contract
+  First result: failed because https://127.0.0.1:5173 was already in use while CI disabled reuseExistingServer.
+- env -u CI npm run test:e2e:mocked-contract
+  Result: 1 passed (5.7s), reusing the existing local Vite server.
+
+Current orchestration verification on 2026-05-08 late session:
+- Read targeted backend/frontend implementation sections and confirmed Local VRAG/Qwen LLM catalog defaults are `https://localhost:8087/v1` and `Qwen3.5-4B-Q4_K_M`.
+- Read `_provider_config_field_names()` and confirmed `provider_kind="llm"`, `provider_name="local_vrag"` maps to `openai_base_url` / `openai_model`, while embedding/reranker Local VRAG still maps to `local_vrag_api_base`; OCR remains mapped to `local_vrag_api_base`.
+- Read profile card rendering and confirmed it displays stored `profile.base_url` exactly, with only empty-value fallback to `default`.
+- lsp_diagnostics on `dashboard/frontend/src/components/ProviderConfig.tsx` and `dashboard/frontend/src/components/ProviderConfig.test.tsx`: no diagnostics found.
+- `uv run ruff check dashboard/backend/main.py dashboard/backend/tests/test_llm_provider_profiles_api.py dashboard/backend/tests/test_provider_config_api.py dashboard/backend/tests/test_query_answer_synthesis.py tests/test_config_migration.py tests/contracts/test_provider_factories.py`: All checks passed.
+- `uv run ruff format --check dashboard/backend/main.py dashboard/backend/tests/test_llm_provider_profiles_api.py dashboard/backend/tests/test_provider_config_api.py dashboard/backend/tests/test_query_answer_synthesis.py tests/test_config_migration.py tests/contracts/test_provider_factories.py`: 6 files already formatted.
+- `uv run pytest dashboard/backend/tests/test_llm_provider_profiles_api.py dashboard/backend/tests/test_provider_config_api.py dashboard/backend/tests/test_query_answer_synthesis.py tests/test_config_migration.py tests/contracts/test_provider_factories.py -q`: 95 passed in 9.20s.
+- `npm test -- ProviderConfig.test.tsx useLlmProviderProfiles.test.tsx --run`: Test Files 2 passed (2); Tests 5 passed (5).
+- `npm run build`: succeeded; Vite emitted the known large chunk warning.
+- `npm run test:e2e:mocked-contract`: 1 passed (5.7s).

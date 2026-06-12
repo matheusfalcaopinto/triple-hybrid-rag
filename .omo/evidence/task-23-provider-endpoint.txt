@@ -1,0 +1,17 @@
+Task 23 provider endpoint rejection evidence
+
+Command: uv run pytest tests/test_provider_endpoint_security.py -v
+Result: 11 passed in 1.05s
+
+Covered cases:
+- http://169.254.169.254/latest/meta-data rejected before connection.
+- localhost, loopback, private, link-local/metadata-style, multicast, reserved, and unspecified endpoints rejected.
+- Public HTTPS endpoint normalization succeeds without any connection attempt.
+
+Command: uv run pytest dashboard/backend/tests/test_provider_config_api.py -v
+Result: 3 passed in 0.75s
+
+Covered cases:
+- Provider config response redacts API keys.
+- Provider readiness denies sensitive collection use of external provider by policy.
+- Unsafe provider readiness endpoint returns unsafe_provider_endpoint before connection.

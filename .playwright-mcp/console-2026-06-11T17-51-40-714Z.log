@@ -1,0 +1,25 @@
+[   35320ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=adf48a33:20102
+[   35415ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/auth/me:0
+[  158190ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/sessions/cbcfe5af-f5e2-40b1-87b7-82e6907b5fde:0
+[  158249ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/metrics:0
+[  158296ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/metrics:0
+[  188256ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/metrics:0
+[  201452ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/config:0
+[  201501ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/config:0
+[  207862ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/config:0
+[  207909ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/config:0
+[  208578ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/ingest/jobs:0
+[  208625ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/ingest/jobs:0
+[  218251ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/metrics:0
+[  244611ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/config:0
+[  244660ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/config:0
+[  248247ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/metrics:0
+[  278256ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/metrics:0
+[  308250ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/metrics:0
+[  338263ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/metrics:0
+[  368250ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/metrics:0
+[  398249ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/metrics:0
+[  428255ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/metrics:0
+[  458252ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/metrics:0
+[  488265ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/metrics:0
+[  518251ms] [ERROR] Failed to load resource: the server responded with a status of 401 () @ https://localhost:5173/api/metrics:0

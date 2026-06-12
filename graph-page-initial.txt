@@ -1,0 +1,143 @@
+- generic [ref=e3] [box=0,0,893,1841]:
+  - complementary [ref=e4] [box=0,0,260,845]:
+    - generic [ref=e5] [box=0,0,259,96]:
+      - heading "Triple-Hybrid-RAG" [level=1] [ref=e6] [box=24,24,211,23]
+      - generic [ref=e7] [box=24,51,211,19]: Dashboard v1.0
+    - combobox [ref=e10] [cursor=pointer] [box=29,117,201,24]:
+      - option "Default Tenant" [selected] [box=0,0,0,0]
+      - option "Rare Earth — Critical Minerals" [box=0,0,0,0]
+      - option "Tenant A — Research" [box=0,0,0,0]
+      - option "Tenant B — Legal" [box=0,0,0,0]
+      - option "Tenant C — Engineering" [box=0,0,0,0]
+    - navigation [ref=e12] [box=0,163,259,585]:
+      - generic [ref=e13] [cursor=pointer] [box=16,179,219,50]:
+        - img [ref=e14] [box=32,193,20,20]
+        - generic [ref=e19] [box=64,191,78,26]: Dashboard
+      - generic [ref=e20] [cursor=pointer] [box=16,232,219,50]:
+        - img [ref=e21] [box=32,247,20,20]
+        - generic [ref=e24] [box=64,244,95,26]: Configuration
+      - generic [ref=e25] [cursor=pointer] [box=16,286,219,50]:
+        - img [ref=e26] [box=32,301,20,20]
+        - generic [ref=e29] [box=64,298,95,26]: File Ingestion
+      - generic [ref=e30] [cursor=pointer] [box=16,339,219,50]:
+        - img [ref=e31] [box=32,354,20,20]
+        - generic [ref=e34] [box=64,351,110,26]: Query Interface
+      - generic [ref=e35] [cursor=pointer] [box=16,393,219,50]:
+        - img [ref=e36] [box=32,408,20,20]
+        - generic [ref=e40] [box=64,405,84,26]: RAG Studio
+      - generic [ref=e41] [cursor=pointer] [box=16,447,219,50]:
+        - img [ref=e42] [box=32,461,20,20]
+        - generic [ref=e46] [box=64,459,132,26]: Database Browser
+      - generic [ref=e47] [cursor=pointer] [box=16,500,219,50]:
+        - img [ref=e48] [box=32,515,20,20]
+        - generic [ref=e54] [box=64,512,138,26]: Graph Visualization
+      - generic [ref=e55] [cursor=pointer] [box=16,554,219,50]:
+        - img [ref=e56] [box=32,569,20,20]
+        - generic [ref=e57] [box=64,566,64,26]: Analytics
+      - generic [ref=e58] [cursor=pointer] [box=16,607,219,50]:
+        - img [ref=e59] [box=32,622,20,20]
+        - generic [ref=e65] [box=64,619,103,26]: Pipeline Editor
+      - generic [ref=e66] [cursor=pointer] [box=16,661,219,50]:
+        - img [ref=e67] [box=32,676,20,20]
+        - generic [ref=e69] [box=64,673,34,26]: Chat
+      - generic [ref=e70] [cursor=pointer] [box=16,715,219,50]:
+        - img [ref=e71] [box=32,729,20,20]
+        - generic [ref=e74] [box=64,727,50,26]: History
+      - generic [ref=e75] [cursor=pointer] [box=16,768,219,50]:
+        - img [ref=e76] [box=32,783,20,20]
+        - generic [ref=e79] [box=64,780,105,26]: Review Queue
+      - generic [ref=e80] [cursor=pointer] [box=16,822,219,50]:
+        - img [ref=e81] [box=32,837,20,20]
+        - generic [ref=e83] [box=64,834,108,26]: GPU Telemetry
+      - generic [ref=e84] [cursor=pointer] [box=16,875,219,50]:
+        - img [ref=e85] [box=32,890,20,20]
+        - generic [ref=e87] [box=64,887,96,26]: Setup Wizard
+      - generic [ref=e88] [cursor=pointer] [box=16,929,219,50]:
+        - img [ref=e89] [box=32,944,20,20]
+        - generic [ref=e91] [box=64,941,93,26]: Model Admin
+      - generic [ref=e92] [cursor=pointer] [box=16,982,219,50]:
+        - img [ref=e93] [box=32,997,20,20]
+        - generic [ref=e95] [box=64,994,68,26]: Providers
+      - generic [ref=e96] [cursor=pointer] [box=16,1036,219,50]:
+        - img [ref=e97] [box=32,1051,20,20]
+        - generic [ref=e99] [box=64,1048,111,26]: Claim/Evidence
+    - generic [ref=e100] [box=0,748,259,97]:
+      - generic [ref=e101] [box=16,765,227,19]: Powered by
+      - generic [ref=e102] [box=16,784,227,45]: PostgreSQL + pgvector + PuppyGraph
+  - main [ref=e103] [box=260,0,633,1841]:
+    - generic [ref=e104] [box=292,32,569,1777]:
+      - generic [ref=e105] [box=292,32,569,62]:
+        - generic [ref=e109] [box=292,32,272,62]:
+          - heading "Dashboard" [level=2] [ref=e110] [box=292,32,272,31]
+          - paragraph [ref=e111] [box=292,71,272,22]: Overview of your Triple-Hybrid-RAG system
+        - button "Refresh" [ref=e112] [cursor=pointer] [box=746,32,115,42]:
+          - img [ref=e113] [box=767,45,16,16]
+          - text: Refresh
+      - heading "Database Statistics" [level=3] [ref=e117] [box=292,126,569,26]
+      - generic [ref=e118] [box=292,168,569,532]:
+        - generic [ref=e119] [box=292,168,277,167]:
+          - img [ref=e121] [box=323,199,20,20]
+          - generic [ref=e124] [box=313,245,235,22]: Documents
+          - generic [ref=e125] [box=313,275,235,38]: "140"
+        - generic [ref=e126] [box=585,168,277,167]:
+          - img [ref=e128] [box=616,199,20,20]
+          - generic [ref=e130] [box=606,245,235,22]: Parent Chunks
+          - generic [ref=e131] [box=606,275,235,38]: 2,947
+        - generic [ref=e132] [box=292,350,277,167]:
+          - img [ref=e134] [box=323,381,20,20]
+          - generic [ref=e136] [box=313,427,235,22]: Child Chunks
+          - generic [ref=e137] [box=313,458,235,38]: 12,531
+        - generic [ref=e138] [box=585,350,277,167]:
+          - img [ref=e140] [box=616,381,20,20]
+          - generic [ref=e143] [box=606,427,235,22]: Entities
+          - generic [ref=e144] [box=606,458,235,38]: 7,780
+        - generic [ref=e145] [box=292,533,277,167]:
+          - img [ref=e147] [box=323,564,20,20]
+          - generic [ref=e148] [box=313,610,235,22]: Relations
+          - generic [ref=e149] [box=313,641,235,38]: 6,482
+        - generic [ref=e150] [box=585,533,277,167]:
+          - img [ref=e152] [box=616,564,20,20]
+          - generic [ref=e155] [box=606,610,235,22]: Candidate Facts
+          - generic [ref=e156] [box=606,641,235,38]: 8,471
+      - heading "Feature Status" [level=3] [ref=e157] [box=292,732,569,26]
+      - generic [ref=e159] [box=317,799,519,296]:
+        - generic [ref=e162] [box=351,811,86,22]: RAG Enabled
+        - generic [ref=e165] [box=619,811,92,22]: Lexical Search
+        - generic [ref=e168] [box=351,873,107,22]: Semantic Search
+        - generic [ref=e171] [box=619,873,87,22]: Graph Search
+        - generic [ref=e174] [box=351,936,64,22]: Reranking
+        - generic [ref=e177] [box=619,936,37,22]: HyDE
+        - generic [ref=e180] [box=351,998,107,22]: Query Expansion
+        - generic [ref=e183] [box=619,998,54,22]: Diversity
+        - generic [ref=e186] [box=351,1060,31,22]: OCR
+      - heading "Ingestion Jobs" [level=3] [ref=e187] [box=292,1152,569,26]
+      - generic [ref=e188] [box=292,1194,569,364]:
+        - generic [ref=e189] [box=292,1194,277,111]:
+          - generic [ref=e190] [box=313,1215,235,22]: Total
+          - generic [ref=e191] [box=313,1245,235,38]: "0"
+        - generic [ref=e192] [box=585,1194,277,111]:
+          - generic [ref=e193] [box=606,1215,235,22]: Pending
+          - generic [ref=e194] [box=606,1245,235,38]: "0"
+        - generic [ref=e195] [box=292,1321,277,111]:
+          - generic [ref=e196] [box=313,1342,235,22]: Processing
+          - generic [ref=e197] [box=313,1372,235,38]: "0"
+        - generic [ref=e198] [box=585,1321,277,111]:
+          - generic [ref=e199] [box=606,1342,235,22]: Completed
+          - generic [ref=e200] [box=606,1372,235,38]: "0"
+        - generic [ref=e201] [box=292,1447,277,111]:
+          - generic [ref=e202] [box=313,1468,235,22]: Failed
+          - generic [ref=e203] [box=313,1499,235,38]: "0"
+      - heading "System Info" [level=3] [ref=e204] [box=292,1590,569,26]
+      - generic [ref=e206] [box=317,1657,519,126]:
+        - generic [ref=e207] [box=317,1657,252,55]:
+          - generic [ref=e208] [box=317,1657,252,22]: Average Chunks per Document
+          - generic [ref=e209] [box=317,1684,252,29]: "90"
+        - generic [ref=e210] [box=585,1657,252,55]:
+          - generic [ref=e211] [box=585,1657,252,22]: Average Entities per Document
+          - generic [ref=e212] [box=585,1684,252,29]: "56"
+        - generic [ref=e213] [box=317,1728,252,55]:
+          - generic [ref=e214] [box=317,1728,252,22]: Child/Parent Ratio
+          - generic [ref=e215] [box=317,1755,252,29]: "4.25"
+        - generic [ref=e216] [box=585,1728,252,55]:
+          - generic [ref=e217] [box=585,1728,252,22]: Relations per Entity
+          - generic [ref=e218] [box=585,1755,252,29]: "0.83"

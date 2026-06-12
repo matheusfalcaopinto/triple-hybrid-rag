@@ -1,0 +1,13 @@
+
+> frontend@0.0.0 test
+> vitest --run RagStudio.test.tsx Task22CanonicalContracts.test.tsx
+
+
+ RUN  v4.1.5 /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+   Start at  21:37:27
+   Duration  1.72s (transform 396ms, setup 78ms, import 527ms, tests 1.45s, environment 553ms)
+

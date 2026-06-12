@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Triple-Hybrid RAG — Dashboard Mock-ups</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --fg: #111827;
+      --muted: #64748b;
+      --border: #d8e2ee;
+      --accent: #0ea5e9;
+      --font-display: Inter, system-ui, sans-serif;
+      --font-body: Inter, system-ui, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 36px; }
+    header {
+      padding: 60px 0 40px;
+      text-align: center;
+    }
+    header h1 {
+      font-family: var(--font-display);
+      font-size: clamp(36px, 4vw, 52px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 12px;
+      color: var(--fg);
+    }
+    header p {
+      font-size: 18px;
+      color: var(--muted);
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    .directions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 28px;
+      padding-bottom: 80px;
+    }
+    @media (max-width: 720px) { .directions { grid-template-columns: 1fr; } }
+    .direction-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      transition: box-shadow 0.2s ease, transform 0.15s ease;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+    .direction-card:hover {
+      box-shadow: 0 18px 46px rgba(15, 23, 42, 0.10);
+      transform: translateY(-2px);
+    }
+    .card-preview {
+      height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 60px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      position: relative;
+      overflow: hidden;
+    }
+    .card-preview.dir-light {
+      background: linear-gradient(135deg, #f4f7fb 0%, #e0ecf5 50%, #d8f0fc 100%);
+      color: #0ea5e9;
+    }
+    .card-preview.dir-tech {
+      background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #1a2332 100%);
+      color: #3fb950;
+    }
+    .card-preview.dir-minimal {
+      background: linear-gradient(135deg, #fafafa 0%, #f0f0f5 50%, #e8e8f0 100%);
+      color: #5b5bd6;
+    }
+    .card-preview.dir-bold {
+      background: linear-gradient(135deg, #06060d 0%, #0d0d1c 40%, #0a1020 100%);
+      color: #00e5ff;
+      text-shadow: 0 0 30px rgba(0, 229, 255, 0.4);
+    }
+    .card-preview::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 60px;
+      background: linear-gradient(transparent, var(--surface));
+    }
+    .card-preview .preview-label {
+      position: relative;
+      z-index: 2;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .card-body { padding: 24px 28px 20px; }
+    .card-body h3 {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 600;
+      margin: 0 0 8px;
+      letter-spacing: -0.01em;
+    }
+    .card-body p {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0 0 16px;
+      line-height: 1.5;
+    }
+    .card-tags {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      letter-spacing: 0.04em;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+    }
+    .card-footer {
+      border-top: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-footer span {
+      font-size: 13px;
+      font-family: var(--font-mono);
+      color: var(--muted);
+    }
+    .card-footer .open-link {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .card-footer .open-link::after { content: '→'; transition: transform 0.15s; }
+    .direction-card:hover .open-link::after { transform: translateX(3px); }
+    footer {
+      text-align: center;
+      padding: 32px 0;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Triple-Hybrid RAG Dashboard</h1>
+    <p>Four complete dashboard mock-ups for the triple-hybrid-rag platform. Each direction is a fully functional SPA with all 12 pages and interactive elements.</p>
+  </header>
+  <main class="container">
+    <div class="directions">
+      <a href="dashboard-light.html" class="direction-card">
+        <div class="card-preview dir-light"><span class="preview-label">▲</span></div>
+        <div class="card-body">
+          <h3>Dashboard Light</h3>
+          <p>Clean cloud-platform aesthetic. Cool gray-blue surfaces, sky-blue accent, Inter typography. Professional and readable.</p>
+          <div class="card-tags">
+            <span class="tag">light</span><span class="tag">cloud-native</span><span class="tag">professional</span>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span>12 pages</span><span class="open-link">Open dashboard</span>
+        </div>
+      </a>
+      <a href="dashboard-tech.html" class="direction-card">
+        <div class="card-preview dir-tech"><span class="preview-label">▮</span></div>
+        <div class="card-body">
+          <h3>Tech Utility Dark</h3>
+          <p>Data-dense dark theme. GitHub-inspired palette with green accent, JetBrains Mono for code. Built for engineers.</p>
+          <div class="card-tags">
+            <span class="tag">dark</span><span class="tag">data-dense</span><span class="tag">monospace</span>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span>12 pages</span><span class="open-link">Open dashboard</span>
+        </div>
+      </a>
+      <a href="dashboard-minimal.html" class="direction-card">
+        <div class="card-preview dir-minimal"><span class="preview-label">◈</span></div>
+        <div class="card-body">
+          <h3>Modern Minimal</h3>
+          <p>Crisp, quiet, software-native. Near-white surfaces, indigo accent, hairline borders. Linear and Vercel inspired.</p>
+          <div class="card-tags">
+            <span class="tag">minimal</span><span class="tag">crisp</span><span class="tag">system-fonts</span>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span>12 pages</span><span class="open-link">Open dashboard</span>
+        </div>
+      </a>
+      <a href="dashboard-tech-bold.html" class="direction-card">
+        <div class="card-preview dir-bold"><span class="preview-label">⚡</span></div>
+        <div class="card-body">
+          <h3>Cyber Command</h3>
+          <p>Bold tech utility. Deep void backgrounds, neon cyan accent with glow effects, glass-morphism panels. Dramatic and commanding.</p>
+          <div class="card-tags">
+            <span class="tag">bold</span><span class="tag">neon-cyan</span><span class="tag">dramatic</span>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span>12 pages</span><span class="open-link">Open dashboard</span>
+        </div>
+      </a>
+    </div>
+  </main>
+  <footer>
+    Triple-Hybrid RAG · Dashboard mock-ups · Pick a direction above to explore
+  </footer>
+</body>
+</html>

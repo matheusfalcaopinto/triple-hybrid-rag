@@ -1,0 +1,18 @@
+Task 6 generated-answer evidence
+
+Observed through focused backend and RagStudio tests.
+
+Backend mocked-provider response assertions:
+- answer: "Refunds require a receipt within 30 days [c1]"
+- answer_status: generated
+- generation_status: succeeded
+- verification_status: verified
+- metadata.answer_generation.ran: true
+- metadata.answer_verification.ran: true
+
+Frontend mocked-provider rendering assertions:
+- RagStudio renders "Grounded generated answer [c1]".
+- RagStudio does not render retrieval-only/no-provider copy.
+- RagStudio does not render the generic "No generated answer returned." fallback.
+
+Related command output: .sisyphus/evidence/task-6-backend-tests.txt and .sisyphus/evidence/task-6-frontend-tests.txt

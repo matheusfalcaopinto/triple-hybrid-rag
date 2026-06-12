@@ -94,6 +94,7 @@ from triple_hybrid_rag.types import Modality, SearchResult
 
 try:
     from dashboard.htmx.routes import htmx_router
+
     _htmx_available = True
 except (ImportError, AssertionError):
     htmx_router = None
@@ -144,7 +145,9 @@ def _add_security_headers(response: Response, request_id: str) -> None:
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
+    )
 
 
 @app.middleware("http")
@@ -157,7 +160,12 @@ async def dashboard_contract_middleware(request: Request, call_next):
         if content_length and int(content_length) > MAX_REQUEST_BODY_BYTES:
             response = JSONResponse(
                 status_code=413,
-                content={"detail": {"reason": "request_body_too_large", "max_bytes": MAX_REQUEST_BODY_BYTES}},
+                content={
+                    "detail": {
+                        "reason": "request_body_too_large",
+                        "max_bytes": MAX_REQUEST_BODY_BYTES,
+                    }
+                },
             )
         else:
             response = await call_next(request)
@@ -185,6 +193,7 @@ async def dashboard_contract_middleware(request: Request, call_next):
 async def startup_event():
     """Reset singletons on startup to ensure fresh config is used."""
     import asyncpg
+
     reset_embedder()
     reset_settings()
     global _db_pool
@@ -197,6 +206,7 @@ async def startup_event():
         )
         app.dependency_overrides[get_db_pool] = lambda: _db_pool
         app.dependency_overrides[get_optional_db_pool] = lambda: _db_pool
+        get_session_store().pool = _db_pool
         logger.info("Dashboard DB pool created (%s)", config.database_url)
     except Exception:
         _db_pool = None
@@ -215,16 +225,21 @@ async def shutdown_event():
 # MODELS
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
 class ConfigUpdate(BaseModel):
     """Configuration update request."""
+
     updates: dict[str, Any]
+
 
 class QueryRequest(BaseModel):
     """Retrieval query request."""
+
     query: str
     tenant_id: str = "default"
     collection: str | None = None
     top_k: int | None = None
+
 
 class PipelineExportNode(BaseModel):
     id: str = Field(min_length=1, max_length=120)
@@ -298,8 +313,10 @@ class WizardDeployRequest(BaseModel):
     retrieval: WizardRetrievalStrategy
     reranking: WizardRerankingOptions
 
+
 class IngestionStage(BaseModel):
     """Ingestion stage status."""
+
     name: str
     status: str  # pending, running, completed, failed
     items_processed: int = 0
@@ -307,8 +324,10 @@ class IngestionStage(BaseModel):
     messages: list[str] = []  # Detailed log messages for UI
     details: dict[str, Any] = {}  # Key-value details for UI
 
+
 class IngestionJob(BaseModel):
     """Ingestion job status."""
+
     job_id: str
     status: str  # pending, processing, completed, failed
     file_name: str
@@ -320,14 +339,80 @@ class IngestionJob(BaseModel):
     created_at: str
     updated_at: str
 
+
+# ── Request models for v1 endpoints (replacing raw request.json()) ──────────
+
+
+class ObsidianSyncRequest(BaseModel):
+    vault_path: str = ""
+    vault_id: str | None = None
+    vault_name: str | None = None
+    files: list[dict[str, Any]] = []
+
+
+class WikiExportRequest(BaseModel):
+    collection: str | None = None
+
+
+class FeedbackRequest(BaseModel):
+    trace_id: str | None = None
+    target_kind: str | None = None
+    target_id: str | None = None
+    rating: int | None = None
+    outcome: str | None = None
+    tags: list[str] = []
+    comment: str = ""
+
+
+class ReviewApproveRequest(BaseModel):
+    reason: str | None = None
+    override_reason: str | None = None
+    expected_status: str | None = None
+
+
+class ReviewRejectRequest(BaseModel):
+    reason: str | None = None
+    expected_status: str | None = None
+
+
+class ReviewPromoteRequest(BaseModel):
+    reason: str | None = None
+    expected_status: str | None = None
+
+
+class ReviewSupersedeRequest(BaseModel):
+    reason: str | None = None
+    supersedes_fact_id: str | None = None
+
+
+class ReviewDecideRequest(BaseModel):
+    fact_id: str = ""
+    decision: str = ""
+    reason: str | None = None
+
+
 # In-memory job storage (for demo - use Redis in production)
 ingestion_jobs: dict[str, IngestionJob] = {}
 
 _runtime_config_overrides: dict[str, Any] = {}
+_runtime_config_lock = asyncio.Lock()
 _policy_service: Any = None
 SUPPORTED_UPLOAD_FORMATS = (
-    "pdf", "docx", "doc", "xlsx", "xls", "csv", "txt", "md",
-    "png", "jpg", "jpeg", "webp", "tiff", "tif", "bmp",
+    "pdf",
+    "docx",
+    "doc",
+    "xlsx",
+    "xls",
+    "csv",
+    "txt",
+    "md",
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "tiff",
+    "tif",
+    "bmp",
 )
 
 
@@ -457,6 +542,7 @@ _TENANT_ID_MAX_LEN = 63
 
 class CreateTenantRequest(BaseModel):
     """Request body for creating a new tenant."""
+
     id: str = Field(
         min_length=1,
         max_length=_TENANT_ID_MAX_LEN,
@@ -472,6 +558,7 @@ class CreateTenantRequest(BaseModel):
 
 class InviteMemberRequest(BaseModel):
     """Request body for inviting a user to a tenant."""
+
     email: str = Field(
         min_length=3,
         max_length=254,
@@ -481,6 +568,7 @@ class InviteMemberRequest(BaseModel):
 
 class MemberResponse(BaseModel):
     """Response for a tenant member."""
+
     user_id: str
     email: str
     display_name: str | None = None
@@ -490,6 +578,7 @@ class MemberResponse(BaseModel):
 
 class TenantCreatedResponse(BaseModel):
     """Response for a newly created tenant."""
+
     id: str
     display_name: str
     role: str
@@ -497,12 +586,14 @@ class TenantCreatedResponse(BaseModel):
 
 class TenantDeletedResponse(BaseModel):
     """Response for tenant deletion."""
+
     deleted: bool
     tenant_id: str
 
 
 class MemberRemovedResponse(BaseModel):
     """Response for member removal."""
+
     removed: bool
     user_id: str
     tenant_id: str
@@ -534,6 +625,7 @@ class CreateUserRequest(BaseModel):
 
 class DeleteResponse(BaseModel):
     """Generic deletion response."""
+
     detail: str = "User deleted"
 
 
@@ -599,7 +691,9 @@ def get_session_store() -> SessionStore:
 
 
 def _tenant_from_request(request: Request, default: str = DEFAULT_TENANT_ID) -> str:
-    tenant_id = request.headers.get("X-Tenant-ID") or request.query_params.get("tenant_id") or default
+    tenant_id = (
+        request.headers.get("X-Tenant-ID") or request.query_params.get("tenant_id") or default
+    )
     return tenant_id.strip() or default
 
 
@@ -919,6 +1013,7 @@ async def expire_due_sessions():
 # HEALTH & INFO
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
 async def get_db_pool() -> Any:
     """Placeholder pool dependency. Tests override this."""
     return None
@@ -928,10 +1023,12 @@ async def get_optional_db_pool() -> Any:
     """Placeholder pool dependency for optional pool access. Tests override this."""
     return None
 
+
 @app.get("/api/health")
 async def health_check():
     """Health check endpoint."""
     return {"status": "healthy", "timestamp": datetime.utcnow().isoformat()}
+
 
 @app.get("/api/info")
 async def get_info():
@@ -940,97 +1037,347 @@ async def get_info():
     return {
         "api_version": "2.0.0",
         "rag_enabled": config.rag_enabled,
-        "database_url": config.database_url.split("@")[-1] if "@" in config.database_url else "configured",
+        "database_url": config.database_url.split("@")[-1]
+        if "@" in config.database_url
+        else "configured",
         "image_processing_mode": config.rag_image_ingestion_mode,
         "supported_formats": list(SUPPORTED_UPLOAD_FORMATS),
     }
+
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # CONFIGURATION
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
 def _build_config_metadata() -> dict[str, dict]:
     """Build the base configuration parameter metadata (no provider dropdowns)."""
     metadata: dict[str, dict] = {
         # Feature Flags
-        "rag_enabled": {"category": "Feature Flags", "type": "boolean", "description": "Master enable/disable"},
-        "rag_lexical_enabled": {"category": "Feature Flags", "type": "boolean", "description": "Enable lexical (BM25) search"},
-        "rag_semantic_enabled": {"category": "Feature Flags", "type": "boolean", "description": "Enable semantic (vector) search"},
-        "rag_graph_enabled": {"category": "Feature Flags", "type": "boolean", "description": "Enable graph (SQL-based) search"},
-        "rag_rerank_enabled": {"category": "Feature Flags", "type": "boolean", "description": "Enable reranking"},
-        "rag_denoise_enabled": {"category": "Feature Flags", "type": "boolean", "description": "Enable conformal denoising"},
-        "rag_query_planner_enabled": {"category": "Feature Flags", "type": "boolean", "description": "Enable query planner"},
-        "rag_entity_extraction_enabled": {"category": "Feature Flags", "type": "boolean", "description": "Enable entity extraction"},
-        "rag_ocr_enabled": {"category": "Feature Flags", "type": "boolean", "description": "Enable OCR for images"},
-        "rag_multimodal_embedding_enabled": {"category": "Feature Flags", "type": "boolean", "description": "Enable multimodal embeddings"},
-
+        "rag_enabled": {
+            "category": "Feature Flags",
+            "type": "boolean",
+            "description": "Master enable/disable",
+        },
+        "rag_lexical_enabled": {
+            "category": "Feature Flags",
+            "type": "boolean",
+            "description": "Enable lexical (BM25) search",
+        },
+        "rag_semantic_enabled": {
+            "category": "Feature Flags",
+            "type": "boolean",
+            "description": "Enable semantic (vector) search",
+        },
+        "rag_graph_enabled": {
+            "category": "Feature Flags",
+            "type": "boolean",
+            "description": "Enable graph (SQL-based) search",
+        },
+        "rag_rerank_enabled": {
+            "category": "Feature Flags",
+            "type": "boolean",
+            "description": "Enable reranking",
+        },
+        "rag_denoise_enabled": {
+            "category": "Feature Flags",
+            "type": "boolean",
+            "description": "Enable conformal denoising",
+        },
+        "rag_query_planner_enabled": {
+            "category": "Feature Flags",
+            "type": "boolean",
+            "description": "Enable query planner",
+        },
+        "rag_entity_extraction_enabled": {
+            "category": "Feature Flags",
+            "type": "boolean",
+            "description": "Enable entity extraction",
+        },
+        "rag_ocr_enabled": {
+            "category": "Feature Flags",
+            "type": "boolean",
+            "description": "Enable OCR for images",
+        },
+        "rag_multimodal_embedding_enabled": {
+            "category": "Feature Flags",
+            "type": "boolean",
+            "description": "Enable multimodal embeddings",
+        },
         # OCR Settings
-        "rag_image_ingestion_mode": {"category": "OCR", "type": "string", "description": "Image processing mode: text, image, both, auto"},
-        "rag_gundam_tiling_enabled": {"category": "OCR", "type": "boolean", "description": "Enable Gundam Tiling for large images"},
-        "local_vrag_api_base": {"category": "OCR", "type": "string", "description": "Local Visual RAG API base URL"},
-        "local_vrag_timeout": {"category": "OCR", "type": "integer", "description": "Local Visual RAG API timeout (seconds)", "min": 10, "max": 300},
-
+        "rag_image_ingestion_mode": {
+            "category": "OCR",
+            "type": "string",
+            "description": "Image processing mode: text, image, both, auto",
+        },
+        "rag_gundam_tiling_enabled": {
+            "category": "OCR",
+            "type": "boolean",
+            "description": "Enable Gundam Tiling for large images",
+        },
+        "local_vrag_api_base": {
+            "category": "OCR",
+            "type": "string",
+            "description": "Local Visual RAG API base URL",
+        },
+        "local_vrag_timeout": {
+            "category": "OCR",
+            "type": "integer",
+            "description": "Local Visual RAG API timeout (seconds)",
+            "min": 10,
+            "max": 300,
+        },
         # HyDE
-        "rag_hyde_enabled": {"category": "HyDE", "type": "boolean", "description": "Enable HyDE for query transformation"},
-        "rag_hyde_model": {"category": "HyDE", "type": "string", "description": "LLM model for HyDE generation"},
-        "rag_hyde_temperature": {"category": "HyDE", "type": "float", "description": "Temperature for HyDE generation", "min": 0, "max": 2},
-        "rag_hyde_num_hypotheticals": {"category": "HyDE", "type": "integer", "description": "Number of hypothetical documents", "min": 1, "max": 5},
-
+        "rag_hyde_enabled": {
+            "category": "HyDE",
+            "type": "boolean",
+            "description": "Enable HyDE for query transformation",
+        },
+        "rag_hyde_model": {
+            "category": "HyDE",
+            "type": "string",
+            "description": "LLM model for HyDE generation",
+        },
+        "rag_hyde_temperature": {
+            "category": "HyDE",
+            "type": "float",
+            "description": "Temperature for HyDE generation",
+            "min": 0,
+            "max": 2,
+        },
+        "rag_hyde_num_hypotheticals": {
+            "category": "HyDE",
+            "type": "integer",
+            "description": "Number of hypothetical documents",
+            "min": 1,
+            "max": 5,
+        },
         # Query Expansion
-        "rag_query_expansion_enabled": {"category": "Query Expansion", "type": "boolean", "description": "Enable query expansion"},
-        "rag_query_expansion_num_variants": {"category": "Query Expansion", "type": "integer", "description": "Number of query variants", "min": 1, "max": 10},
-        "rag_query_prf_enabled": {"category": "Query Expansion", "type": "boolean", "description": "Enable Pseudo-Relevance Feedback"},
-        "rag_query_decomposition_enabled": {"category": "Query Expansion", "type": "boolean", "description": "Enable query decomposition"},
-
+        "rag_query_expansion_enabled": {
+            "category": "Query Expansion",
+            "type": "boolean",
+            "description": "Enable query expansion",
+        },
+        "rag_query_expansion_num_variants": {
+            "category": "Query Expansion",
+            "type": "integer",
+            "description": "Number of query variants",
+            "min": 1,
+            "max": 10,
+        },
+        "rag_query_prf_enabled": {
+            "category": "Query Expansion",
+            "type": "boolean",
+            "description": "Enable Pseudo-Relevance Feedback",
+        },
+        "rag_query_decomposition_enabled": {
+            "category": "Query Expansion",
+            "type": "boolean",
+            "description": "Enable query decomposition",
+        },
         # Retrieval Weights
-        "rag_lexical_weight": {"category": "Retrieval Weights", "type": "float", "description": "Lexical channel RRF weight", "min": 0, "max": 2},
-        "rag_semantic_weight": {"category": "Retrieval Weights", "type": "float", "description": "Semantic channel RRF weight", "min": 0, "max": 2},
-        "rag_graph_weight": {"category": "Retrieval Weights", "type": "float", "description": "Graph channel RRF weight", "min": 0, "max": 2},
-
+        "rag_lexical_weight": {
+            "category": "Retrieval Weights",
+            "type": "float",
+            "description": "Lexical channel RRF weight",
+            "min": 0,
+            "max": 2,
+        },
+        "rag_semantic_weight": {
+            "category": "Retrieval Weights",
+            "type": "float",
+            "description": "Semantic channel RRF weight",
+            "min": 0,
+            "max": 2,
+        },
+        "rag_graph_weight": {
+            "category": "Retrieval Weights",
+            "type": "float",
+            "description": "Graph channel RRF weight",
+            "min": 0,
+            "max": 2,
+        },
         # Top-K Settings
-        "rag_lexical_top_k": {"category": "Top-K Settings", "type": "integer", "description": "Max results from FTS", "min": 1, "max": 500},
-        "rag_semantic_top_k": {"category": "Top-K Settings", "type": "integer", "description": "Max results from vector search", "min": 1, "max": 500},
-        "rag_graph_top_k": {"category": "Top-K Settings", "type": "integer", "description": "Max results from graph search", "min": 1, "max": 500},
-        "rag_rerank_top_k": {"category": "Top-K Settings", "type": "integer", "description": "Results to rerank", "min": 1, "max": 100},
-        "rag_final_top_k": {"category": "Top-K Settings", "type": "integer", "description": "Final results after rerank", "min": 1, "max": 50},
-
+        "rag_lexical_top_k": {
+            "category": "Top-K Settings",
+            "type": "integer",
+            "description": "Max results from FTS",
+            "min": 1,
+            "max": 500,
+        },
+        "rag_semantic_top_k": {
+            "category": "Top-K Settings",
+            "type": "integer",
+            "description": "Max results from vector search",
+            "min": 1,
+            "max": 500,
+        },
+        "rag_graph_top_k": {
+            "category": "Top-K Settings",
+            "type": "integer",
+            "description": "Max results from graph search",
+            "min": 1,
+            "max": 500,
+        },
+        "rag_rerank_top_k": {
+            "category": "Top-K Settings",
+            "type": "integer",
+            "description": "Results to rerank",
+            "min": 1,
+            "max": 100,
+        },
+        "rag_final_top_k": {
+            "category": "Top-K Settings",
+            "type": "integer",
+            "description": "Final results after rerank",
+            "min": 1,
+            "max": 50,
+        },
         # Multi-Stage Reranking
-        "rag_multistage_rerank_enabled": {"category": "Multi-Stage Reranking", "type": "boolean", "description": "Enable multi-stage reranking"},
-        "rag_rerank_stage1_enabled": {"category": "Multi-Stage Reranking", "type": "boolean", "description": "Enable Stage 1 (bi-encoder filtering)"},
-        "rag_rerank_stage2_enabled": {"category": "Multi-Stage Reranking", "type": "boolean", "description": "Enable Stage 2 (cross-encoder scoring)"},
-        "rag_rerank_stage3_enabled": {"category": "Multi-Stage Reranking", "type": "boolean", "description": "Enable Stage 3 (MMR diversity)"},
-        "rag_rerank_stage4_enabled": {"category": "Multi-Stage Reranking", "type": "boolean", "description": "Enable Stage 4 (score calibration)"},
-        "rag_rerank_mmr_lambda": {"category": "Multi-Stage Reranking", "type": "float", "description": "MMR lambda (0=diversity, 1=relevance)", "min": 0, "max": 1},
-
+        "rag_multistage_rerank_enabled": {
+            "category": "Multi-Stage Reranking",
+            "type": "boolean",
+            "description": "Enable multi-stage reranking",
+        },
+        "rag_rerank_stage1_enabled": {
+            "category": "Multi-Stage Reranking",
+            "type": "boolean",
+            "description": "Enable Stage 1 (bi-encoder filtering)",
+        },
+        "rag_rerank_stage2_enabled": {
+            "category": "Multi-Stage Reranking",
+            "type": "boolean",
+            "description": "Enable Stage 2 (cross-encoder scoring)",
+        },
+        "rag_rerank_stage3_enabled": {
+            "category": "Multi-Stage Reranking",
+            "type": "boolean",
+            "description": "Enable Stage 3 (MMR diversity)",
+        },
+        "rag_rerank_stage4_enabled": {
+            "category": "Multi-Stage Reranking",
+            "type": "boolean",
+            "description": "Enable Stage 4 (score calibration)",
+        },
+        "rag_rerank_mmr_lambda": {
+            "category": "Multi-Stage Reranking",
+            "type": "float",
+            "description": "MMR lambda (0=diversity, 1=relevance)",
+            "min": 0,
+            "max": 1,
+        },
         # Diversity
-        "rag_diversity_enabled": {"category": "Diversity", "type": "boolean", "description": "Enable diversity optimization"},
-        "rag_diversity_mmr_lambda": {"category": "Diversity", "type": "float", "description": "MMR lambda for diversity", "min": 0, "max": 1},
-        "rag_diversity_max_per_document": {"category": "Diversity", "type": "integer", "description": "Max results from single document", "min": 1, "max": 10},
-
+        "rag_diversity_enabled": {
+            "category": "Diversity",
+            "type": "boolean",
+            "description": "Enable diversity optimization",
+        },
+        "rag_diversity_mmr_lambda": {
+            "category": "Diversity",
+            "type": "float",
+            "description": "MMR lambda for diversity",
+            "min": 0,
+            "max": 1,
+        },
+        "rag_diversity_max_per_document": {
+            "category": "Diversity",
+            "type": "integer",
+            "description": "Max results from single document",
+            "min": 1,
+            "max": 10,
+        },
         # Chunking & Embedding
-        "rag_parent_child_chunking": {"category": "Chunking & Embedding", "type": "boolean", "description": "Enable hierarchical chunking"},
-        "rag_parent_chunk_tokens": {"category": "Chunking & Embedding", "type": "integer", "description": "Target parent chunk size", "min": 100, "max": 2000},
-        "rag_child_chunk_tokens": {"category": "Chunking & Embedding", "type": "integer", "description": "Target child chunk size", "min": 50, "max": 500},
-        "rag_chunk_overlap_tokens": {"category": "Chunking & Embedding", "type": "integer", "description": "Overlap between chunks", "min": 0, "max": 200},
-        "rag_embed_dim_store": {"category": "Chunking & Embedding", "type": "integer", "description": "Storage embedding dimension", "min": 256, "max": 4096},
-        "rag_embed_batch_size": {"category": "Chunking & Embedding", "type": "integer", "description": "Batch size for embeddings", "min": 1, "max": 1000},
-
+        "rag_parent_child_chunking": {
+            "category": "Chunking & Embedding",
+            "type": "boolean",
+            "description": "Enable hierarchical chunking",
+        },
+        "rag_parent_chunk_tokens": {
+            "category": "Chunking & Embedding",
+            "type": "integer",
+            "description": "Target parent chunk size",
+            "min": 100,
+            "max": 2000,
+        },
+        "rag_child_chunk_tokens": {
+            "category": "Chunking & Embedding",
+            "type": "integer",
+            "description": "Target child chunk size",
+            "min": 50,
+            "max": 500,
+        },
+        "rag_chunk_overlap_tokens": {
+            "category": "Chunking & Embedding",
+            "type": "integer",
+            "description": "Overlap between chunks",
+            "min": 0,
+            "max": 200,
+        },
+        "rag_embed_dim_store": {
+            "category": "Chunking & Embedding",
+            "type": "integer",
+            "description": "Storage embedding dimension",
+            "min": 256,
+            "max": 4096,
+        },
+        "rag_embed_batch_size": {
+            "category": "Chunking & Embedding",
+            "type": "integer",
+            "description": "Batch size for embeddings",
+            "min": 1,
+            "max": 1000,
+        },
         # Provider Selection
-        "rag_llm_provider": {"category": "Provider Selection", "type": "select", "description": "Active LLM provider profile"},
-        "rag_embed_provider": {"category": "Provider Selection", "type": "select", "description": "Active embedding provider profile"},
-        "rag_rerank_provider": {"category": "Provider Selection", "type": "select", "description": "Active reranker provider profile"},
-        "rag_ocr_provider": {"category": "Provider Selection", "type": "select", "description": "Active OCR provider profile"},
-
+        "rag_llm_provider": {
+            "category": "Provider Selection",
+            "type": "select",
+            "description": "Active LLM provider profile",
+        },
+        "rag_embed_provider": {
+            "category": "Provider Selection",
+            "type": "select",
+            "description": "Active embedding provider profile",
+        },
+        "rag_rerank_provider": {
+            "category": "Provider Selection",
+            "type": "select",
+            "description": "Active reranker provider profile",
+        },
+        "rag_ocr_provider": {
+            "category": "Provider Selection",
+            "type": "select",
+            "description": "Active OCR provider profile",
+        },
         # Database
-        "database_url": {"category": "Database", "type": "string", "description": "PostgreSQL connection URL"},
-        "database_pool_size": {"category": "Database", "type": "integer", "description": "Connection pool size", "min": 1, "max": 100},
-
+        "database_url": {
+            "category": "Database",
+            "type": "string",
+            "description": "PostgreSQL connection URL",
+        },
+        "database_pool_size": {
+            "category": "Database",
+            "type": "integer",
+            "description": "Connection pool size",
+            "min": 1,
+            "max": 100,
+        },
         # Entity Extraction
-        "rag_ner_model": {"category": "Entity Extraction", "type": "string", "description": "NER model"},
-        "rag_entity_types": {"category": "Entity Extraction", "type": "string", "description": "Comma-separated entity types"},
-
+        "rag_ner_model": {
+            "category": "Entity Extraction",
+            "type": "string",
+            "description": "NER model",
+        },
+        "rag_entity_types": {
+            "category": "Entity Extraction",
+            "type": "string",
+            "description": "Comma-separated entity types",
+        },
         # Observability
-        "rag_metrics_enabled": {"category": "Observability", "type": "boolean", "description": "Enable Prometheus metrics"},
+        "rag_metrics_enabled": {
+            "category": "Observability",
+            "type": "boolean",
+            "description": "Enable Prometheus metrics",
+        },
         "log_level": {"category": "Observability", "type": "string", "description": "Log level"},
     }
     return metadata
@@ -1056,10 +1403,12 @@ async def get_config_metadata(request: Request, db_pool: Any) -> dict[str, dict]
                 kind_map: dict[str, list[dict[str, str]]] = {}
                 for p in profiles:
                     kind = p["provider_kind"]
-                    kind_map.setdefault(kind, []).append({
-                        "value": str(p["id"]),
-                        "label": p["display_name"],
-                    })
+                    kind_map.setdefault(kind, []).append(
+                        {
+                            "value": str(p["id"]),
+                            "label": p["display_name"],
+                        }
+                    )
                 if "embedding" in kind_map:
                     metadata["rag_embed_provider"]["options"] = kind_map["embedding"]
                 if "reranker" in kind_map:
@@ -1072,6 +1421,7 @@ async def get_config_metadata(request: Request, db_pool: Any) -> dict[str, dict]
             pass  # Degraded mode — no dropdown options
 
     return metadata
+
 
 @app.get("/api/config")
 async def get_config(
@@ -1098,6 +1448,7 @@ async def get_config(
 
     return {"config": result, "categories": categories}
 
+
 @app.post("/api/config")
 async def update_config(update: ConfigUpdate):
     accepted: dict[str, Any] = {}
@@ -1106,10 +1457,13 @@ async def update_config(update: ConfigUpdate):
     for key, value in update.updates.items():
         if _is_secret_config_key(key):
             rejected.append(key)
-            errors[key] = "Secret-like runtime overrides are rejected; configure provider profile secrets instead"
+            errors[key] = (
+                "Secret-like runtime overrides are rejected; configure provider profile secrets instead"
+            )
         else:
             accepted[key] = value
-    _runtime_config_overrides.update(accepted)
+    async with _runtime_config_lock:
+        _runtime_config_overrides.update(accepted)
     pool = await _resolve_db_pool()
     await _persist_runtime_config_overrides(
         pool,
@@ -1130,6 +1484,7 @@ async def update_config(update: ConfigUpdate):
             "message": "Runtime overrides applied in memory; .env was not modified",
         },
     }
+
 
 @app.post("/api/config/reload")
 async def reload_config():
@@ -1159,8 +1514,7 @@ async def list_tenants(user: AuthSession = Depends(get_current_user)):
             user.user_id,
         )
     return [
-        {"id": row["id"], "display_name": row["display_name"], "role": row["role"]}
-        for row in rows
+        {"id": row["id"], "display_name": row["display_name"], "role": row["role"]} for row in rows
     ]
 
 
@@ -1338,8 +1692,7 @@ async def remove_tenant_member(
             raise HTTPException(status_code=403, detail="Owner access required")
 
         result = await conn.execute(
-            "DELETE FROM rag_user_tenant_memberships "
-            "WHERE tenant_id = $1 AND user_id = $2::uuid",
+            "DELETE FROM rag_user_tenant_memberships WHERE tenant_id = $1 AND user_id = $2::uuid",
             tenant_id,
             user_id,
         )
@@ -1505,9 +1858,11 @@ def _nullable_safe_float(value: float | None) -> float | None:
         return 0.0
     return value
 
+
 def _vector_literal(values: list[float]) -> str:
     """Convert embedding to PostgreSQL vector literal."""
     return "[" + ",".join(f"{v:.6f}" for v in values) + "]"
+
 
 async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_TENANT_ID) -> None:
     """
@@ -1527,9 +1882,11 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
     if hasattr(ingestion_service, "CanonicalIngestionService"):
         service = ingestion_service.CanonicalIngestionService(config=config)
         try:
+
             def _progress(state: Any) -> None:
                 job.status = getattr(state, "status", job.status)
                 job.updated_at = datetime.utcnow().isoformat()
+
             request = ingestion_service.IngestionServiceRequest(
                 file_path=file_path,
                 tenant_id=tenant_id,
@@ -1544,13 +1901,15 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
                 job.error = str(result.error)
             stats = getattr(result, "stats", None)
             if stats is not None:
-                job.result.update({
-                    "pages": getattr(stats, "pages_processed", 0),
-                    "pages_ocr": getattr(stats, "ocr_pages_processed", 0),
-                    "parent_chunks": getattr(stats, "parent_chunks", 0),
-                    "child_chunks": getattr(stats, "child_chunks", 0),
-                    "chunks_stored": getattr(stats, "chunks_stored", 0),
-                })
+                job.result.update(
+                    {
+                        "pages": getattr(stats, "pages_processed", 0),
+                        "pages_ocr": getattr(stats, "ocr_pages_processed", 0),
+                        "parent_chunks": getattr(stats, "parent_chunks", 0),
+                        "child_chunks": getattr(stats, "child_chunks", 0),
+                        "chunks_stored": getattr(stats, "chunks_stored", 0),
+                    }
+                )
             job.progress = 1.0 if job.status == "completed" else job.progress
             job.updated_at = datetime.utcnow().isoformat()
             return
@@ -1613,17 +1972,22 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
 
         # Determine image ingestion mode based on new config
         image_processing_mode = config.rag_image_ingestion_mode.lower()
-        embed_provider = getattr(config, 'rag_embed_provider', 'local').lower()
-        multimodal_enabled = getattr(config, 'rag_multimodal_embedding_enabled', False)
-        ocr_enabled = getattr(config, 'rag_ocr_enabled', False)
+        embed_provider = getattr(config, "rag_embed_provider", "local").lower()
+        multimodal_enabled = getattr(config, "rag_multimodal_embedding_enabled", False)
+        ocr_enabled = getattr(config, "rag_ocr_enabled", False)
 
-        stages[1].messages.append(f"Config: image_processing_mode={image_processing_mode}, embed_provider={embed_provider}")
-        stages[1].messages.append(f"Multimodal embedding: {'enabled' if multimodal_enabled else 'disabled'}")
+        stages[1].messages.append(
+            f"Config: image_processing_mode={image_processing_mode}, embed_provider={embed_provider}"
+        )
+        stages[1].messages.append(
+            f"Multimodal embedding: {'enabled' if multimodal_enabled else 'disabled'}"
+        )
         stages[1].messages.append(f"OCR: {'enabled' if ocr_enabled else 'disabled'}")
 
         # Find pages with images
         pages_with_images = [
-            (i, page) for i, page in enumerate(document.pages)
+            (i, page)
+            for i, page in enumerate(document.pages)
             if page.is_scanned or (page.has_images and page.image_data)
         ]
 
@@ -1634,11 +1998,11 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
 
         # Determine processing mode based on rag_image_processing_mode
         # Values: text (OCR only), image (embedding only), both (OCR + embedding), auto
-        use_ocr = image_processing_mode in ('text', 'both', 'auto') and ocr_enabled
-        use_image_embedding = image_processing_mode in ('image', 'both') and multimodal_enabled
+        use_ocr = image_processing_mode in ("text", "both", "auto") and ocr_enabled
+        use_image_embedding = image_processing_mode in ("image", "both") and multimodal_enabled
 
         # Auto mode: use OCR if no multimodal, otherwise use both if available
-        if image_processing_mode == 'auto':
+        if image_processing_mode == "auto":
             use_image_embedding = multimodal_enabled
             use_ocr = ocr_enabled
 
@@ -1664,12 +2028,16 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
                         result = await ocr_processor.process_image(page.image_data)
                         if result.text and not result.error:
                             ocr_texts[page_idx] = result.text
-                            stages[1].messages.append(f"  • OCR page {page_idx + 1}: {len(result.text)} chars")
+                            stages[1].messages.append(
+                                f"  • OCR page {page_idx + 1}: {len(result.text)} chars"
+                            )
 
                         # Also collect image for embedding
                         image_data_for_embedding[page_idx] = page.image_data
 
-                stages[1].messages.append(f"  ✓ OCR: {len(ocr_texts)} pages, Images: {len(image_data_for_embedding)} pages")
+                stages[1].messages.append(
+                    f"  ✓ OCR: {len(ocr_texts)} pages, Images: {len(image_data_for_embedding)} pages"
+                )
                 stages[1].items_processed = len(ocr_texts) + len(image_data_for_embedding)
                 stages[1].details["ocr_pages"] = len(ocr_texts)
                 stages[1].details["images_collected"] = len(image_data_for_embedding)
@@ -1694,12 +2062,16 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
                         result = await ocr_processor.process_image(page.image_data)
                         if result.text and not result.error:
                             ocr_texts[page_idx] = result.text
-                            stages[1].messages.append(f"  • OCR page {page_idx + 1}: {len(result.text)} chars")
+                            stages[1].messages.append(
+                                f"  • OCR page {page_idx + 1}: {len(result.text)} chars"
+                            )
 
                 stages[1].items_processed = len(ocr_texts)
                 stages[1].details["ocr_pages"] = len(ocr_texts)
             else:
-                stages[1].messages.append("⚠ No processing: OCR disabled and image embedding not available")
+                stages[1].messages.append(
+                    "⚠ No processing: OCR disabled and image embedding not available"
+                )
                 stages[1].details["skipped"] = True
         else:
             stages[1].messages.append("No images found - skipping image processing")
@@ -1753,7 +2125,9 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
         stages[2].details["combined_pages"] = len(combined_pages)
 
         if not has_text and not has_images_for_embedding:
-            raise Exception("No text content extracted from document and no images available for direct embedding. Enable OCR or set RAG_IMAGE_PROCESSING_MODE=both with multimodal embedding.")
+            raise Exception(
+                "No text content extracted from document and no images available for direct embedding. Enable OCR or set RAG_IMAGE_PROCESSING_MODE=both with multimodal embedding."
+            )
 
         parent_chunks = []
         child_chunks = []
@@ -1883,58 +2257,76 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
                 text_embeddings = await embedder.embed_texts(texts)
                 for chunk, embedding in zip(child_chunks, text_embeddings, strict=False):
                     chunk.embedding = embedding
-                stages[3].messages.append(f"  ✓ Text embeddings complete (dim={len(text_embeddings[0]) if text_embeddings else 0})")
+                stages[3].messages.append(
+                    f"  ✓ Text embeddings complete (dim={len(text_embeddings[0]) if text_embeddings else 0})"
+                )
                 stages[3].details["text_embeddings"] = len(text_embeddings)
 
             # 2. Embed multimodal chunks (combined text+image embedding)
-            if multimodal_chunks and hasattr(embedder, 'embed_image'):
-                stages[3].messages.append(f"→ Embedding {len(multimodal_chunks)} multimodal chunks (text+image)...")
+            if multimodal_chunks and hasattr(embedder, "embed_image"):
+                stages[3].messages.append(
+                    f"→ Embedding {len(multimodal_chunks)} multimodal chunks (text+image)..."
+                )
                 embedded_count = 0
                 failed_count = 0
                 for mm_chunk in multimodal_chunks:
-                    if hasattr(mm_chunk, 'image_data') and mm_chunk.image_data:
+                    if hasattr(mm_chunk, "image_data") and mm_chunk.image_data:
                         try:
                             # Use combined text+image embedding
-                            ocr_text = getattr(mm_chunk, 'ocr_text', mm_chunk.text)
+                            ocr_text = getattr(mm_chunk, "ocr_text", mm_chunk.text)
                             combined_embedding = await embedder.embed_image(
                                 mm_chunk.image_data,
-                                text=ocr_text  # Pass OCR text for combined embedding
+                                text=ocr_text,  # Pass OCR text for combined embedding
                             )
                             # Store as both text and image embedding for maximum retrieval coverage
                             mm_chunk.embedding = combined_embedding
                             mm_chunk.image_embedding = combined_embedding
                             embedded_count += 1
-                            stages[3].messages.append(f"  ✓ Page {mm_chunk.page} embedded (text+image combined)")
+                            stages[3].messages.append(
+                                f"  ✓ Page {mm_chunk.page} embedded (text+image combined)"
+                            )
                         except Exception as e:
                             failed_count += 1
-                            stages[3].messages.append(f"  ✗ Page {mm_chunk.page} failed: {str(e)[:50]}")
+                            stages[3].messages.append(
+                                f"  ✗ Page {mm_chunk.page} failed: {str(e)[:50]}"
+                            )
 
                 stages[3].details["multimodal_embeddings"] = embedded_count
                 stages[3].details["multimodal_failures"] = failed_count
 
             # 3. Embed image-only chunks
-            if image_only_chunks and hasattr(embedder, 'embed_image'):
-                stages[3].messages.append(f"→ Embedding {len(image_only_chunks)} image-only chunks...")
+            if image_only_chunks and hasattr(embedder, "embed_image"):
+                stages[3].messages.append(
+                    f"→ Embedding {len(image_only_chunks)} image-only chunks..."
+                )
                 embedded_count = 0
                 failed_count = 0
                 for img_chunk in image_only_chunks:
-                    if hasattr(img_chunk, 'image_data') and img_chunk.image_data:
+                    if hasattr(img_chunk, "image_data") and img_chunk.image_data:
                         try:
                             img_embedding = await embedder.embed_image(img_chunk.image_data)
                             img_chunk.image_embedding = img_embedding
                             embedded_count += 1
-                            stages[3].messages.append(f"  ✓ Page {img_chunk.page} embedded (image only)")
+                            stages[3].messages.append(
+                                f"  ✓ Page {img_chunk.page} embedded (image only)"
+                            )
                         except Exception as e:
                             failed_count += 1
-                            stages[3].messages.append(f"  ✗ Page {img_chunk.page} failed: {str(e)[:50]}")
+                            stages[3].messages.append(
+                                f"  ✗ Page {img_chunk.page} failed: {str(e)[:50]}"
+                            )
 
                 stages[3].details["image_embeddings"] = embedded_count
                 stages[3].details["image_failures"] = failed_count
             elif image_only_chunks:
-                stages[3].messages.append("⚠ Image chunks exist but embedder doesn't support images")
+                stages[3].messages.append(
+                    "⚠ Image chunks exist but embedder doesn't support images"
+                )
 
             stages[3].status = "completed"
-            stages[3].items_processed = len(child_chunks) + len(multimodal_chunks) + len(image_only_chunks)
+            stages[3].items_processed = (
+                len(child_chunks) + len(multimodal_chunks) + len(image_only_chunks)
+            )
         # NOTE: Do NOT close embedder here as it is a singleton shared across requests
         finally:
             # await embedder.close()
@@ -1959,7 +2351,8 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
         try:
             async with pool.acquire() as conn:
                 # Insert document
-                doc_id = await conn.fetchval("""
+                doc_id = await conn.fetchval(
+                    """
                     INSERT INTO rag_documents (
                         id, tenant_id, hash_sha256, file_name, file_path,
                         collection, title, ingestion_status, created_at, updated_at
@@ -1970,22 +2363,40 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
                         ingestion_status = EXCLUDED.ingestion_status,
                         updated_at = EXCLUDED.updated_at
                     RETURNING id
-                """, document_id, "default", document.file_hash, file_path.name,
-                    str(file_path), "general", file_path.stem, "completed", datetime.utcnow())
+                """,
+                    document_id,
+                    "default",
+                    document.file_hash,
+                    file_path.name,
+                    str(file_path),
+                    "general",
+                    file_path.stem,
+                    "completed",
+                    datetime.utcnow(),
+                )
 
                 # Insert parent chunks
                 parent_id_map = {}
                 for idx, parent in enumerate(parent_chunks):
-                    parent_db_id = await conn.fetchval("""
+                    parent_db_id = await conn.fetchval(
+                        """
                         INSERT INTO rag_parent_chunks (
                             id, document_id, tenant_id, index_in_document, text,
                             token_count, page_start, section_heading, created_at
                         )
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
                         RETURNING id
-                    """, parent.id, doc_id, "default", idx, parent.text,
-                        parent.token_count, parent.page_start, parent.section_heading,
-                        datetime.utcnow())
+                    """,
+                        parent.id,
+                        doc_id,
+                        "default",
+                        idx,
+                        parent.text,
+                        parent.token_count,
+                        parent.page_start,
+                        parent.section_heading,
+                        datetime.utcnow(),
+                    )
                     parent_id_map[str(parent.id)] = parent_db_id
 
                 # Insert child chunks (text and image) with embeddings
@@ -1995,15 +2406,24 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
                     content_hash = hashlib.sha256(chunk.text.encode()).hexdigest()
 
                     # Handle text embedding
-                    embedding_str = _vector_literal(chunk.embedding) if getattr(chunk, 'embedding', None) else None
+                    embedding_str = (
+                        _vector_literal(chunk.embedding)
+                        if getattr(chunk, "embedding", None)
+                        else None
+                    )
 
                     # Handle image embedding
-                    image_embedding_str = _vector_literal(chunk.image_embedding) if getattr(chunk, 'image_embedding', None) else None
+                    image_embedding_str = (
+                        _vector_literal(chunk.image_embedding)
+                        if getattr(chunk, "image_embedding", None)
+                        else None
+                    )
 
                     # Handle image data (store raw bytes for display)
-                    image_bytes = getattr(chunk, 'image_data', None)
+                    image_bytes = getattr(chunk, "image_data", None)
 
-                    persisted_id = await conn.fetchval("""
+                    persisted_id = await conn.fetchval(
+                        """
                         INSERT INTO rag_child_chunks (
                             id, parent_id, document_id, tenant_id, index_in_parent,
                             text, token_count, content_hash, embedding_1024, image_embedding_1024,
@@ -2015,9 +2435,22 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
                             image_embedding_1024 = COALESCE(EXCLUDED.image_embedding_1024, rag_child_chunks.image_embedding_1024),
                             image_data = COALESCE(EXCLUDED.image_data, rag_child_chunks.image_data)
                         RETURNING id
-                    """, chunk.id, parent_db_id, doc_id, "default", idx,
-                        chunk.text, chunk.token_count, content_hash, embedding_str, image_embedding_str,
-                        image_bytes, chunk.page, chunk.modality.value, datetime.utcnow())
+                    """,
+                        chunk.id,
+                        parent_db_id,
+                        doc_id,
+                        "default",
+                        idx,
+                        chunk.text,
+                        chunk.token_count,
+                        content_hash,
+                        embedding_str,
+                        image_embedding_str,
+                        image_bytes,
+                        chunk.page,
+                        chunk.modality.value,
+                        datetime.utcnow(),
+                    )
 
                     # CRITICAL: Update in-memory chunk ID to match persisted ID (in case of deduplication)
                     # This ensures Entity Extraction uses the correct FK
@@ -2051,10 +2484,14 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
             try:
                 # Extract entities and relations from text chunks
                 extractor = EntityRelationExtractor(config=config)
-                chunks_to_process = [c for c in child_chunks if c.modality.value == "text"][:50]  # Process more chunks
+                chunks_to_process = [c for c in child_chunks if c.modality.value == "text"][
+                    :50
+                ]  # Process more chunks
                 extraction = await extractor.extract(chunks_to_process)
 
-                stages[5].messages.append(f"Extracted {len(extraction.entities)} entities, {len(extraction.relations)} relations")
+                stages[5].messages.append(
+                    f"Extracted {len(extraction.entities)} entities, {len(extraction.relations)} relations"
+                )
 
                 # CRITICAL: Store entities in database for PuppyGraph
                 if not extraction.is_empty:
@@ -2070,7 +2507,9 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
                         entities_count = store_result["entities"]
                         relations_count = store_result["relations"]
                         mentions_count = store_result["mentions"]
-                        stages[5].messages.append(f"✓ Stored: {entities_count} entities, {mentions_count} mentions, {relations_count} relations")
+                        stages[5].messages.append(
+                            f"✓ Stored: {entities_count} entities, {mentions_count} mentions, {relations_count} relations"
+                        )
                         stages[5].details["entities"] = entities_count
                         stages[5].details["mentions"] = mentions_count
                         stages[5].details["relations"] = relations_count
@@ -2085,6 +2524,7 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
                 stages[5].items_processed = entities_count
             except Exception as e:
                 import traceback
+
                 traceback.print_exc()
                 stages[5].status = "failed"
                 stages[5].error = str(e)
@@ -2113,6 +2553,7 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
 
     except Exception as e:
         import traceback
+
         traceback.print_exc()
 
         job.status = "failed"
@@ -2127,18 +2568,34 @@ async def run_ingestion(job_id: str, file_path: Path, tenant_id: str = DEFAULT_T
 
         job.updated_at = datetime.utcnow().isoformat()
 
+
 @app.post("/api/ingest/upload")
 async def upload_file(background_tasks: BackgroundTasks, file: Annotated[UploadFile, File(...)]):
     """Upload a file for multimodal ingestion."""
     # Validate file type
     suffix = Path(file.filename).suffix.lower()
-    supported = {".pdf", ".docx", ".doc", ".xlsx", ".xls", ".csv", ".txt", ".md",
-                 ".png", ".jpg", ".jpeg", ".webp", ".tiff", ".tif", ".bmp"}
+    supported = {
+        ".pdf",
+        ".docx",
+        ".doc",
+        ".xlsx",
+        ".xls",
+        ".csv",
+        ".txt",
+        ".md",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".webp",
+        ".tiff",
+        ".tif",
+        ".bmp",
+    }
 
     if suffix not in supported:
         raise HTTPException(
             status_code=400,
-            detail=f"Unsupported file type: {suffix}. Supported: {', '.join(supported)}"
+            detail=f"Unsupported file type: {suffix}. Supported: {', '.join(supported)}",
         )
 
     # Generate unique filename (preserve original name with UUID prefix)
@@ -2155,6 +2612,7 @@ async def upload_file(background_tasks: BackgroundTasks, file: Annotated[UploadF
 
     # Detect file type for job
     from triple_hybrid_rag.ingestion.loaders import detect_file_type
+
     file_type = detect_file_type(file_path)
 
     # Create job
@@ -2174,7 +2632,13 @@ async def upload_file(background_tasks: BackgroundTasks, file: Annotated[UploadF
     # Start background ingestion
     background_tasks.add_task(run_ingestion, job_id, file_path, tenant_id="default")
 
-    return {"job_id": job_id, "status": "pending", "file_type": file_type.value, "file_name": file.filename}
+    return {
+        "job_id": job_id,
+        "status": "pending",
+        "file_type": file_type.value,
+        "file_name": file.filename,
+    }
+
 
 @app.get("/api/ingest/status/{job_id}")
 async def get_ingestion_status(job_id: str, request: Request):
@@ -2218,19 +2682,23 @@ async def get_ingestion_status(job_id: str, request: Request):
         "file_name": job.file_name,
         "file_type": job.file_type,
         "progress": job.progress,
-        "stages": [{
-            "name": s.name,
-            "status": s.status,
-            "items_processed": s.items_processed,
-            "error": s.error,
-            "messages": s.messages,
-            "details": s.details,
-        } for s in job.stages],
+        "stages": [
+            {
+                "name": s.name,
+                "status": s.status,
+                "items_processed": s.items_processed,
+                "error": s.error,
+                "messages": s.messages,
+                "details": s.details,
+            }
+            for s in job.stages
+        ],
         "result": job.result,
         "error": job.error,
         "created_at": job.created_at,
         "updated_at": job.updated_at,
     }
+
 
 @app.get("/api/ingest/jobs")
 async def list_ingestion_jobs(request: Request):
@@ -2274,14 +2742,17 @@ async def list_ingestion_jobs(request: Request):
                 "file_name": job.file_name,
                 "file_type": job.file_type,
                 "progress": job.progress,
-                "stages": [{
-                    "name": s.name,
-                    "status": s.status,
-                    "items_processed": s.items_processed,
-                    "error": s.error,
-                    "messages": s.messages,
-                    "details": s.details,
-                } for s in job.stages],
+                "stages": [
+                    {
+                        "name": s.name,
+                        "status": s.status,
+                        "items_processed": s.items_processed,
+                        "error": s.error,
+                        "messages": s.messages,
+                        "details": s.details,
+                    }
+                    for s in job.stages
+                ],
                 "result": job.result,
                 "error": job.error,
                 "created_at": job.created_at,
@@ -2291,9 +2762,11 @@ async def list_ingestion_jobs(request: Request):
         ]
     }
 
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # RETRIEVAL
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 @app.post("/api/retrieve")
 async def retrieve(request: Request, query_request: QueryRequest):
@@ -2310,9 +2783,11 @@ async def retrieve(request: Request, query_request: QueryRequest):
     )
     return _canonical_to_legacy_retrieve(result)
 
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # DATABASE BROWSING
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 @app.get("/api/database/stats")
 async def get_database_stats(request: Request):
@@ -2320,14 +2795,33 @@ async def get_database_stats(request: Request):
     tenant_id = _route_tenant(request)
     pool = await _resolve_db_pool()
     if pool is None:
-        return {"documents": 0, "parent_chunks": 0, "child_chunks": 0, "entities": 0, "relations": 0, "candidate_facts": 0}
+        return {
+            "documents": 0,
+            "parent_chunks": 0,
+            "child_chunks": 0,
+            "entities": 0,
+            "relations": 0,
+            "candidate_facts": 0,
+        }
     async with pool.acquire() as conn:
-        docs = await conn.fetchval("SELECT COUNT(*) FROM rag_documents WHERE tenant_id = $1", tenant_id)
-        parents = await conn.fetchval("SELECT COUNT(*) FROM rag_parent_chunks WHERE tenant_id = $1", tenant_id)
-        children = await conn.fetchval("SELECT COUNT(*) FROM rag_child_chunks WHERE tenant_id = $1", tenant_id)
-        entities = await conn.fetchval("SELECT COUNT(*) FROM rag_entities WHERE tenant_id = $1", tenant_id)
-        relations = await conn.fetchval("SELECT COUNT(*) FROM rag_relations WHERE tenant_id = $1", tenant_id)
-        candidate_facts = await conn.fetchval("SELECT COUNT(*) FROM rag_candidate_facts WHERE tenant_id = $1", tenant_id)
+        docs = await conn.fetchval(
+            "SELECT COUNT(*) FROM rag_documents WHERE tenant_id = $1", tenant_id
+        )
+        parents = await conn.fetchval(
+            "SELECT COUNT(*) FROM rag_parent_chunks WHERE tenant_id = $1", tenant_id
+        )
+        children = await conn.fetchval(
+            "SELECT COUNT(*) FROM rag_child_chunks WHERE tenant_id = $1", tenant_id
+        )
+        entities = await conn.fetchval(
+            "SELECT COUNT(*) FROM rag_entities WHERE tenant_id = $1", tenant_id
+        )
+        relations = await conn.fetchval(
+            "SELECT COUNT(*) FROM rag_relations WHERE tenant_id = $1", tenant_id
+        )
+        candidate_facts = await conn.fetchval(
+            "SELECT COUNT(*) FROM rag_candidate_facts WHERE tenant_id = $1", tenant_id
+        )
     return {
         "documents": docs or 0,
         "parent_chunks": parents or 0,
@@ -2337,10 +2831,12 @@ async def get_database_stats(request: Request):
         "candidate_facts": candidate_facts or 0,
     }
 
+
 @app.get("/api/database/documents")
 async def list_documents(request: Request, limit: int = 50, offset: int = 0):
     """List documents, optionally filtered by tenant via X-Tenant-ID header."""
     import asyncpg
+
     config = get_settings()
     tenant_id = request.headers.get("X-Tenant-ID")
 
@@ -2358,7 +2854,9 @@ async def list_documents(request: Request, limit: int = 50, offset: int = 0):
                 ORDER BY d.created_at DESC
                 LIMIT $1 OFFSET $2
                 """,
-                limit, offset, tenant_id
+                limit,
+                offset,
+                tenant_id,
             )
         else:
             rows = await conn.fetch(
@@ -2370,7 +2868,8 @@ async def list_documents(request: Request, limit: int = 50, offset: int = 0):
                 ORDER BY d.created_at DESC
                 LIMIT $1 OFFSET $2
                 """,
-                limit, offset
+                limit,
+                offset,
             )
 
         await conn.close()
@@ -2394,13 +2893,16 @@ async def list_documents(request: Request, limit: int = 50, offset: int = 0):
                     "chunk_count": row["chunk_count"] or 0,
                     "created_at": row["created_at"].isoformat() if row["created_at"] else None,
                     "has_file": check_file_available(row["file_name"]),
-                    "download_url": f"/api/documents/{row['id']}/download" if row["file_name"] else None,
+                    "download_url": f"/api/documents/{row['id']}/download"
+                    if row["file_name"]
+                    else None,
                 }
                 for row in rows
             ]
         }
     except Exception as e:
         return {"documents": [], "error": str(e)}
+
 
 @app.delete("/api/database/documents/{document_id}")
 async def delete_document(document_id: str, request: Request):
@@ -2416,6 +2918,7 @@ async def delete_document(document_id: str, request: Request):
     - The stored original file (if exists)
     """
     import asyncpg
+
     config = get_settings()
 
     try:
@@ -2447,23 +2950,23 @@ async def delete_document(document_id: str, request: Request):
         chunk_ids = await conn.fetch(
             "SELECT id FROM rag_child_chunks WHERE document_id = $1 AND tenant_id = $2",
             doc_uuid,
-            tenant_id
+            tenant_id,
         )
-        chunk_id_list = [row['id'] for row in chunk_ids]
+        chunk_id_list = [row["id"] for row in chunk_ids]
 
         # Delete entity mentions for these chunks
         if chunk_id_list:
             await conn.execute(
                 "DELETE FROM rag_entity_mentions WHERE child_chunk_id = ANY($1::uuid[]) AND tenant_id = $2",
                 chunk_id_list,
-                tenant_id
+                tenant_id,
             )
 
         # Delete child chunks
         result = await conn.execute(
             "DELETE FROM rag_child_chunks WHERE document_id = $1 AND tenant_id = $2",
             doc_uuid,
-            tenant_id
+            tenant_id,
         )
         deleted_children = int(result.split()[-1]) if result else 0
 
@@ -2471,25 +2974,26 @@ async def delete_document(document_id: str, request: Request):
         result = await conn.execute(
             "DELETE FROM rag_parent_chunks WHERE document_id = $1 AND tenant_id = $2",
             doc_uuid,
-            tenant_id
+            tenant_id,
         )
         deleted_parents = int(result.split()[-1]) if result else 0
 
         # Delete document
         await conn.execute(
-            "DELETE FROM rag_documents WHERE id = $1 AND tenant_id = $2",
-            doc_uuid,
-            tenant_id
+            "DELETE FROM rag_documents WHERE id = $1 AND tenant_id = $2", doc_uuid, tenant_id
         )
 
         # Clean up orphaned entities (entities with no mentions)
-        result = await conn.execute("""
+        result = await conn.execute(
+            """
             DELETE FROM rag_entities e
             WHERE e.tenant_id = $1
               AND NOT EXISTS (
                 SELECT 1 FROM rag_entity_mentions m WHERE m.entity_id = e.id
             )
-        """, tenant_id)
+        """,
+            tenant_id,
+        )
         deleted_entities = int(result.split()[-1]) if result else 0
 
         if pool is None:
@@ -2497,16 +3001,16 @@ async def delete_document(document_id: str, request: Request):
 
         # Delete stored file if exists
         file_deleted = False
-        if doc['file_name']:
+        if doc["file_name"]:
             # Check in persistent storage
-            stored_file = DOCUMENT_STORAGE_DIR / doc['file_name']
+            stored_file = DOCUMENT_STORAGE_DIR / doc["file_name"]
             if stored_file.exists():
                 stored_file.unlink()
                 file_deleted = True
 
             # Also check temp upload dir
-            if doc['file_path']:
-                temp_file = Path(doc['file_path'])
+            if doc["file_path"]:
+                temp_file = Path(doc["file_path"])
                 if temp_file.exists():
                     temp_file.unlink()
                     file_deleted = True
@@ -2519,7 +3023,7 @@ async def delete_document(document_id: str, request: Request):
                 "child_chunks": deleted_children or 0,
                 "orphaned_entities": deleted_entities or 0,
                 "file_deleted": file_deleted,
-            }
+            },
         }
 
     except HTTPException:
@@ -2548,6 +3052,7 @@ async def delete_documents_batch(document_ids: list[str], request: Request):
 async def download_document(document_id: str, request: Request):
     """Download the original uploaded document."""
     import asyncpg
+
     config = get_settings()
 
     try:
@@ -2570,23 +3075,23 @@ async def download_document(document_id: str, request: Request):
             raise HTTPException(status_code=404, detail=_tenant_not_found_detail("document"))
 
         # Check persistent storage first
-        if doc['file_name']:
-            stored_file = DOCUMENT_STORAGE_DIR / doc['file_name']
+        if doc["file_name"]:
+            stored_file = DOCUMENT_STORAGE_DIR / doc["file_name"]
             if stored_file.exists():
                 return FileResponse(
                     path=str(stored_file),
-                    filename=doc['file_name'],
-                    media_type="application/octet-stream"
+                    filename=doc["file_name"],
+                    media_type="application/octet-stream",
                 )
 
         # Check temp upload path
-        if doc['file_path']:
-            temp_file = Path(doc['file_path'])
+        if doc["file_path"]:
+            temp_file = Path(doc["file_path"])
             if temp_file.exists():
                 return FileResponse(
                     path=str(temp_file),
-                    filename=doc['file_name'] or temp_file.name,
-                    media_type="application/octet-stream"
+                    filename=doc["file_name"] or temp_file.name,
+                    media_type="application/octet-stream",
                 )
 
         raise HTTPException(status_code=404, detail="Document file not found on disk")
@@ -2596,6 +3101,7 @@ async def download_document(document_id: str, request: Request):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) from e
 
+
 @app.get("/api/database/documents/{document_id}/details")
 async def get_document_details(document_id: str, request: Request):
     """
@@ -2603,6 +3109,7 @@ async def get_document_details(document_id: str, request: Request):
     Used for visual validation of ingestion.
     """
     import asyncpg
+
     config = get_settings()
 
     try:
@@ -2619,73 +3126,92 @@ async def get_document_details(document_id: str, request: Request):
         tenant_id = _tenant_from_request(request)
 
         # Get document info
-        doc = await conn.fetchrow("""
+        doc = await conn.fetchrow(
+            """
             SELECT id, tenant_id, file_name, collection, title,
                    ingestion_status, created_at, updated_at
             FROM rag_documents WHERE id = $1 AND tenant_id = $2
-        """, doc_uuid, tenant_id)
+        """,
+            doc_uuid,
+            tenant_id,
+        )
 
         if not doc or not _row_tenant_matches(doc, tenant_id):
             await conn.close()
             raise HTTPException(status_code=404, detail=_tenant_not_found_detail("document"))
 
         # Get parent chunks
-        parent_chunks = await conn.fetch("""
+        parent_chunks = await conn.fetch(
+            """
             SELECT id, index_in_document, text, token_count, page_start, section_heading
             FROM rag_parent_chunks
             WHERE document_id = $1 AND tenant_id = $2
             ORDER BY index_in_document
-        """, doc_uuid, tenant_id)
+        """,
+            doc_uuid,
+            tenant_id,
+        )
 
         # Get child chunks (with has_image flag for frontend)
-        child_chunks = await conn.fetch("""
+        child_chunks = await conn.fetch(
+            """
             SELECT c.id, c.parent_id, c.index_in_parent, c.text, c.token_count,
                    c.page, c.modality, c.content_hash,
                    (c.image_data IS NOT NULL) AS has_image
             FROM rag_child_chunks c
             WHERE c.document_id = $1 AND c.tenant_id = $2
             ORDER BY c.page, c.index_in_parent
-        """, doc_uuid, tenant_id)
+        """,
+            doc_uuid,
+            tenant_id,
+        )
 
         # Get entity mentions for this document's chunks
-        chunk_ids = [row['id'] for row in child_chunks]
+        chunk_ids = [row["id"] for row in child_chunks]
         entities_data = []
         relations_data = []
 
         if chunk_ids:
             # Get entities with their mentions in this document
-            entities_rows = await conn.fetch("""
+            entities_rows = await conn.fetch(
+                """
                 SELECT DISTINCT e.id, e.name, e.entity_type,
                        m.child_chunk_id, m.char_start, m.char_end, m.confidence
                 FROM rag_entities e
                 JOIN rag_entity_mentions m ON m.entity_id = e.id
                 WHERE m.child_chunk_id = ANY($1::uuid[]) AND e.tenant_id = $2
                 ORDER BY e.entity_type, e.name
-            """, chunk_ids, tenant_id)
+            """,
+                chunk_ids,
+                tenant_id,
+            )
 
             # Group entities
             entity_map = {}
             for row in entities_rows:
-                eid = str(row['id'])
+                eid = str(row["id"])
                 if eid not in entity_map:
                     entity_map[eid] = {
-                        'id': eid,
-                        'name': row['name'],
-                        'entity_type': row['entity_type'],
-                        'mentions': []
+                        "id": eid,
+                        "name": row["name"],
+                        "entity_type": row["entity_type"],
+                        "mentions": [],
                     }
-                entity_map[eid]['mentions'].append({
-                    'chunk_id': str(row['child_chunk_id']),
-                    'start_char': row['char_start'],
-                    'end_char': row['char_end'],
-                    'confidence': float(row['confidence']) if row['confidence'] else None
-                })
+                entity_map[eid]["mentions"].append(
+                    {
+                        "chunk_id": str(row["child_chunk_id"]),
+                        "start_char": row["char_start"],
+                        "end_char": row["char_end"],
+                        "confidence": float(row["confidence"]) if row["confidence"] else None,
+                    }
+                )
             entities_data = list(entity_map.values())
 
             # Get relations between entities in this document
             entity_ids = [uuid.UUID(eid) for eid in entity_map.keys()]
             if entity_ids:
-                relations_rows = await conn.fetch("""
+                relations_rows = await conn.fetch(
+                    """
                     SELECT r.id, r.subject_entity_id, r.object_entity_id,
                            r.relation_type, r.confidence,
                            se.name as source_name, se.entity_type as source_type,
@@ -2696,23 +3222,26 @@ async def get_document_details(document_id: str, request: Request):
                     WHERE (r.subject_entity_id = ANY($1::uuid[])
                        OR r.object_entity_id = ANY($1::uuid[])) AND r.tenant_id = $2
                     ORDER BY r.relation_type
-                """, entity_ids, tenant_id)
+                """,
+                    entity_ids,
+                    tenant_id,
+                )
 
                 relations_data = [
                     {
-                        'id': str(row['id']),
-                        'source': {
-                            'id': str(row['subject_entity_id']),
-                            'name': row['source_name'],
-                            'type': row['source_type']
+                        "id": str(row["id"]),
+                        "source": {
+                            "id": str(row["subject_entity_id"]),
+                            "name": row["source_name"],
+                            "type": row["source_type"],
                         },
-                        'target': {
-                            'id': str(row['object_entity_id']),
-                            'name': row['target_name'],
-                            'type': row['target_type']
+                        "target": {
+                            "id": str(row["object_entity_id"]),
+                            "name": row["target_name"],
+                            "type": row["target_type"],
                         },
-                        'relation_type': row['relation_type'],
-                        'confidence': float(row['confidence']) if row['confidence'] else None
+                        "relation_type": row["relation_type"],
+                        "confidence": float(row["confidence"]) if row["confidence"] else None,
                     }
                     for row in relations_rows
                 ]
@@ -2721,55 +3250,57 @@ async def get_document_details(document_id: str, request: Request):
             await conn.close()
 
         return {
-            'document': {
-                'id': str(doc['id']),
-                'tenant_id': doc['tenant_id'],
-                'file_name': doc['file_name'],
-                'collection': doc['collection'],
-                'title': doc['title'],
-                'status': doc['ingestion_status'],
-                'created_at': doc['created_at'].isoformat() if doc['created_at'] else None,
+            "document": {
+                "id": str(doc["id"]),
+                "tenant_id": doc["tenant_id"],
+                "file_name": doc["file_name"],
+                "collection": doc["collection"],
+                "title": doc["title"],
+                "status": doc["ingestion_status"],
+                "created_at": doc["created_at"].isoformat() if doc["created_at"] else None,
             },
-            'parent_chunks': [
+            "parent_chunks": [
                 {
-                    'id': str(row['id']),
-                    'index': row['index_in_document'],
-                    'text': row['text'],
-                    'token_count': row['token_count'],
-                    'page_start': row['page_start'],
-                    'section_heading': row['section_heading'],
+                    "id": str(row["id"]),
+                    "index": row["index_in_document"],
+                    "text": row["text"],
+                    "token_count": row["token_count"],
+                    "page_start": row["page_start"],
+                    "section_heading": row["section_heading"],
                 }
                 for row in parent_chunks
             ],
-            'child_chunks': [
+            "child_chunks": [
                 {
-                    'id': str(row['id']),
-                    'parent_id': str(row['parent_id']) if row['parent_id'] else None,
-                    'index': row['index_in_parent'],
-                    'text': row['text'],
-                    'token_count': row['token_count'],
-                    'page': row['page'],
-                    'modality': row['modality'],
-                    'has_image': row['has_image'],
+                    "id": str(row["id"]),
+                    "parent_id": str(row["parent_id"]) if row["parent_id"] else None,
+                    "index": row["index_in_parent"],
+                    "text": row["text"],
+                    "token_count": row["token_count"],
+                    "page": row["page"],
+                    "modality": row["modality"],
+                    "has_image": row["has_image"],
                 }
                 for row in child_chunks
             ],
-            'entities': entities_data,
-            'relations': relations_data,
-            'stats': {
-                'parent_chunks': len(parent_chunks),
-                'child_chunks': len(child_chunks),
-                'entities': len(entities_data),
-                'relations': len(relations_data),
-            }
+            "entities": entities_data,
+            "relations": relations_data,
+            "stats": {
+                "parent_chunks": len(parent_chunks),
+                "child_chunks": len(child_chunks),
+                "entities": len(entities_data),
+                "relations": len(relations_data),
+            },
         }
 
     except HTTPException:
         raise
     except Exception as e:
         import traceback
+
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e)) from e
+
 
 @app.get("/api/chunks/{chunk_id}/image")
 async def get_chunk_image(chunk_id: str):
@@ -2790,23 +3321,26 @@ async def get_chunk_image(chunk_id: str):
     try:
         conn = await asyncpg.connect(config.database_url)
 
-        row = await conn.fetchrow("""
+        row = await conn.fetchrow(
+            """
             SELECT image_data, modality FROM rag_child_chunks WHERE id = $1
-        """, chunk_uuid)
+        """,
+            chunk_uuid,
+        )
 
         await conn.close()
 
         if not row:
             raise HTTPException(status_code=404, detail="Chunk not found")
 
-        if not row['image_data']:
+        if not row["image_data"]:
             raise HTTPException(status_code=404, detail="No image data for this chunk")
 
         # Return image as PNG (most PDF page images are PNG)
         return Response(
-            content=bytes(row['image_data']),
+            content=bytes(row["image_data"]),
             media_type="image/png",
-            headers={"Cache-Control": "max-age=3600"}  # Cache for 1 hour
+            headers={"Cache-Control": "max-age=3600"},  # Cache for 1 hour
         )
 
     except HTTPException:
@@ -2816,9 +3350,12 @@ async def get_chunk_image(chunk_id: str):
 
 
 @app.get("/api/database/entities")
-async def list_entities(request: Request, limit: int = 50, offset: int = 0, entity_type: str | None = None):
+async def list_entities(
+    request: Request, limit: int = 50, offset: int = 0, entity_type: str | None = None
+):
     """List entities, optionally filtered by tenant via X-Tenant-ID header."""
     import asyncpg
+
     config = get_settings()
     tenant_id = request.headers.get("X-Tenant-ID")
 
@@ -2845,7 +3382,9 @@ async def list_entities(request: Request, limit: int = 50, offset: int = 0, enti
             ORDER BY mention_count DESC
             LIMIT $1 OFFSET $2
             """,
-            limit, offset, *params
+            limit,
+            offset,
+            *params,
         )
 
         await conn.close()
@@ -2864,9 +3403,11 @@ async def list_entities(request: Request, limit: int = 50, offset: int = 0, enti
     except Exception as e:
         return {"entities": [], "error": str(e)}
 
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # GRAPH VISUALIZATION
 # ═══════════════════════════════════════════════════════════════════════════════
+
 
 @app.get("/api/graph/data")
 async def get_graph_data(request: Request, limit: int | None = None):
@@ -2875,6 +3416,7 @@ async def get_graph_data(request: Request, limit: int | None = None):
     Returns nodes (entities) and edges (relations) in a format suitable for force-directed graphs.
     """
     import asyncpg
+
     config = get_settings()
 
     try:
@@ -2887,36 +3429,47 @@ async def get_graph_data(request: Request, limit: int | None = None):
 
         # Get entities (nodes) with mention counts
         if limit and limit > 0:
-            entities = await conn.fetch("""
+            entities = await conn.fetch(
+                """
                 SELECT e.id, e.name, e.entity_type,
                        (SELECT COUNT(*) FROM rag_entity_mentions m WHERE m.entity_id = e.id) as mention_count
                 FROM rag_entities e
                 WHERE e.tenant_id = $2
                 ORDER BY mention_count DESC
                 LIMIT $1
-            """, limit, tenant_id)
+            """,
+                limit,
+                tenant_id,
+            )
         else:
-            entities = await conn.fetch("""
+            entities = await conn.fetch(
+                """
                 SELECT e.id, e.name, e.entity_type,
                        (SELECT COUNT(*) FROM rag_entity_mentions m WHERE m.entity_id = e.id) as mention_count
                 FROM rag_entities e
                 WHERE e.tenant_id = $1
                 ORDER BY mention_count DESC
-            """, tenant_id)
+            """,
+                tenant_id,
+            )
 
         # Get entity IDs for filtering relations
-        entity_ids = [row['id'] for row in entities]
+        entity_ids = [row["id"] for row in entities]
 
         # Get relations (edges) between these entities
         relations = []
         if entity_ids:
-            relations = await conn.fetch("""
+            relations = await conn.fetch(
+                """
                 SELECT r.id, r.subject_entity_id, r.object_entity_id, r.relation_type, r.confidence
                 FROM rag_relations r
                 WHERE r.subject_entity_id = ANY($1::uuid[])
                   AND r.object_entity_id = ANY($1::uuid[])
                   AND r.tenant_id = $2
-            """, entity_ids, tenant_id)
+            """,
+                entity_ids,
+                tenant_id,
+            )
 
         if pool is None:
             await conn.close()
@@ -2954,13 +3507,19 @@ async def get_graph_data(request: Request, limit: int | None = None):
                 "total_nodes": len(nodes),
                 "total_edges": len(edges),
                 "entity_types": entity_types,
-            }
+            },
         }
 
     except Exception as e:
         import traceback
+
         traceback.print_exc()
-        return {"nodes": [], "edges": [], "stats": {"total_nodes": 0, "total_edges": 0, "entity_types": []}, "error": str(e)}
+        return {
+            "nodes": [],
+            "edges": [],
+            "stats": {"total_nodes": 0, "total_edges": 0, "entity_types": []},
+            "error": str(e),
+        }
 
 
 @app.get("/api/graph/entity/{entity_id}")
@@ -2970,6 +3529,7 @@ async def get_entity_details(entity_id: str, request: Request):
     Used when clicking on a node in the graph visualization.
     """
     import asyncpg
+
     config = get_settings()
 
     try:
@@ -2986,11 +3546,15 @@ async def get_entity_details(entity_id: str, request: Request):
         tenant_id = _tenant_from_request(request)
 
         # Get entity info
-        entity = await conn.fetchrow("""
+        entity = await conn.fetchrow(
+            """
             SELECT e.id, e.name, e.entity_type, e.tenant_id
             FROM rag_entities e
             WHERE e.id = $1 AND e.tenant_id = $2
-        """, entity_uuid, tenant_id)
+        """,
+            entity_uuid,
+            tenant_id,
+        )
 
         if not entity or not _row_tenant_matches(entity, tenant_id):
             if pool is None:
@@ -2998,7 +3562,8 @@ async def get_entity_details(entity_id: str, request: Request):
             raise HTTPException(status_code=404, detail=_tenant_not_found_detail("entity"))
 
         # Get mention count and sample mentions
-        mentions = await conn.fetch("""
+        mentions = await conn.fetch(
+            """
             SELECT m.child_chunk_id, m.char_start, m.char_end, m.confidence,
                    c.text as chunk_text, d.file_name
             FROM rag_entity_mentions m
@@ -3006,25 +3571,36 @@ async def get_entity_details(entity_id: str, request: Request):
             JOIN rag_documents d ON d.id = c.document_id
             WHERE m.entity_id = $1 AND d.tenant_id = $2
             LIMIT 10
-        """, entity_uuid, tenant_id)
+        """,
+            entity_uuid,
+            tenant_id,
+        )
 
         # Get outgoing relations (this entity is subject)
-        outgoing = await conn.fetch("""
+        outgoing = await conn.fetch(
+            """
             SELECT r.id, r.relation_type, r.confidence,
                    te.id as target_id, te.name as target_name, te.entity_type as target_type
             FROM rag_relations r
             JOIN rag_entities te ON te.id = r.object_entity_id
             WHERE r.subject_entity_id = $1 AND r.tenant_id = $2
-        """, entity_uuid, tenant_id)
+        """,
+            entity_uuid,
+            tenant_id,
+        )
 
         # Get incoming relations (this entity is object)
-        incoming = await conn.fetch("""
+        incoming = await conn.fetch(
+            """
             SELECT r.id, r.relation_type, r.confidence,
                    se.id as source_id, se.name as source_name, se.entity_type as source_type
             FROM rag_relations r
             JOIN rag_entities se ON se.id = r.subject_entity_id
             WHERE r.object_entity_id = $1 AND r.tenant_id = $2
-        """, entity_uuid, tenant_id)
+        """,
+            entity_uuid,
+            tenant_id,
+        )
 
         if pool is None:
             await conn.close()
@@ -3042,7 +3618,9 @@ async def get_entity_details(entity_id: str, request: Request):
                     "char_start": row["char_start"],
                     "char_end": row["char_end"],
                     "confidence": float(row["confidence"]) if row["confidence"] else None,
-                    "text_snippet": row["chunk_text"][:200] + "..." if row["chunk_text"] and len(row["chunk_text"]) > 200 else row["chunk_text"],
+                    "text_snippet": row["chunk_text"][:200] + "..."
+                    if row["chunk_text"] and len(row["chunk_text"]) > 200
+                    else row["chunk_text"],
                     "document": row["file_name"],
                 }
                 for row in mentions
@@ -3057,7 +3635,7 @@ async def get_entity_details(entity_id: str, request: Request):
                             "id": str(row["target_id"]),
                             "name": row["target_name"],
                             "type": row["target_type"],
-                        }
+                        },
                     }
                     for row in outgoing
                 ],
@@ -3070,7 +3648,7 @@ async def get_entity_details(entity_id: str, request: Request):
                             "id": str(row["source_id"]),
                             "name": row["source_name"],
                             "type": row["source_type"],
-                        }
+                        },
                     }
                     for row in incoming
                 ],
@@ -3079,15 +3657,17 @@ async def get_entity_details(entity_id: str, request: Request):
                 "mention_count": len(mentions),
                 "outgoing_relations": len(outgoing),
                 "incoming_relations": len(incoming),
-            }
+            },
         }
 
     except HTTPException:
         raise
     except Exception as e:
         import traceback
+
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e)) from e
+
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # PROVENANCE / CLAIMS (minimal — frontend handles empty state)
@@ -3099,6 +3679,7 @@ async def list_claims(request: Request, limit: int = 50, offset: int = 0):
     tenant_id = request.headers.get("X-Tenant-ID") or request.query_params.get("tenant_id")
     status = request.query_params.get("status")
     import asyncpg
+
     config = get_settings()
     try:
         conn = await asyncpg.connect(config.database_url)
@@ -3120,11 +3701,12 @@ async def list_claims(request: Request, limit: int = 50, offset: int = 0):
             {where}
             ORDER BY c.created_at DESC
             LIMIT ${len(filters) + 1} OFFSET ${len(filters) + 2}
-            """, *filters, limit, offset
+            """,
+            *filters,
+            limit,
+            offset,
         )
-        total = await conn.fetchval(
-            f"SELECT COUNT(*) FROM rag_claims c {where}", *filters
-        )
+        total = await conn.fetchval(f"SELECT COUNT(*) FROM rag_claims c {where}", *filters)
         await conn.close()
         return {
             "claims": [
@@ -3152,6 +3734,7 @@ async def list_claims(request: Request, limit: int = 50, offset: int = 0):
 async def get_claim_evidence(claim_id: str, request: Request):
     tenant_id = request.headers.get("X-Tenant-ID") or request.query_params.get("tenant_id")
     import asyncpg
+
     config = get_settings()
     try:
         conn = await asyncpg.connect(config.database_url)
@@ -3166,7 +3749,8 @@ async def get_claim_evidence(claim_id: str, request: Request):
             FROM rag_evidence_links el
             JOIN rag_claim_links cl ON cl.evidence_id = el.id
             WHERE cl.claim_id = $1::uuid {where_extra}
-            """, *params
+            """,
+            *params,
         )
 
         citation_rows = await conn.fetch(
@@ -3177,7 +3761,8 @@ async def get_claim_evidence(claim_id: str, request: Request):
             JOIN rag_evidence_links el ON el.id = ac.evidence_id
             JOIN rag_claim_links cl ON cl.evidence_id = el.id
             WHERE cl.claim_id = $1::uuid {where_extra}
-            """, *params
+            """,
+            *params,
         )
 
         await conn.close()
@@ -3223,6 +3808,7 @@ async def list_claim_chains(request: Request):
     tenant_id = request.headers.get("X-Tenant-ID") or request.query_params.get("tenant_id")
     claim_id_filter = request.query_params.get("claim_id")
     import asyncpg
+
     config = get_settings()
     try:
         conn = await asyncpg.connect(config.database_url)
@@ -3252,7 +3838,8 @@ async def list_claim_chains(request: Request):
             LEFT JOIN rag_claims c2 ON c2.id = cc.related_claim_id
             WHERE {where_clause}
             ORDER BY cc.created_at DESC
-            """, *params
+            """,
+            *params,
         )
 
         await conn.close()
@@ -3263,7 +3850,9 @@ async def list_claim_chains(request: Request):
                     "chain_id": str(r["id"]),
                     "claim_id": str(r["claim_id"]),
                     "claim_text": r["claim_text"] or "",
-                    "related_claim_id": str(r["related_claim_id"]) if r["related_claim_id"] else None,
+                    "related_claim_id": str(r["related_claim_id"])
+                    if r["related_claim_id"]
+                    else None,
                     "related_claim_text": r["related_claim_text"] or "",
                     "link_type": r["link_type"] or "supports",
                     "confidence": float(r["confidence"]) if r["confidence"] is not None else 0.0,
@@ -3280,9 +3869,15 @@ async def list_claim_chains(request: Request):
 # INGESTION REVIEW QUEUE
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_TERMINAL_CANDIDATE_STATUSES = frozenset({
-    "promoted", "rejected", "superseded", "invalidated", "deleted",
-})
+_TERMINAL_CANDIDATE_STATUSES = frozenset(
+    {
+        "promoted",
+        "rejected",
+        "superseded",
+        "invalidated",
+        "deleted",
+    }
+)
 _DEFAULT_HUMAN_REVIEW_STATUSES = [
     "review_required",
     "conflict_detected",
@@ -3369,7 +3964,8 @@ def _evidence_payload(row: Any) -> dict[str, Any]:
         "evidence_id": str(_row_get(row, "evidence_id")),
         "document_id": str(_row_get(row, "document_id")) if _row_get(row, "document_id") else None,
         "chunk_id": str(_row_get(row, "chunk_id")) if _row_get(row, "chunk_id") else None,
-        "quote_text": _metadata_dict(_row_get(row, "metadata", {})).get("quote") or _row_get(row, "chunk_text", ""),
+        "quote_text": _metadata_dict(_row_get(row, "metadata", {})).get("quote")
+        or _row_get(row, "chunk_text", ""),
         "weight": float(_row_get(row, "weight", 0.0) or 0.0),
     }
 
@@ -3379,7 +3975,8 @@ def _citation_payload(row: Any) -> dict[str, Any]:
         "label": _row_get(row, "citation_label", "[candidate]"),
         "document_id": str(_row_get(row, "document_id")) if _row_get(row, "document_id") else None,
         "chunk_id": str(_row_get(row, "chunk_id")) if _row_get(row, "chunk_id") else None,
-        "quoted_text": _metadata_dict(_row_get(row, "metadata", {})).get("quote") or _row_get(row, "chunk_text", ""),
+        "quoted_text": _metadata_dict(_row_get(row, "metadata", {})).get("quote")
+        or _row_get(row, "chunk_text", ""),
         "source_title": _row_get(row, "source_title") or _row_get(row, "source_file_name"),
     }
 
@@ -3485,15 +4082,24 @@ async def _clear_runtime_config_overrides(
 
 def _is_secret_config_key(key: str) -> bool:
     lowered = key.lower()
+    if "chunk" in lowered:
+        return False
     return any(token in lowered for token in ("api_key", "secret", "token", "password"))
 
 
 def _route_tenant(request: Request, fallback: str = "default") -> str:
     tenant_id = (request.headers.get("X-Tenant-ID") or fallback).strip() or fallback
     if _policy_service is not None and request.headers.get("X-Tenant-ID"):
-        allowed = {item.strip() for item in (request.headers.get("X-Subject-Tenants") or "").split(",") if item.strip()}
+        allowed = {
+            item.strip()
+            for item in (request.headers.get("X-Subject-Tenants") or "").split(",")
+            if item.strip()
+        }
         if tenant_id not in allowed and "*" not in allowed:
-            raise HTTPException(status_code=403, detail={"reason": "subject_tenant_not_allowed", "tenant_id": tenant_id})
+            raise HTTPException(
+                status_code=403,
+                detail={"reason": "subject_tenant_not_allowed", "tenant_id": tenant_id},
+            )
     return tenant_id
 
 
@@ -3534,7 +4140,12 @@ _ADMIN_MODEL_GROUPS: tuple[dict[str, Any], ...] = (
         "id": "embedding",
         "label": "Embedding Model",
         "provider_kind": "embedding",
-        "config_keys": ["rag_embed_provider", "rag_embed_model", "jina_embed_model", "jina_embed_dimensions"],
+        "config_keys": [
+            "rag_embed_provider",
+            "rag_embed_model",
+            "jina_embed_model",
+            "jina_embed_dimensions",
+        ],
     },
     {
         "id": "reranker",
@@ -3550,9 +4161,7 @@ _ADMIN_MODEL_GROUPS: tuple[dict[str, Any], ...] = (
     },
 )
 
-_ADMIN_MODEL_KEYS = frozenset(
-    key for group in _ADMIN_MODEL_GROUPS for key in group["config_keys"]
-)
+_ADMIN_MODEL_KEYS = frozenset(key for group in _ADMIN_MODEL_GROUPS for key in group["config_keys"])
 
 
 def _admin_model_groups(config: Any) -> list[dict[str, Any]]:
@@ -3637,7 +4246,9 @@ def _audit_record_dict(record: Any) -> dict[str, Any] | None:
     expires_at = payload.get("expires_at")
     payload["id"] = str(payload.get("id") or uuid.uuid4())
     payload["set_at"] = set_at.isoformat() if hasattr(set_at, "isoformat") else str(set_at)
-    payload["expires_at"] = expires_at.isoformat() if hasattr(expires_at, "isoformat") else expires_at
+    payload["expires_at"] = (
+        expires_at.isoformat() if hasattr(expires_at, "isoformat") else expires_at
+    )
     return payload
 
 
@@ -3647,7 +4258,8 @@ async def _admin_models_response(request: Request, db_pool: Any = None) -> dict[
     records = await _get_runtime_config_audit_history(db_pool, tenant_id=tenant_id)
     audit_history = [record for record in (_audit_record_dict(item) for item in records) if record]
     models = [
-        model for model in _admin_model_groups(config)
+        model
+        for model in _admin_model_groups(config)
         if model.get("id") not in ("embedding", "reranker")
     ]
     return {
@@ -3659,7 +4271,9 @@ async def _admin_models_response(request: Request, db_pool: Any = None) -> dict[
 
 
 @app.get("/v1/admin/models")
-async def get_admin_models(request: Request, db_pool: Annotated[Any, Depends(get_optional_db_pool)]):
+async def get_admin_models(
+    request: Request, db_pool: Annotated[Any, Depends(get_optional_db_pool)]
+):
     _require_admin_role(request)
     return await _admin_models_response(request, db_pool)
 
@@ -3695,7 +4309,8 @@ async def save_admin_model(
             validation["errors"][key] = "Field is not part of this model group"
         validation["valid"] = False
         raise HTTPException(status_code=422, detail={"validation": validation})
-    _runtime_config_overrides.update(scoped_updates)
+    async with _runtime_config_lock:
+        _runtime_config_overrides.update(scoped_updates)
     await _persist_runtime_config_overrides(
         db_pool,
         tenant_id=_route_tenant(request),
@@ -3717,8 +4332,9 @@ async def reset_admin_models(
     if not isinstance(model_ids, list):
         raise HTTPException(status_code=422, detail={"reason": "model_ids_must_be_list"})
     reset_keys = _model_keys_for_ids([str(model_id) for model_id in model_ids])
-    for key in reset_keys:
-        _runtime_config_overrides.pop(key, None)
+    async with _runtime_config_lock:
+        for key in reset_keys:
+            _runtime_config_overrides.pop(key, None)
     await _clear_runtime_config_overrides(
         db_pool,
         tenant_id=_route_tenant(request),
@@ -3746,7 +4362,9 @@ def _utc_timestamp() -> str:
 
 
 def _stable_dashboard_id(prefix: str, payload: dict[str, Any]) -> str:
-    digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    digest = hashlib.sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
     return f"{prefix}-{digest[:16]}"
 
 
@@ -3765,13 +4383,30 @@ def _pipeline_validation_errors(request: PipelineExportRequest) -> list[dict[str
         errors.append({"field": "edges", "message": f"Duplicate edge id: {edge_id}"})
     for edge in request.edges:
         if edge.source not in known_nodes:
-            errors.append({"field": "edges", "message": f"Edge {edge.id} references unknown source {edge.source}"})
+            errors.append(
+                {
+                    "field": "edges",
+                    "message": f"Edge {edge.id} references unknown source {edge.source}",
+                }
+            )
         if edge.target not in known_nodes:
-            errors.append({"field": "edges", "message": f"Edge {edge.id} references unknown target {edge.target}"})
+            errors.append(
+                {
+                    "field": "edges",
+                    "message": f"Edge {edge.id} references unknown target {edge.target}",
+                }
+            )
         if edge.source == edge.target:
-            errors.append({"field": "edges", "message": f"Edge {edge.id} cannot connect a node to itself"})
+            errors.append(
+                {"field": "edges", "message": f"Edge {edge.id} cannot connect a node to itself"}
+            )
     if len(request.nodes) > 1 and not request.edges:
-        errors.append({"field": "edges", "message": "Pipelines with multiple nodes must contain at least one edge"})
+        errors.append(
+            {
+                "field": "edges",
+                "message": "Pipelines with multiple nodes must contain at least one edge",
+            }
+        )
     return errors
 
 
@@ -3822,11 +4457,20 @@ def _wizard_validation_errors(request: WizardDeployRequest) -> list[dict[str, st
     if not request.ingestion.sourceType.strip():
         errors.append({"field": "ingestion.sourceType", "message": "Source type is required"})
     if not request.embedding.embedProvider.strip():
-        errors.append({"field": "embedding.embedProvider", "message": "Embedding provider is required"})
+        errors.append(
+            {"field": "embedding.embedProvider", "message": "Embedding provider is required"}
+        )
     if request.retrieval.fusionMethod not in {"rrf", "weighted", "adaptive"}:
-        errors.append({"field": "retrieval.fusionMethod", "message": "Fusion method is not supported"})
+        errors.append(
+            {"field": "retrieval.fusionMethod", "message": "Fusion method is not supported"}
+        )
     if request.reranking.rerankEnabled and not request.reranking.rerankProvider.strip():
-        errors.append({"field": "reranking.rerankProvider", "message": "Reranking provider is required when reranking is enabled"})
+        errors.append(
+            {
+                "field": "reranking.rerankProvider",
+                "message": "Reranking provider is required when reranking is enabled",
+            }
+        )
     return errors
 
 
@@ -3884,10 +4528,15 @@ async def deploy_dashboard_wizard(
     overrides, warnings = _wizard_runtime_overrides(payload)
     tenant_id = _route_tenant(request)
     actor = _subject_from_request(request, fallback="dashboard-wizard")
-    deployment_payload = {"tenant_id": tenant_id, "overrides": overrides, "source": "dashboard-wizard"}
+    deployment_payload = {
+        "tenant_id": tenant_id,
+        "overrides": overrides,
+        "source": "dashboard-wizard",
+    }
     deployment_id = _stable_dashboard_id("wizard", deployment_payload)
     created_at = _utc_timestamp()
-    _runtime_config_overrides.update(overrides)
+    async with _runtime_config_lock:
+        _runtime_config_overrides.update(overrides)
     await _persist_runtime_config_overrides(
         db_pool,
         tenant_id=tenant_id,
@@ -4091,30 +4740,51 @@ async def _generate_answer(
             "profile_id": str(profile.get("id")),
         }
         if not _profile_is_fresh(profile):
-            return "", provider_info, {
-                "ran": False,
-                "reason": "profile_readiness_not_fresh",
-                "generation_status": "profile_readiness_not_fresh",
-                "answer_status": "retrieval_only",
-            }, "retrieval_only", "profile_readiness_not_fresh", "not_run"
+            return (
+                "",
+                provider_info,
+                {
+                    "ran": False,
+                    "reason": "profile_readiness_not_fresh",
+                    "generation_status": "profile_readiness_not_fresh",
+                    "answer_status": "retrieval_only",
+                },
+                "retrieval_only",
+                "profile_readiness_not_fresh",
+                "not_run",
+            )
         if profile.get("has_api_key") and profile.get("secret_ciphertext"):
-            return "", provider_info, {
-                "ran": False,
-                "reason": "provider_secret_unavailable",
-                "error": "ProviderSecretUnavailableError",
-                "generation_status": "provider_error",
-                "answer_status": "retrieval_only",
-            }, "retrieval_only", "provider_error", "not_run"
+            return (
+                "",
+                provider_info,
+                {
+                    "ran": False,
+                    "reason": "provider_secret_unavailable",
+                    "error": "ProviderSecretUnavailableError",
+                    "generation_status": "provider_error",
+                    "answer_status": "retrieval_only",
+                },
+                "retrieval_only",
+                "provider_error",
+                "not_run",
+            )
     else:
         provider_name = _config_value(config, "rag_llm_provider", "")
         if not provider_name:
             provider_info = {"provider_name": None, "model": None, "configured": False}
-            return "", provider_info, {
-                "ran": False,
-                "reason": "llm_unconfigured",
-                "generation_status": "not_run",
-                "answer_status": "retrieval_only",
-            }, "retrieval_only", "not_run", "not_run"
+            return (
+                "",
+                provider_info,
+                {
+                    "ran": False,
+                    "reason": "llm_unconfigured",
+                    "generation_status": "not_run",
+                    "answer_status": "retrieval_only",
+                },
+                "retrieval_only",
+                "not_run",
+                "not_run",
+            )
         model_key = "local_vrag_llm_model" if provider_name == "local_vrag" else "openai_model"
         provider_info = {
             "provider_name": provider_name,
@@ -4126,13 +4796,24 @@ async def _generate_answer(
     if _policy_service is not None:
         tenant_policy = getattr(_policy_service, "tenant_configs", {}).get(request.tenant_id, {})
         sensitive = tenant_policy.get("policy", {}).get("sensitive_collections", [])
-        if collection in sensitive and provider_info.get("provider_name") in {"openai", "jina", "anthropic"}:
-            return "", provider_info, {
-                "ran": False,
-                "reason": "sensitive_external_provider_blocked",
-                "generation_status": "policy_denied",
-                "answer_status": "retrieval_only",
-            }, "retrieval_only", "policy_denied", "not_run"
+        if collection in sensitive and provider_info.get("provider_name") in {
+            "openai",
+            "jina",
+            "anthropic",
+        }:
+            return (
+                "",
+                provider_info,
+                {
+                    "ran": False,
+                    "reason": "sensitive_external_provider_blocked",
+                    "generation_status": "policy_denied",
+                    "answer_status": "retrieval_only",
+                },
+                "retrieval_only",
+                "policy_denied",
+                "not_run",
+            )
 
     import triple_hybrid_rag.providers as providers
 
@@ -4154,13 +4835,20 @@ async def _generate_answer(
                 api_key="",
             )
     except Exception as exc:
-        return "I cannot answer from the available retrieval evidence.", provider_info, {
-            "ran": False,
-            "reason": None,
-            "error": type(exc).__name__,
-            "generation_status": "verification_failed",
-            "answer_status": "verification_failed",
-        }, "verification_failed", "verification_failed", "verification_failed"
+        return (
+            "I cannot answer from the available retrieval evidence.",
+            provider_info,
+            {
+                "ran": False,
+                "reason": None,
+                "error": type(exc).__name__,
+                "generation_status": "verification_failed",
+                "answer_status": "verification_failed",
+            },
+            "verification_failed",
+            "verification_failed",
+            "verification_failed",
+        )
 
     try:
         context = [retrieval.context_text, json.dumps(retrieval.metadata.get("citations", []))]
@@ -4178,40 +4866,63 @@ async def _generate_answer(
         )
         labels = _known_citation_labels(retrieval.metadata.get("citations", []))
         filtered, unknown = _filter_unknown_citations(answer, labels)
-        unsupported = bool(unknown) or (retrieval.results and "manager approval" in filtered.lower())
+        unsupported = bool(unknown) or (
+            retrieval.results and "manager approval" in filtered.lower()
+        )
         status = "verification_failed" if unsupported else "generated"
         verification = "verification_failed" if unsupported else "verified"
-        return filtered, provider_info, {
-            "ran": True,
-            "reason": "unsupported_claim" if unsupported else None,
-            "unknown_citation_labels": unknown,
-            "generation_status": status if unsupported else "succeeded",
-            "answer_status": status,
-        }, status, status if unsupported else "succeeded", verification
+        return (
+            filtered,
+            provider_info,
+            {
+                "ran": True,
+                "reason": "unsupported_claim" if unsupported else None,
+                "unknown_citation_labels": unknown,
+                "generation_status": status if unsupported else "succeeded",
+                "answer_status": status,
+            },
+            status,
+            status if unsupported else "succeeded",
+            verification,
+        )
     except TimeoutError:
         upstream = dict(provider_info)
         answer = _extractive_answer(retrieval)
-        return answer, {
-            "provider_name": "deterministic_extractive",
-            "model": "citation_context",
-            "configured": True,
-            "upstream_provider_name": upstream.get("provider_name"),
-            "upstream_model": upstream.get("model"),
-        }, {
-            "ran": True,
-            "reason": "provider_timeout",
-            "error": "TimeoutError",
-            "generation_status": "extractive_fallback",
-            "answer_status": "generated",
-        }, "generated", "extractive_fallback", "verified"
+        return (
+            answer,
+            {
+                "provider_name": "deterministic_extractive",
+                "model": "citation_context",
+                "configured": True,
+                "upstream_provider_name": upstream.get("provider_name"),
+                "upstream_model": upstream.get("model"),
+            },
+            {
+                "ran": True,
+                "reason": "provider_timeout",
+                "error": "TimeoutError",
+                "generation_status": "extractive_fallback",
+                "answer_status": "generated",
+            },
+            "generated",
+            "extractive_fallback",
+            "verified",
+        )
     except Exception as exc:
-        return "", provider_info, {
-            "ran": False,
-            "reason": "provider_error",
-            "error": type(exc).__name__,
-            "generation_status": "provider_error",
-            "answer_status": "retrieval_only",
-        }, "retrieval_only", "provider_error", "not_run"
+        return (
+            "",
+            provider_info,
+            {
+                "ran": False,
+                "reason": "provider_error",
+                "error": type(exc).__name__,
+                "generation_status": "provider_error",
+                "answer_status": "retrieval_only",
+            },
+            "retrieval_only",
+            "provider_error",
+            "not_run",
+        )
     finally:
         if provider is not None and hasattr(provider, "close"):
             await provider.close()
@@ -4247,10 +4958,20 @@ async def _run_canonical_query(
     metadata["trace_id"] = trace_id
     metadata.setdefault("warnings", metadata.get("trace", {}).get("warnings", []))
     citations = metadata.get("citations", []) or []
-    answer, provider_info, generation, answer_status, generation_status, verification_status = (
-        await _generate_answer(config, request_data, retrieval, pool)
-    )
-    if generation_status in {"not_run", "profile_readiness_not_fresh", "provider_error", "policy_denied"}:
+    (
+        answer,
+        provider_info,
+        generation,
+        answer_status,
+        generation_status,
+        verification_status,
+    ) = await _generate_answer(config, request_data, retrieval, pool)
+    if generation_status in {
+        "not_run",
+        "profile_readiness_not_fresh",
+        "provider_error",
+        "policy_denied",
+    }:
         verification_reason = generation.get("reason")
     else:
         verification_reason = generation.get("reason")
@@ -4293,12 +5014,20 @@ async def _run_canonical_query(
             **metadata,
             "answer_generation": generation,
             "answer_verification": {
-                "ran": generation_status not in {"not_run", "profile_readiness_not_fresh", "provider_error", "policy_denied"},
+                "ran": generation_status
+                not in {
+                    "not_run",
+                    "profile_readiness_not_fresh",
+                    "provider_error",
+                    "policy_denied",
+                },
                 "reason": verification_reason,
             },
         },
     }
-    await _persist_query_trace(pool, request_data.tenant_id, {**body, "query_trace": metadata.get("query_trace", {})})
+    await _persist_query_trace(
+        pool, request_data.tenant_id, {**body, "query_trace": metadata.get("query_trace", {})}
+    )
     return body
 
 
@@ -4340,12 +5069,21 @@ def _canonical_to_legacy_retrieve(body: dict[str, Any]) -> dict[str, Any]:
         "answer_status": body["answer_status"],
         "verification_status": body["verification_status"],
         "channels": body["channels"],
-        "metadata": {**body["metadata"], "verification_status": body["metadata"].get("verification_status", body["verification_status"])},
+        "metadata": {
+            **body["metadata"],
+            "verification_status": body["metadata"].get(
+                "verification_status", body["verification_status"]
+            ),
+        },
     }
 
 
 @app.post("/v1/query")
-async def v1_query(request: Request, query_request: QueryRequest, db_pool: Annotated[Any, Depends(get_optional_db_pool)]):
+async def v1_query(
+    request: Request,
+    query_request: QueryRequest,
+    db_pool: Annotated[Any, Depends(get_optional_db_pool)],
+):
     tenant_id = _route_tenant(request, query_request.tenant_id)
     body = await _run_canonical_query(
         DashboardRetrievalRequest(
@@ -4358,7 +5096,9 @@ async def v1_query(request: Request, query_request: QueryRequest, db_pool: Annot
         request,
         db_pool,
     )
-    await _record_query_history(query_request.query, int(body.get("total_results", 0) or 0), tenant_id=tenant_id)
+    await _record_query_history(
+        query_request.query, int(body.get("total_results", 0) or 0), tenant_id=tenant_id
+    )
     return body
 
 
@@ -4466,10 +5206,15 @@ async def _analytics_monte_carlo(body: MonteCarloAnalyticsRequest) -> dict[str, 
 async def _analytics_causal(body: CausalAnalyticsRequest) -> dict[str, Any]:
     inputs = _analytics_inputs(body)
     if not body.nodes:
-        return _analytics_degraded("causal", inputs, "nodes is empty; no Bayesian network to analyze")
+        return _analytics_degraded(
+            "causal", inputs, "nodes is empty; no Bayesian network to analyze"
+        )
     try:
         query_variable, query_evidence = _parse_causal_query(body.query)
-        evidence = {**query_evidence, **{str(key): str(value) for key, value in body.evidence.items()}}
+        evidence = {
+            **query_evidence,
+            **{str(key): str(value) for key, value in body.evidence.items()},
+        }
         interventions = {str(key): str(value) for key, value in body.interventions.items()}
         network = BayesianNetwork.from_records(body.nodes)
         result = run_causal_analysis(
@@ -4517,7 +5262,9 @@ async def _analytics_centrality(body: CentralityAnalyticsRequest) -> dict[str, A
 async def _analytics_tail_risk(body: TailRiskAnalyticsRequest) -> dict[str, Any]:
     inputs = _analytics_inputs(body)
     if not body.samples:
-        return _analytics_degraded("tail-risk", inputs, "samples is empty; no tail distribution to analyze")
+        return _analytics_degraded(
+            "tail-risk", inputs, "samples is empty; no tail distribution to analyze"
+        )
     try:
         result = run_evt_tail_risk(
             body.samples,
@@ -4547,7 +5294,9 @@ async def _analytics_regime(body: RegimeAnalyticsRequest) -> dict[str, Any]:
 async def _analytics_info_metrics(body: InformationMetricsAnalyticsRequest) -> dict[str, Any]:
     inputs = _analytics_inputs(body)
     if not body.observations:
-        return _analytics_degraded("info-metrics", inputs, "observations is empty; no empirical distribution to analyze")
+        return _analytics_degraded(
+            "info-metrics", inputs, "observations is empty; no empirical distribution to analyze"
+        )
     try:
         result = run_information_metrics(
             body.observations,
@@ -4580,7 +5329,9 @@ async def _analytics_time_series(body: TimeSeriesAnalyticsRequest) -> dict[str, 
 async def _analytics_copula(body: CopulaAnalyticsRequest) -> dict[str, Any]:
     inputs = _analytics_inputs(body)
     if not body.left_samples or not body.right_samples:
-        return _analytics_degraded("copula", inputs, "paired samples are empty; no dependence structure to analyze")
+        return _analytics_degraded(
+            "copula", inputs, "paired samples are empty; no dependence structure to analyze"
+        )
     family, warnings, degraded = _copula_family_for_engine(body.family)
     try:
         if body.tail == "both":
@@ -4589,7 +5340,10 @@ async def _analytics_copula(body: CopulaAnalyticsRequest) -> dict[str, Any]:
                 "lower": _run_copula_tail(body, "lower", family),
                 "external_services_used": False,
             }
-            warnings = [*warnings, "tail 'both' is computed as separate deterministic upper and lower analyses"]
+            warnings = [
+                *warnings,
+                "tail 'both' is computed as separate deterministic upper and lower analyses",
+            ]
             degraded = True
         else:
             result = _run_copula_tail(body, body.tail, family)
@@ -4611,7 +5365,9 @@ async def _analytics_copula(body: CopulaAnalyticsRequest) -> dict[str, Any]:
 async def _analytics_game_theory(body: GameTheoryAnalyticsRequest) -> dict[str, Any]:
     inputs = _analytics_inputs(body)
     if not body.payoff_matrix_row or not body.payoff_matrix_col:
-        return _analytics_degraded("game-theory", inputs, "payoff matrices are empty; no game to solve")
+        return _analytics_degraded(
+            "game-theory", inputs, "payoff matrices are empty; no game to solve"
+        )
     try:
         result = run_game_theory(body.payoff_matrix_row, body.payoff_matrix_col).to_record()
         return _analytics_response("game-theory", inputs, result)
@@ -4691,7 +5447,9 @@ def _provider_capabilities() -> dict[str, list[dict[str, Any]]]:
         "lexical_store": [{"provider_name": "postgres", "status": "ready", "test_only": False}],
         "graph_store": [{"provider_name": "postgres", "status": "ready", "test_only": False}],
         "memory_store": [{"provider_name": "postgres", "status": "ready", "test_only": False}],
-        "web_search": [{"provider_name": "disabled", "status": "not_configured", "test_only": False}],
+        "web_search": [
+            {"provider_name": "disabled", "status": "not_configured", "test_only": False}
+        ],
         "object_storage": [{"provider_name": "local", "status": "ready", "test_only": False}],
         "workflow": [{"provider_name": "db", "status": "ready", "test_only": False}],
         "observability": [
@@ -4744,7 +5502,10 @@ def _selected_provider(kind: str, config: Any) -> str:
 def _provider_endpoint(kind: str, provider_name: str, config: Any) -> str | None:
     if provider_name == "local_vrag":
         if kind == "llm":
-            return str(_config_value(config, "openai_base_url", "") or _config_value(config, "local_vrag_api_base", "https://127.0.0.1:9443/v1"))
+            return str(
+                _config_value(config, "openai_base_url", "")
+                or _config_value(config, "local_vrag_api_base", "https://127.0.0.1:9443/v1")
+            )
         endpoint = str(_config_value(config, "local_vrag_api_base", "https://127.0.0.1:9443"))
         return endpoint.removesuffix("/v1")
     if provider_name == "jina":
@@ -4756,7 +5517,10 @@ def _provider_endpoint(kind: str, provider_name: str, config: Any) -> str | None
 
 def _provider_model(kind: str, provider_name: str, config: Any) -> str | None:
     if provider_name == "local_vrag" and kind == "llm":
-        return str(_config_value(config, "openai_model", "") or _config_value(config, "local_vrag_llm_model", ""))
+        return str(
+            _config_value(config, "openai_model", "")
+            or _config_value(config, "local_vrag_llm_model", "")
+        )
     if provider_name == "jina" and kind == "embedding":
         return str(_config_value(config, "jina_embed_model", ""))
     return None
@@ -4842,7 +5606,9 @@ async def _latest_provider_snapshot(
     return payload
 
 
-def _merge_snapshot_with_static(snapshot: dict[str, Any] | None, static: dict[str, Any]) -> dict[str, Any]:
+def _merge_snapshot_with_static(
+    snapshot: dict[str, Any] | None, static: dict[str, Any]
+) -> dict[str, Any]:
     if snapshot is None:
         return static
     merged = {**snapshot}
@@ -4873,7 +5639,9 @@ async def v1_providers():
 
 
 @app.get("/v1/providers/config")
-async def v1_providers_config(request: Request, db_pool: Annotated[Any, Depends(get_optional_db_pool)]):
+async def v1_providers_config(
+    request: Request, db_pool: Annotated[Any, Depends(get_optional_db_pool)]
+):
     config = get_settings()
     tenant_id = _route_tenant(request)
     collection = request.query_params.get("collection", "general")
@@ -4889,9 +5657,13 @@ async def v1_providers_config(request: Request, db_pool: Annotated[Any, Depends(
                 configuration["api_key"] = _redacted(_config_value(config, "jina_api_key", ""))
                 configuration["endpoint_url"] = _provider_endpoint(kind, name, config)
                 configuration["model"] = _provider_model(kind, name, config)
-                configuration["expected_dimensions"] = _config_value(config, "rag_embed_dim_store", None)
+                configuration["expected_dimensions"] = _config_value(
+                    config, "rag_embed_dim_store", None
+                )
             if kind == "observability" and name == "langfuse":
-                configuration["api_key"] = _redacted(_config_value(config, "langfuse_secret_key", ""))
+                configuration["api_key"] = _redacted(
+                    _config_value(config, "langfuse_secret_key", "")
+                )
                 configuration["endpoint_url"] = _provider_endpoint(kind, name, config)
             if name == "local_vrag":
                 configuration["endpoint_url"] = _provider_endpoint(kind, name, config)
@@ -4903,11 +5675,15 @@ async def v1_providers_config(request: Request, db_pool: Annotated[Any, Depends(
                 if kind == "embedding" and name == "jina":
                     dimensions_ok = _config_value(config, "rag_embed_dim_store", None) == 1024
                     model_ok = bool(_provider_model(kind, name, config))
-                    readiness["condition_status"]["Configured"] = bool(_config_value(config, "jina_api_key", ""))
+                    readiness["condition_status"]["Configured"] = bool(
+                        _config_value(config, "jina_api_key", "")
+                    )
                     readiness["condition_status"]["DimensionsCompatible"] = dimensions_ok
                     readiness["condition_status"]["ModelCompatible"] = model_ok
                     readiness["conditions"][5]["reason"] = None if model_ok else "missing_model"
-                    readiness["conditions"][6]["reason"] = None if dimensions_ok else "dimension_mismatch"
+                    readiness["conditions"][6]["reason"] = (
+                        None if dimensions_ok else "dimension_mismatch"
+                    )
                     readiness["warnings"] = []
                     if not dimensions_ok:
                         readiness["warnings"].append("DimensionsCompatible:dimension_mismatch")
@@ -4918,43 +5694,57 @@ async def v1_providers_config(request: Request, db_pool: Annotated[Any, Depends(
                 if (
                     _policy_service is not None
                     and name in {"jina", "openai", "anthropic", "langfuse"}
-                    and collection in getattr(_policy_service, "tenant_configs", {})
+                    and collection
+                    in getattr(_policy_service, "tenant_configs", {})
                     .get(tenant_id, {})
                     .get("policy", {})
                     .get("sensitive_collections", [])
                 ):
                     readiness["condition_status"]["PolicyAllowed"] = False
                     readiness["conditions"][1]["reason"] = "sensitive_external_provider_blocked"
-                    readiness["warnings"].append("PolicyAllowed:sensitive_external_provider_blocked")
+                    readiness["warnings"].append(
+                        "PolicyAllowed:sensitive_external_provider_blocked"
+                    )
                 if (
                     _policy_service is not None
                     and name in {"jina", "openai", "anthropic", "langfuse"}
-                    and collection in getattr(_policy_service, "_tenant_configs", {})
+                    and collection
+                    in getattr(_policy_service, "_tenant_configs", {})
                     .get(tenant_id, {})
                     .get("policy", {})
                     .get("sensitive_collections", [])
                 ):
                     readiness["condition_status"]["PolicyAllowed"] = False
                     readiness["conditions"][1]["reason"] = "sensitive_external_provider_blocked"
-                    readiness["warnings"].append("PolicyAllowed:sensitive_external_provider_blocked")
+                    readiness["warnings"].append(
+                        "PolicyAllowed:sensitive_external_provider_blocked"
+                    )
                 snapshot_invalidated = "jina_api_key" in _runtime_config_overrides or (
                     "jina_embed_model" in _runtime_config_overrides
                     and not _runtime_config_overrides.get("jina_embed_model")
                 )
-                snapshot = await _latest_provider_snapshot(
-                    db_pool,
-                    tenant_id=tenant_id,
-                    provider_kind=kind,
-                    provider_name=name,
-                    collection=collection,
-                ) if not snapshot_invalidated else None
+                snapshot = (
+                    await _latest_provider_snapshot(
+                        db_pool,
+                        tenant_id=tenant_id,
+                        provider_kind=kind,
+                        provider_name=name,
+                        collection=collection,
+                    )
+                    if not snapshot_invalidated
+                    else None
+                )
                 readiness = _merge_snapshot_with_static(snapshot, readiness)
             rendered_options.append(
                 {
                     **option,
                     "selected": is_selected,
                     "configuration": configuration,
-                    "capabilities": {"test_only": False, "requires_configuration": name in {"jina", "openai", "langfuse"}, "requires_network": name in {"jina", "openai", "langfuse"}},
+                    "capabilities": {
+                        "test_only": False,
+                        "requires_configuration": name in {"jina", "openai", "langfuse"},
+                        "requires_network": name in {"jina", "openai", "langfuse"},
+                    },
                     "readiness": readiness,
                 }
             )
@@ -4978,7 +5768,9 @@ def _safe_endpoint_for_readiness(provider_name: str, endpoint_url: str | None) -
     return True
 
 
-def _readiness_probe_urls(provider_kind: str, provider_name: str, endpoint_url: str | None) -> list[str]:
+def _readiness_probe_urls(
+    provider_kind: str, provider_name: str, endpoint_url: str | None
+) -> list[str]:
     if not endpoint_url:
         return []
     if provider_name == "local_vrag":
@@ -5027,7 +5819,11 @@ async def v1_providers_readiness(
     if endpoint_url is None:
         endpoint_url = _provider_endpoint(readiness_request.provider_kind, provider_name, config)
     if provider_name == "local_vrag" and endpoint_url:
-        endpoint_url = endpoint_url.removesuffix("/v1") if readiness_request.provider_kind != "llm" else endpoint_url
+        endpoint_url = (
+            endpoint_url.removesuffix("/v1")
+            if readiness_request.provider_kind != "llm"
+            else endpoint_url
+        )
     configured = provider_name in {"local_vrag", "postgres", "disabled"} or bool(
         readiness_request.api_key or _config_value(config, "jina_api_key", "")
     )
@@ -5039,22 +5835,21 @@ async def v1_providers_readiness(
     readiness["condition_status"]["Configured"] = configured
     readiness["condition_status"]["EndpointSafe"] = endpoint_safe
     readiness["condition_status"]["DimensionsCompatible"] = dimensions_ok
-    readiness["secrets"] = {"api_key": _redacted(readiness_request.api_key)} if readiness_request.api_key else {}
-    sensitive = (
-        getattr(_policy_service, "tenant_configs", None)
-        or getattr(_policy_service, "_tenant_configs", {})
+    readiness["secrets"] = (
+        {"api_key": _redacted(readiness_request.api_key)} if readiness_request.api_key else {}
+    )
+    sensitive = getattr(_policy_service, "tenant_configs", None) or getattr(
+        _policy_service, "_tenant_configs", {}
     )
     sensitive = (
-        sensitive
-        .get(_route_tenant(request), {})
-        .get("policy", {})
-        .get("sensitive_collections", [])
+        sensitive.get(_route_tenant(request), {}).get("policy", {}).get("sensitive_collections", [])
         if _policy_service is not None
         else []
     )
-    if provider_name in {"jina", "openai", "anthropic", "langfuse"} and (
-        readiness_request.collection or "general"
-    ) in sensitive:
+    if (
+        provider_name in {"jina", "openai", "anthropic", "langfuse"}
+        and (readiness_request.collection or "general") in sensitive
+    ):
         readiness["condition_status"]["PolicyAllowed"] = False
         readiness["conditions"][1]["reason"] = "sensitive_external_provider_blocked"
         readiness["policy"] = {"decision": "deny", "reason": "sensitive_external_provider_blocked"}
@@ -5079,7 +5874,11 @@ async def v1_providers_readiness(
                 ):
                     readiness["connection_attempted"] = True
                     try:
-                        response = await client.get(probe_url, headers=headers) if headers else await client.get(probe_url)
+                        response = (
+                            await client.get(probe_url, headers=headers)
+                            if headers
+                            else await client.get(probe_url)
+                        )
                     except httpx.TimeoutException:
                         readiness["condition_status"]["Reachable"] = False
                         readiness["conditions"][3]["reason"] = "timeout"
@@ -5155,12 +5954,30 @@ async def v1_database_stats(request: Request):
                 return {
                     "api_version": "v1",
                     "stats": {
-                        "documents": await conn.fetchval("SELECT COUNT(*) FROM rag_documents WHERE tenant_id = $1", _route_tenant(request)),
-                        "parent_chunks": await conn.fetchval("SELECT COUNT(*) FROM rag_parent_chunks WHERE tenant_id = $1", _route_tenant(request)),
-                        "child_chunks": await conn.fetchval("SELECT COUNT(*) FROM rag_child_chunks WHERE tenant_id = $1", _route_tenant(request)),
-                        "entities": await conn.fetchval("SELECT COUNT(*) FROM rag_entities WHERE tenant_id = $1", _route_tenant(request)),
-                        "relations": await conn.fetchval("SELECT COUNT(*) FROM rag_relations WHERE tenant_id = $1", _route_tenant(request)),
-                        "candidate_facts": await conn.fetchval("SELECT COUNT(*) FROM rag_candidate_facts WHERE tenant_id = $1", _route_tenant(request)),
+                        "documents": await conn.fetchval(
+                            "SELECT COUNT(*) FROM rag_documents WHERE tenant_id = $1",
+                            _route_tenant(request),
+                        ),
+                        "parent_chunks": await conn.fetchval(
+                            "SELECT COUNT(*) FROM rag_parent_chunks WHERE tenant_id = $1",
+                            _route_tenant(request),
+                        ),
+                        "child_chunks": await conn.fetchval(
+                            "SELECT COUNT(*) FROM rag_child_chunks WHERE tenant_id = $1",
+                            _route_tenant(request),
+                        ),
+                        "entities": await conn.fetchval(
+                            "SELECT COUNT(*) FROM rag_entities WHERE tenant_id = $1",
+                            _route_tenant(request),
+                        ),
+                        "relations": await conn.fetchval(
+                            "SELECT COUNT(*) FROM rag_relations WHERE tenant_id = $1",
+                            _route_tenant(request),
+                        ),
+                        "candidate_facts": await conn.fetchval(
+                            "SELECT COUNT(*) FROM rag_candidate_facts WHERE tenant_id = $1",
+                            _route_tenant(request),
+                        ),
                     },
                 }
         except Exception:
@@ -5182,13 +5999,19 @@ def _workflow_job(row: Any) -> dict[str, Any]:
         "entity_extraction_status": metadata.get("entity_extraction_status"),
         "entity_extraction_result": metadata.get("entity_extraction_result"),
         "entity_extraction_error": metadata.get("entity_extraction_error"),
-        "created_at": _row_get(row, "created_at").isoformat() if _row_get(row, "created_at") else None,
-        "updated_at": _row_get(row, "updated_at").isoformat() if _row_get(row, "updated_at") else None,
+        "created_at": _row_get(row, "created_at").isoformat()
+        if _row_get(row, "created_at")
+        else None,
+        "updated_at": _row_get(row, "updated_at").isoformat()
+        if _row_get(row, "updated_at")
+        else None,
     }
 
 
 @app.get("/v1/ingestion/jobs")
-async def v1_ingestion_jobs(request: Request, db_pool: Annotated[Any, Depends(get_optional_db_pool)]):
+async def v1_ingestion_jobs(
+    request: Request, db_pool: Annotated[Any, Depends(get_optional_db_pool)]
+):
     db_pool = db_pool or await _resolve_db_pool()
     rows = []
     try:
@@ -5204,7 +6027,9 @@ async def v1_ingestion_jobs(request: Request, db_pool: Annotated[Any, Depends(ge
 
 
 @app.get("/v1/ingestion/jobs/{job_id}")
-async def v1_ingestion_job(job_id: str, request: Request, db_pool: Annotated[Any, Depends(get_optional_db_pool)]):
+async def v1_ingestion_job(
+    job_id: str, request: Request, db_pool: Annotated[Any, Depends(get_optional_db_pool)]
+):
     db_pool = db_pool or await _resolve_db_pool()
     row = None
     try:
@@ -5307,7 +6132,9 @@ async def v1_graphs(request: Request, db_pool: Annotated[Any, Depends(get_option
                     "id": node.node_id,
                     "name": node.name,
                     "type": node.entity_type,
-                    "mentions": node.metadata.get("mentions", 0) if isinstance(node.metadata, dict) else 0,
+                    "mentions": node.metadata.get("mentions", 0)
+                    if isinstance(node.metadata, dict)
+                    else 0,
                     "metadata": node.metadata if isinstance(node.metadata, dict) else {},
                     "overlay": _empty_overlay(),
                 }
@@ -5436,9 +6263,7 @@ def _obsidian_enabled() -> bool:
         return False
 
 
-def _empty_obsidian_manifest(
-    vault_id: str, vault_name: str, source_kind: str
-) -> dict[str, Any]:
+def _empty_obsidian_manifest(vault_id: str, vault_name: str, source_kind: str) -> dict[str, Any]:
     return {
         "schema_version": "obsidian-vault-snapshot/v1",
         "vault_id": vault_id,
@@ -5452,15 +6277,14 @@ def _empty_obsidian_manifest(
     }
 
 
-def acquire_local_obsidian_vault_snapshot(
-    vault_path: str, vault_id: str, vault_name: str
-) -> Any:
+def acquire_local_obsidian_vault_snapshot(vault_path: str, vault_id: str, vault_name: str) -> Any:
     if not _obsidian_enabled():
         return _empty_obsidian_manifest(vault_id, vault_name, "backend_local_path")
     try:
         from triple_hybrid_rag.ingestion.obsidian import (
             acquire_local_obsidian_vault_snapshot as _real_acquire_local,
         )
+
         config = get_settings()
         return _real_acquire_local(
             vault_path, vault_id=vault_id, vault_name=vault_name, config=config
@@ -5486,6 +6310,7 @@ def acquire_uploaded_obsidian_snapshot(body: dict[str, Any]) -> Any:
             ObsidianSnapshotFile,
             ObsidianVaultSnapshotManifest,
         )
+
         files = body.get("files", []) or []
         if not files:
             return _empty_obsidian_manifest(vault_id, vault_name, "uploaded_snapshot")
@@ -5501,17 +6326,13 @@ def acquire_uploaded_obsidian_snapshot(body: dict[str, Any]) -> Any:
                     sha256=hashlib.sha256(content_bytes).hexdigest(),
                 )
             )
-        snapshot_material = "\n".join(
-            f"{f.path}:{f.sha256}" for f in snapshot_files
-        )
+        snapshot_material = "\n".join(f"{f.path}:{f.sha256}" for f in snapshot_files)
         return ObsidianVaultSnapshotManifest(
             schema_version="obsidian-vault-snapshot/v1",
             vault_id=vault_id,
             vault_name=vault_name,
             source_kind="uploaded_snapshot",
-            snapshot_id=hashlib.sha256(
-                snapshot_material.encode("utf-8")
-            ).hexdigest(),
+            snapshot_id=hashlib.sha256(snapshot_material.encode("utf-8")).hexdigest(),
             files=snapshot_files,
             total_files=len(snapshot_files),
             total_size_bytes=sum(f.size_bytes for f in snapshot_files),
@@ -5536,10 +6357,7 @@ def _read_local_obsidian_note_files(vault_path: str) -> dict[str, str]:
             return {}
         notes: dict[str, str] = {}
         for file_path in vault.rglob("*.md"):
-            if any(
-                skipped in file_path.parts
-                for skipped in (".obsidian", ".trash", ".git")
-            ):
+            if any(skipped in file_path.parts for skipped in (".obsidian", ".trash", ".git")):
                 continue
             try:
                 relative = str(file_path.relative_to(vault))
@@ -5568,9 +6386,7 @@ def _read_uploaded_obsidian_note_files(body: dict[str, Any]) -> dict[str, str]:
 
 
 async def _run_obsidian_sync(**kwargs: Any) -> dict[str, Any]:
-    job_id: str = kwargs.get(
-        "job_id", f"obsidian-job-{uuid.uuid4()}"
-    )
+    job_id: str = kwargs.get("job_id", f"obsidian-job-{uuid.uuid4()}")
     tenant_id: str = kwargs.get("tenant_id", "default")
     vault_id: str = kwargs.get("vault_id", "")
     vault_name: str = kwargs.get("vault_name", "")
@@ -5584,9 +6400,7 @@ async def _run_obsidian_sync(**kwargs: Any) -> dict[str, Any]:
             "result": {},
             "graph_result": {},
             "manifest": (
-                manifest.to_public_dict()
-                if hasattr(manifest, "to_public_dict")
-                else manifest
+                manifest.to_public_dict() if hasattr(manifest, "to_public_dict") else manifest
             ),
             "warnings": [_OBSIDIAN_NOT_ENABLED_WARNING],
         }
@@ -5608,9 +6422,7 @@ async def _run_obsidian_sync(**kwargs: Any) -> dict[str, Any]:
     except ImportError as exc:
         logger.warning("Obsidian sync modules not available: %s", exc)
         manifest_dict = (
-            manifest.to_public_dict()
-            if hasattr(manifest, "to_public_dict")
-            else manifest
+            manifest.to_public_dict() if hasattr(manifest, "to_public_dict") else manifest
         )
         return {
             "job_id": job_id,
@@ -5619,16 +6431,13 @@ async def _run_obsidian_sync(**kwargs: Any) -> dict[str, Any]:
             "graph_result": {},
             "manifest": manifest_dict,
             "warnings": [
-                "Obsidian sync modules are not available. "
-                "Ensure the obsidian extra is installed."
+                "Obsidian sync modules are not available. Ensure the obsidian extra is installed."
             ],
         }
 
     if not note_files:
         manifest_dict = (
-            manifest.to_public_dict()
-            if hasattr(manifest, "to_public_dict")
-            else manifest
+            manifest.to_public_dict() if hasattr(manifest, "to_public_dict") else manifest
         )
         return {
             "job_id": job_id,
@@ -5676,20 +6485,14 @@ async def _run_obsidian_sync(**kwargs: Any) -> dict[str, Any]:
                     document_ids_by_path={},
                 )
                 if graph_notes:
-                    graph_result = await graph_materializer.materialize_notes(
-                        graph_notes
-                    )
+                    graph_result = await graph_materializer.materialize_notes(graph_notes)
                     graph_result_data = graph_result.to_json_dict()
             except Exception as graph_exc:
-                logger.warning(
-                    "Obsidian graph materialization failed: %s", graph_exc
-                )
+                logger.warning("Obsidian graph materialization failed: %s", graph_exc)
                 graph_result_data = {"error": str(graph_exc)}
 
         manifest_dict = (
-            manifest.to_public_dict()
-            if hasattr(manifest, "to_public_dict")
-            else manifest
+            manifest.to_public_dict() if hasattr(manifest, "to_public_dict") else manifest
         )
         return {
             "job_id": job_id,
@@ -5703,9 +6506,7 @@ async def _run_obsidian_sync(**kwargs: Any) -> dict[str, Any]:
     except Exception as exc:
         logger.exception("Obsidian sync failed")
         manifest_dict = (
-            manifest.to_public_dict()
-            if hasattr(manifest, "to_public_dict")
-            else manifest
+            manifest.to_public_dict() if hasattr(manifest, "to_public_dict") else manifest
         )
         return {
             "job_id": job_id,
@@ -5757,25 +6558,39 @@ def _validate_obsidian_note_path(path: str) -> None:
 
 def _validate_obsidian_local_path(path: str) -> None:
     config = get_settings()
-    roots = [item for item in str(getattr(config, "rag_obsidian_allowed_roots", "") or "").split(",") if item.strip()]
+    roots = [
+        item
+        for item in str(getattr(config, "rag_obsidian_allowed_roots", "") or "").split(",")
+        if item.strip()
+    ]
+    if not roots:
+        raise HTTPException(
+            status_code=400,
+            detail="Obsidian local sync not allowed: no allowed roots configured (rag_obsidian_allowed_roots is empty)",
+        )
     resolved = Path(path).expanduser().resolve()
-    if roots and not any(str(resolved).startswith(str(Path(root).expanduser().resolve())) for root in roots):
-        raise HTTPException(status_code=400, detail="Obsidian vault path is outside configured allowed roots")
+    if not any(str(resolved).startswith(str(Path(root).expanduser().resolve())) for root in roots):
+        raise HTTPException(
+            status_code=400, detail="Obsidian vault path is outside configured allowed roots"
+        )
 
 
 @app.post("/v1/obsidian/sync/local", status_code=201)
-async def v1_obsidian_sync_local(request: Request, db_pool: Annotated[Any, Depends(get_db_pool)]):
+async def v1_obsidian_sync_local(
+    body: ObsidianSyncRequest,
+    request: Request,
+    db_pool: Annotated[Any, Depends(get_db_pool)],
+):
     tenant_id = _route_tenant(request)
-    body = await request.json()
-    vault_path = str(body.get("vault_path", ""))
+    vault_path = body.vault_path
     _validate_obsidian_local_path(vault_path)
-    manifest = acquire_local_obsidian_vault_snapshot(vault_path, body.get("vault_id"), body.get("vault_name"))
+    manifest = acquire_local_obsidian_vault_snapshot(vault_path, body.vault_id, body.vault_name)
     notes = _read_local_obsidian_note_files(vault_path)
     result = await _run_obsidian_sync(
         tenant_id=tenant_id,
         source_kind="backend_local_path",
-        vault_id=body.get("vault_id"),
-        vault_name=body.get("vault_name"),
+        vault_id=body.vault_id,
+        vault_name=body.vault_name,
         manifest=manifest,
         note_files=notes,
     )
@@ -5783,20 +6598,23 @@ async def v1_obsidian_sync_local(request: Request, db_pool: Annotated[Any, Depen
 
 
 @app.post("/v1/obsidian/sync/upload", status_code=201)
-async def v1_obsidian_sync_upload(request: Request, db_pool: Annotated[Any, Depends(get_db_pool)]):
+async def v1_obsidian_sync_upload(
+    body: ObsidianSyncRequest,
+    request: Request,
+    db_pool: Annotated[Any, Depends(get_db_pool)],
+):
     tenant_id = _route_tenant(request)
-    body = await request.json()
-    for item in body.get("files", []) or []:
+    for item in body.files:
         _validate_obsidian_note_path(str(item.get("path", "")))
     upload_id = f"obsidian-upload-{uuid.uuid4()}"
-    manifest = acquire_uploaded_obsidian_snapshot(body)
-    notes = _read_uploaded_obsidian_note_files(body)
+    manifest = acquire_uploaded_obsidian_snapshot(body.model_dump())
+    notes = _read_uploaded_obsidian_note_files(body.model_dump())
     result = await _run_obsidian_sync(
         tenant_id=tenant_id,
         upload_id=upload_id,
         source_kind="uploaded_snapshot",
-        vault_id=body.get("vault_id"),
-        vault_name=body.get("vault_name"),
+        vault_id=body.vault_id,
+        vault_name=body.vault_name,
         manifest=manifest,
         note_files=notes,
     )
@@ -5804,7 +6622,9 @@ async def v1_obsidian_sync_upload(request: Request, db_pool: Annotated[Any, Depe
 
 
 @app.get("/v1/obsidian/sync/{job_id}")
-async def v1_obsidian_sync_status(job_id: str, request: Request, db_pool: Annotated[Any, Depends(get_db_pool)]):
+async def v1_obsidian_sync_status(
+    job_id: str, request: Request, db_pool: Annotated[Any, Depends(get_db_pool)]
+):
     tenant_id = _route_tenant(request)
     pool = db_pool or await _resolve_db_pool()
     async with pool.acquire() as conn:
@@ -5861,7 +6681,9 @@ async def v1_obsidian_notes(request: Request, db_pool: Annotated[Any, Depends(ge
 
 
 @app.get("/v1/obsidian/notes/{vault_id}/{note_path:path}")
-async def v1_obsidian_note_detail(vault_id: str, note_path: str, request: Request, db_pool: Annotated[Any, Depends(get_db_pool)]):
+async def v1_obsidian_note_detail(
+    vault_id: str, note_path: str, request: Request, db_pool: Annotated[Any, Depends(get_db_pool)]
+):
     tenant_id = _route_tenant(request)
     pool = db_pool or await _resolve_db_pool()
     async with pool.acquire() as conn:
@@ -5890,6 +6712,19 @@ def create_wiki_export_service() -> Any:
 
 
 wiki_export_jobs: dict[str, dict[str, Any]] = {}
+MAX_WIKI_EXPORT_JOBS = 50
+
+
+def _prune_wiki_export_jobs() -> None:
+    """Remove oldest jobs when the in-memory wiki export cache exceeds MAX_WIKI_EXPORT_JOBS."""
+    if len(wiki_export_jobs) < MAX_WIKI_EXPORT_JOBS:
+        return
+    sorted_keys = sorted(
+        wiki_export_jobs.keys(), key=lambda k: wiki_export_jobs[k].get("created_at", "")
+    )
+    surplus = len(wiki_export_jobs) - MAX_WIKI_EXPORT_JOBS + 1  # +1 to stay under limit
+    for key in sorted_keys[:surplus]:
+        wiki_export_jobs.pop(key, None)
 
 
 def _wiki_export_public(job: dict[str, Any]) -> dict[str, Any]:
@@ -5909,10 +6744,9 @@ def _wiki_zip_bytes(bundle: Any) -> bytes:
 
 
 @app.post("/v1/exports/wiki", status_code=201)
-async def v1_create_wiki_export(request: Request):
+async def v1_create_wiki_export(body: WikiExportRequest, request: Request):
     tenant_id = _route_tenant(request)
-    body = await request.json()
-    collection = body.get("collection")
+    collection = body.collection
     job_id = f"wiki-export-{uuid.uuid4()}"
     service = create_wiki_export_service()
     try:
@@ -5943,11 +6777,15 @@ async def v1_create_wiki_export(request: Request):
             "schema_version": "wiki_export.v1",
             "download_url": f"/v1/exports/wiki/{job_id}/download",
             "zip_bytes": b"",
-            "error": {"type": type(exc).__name__, "message": "Wiki export failed; server logs contain diagnostic details."},
+            "error": {
+                "type": type(exc).__name__,
+                "message": "Wiki export failed; server logs contain diagnostic details.",
+            },
         }
     finally:
         if hasattr(service, "close"):
             await service.close()
+    _prune_wiki_export_jobs()
     wiki_export_jobs[job_id] = job
     return {"api_version": "v1", "export": _wiki_export_public(job)}
 
@@ -5978,7 +6816,10 @@ async def v1_download_wiki_export(job_id: str, request: Request):
     return StreamingResponse(
         io.BytesIO(job["zip_bytes"]),
         media_type="application/zip",
-        headers={"X-Wiki-Export-Checksum": str(job["checksum"]), "Content-Disposition": f'attachment; filename="{job_id}.zip"'},
+        headers={
+            "X-Wiki-Export-Checksum": str(job["checksum"]),
+            "Content-Disposition": f'attachment; filename="{job_id}.zip"',
+        },
     )
 
 
@@ -5997,7 +6838,9 @@ async def v1_evals(request: Request, db_pool: Annotated[Any, Depends(get_optiona
     except Exception:
         rows = []
     if not rows:
-        rows = [{"name": "retrieval_quality", "status": "not_configured", "required_for": ["query"]}]
+        rows = [
+            {"name": "retrieval_quality", "status": "not_configured", "required_for": ["query"]}
+        ]
     evals = [
         {
             "name": _row_get(row, "name"),
@@ -6044,7 +6887,9 @@ async def v1_traces(request: Request, db_pool: Annotated[Any, Depends(get_option
 
 
 @app.get("/v1/traces/{trace_id}")
-async def v1_trace(trace_id: str, request: Request, db_pool: Annotated[Any, Depends(get_optional_db_pool)]):
+async def v1_trace(
+    trace_id: str, request: Request, db_pool: Annotated[Any, Depends(get_optional_db_pool)]
+):
     tenant_id = _route_tenant(request)
     db_pool = db_pool or await _resolve_db_pool()
     row = None
@@ -6076,10 +6921,13 @@ async def v1_trace(trace_id: str, request: Request, db_pool: Annotated[Any, Depe
 
 
 @app.post("/v1/feedback", status_code=201)
-async def v1_feedback(request: Request, db_pool: Annotated[Any, Depends(get_optional_db_pool)]):
+async def v1_feedback(
+    body: FeedbackRequest,
+    request: Request,
+    db_pool: Annotated[Any, Depends(get_optional_db_pool)],
+):
     tenant_id = _route_tenant(request)
     db_pool = db_pool or await _resolve_db_pool()
-    body = await request.json()
     feedback_id = str(uuid.uuid4())
     try:
         if db_pool is not None:
@@ -6092,12 +6940,12 @@ async def v1_feedback(request: Request, db_pool: Annotated[Any, Depends(get_opti
                     """,
                     feedback_id,
                     tenant_id,
-                    body.get("trace_id"),
-                    body.get("target_kind", "answer"),
-                    body.get("target_id", body.get("trace_id")),
-                    body.get("rating"),
-                    body.get("outcome"),
-                    json.dumps({k: v for k, v in body.items() if k not in {"trace_id", "rating", "outcome"}}),
+                    body.trace_id,
+                    body.target_kind or "answer",
+                    body.target_id or body.trace_id,
+                    body.rating,
+                    body.outcome,
+                    json.dumps(body.model_dump(exclude_none=True)),
                     datetime.utcnow(),
                 )
     except Exception:
@@ -6107,9 +6955,9 @@ async def v1_feedback(request: Request, db_pool: Annotated[Any, Depends(get_opti
         "feedback": {
             "feedback_id": feedback_id,
             "tenant_id": tenant_id,
-            "trace_id": body.get("trace_id"),
-            "rating": body.get("rating"),
-            "outcome": body.get("outcome"),
+            "trace_id": body.trace_id,
+            "rating": body.rating,
+            "outcome": body.outcome,
         },
     }
 
@@ -6126,8 +6974,14 @@ async def v1_document_details(document_id: str, request: Request):
                     uuid.UUID(document_id),
                     tenant_id,
                 )
-                parents = await conn.fetch("SELECT id, index_in_document, text, token_count, page_start, section_heading FROM rag_parent_chunks WHERE document_id = $1", uuid.UUID(document_id))
-                children = await conn.fetch("SELECT c.id, c.parent_id, c.index_in_parent, c.text, c.token_count, c.page, c.modality, c.content_hash, (c.image_data IS NOT NULL) AS has_image FROM rag_child_chunks c WHERE c.document_id = $1", uuid.UUID(document_id))
+                parents = await conn.fetch(
+                    "SELECT id, index_in_document, text, token_count, page_start, section_heading FROM rag_parent_chunks WHERE document_id = $1",
+                    uuid.UUID(document_id),
+                )
+                children = await conn.fetch(
+                    "SELECT c.id, c.parent_id, c.index_in_parent, c.text, c.token_count, c.page, c.modality, c.content_hash, (c.image_data IS NOT NULL) AS has_image FROM rag_child_chunks c WHERE c.document_id = $1",
+                    uuid.UUID(document_id),
+                )
             if doc is None:
                 raise HTTPException(status_code=404, detail="Document not found")
             return {
@@ -6140,8 +6994,18 @@ async def v1_document_details(document_id: str, request: Request):
                     "title": _row_get(doc, "title"),
                     "status": _row_get(doc, "ingestion_status"),
                 },
-                "parent_chunks": [{"id": str(_row_get(row, "id")), "text": _row_get(row, "text")} for row in parents],
-                "child_chunks": [{"id": str(_row_get(row, "id")), "text": _row_get(row, "text"), "has_image": _row_get(row, "has_image")} for row in children],
+                "parent_chunks": [
+                    {"id": str(_row_get(row, "id")), "text": _row_get(row, "text")}
+                    for row in parents
+                ],
+                "child_chunks": [
+                    {
+                        "id": str(_row_get(row, "id")),
+                        "text": _row_get(row, "text"),
+                        "has_image": _row_get(row, "has_image"),
+                    }
+                    for row in children
+                ],
                 "entities": [],
                 "relations": [],
             }
@@ -6152,11 +7016,10 @@ async def v1_document_details(document_id: str, request: Request):
     return await get_document_details(document_id, request)
 
 
-
-
 @app.delete("/v1/documents/{document_id}")
 async def v1_document_delete(document_id: str, request: Request):
     return await delete_document(document_id, request)
+
 
 @app.get("/v1/database/entities")
 async def v1_database_entities(request: Request):
@@ -6164,8 +7027,22 @@ async def v1_database_entities(request: Request):
     if db_pool is not None:
         try:
             async with db_pool.acquire() as conn:
-                rows = await conn.fetch("SELECT id, name, entity_type, mention_count, metadata FROM rag_entities WHERE tenant_id = $1", _route_tenant(request))
-            return {"api_version": "v1", "entities": [{"id": str(_row_get(row, "id")), "name": _row_get(row, "name"), "entity_type": _row_get(row, "entity_type"), "mention_count": _row_get(row, "mention_count", 0) or 0} for row in rows]}
+                rows = await conn.fetch(
+                    "SELECT id, name, entity_type, mention_count, metadata FROM rag_entities WHERE tenant_id = $1",
+                    _route_tenant(request),
+                )
+            return {
+                "api_version": "v1",
+                "entities": [
+                    {
+                        "id": str(_row_get(row, "id")),
+                        "name": _row_get(row, "name"),
+                        "entity_type": _row_get(row, "entity_type"),
+                        "mention_count": _row_get(row, "mention_count", 0) or 0,
+                    }
+                    for row in rows
+                ],
+            }
         except Exception:
             return {"api_version": "v1", "entities": []}
     return {"api_version": "v1", **await list_entities(request)}
@@ -6178,10 +7055,24 @@ async def v1_graph_entity(entity_id: str, request: Request):
     if db_pool is not None:
         try:
             async with db_pool.acquire() as conn:
-                row = await conn.fetchrow("SELECT e.id, e.name, e.entity_type, e.tenant_id, e.metadata FROM rag_entities e WHERE e.id = $1 AND e.tenant_id = $2", uuid.UUID(entity_id), tenant_id)
+                row = await conn.fetchrow(
+                    "SELECT e.id, e.name, e.entity_type, e.tenant_id, e.metadata FROM rag_entities e WHERE e.id = $1 AND e.tenant_id = $2",
+                    uuid.UUID(entity_id),
+                    tenant_id,
+                )
             if row is None:
                 raise HTTPException(status_code=404, detail="Entity not found")
-            return {"api_version": "v1", "entity": {"id": str(_row_get(row, "id")), "name": _row_get(row, "name"), "type": _row_get(row, "entity_type"), "tenant_id": _row_get(row, "tenant_id")}, "mentions": [], "relations": {"outgoing": [], "incoming": []}}
+            return {
+                "api_version": "v1",
+                "entity": {
+                    "id": str(_row_get(row, "id")),
+                    "name": _row_get(row, "name"),
+                    "type": _row_get(row, "entity_type"),
+                    "tenant_id": _row_get(row, "tenant_id"),
+                },
+                "mentions": [],
+                "relations": {"outgoing": [], "incoming": []},
+            }
         except HTTPException:
             raise
         except Exception:
@@ -6195,7 +7086,10 @@ async def v1_chunk_image(chunk_id: str):
     if db_pool is not None:
         try:
             async with db_pool.acquire() as conn:
-                row = await conn.fetchrow("SELECT image_data, modality FROM rag_child_chunks WHERE id = $1", uuid.UUID(chunk_id))
+                row = await conn.fetchrow(
+                    "SELECT image_data, modality FROM rag_child_chunks WHERE id = $1",
+                    uuid.UUID(chunk_id),
+                )
             if row and _row_get(row, "image_data"):
                 return Response(content=bytes(_row_get(row, "image_data")), media_type="image/png")
         except Exception:
@@ -6210,12 +7104,20 @@ async def v1_document_download(document_id: str, request: Request):
     if db_pool is not None:
         try:
             async with db_pool.acquire() as conn:
-                row = await conn.fetchrow("SELECT tenant_id, file_name, file_path FROM rag_documents WHERE id = $1 AND tenant_id = $2", uuid.UUID(document_id), tenant_id)
+                row = await conn.fetchrow(
+                    "SELECT tenant_id, file_name, file_path FROM rag_documents WHERE id = $1 AND tenant_id = $2",
+                    uuid.UUID(document_id),
+                    tenant_id,
+                )
             file_name = _row_get(row, "file_name") if row else None
             if file_name:
                 stored_file = DOCUMENT_STORAGE_DIR / file_name
                 if stored_file.exists():
-                    return FileResponse(path=str(stored_file), filename=file_name, media_type="application/octet-stream")
+                    return FileResponse(
+                        path=str(stored_file),
+                        filename=file_name,
+                        media_type="application/octet-stream",
+                    )
         except Exception:
             pass
     return await download_document(document_id, request)
@@ -6284,7 +7186,11 @@ def _minimal_openapi() -> dict[str, Any]:
     ]
     for path in required:
         paths.setdefault(path, {})
-    return {"openapi": "3.1.0", "info": {"title": app.title, "version": app.version}, "paths": paths}
+    return {
+        "openapi": "3.1.0",
+        "info": {"title": app.title, "version": app.version},
+        "paths": paths,
+    }
 
 
 app.openapi = _minimal_openapi
@@ -6307,7 +7213,9 @@ async def list_candidate_facts(request: Request, db_pool: Annotated[Any, Depends
                 params.append(status_param)
             else:
                 conditions.append(f"cf.status = ANY(${len(params) + 1}::text[])")
-                params.append(["review_required", "candidate_pending", "conflict_detected", "approved"])
+                params.append(
+                    ["review_required", "candidate_pending", "conflict_detected", "approved"]
+                )
 
             entity_param = request.query_params.get("entity")
             object_param = request.query_params.get("object")
@@ -6364,7 +7272,9 @@ async def list_candidate_facts(request: Request, db_pool: Annotated[Any, Depends
 
 
 @app.get("/v1/ingestion/review/candidate-facts/{fact_id}")
-async def get_candidate_fact(fact_id: str, request: Request, db_pool: Annotated[Any, Depends(get_db_pool)]):
+async def get_candidate_fact(
+    fact_id: str, request: Request, db_pool: Annotated[Any, Depends(get_db_pool)]
+):
     """Get a single candidate fact by id."""
     tenant_id = request.headers.get("X-Tenant-ID", "default")
     if db_pool is None:
@@ -6427,10 +7337,15 @@ async def _review_transition(
 
     try:
         async with conn.transaction():
+            fact_columns = (
+                "status, updated_at, metadata, promoted_relation_id, "
+                "subject, predicate, object_value, "
+                "canonical_subject, canonical_predicate, canonical_object"
+            )
             if expected_status:
                 existing = await conn.fetchrow(
-                    """
-                    SELECT status, updated_at, metadata, promoted_relation_id FROM rag_candidate_facts
+                    f"""
+                    SELECT {fact_columns} FROM rag_candidate_facts
                     WHERE tenant_id = $1 AND fact_id = $2::uuid
                     FOR UPDATE
                     """,
@@ -6439,8 +7354,8 @@ async def _review_transition(
                 )
             else:
                 existing = await conn.fetchrow(
-                    """
-                    SELECT status, updated_at, metadata, promoted_relation_id FROM rag_candidate_facts
+                    f"""
+                    SELECT {fact_columns} FROM rag_candidate_facts
                     WHERE tenant_id = $1 AND fact_id = $2::uuid
                     FOR UPDATE
                     """,
@@ -6487,7 +7402,10 @@ async def _review_transition(
                     failed_gates.append("missing_evidence")
                 if len(evidence_ids) < 2:
                     failed_gates.append("needs_corroboration")
-                if existing_metadata.get("conflict_detected") or current_status == "conflict_detected":
+                if (
+                    existing_metadata.get("conflict_detected")
+                    or current_status == "conflict_detected"
+                ):
                     failed_gates.append("conflict_detected")
                 metadata_failed_gates = existing_metadata.get("failed_gates", [])
                 if isinstance(metadata_failed_gates, list):
@@ -6554,22 +7472,39 @@ async def _review_transition(
                     existing["updated_at"],
                     tenant_id,
                 )
-                await conn.execute(
-                    """
-                    INSERT INTO rag_relations (
-                        id, tenant_id, document_id, relation_type, subject_entity_id,
-                        object_entity_id, confidence, metadata
+                # Validate required fields before promoting to a graph relation
+                # to avoid inserting NULL values into NOT NULL columns.
+                rel_type = existing.get("canonical_predicate") or existing.get("predicate")
+                subj = existing.get("canonical_subject") or existing.get("subject")
+                obj = existing.get("canonical_object") or existing.get("object_value")
+                if not rel_type or not subj or not obj:
+                    logger.warning(
+                        "Skipping rag_relations insert for fact %s: "
+                        "required fields missing (relation_type=%r, subject=%r, object=%r)",
+                        fact_id,
+                        rel_type,
+                        subj,
+                        obj,
                     )
-                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                    ON CONFLICT DO NOTHING
-                    """,
-                    relation_id,
-                    tenant_id,
-                    None,
-                    None,
-                    0.0,
-                    new_metadata,
-                )
+                else:
+                    await conn.execute(
+                        """
+                        INSERT INTO rag_relations (
+                            id, tenant_id, document_id, relation_type, subject_entity_id,
+                            object_entity_id, confidence, metadata
+                        )
+                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                        ON CONFLICT DO NOTHING
+                        """,
+                        relation_id,
+                        tenant_id,
+                        None,
+                        rel_type,
+                        subj,
+                        obj,
+                        0.0,
+                        new_metadata,
+                    )
             else:
                 await conn.fetchrow(
                     """
@@ -6596,17 +7531,19 @@ async def _review_transition(
                 )
 
             override_payload = metadata_update.get("override")
-            audit_payload = json.dumps({
-                "tenant_id": tenant_id,
-                "fact_id": fact_id,
-                "actor": reviewed_by,
-                "from_status": current_status,
-                "to_status": new_status,
-                "reason": reason,
-                "override": {"failed_gates": override_payload.get("failed_gates", [])}
-                if isinstance(override_payload, dict)
-                else None,
-            })
+            audit_payload = json.dumps(
+                {
+                    "tenant_id": tenant_id,
+                    "fact_id": fact_id,
+                    "actor": reviewed_by,
+                    "from_status": current_status,
+                    "to_status": new_status,
+                    "reason": reason,
+                    "override": {"failed_gates": override_payload.get("failed_gates", [])}
+                    if isinstance(override_payload, dict)
+                    else None,
+                }
+            )
             await conn.execute(
                 """
                 INSERT INTO rag_audit_events (id, tenant_id, event_type, entity_type,
@@ -6662,80 +7599,67 @@ async def _review_transition(
 
 
 @app.post("/v1/ingestion/review/candidate-facts/{fact_id}/approve")
-async def approve_candidate_fact(fact_id: str, request: Request):
+async def approve_candidate_fact(fact_id: str, body: ReviewApproveRequest, request: Request):
     """Approve a candidate fact (move to approved status)."""
     tenant_id = request.headers.get("X-Tenant-ID", "default")
     reviewed_by = request.headers.get("X-Subject-ID", tenant_id)
-    body = await request.json()
-    reason = body.get("reason")
-    override_reason = body.get("override_reason")
-    expected_status = body.get("expected_status")
 
     return await _review_transition(
         fact_id=fact_id,
         tenant_id=tenant_id,
         new_status="approved",
         reviewed_by=reviewed_by,
-        reason=reason,
-        expected_status=expected_status,
-        override_reason=override_reason,
+        reason=body.reason,
+        expected_status=body.expected_status,
+        override_reason=body.override_reason,
     )
 
 
 @app.post("/v1/ingestion/review/candidate-facts/{fact_id}/reject")
-async def reject_candidate_fact(fact_id: str, request: Request):
+async def reject_candidate_fact(fact_id: str, body: ReviewRejectRequest, request: Request):
     """Reject a candidate fact (terminal)."""
     tenant_id = request.headers.get("X-Tenant-ID", "default")
     reviewed_by = request.headers.get("X-Subject-ID", tenant_id)
-    body = await request.json()
-    reason = body.get("reason")
-    expected_status = body.get("expected_status")
 
     return await _review_transition(
         fact_id=fact_id,
         tenant_id=tenant_id,
         new_status="rejected",
         reviewed_by=reviewed_by,
-        reason=reason,
-        expected_status=expected_status,
+        reason=body.reason,
+        expected_status=body.expected_status,
     )
 
 
 @app.post("/v1/ingestion/review/candidate-facts/{fact_id}/promote")
-async def promote_candidate_fact(fact_id: str, request: Request):
+async def promote_candidate_fact(fact_id: str, body: ReviewPromoteRequest, request: Request):
     """Promote a candidate fact to canonical (requires approved status)."""
     tenant_id = request.headers.get("X-Tenant-ID", "default")
     reviewed_by = request.headers.get("X-Subject-ID", tenant_id)
-    body = await request.json()
-    reason = body.get("reason")
-    expected_status = body.get("expected_status")
 
     return await _review_transition(
         fact_id=fact_id,
         tenant_id=tenant_id,
         new_status="promoted",
         reviewed_by=reviewed_by,
-        reason=reason,
-        expected_status=expected_status or "approved",
+        reason=body.reason,
+        expected_status=body.expected_status or "approved",
     )
 
 
 @app.post("/v1/ingestion/review/candidate-facts/{fact_id}/supersede")
-async def supersede_candidate_fact(fact_id: str, request: Request):
+async def supersede_candidate_fact(fact_id: str, body: ReviewSupersedeRequest, request: Request):
     """Mark a candidate fact as superseded (terminal)."""
     tenant_id = request.headers.get("X-Tenant-ID", "default")
     reviewed_by = request.headers.get("X-Subject-ID", tenant_id)
-    body = await request.json()
-    reason = body.get("reason")
-    supersedes_fact_id = body.get("supersedes_fact_id")
 
     return await _review_transition(
         fact_id=fact_id,
         tenant_id=tenant_id,
         new_status="superseded",
         reviewed_by=reviewed_by,
-        reason=reason,
-        supersedes_fact_id=supersedes_fact_id,
+        reason=body.reason,
+        supersedes_fact_id=body.supersedes_fact_id,
     )
 
 
@@ -6773,29 +7697,25 @@ async def short_review_queue(request: Request, db_pool: Annotated[Any, Depends(g
 
 
 @app.post("/v1/review/decide")
-async def short_review_decide(request: Request):
+async def short_review_decide(body: ReviewDecideRequest, request: Request):
     """Short alias: decide on a candidate fact (approve or reject)."""
     tenant_id = request.headers.get("X-Tenant-ID", "default")
     reviewed_by = request.headers.get("X-Subject-ID", tenant_id)
-    body = await request.json()
-    fact_id = body.get("fact_id")
-    decision = body.get("decision")
-    reason = body.get("reason")
 
-    if not fact_id or not decision:
+    if not body.fact_id or not body.decision:
         raise HTTPException(status_code=422, detail="fact_id and decision are required")
 
-    if decision not in ("approve", "reject"):
+    if body.decision not in ("approve", "reject"):
         raise HTTPException(status_code=422, detail="decision must be 'approve' or 'reject'")
 
-    new_status = "approved" if decision == "approve" else "rejected"
+    new_status = "approved" if body.decision == "approve" else "rejected"
 
     return await _review_transition(
-        fact_id=fact_id,
+        fact_id=body.fact_id,
         tenant_id=tenant_id,
         new_status=new_status,
         reviewed_by=reviewed_by,
-        reason=reason,
+        reason=body.reason,
     )
 
 
@@ -6805,15 +7725,14 @@ async def short_review_decide(request: Request):
 
 
 @app.post("/v1/feedback", status_code=201)
-async def submit_feedback(request: Request):
+async def submit_feedback(body: FeedbackRequest, request: Request):
     """Submit user feedback on answers, citations, entities, or relations."""
     tenant_id = request.headers.get("X-Tenant-ID", "default")
     import asyncpg
 
     config = get_settings()
-    body = await request.json()
 
-    target_kind = body.get("target_kind")
+    target_kind = body.target_kind
     if not target_kind:
         raise HTTPException(status_code=422, detail="target_kind is required")
     if target_kind not in ("answer", "citation", "entity", "relation"):
@@ -6822,26 +7741,18 @@ async def submit_feedback(request: Request):
             detail="target_kind must be one of: answer, citation, entity, relation",
         )
 
-    target_id = body.get("target_id")
+    target_id = body.target_id
     if not target_id:
         raise HTTPException(status_code=422, detail="target_id is required")
 
-    rating = body.get("rating")
+    rating = body.rating
     if rating is not None:
-        try:
-            rating = int(rating)
-        except (TypeError, ValueError):
-            raise HTTPException(
-                status_code=422, detail="rating must be an integer between 1 and 5"
-            ) from None
         if rating < 1 or rating > 5:
-            raise HTTPException(
-                status_code=422, detail="rating must be between 1 and 5"
-            )
+            raise HTTPException(status_code=422, detail="rating must be between 1 and 5")
 
-    trace_id = body.get("trace_id")
-    tags = body.get("tags", [])
-    comment = body.get("comment", "")
+    trace_id = body.trace_id
+    tags = body.tags or []
+    comment = body.comment or ""
 
     payload = {}
     if trace_id:
@@ -6943,14 +7854,10 @@ def _redact_profile(row: dict[str, Any]) -> dict[str, Any]:
         "model": row.get("model"),
         "config": _profile_config(row.get("config")),
         "has_api_key": bool(row.get("has_api_key")),
-        "secret_updated_at": (
-            _iso_or_none(row.get("secret_updated_at"))
-        ),
+        "secret_updated_at": (_iso_or_none(row.get("secret_updated_at"))),
         "is_active": bool(row.get("is_active")),
         "readiness_status": row.get("readiness_status"),
-        "readiness_checked_at": (
-            _iso_or_none(row.get("readiness_checked_at"))
-        ),
+        "readiness_checked_at": (_iso_or_none(row.get("readiness_checked_at"))),
         "dimensions": row.get("dimensions"),
         "task_query": row.get("task_query"),
         "task_passage": row.get("task_passage"),
@@ -7004,7 +7911,7 @@ _CATALOG_PRESETS: dict[str, dict[str, Any]] = {
         "provider_name": "local_vrag",
         "display_name": "Local VRAG",
         "default_base_url": None,  # populated at runtime from config
-        "default_model": None,     # populated at runtime from config
+        "default_model": None,  # populated at runtime from config
         "requires_api_key": False,
         "icon": "local_vrag",
     },
@@ -7244,13 +8151,15 @@ async def v1_provider_profiles_active(
                 await conn.close()
 
         for row in rows:
-            profiles.append({
-                "id": str(row["id"]),
-                "display_name": row["display_name"],
-                "provider_kind": row["provider_kind"],
-                "model": row["model"],
-                "readiness_status": row["readiness_status"],
-            })
+            profiles.append(
+                {
+                    "id": str(row["id"]),
+                    "display_name": row["display_name"],
+                    "provider_kind": row["provider_kind"],
+                    "model": row["model"],
+                    "readiness_status": row["readiness_status"],
+                }
+            )
 
     except Exception as exc:
         logger.warning("Failed to fetch provider profiles: %s", exc)
@@ -7294,9 +8203,7 @@ async def create_llm_profile(
         raise HTTPException(status_code=422, detail="provider_type is required")
 
     # ── kind-aware validation ──────────────────────────────────────
-    _kind_fields = any(
-        v is not None for v in (dimensions, task_query, task_passage, top_n)
-    )
+    _kind_fields = any(v is not None for v in (dimensions, task_query, task_passage, top_n))
     if provider_kind == "llm" and _kind_fields:
         raise HTTPException(
             status_code=422,
@@ -7310,9 +8217,7 @@ async def create_llm_profile(
             status_code=422, detail="dimensions is required for provider_kind='embedding'"
         )
 
-    config_stripped = _strip_config_secrets(
-        raw_config if isinstance(raw_config, dict) else {}
-    )
+    config_stripped = _strip_config_secrets(raw_config if isinstance(raw_config, dict) else {})
 
     now = datetime.now(UTC)
     config = get_settings()
@@ -7554,7 +8459,9 @@ async def update_llm_profile(
 
         # Validate kind-specific fields against profile kind
         if existing_kind == "llm":
-            invalid = [f for f in ("dimensions", "task_query", "task_passage", "top_n") if f in body]
+            invalid = [
+                f for f in ("dimensions", "task_query", "task_passage", "top_n") if f in body
+            ]
             if invalid:
                 raise HTTPException(
                     status_code=422,
@@ -7589,9 +8496,7 @@ async def update_llm_profile(
 
         raw_config = body.get("config")
         if raw_config is not None:
-            new_config = _strip_config_secrets(
-                raw_config if isinstance(raw_config, dict) else {}
-            )
+            new_config = _strip_config_secrets(raw_config if isinstance(raw_config, dict) else {})
         else:
             new_config = _strip_config_secrets(
                 existing["config"] if isinstance(existing["config"], dict) else {}
@@ -7930,7 +8835,11 @@ async def check_llm_profile_readiness(
                 if provider_kind == "embedding":
                     condition_status.setdefault("ModelCompatible", True)
                     condition_status.setdefault("DimensionsCompatible", True)
-                    embed_url = f"{base_url.rstrip('/')}/v1/embeddings" if provider_type == "local_vrag" else f"{base_url.rstrip('/')}/embeddings"
+                    embed_url = (
+                        f"{base_url.rstrip('/')}/v1/embeddings"
+                        if provider_type == "local_vrag"
+                        else f"{base_url.rstrip('/')}/embeddings"
+                    )
                     dimensions_val = profile.get("dimensions")
                     if provider_type == "local_vrag":
                         embed_payload: dict[str, Any] = {
@@ -7947,12 +8856,15 @@ async def check_llm_profile_readiness(
                     try:
                         connection_attempted = True
                         resp = await client.post(
-                            embed_url, json=embed_payload,
+                            embed_url,
+                            json=embed_payload,
                             headers=headers if headers else None,
                         )
                         if resp.status_code in {401, 403}:
                             condition_status["Authenticated"] = False
-                            details.setdefault("reasons", {})["Authenticated"] = "invalid_credentials"
+                            details.setdefault("reasons", {})["Authenticated"] = (
+                                "invalid_credentials"
+                            )
                             warnings.append("Authenticated:invalid_credentials")
                         elif resp.status_code < 500:
                             condition_status["Reachable"] = True
@@ -7971,14 +8883,18 @@ async def check_llm_profile_readiness(
                                     and len(vector) != dimensions_val
                                 ):
                                     condition_status["DimensionsCompatible"] = False
-                                    details.setdefault("reasons", {})["DimensionsCompatible"] = "dimension_mismatch"
+                                    details.setdefault("reasons", {})["DimensionsCompatible"] = (
+                                        "dimension_mismatch"
+                                    )
                                     warnings.append(
                                         f"DimensionsCompatible:dimension_mismatch "
                                         f"(expected {dimensions_val}, got {len(vector)})"
                                     )
                             else:
                                 condition_status["ModelCompatible"] = False
-                                details.setdefault("reasons", {})["ModelCompatible"] = "invalid_response_shape"
+                                details.setdefault("reasons", {})["ModelCompatible"] = (
+                                    "invalid_response_shape"
+                                )
                                 warnings.append("ModelCompatible:invalid_response_shape")
                         else:
                             condition_status["Reachable"] = False
@@ -7993,7 +8909,11 @@ async def check_llm_profile_readiness(
                 # ── Reranker probe ──────────────────────────────────────
                 elif provider_kind == "reranker":
                     condition_status.setdefault("ModelCompatible", True)
-                    rerank_url = f"{base_url.rstrip('/')}/rerank" if provider_type == "local_vrag" else f"{base_url.rstrip('/')}/rerank"
+                    rerank_url = (
+                        f"{base_url.rstrip('/')}/rerank"
+                        if provider_type == "local_vrag"
+                        else f"{base_url.rstrip('/')}/rerank"
+                    )
                     rerank_payload: dict[str, Any] = {
                         "model": profile_model,
                         "query": "test",
@@ -8002,12 +8922,15 @@ async def check_llm_profile_readiness(
                     try:
                         connection_attempted = True
                         resp = await client.post(
-                            rerank_url, json=rerank_payload,
+                            rerank_url,
+                            json=rerank_payload,
                             headers=headers if headers else None,
                         )
                         if resp.status_code in {401, 403}:
                             condition_status["Authenticated"] = False
-                            details.setdefault("reasons", {})["Authenticated"] = "invalid_credentials"
+                            details.setdefault("reasons", {})["Authenticated"] = (
+                                "invalid_credentials"
+                            )
                             warnings.append("Authenticated:invalid_credentials")
                         elif resp.status_code < 500:
                             condition_status["Reachable"] = True
@@ -8022,7 +8945,9 @@ async def check_llm_profile_readiness(
                                 pass  # ModelCompatible stays True
                             else:
                                 condition_status["ModelCompatible"] = False
-                                details.setdefault("reasons", {})["ModelCompatible"] = "invalid_response_shape"
+                                details.setdefault("reasons", {})["ModelCompatible"] = (
+                                    "invalid_response_shape"
+                                )
                                 warnings.append("ModelCompatible:invalid_response_shape")
                         else:
                             condition_status["Reachable"] = False
@@ -8052,7 +8977,9 @@ async def check_llm_profile_readiness(
                                 resp = await client.get(attempt_url)
                             if resp.status_code in {401, 403}:
                                 condition_status["Authenticated"] = False
-                                details.setdefault("reasons", {})["Authenticated"] = "invalid_credentials"
+                                details.setdefault("reasons", {})["Authenticated"] = (
+                                    "invalid_credentials"
+                                )
                                 warnings.append("Authenticated:invalid_credentials")
                                 break
                             if resp.status_code < 500:
@@ -8060,16 +8987,24 @@ async def check_llm_profile_readiness(
                                 condition_status["Reachable"] = True
                                 try:
                                     data = resp.json()
-                                    models_list = data.get("data", [data] if isinstance(data, dict) else [])
+                                    models_list = data.get(
+                                        "data", [data] if isinstance(data, dict) else []
+                                    )
                                     model_ids = [
-                                        (m.get("id") or "") for m in models_list if isinstance(m, dict)
+                                        (m.get("id") or "")
+                                        for m in models_list
+                                        if isinstance(m, dict)
                                     ]
-                                    condition_status["ModelCompatible"] = profile_model in model_ids or \
-                                        any(profile_model in mid for mid in model_ids)
+                                    condition_status["ModelCompatible"] = (
+                                        profile_model in model_ids
+                                        or any(profile_model in mid for mid in model_ids)
+                                    )
                                 except Exception:
                                     condition_status["ModelCompatible"] = bool(profile_model)
                                 if not condition_status["ModelCompatible"]:
-                                    details.setdefault("reasons", {})["ModelCompatible"] = "model_not_found"
+                                    details.setdefault("reasons", {})["ModelCompatible"] = (
+                                        "model_not_found"
+                                    )
                                     warnings.append("ModelCompatible:model_not_found")
                                 break
                             details.setdefault("reasons", {})["Reachable"] = "provider_error"
@@ -8118,8 +9053,14 @@ async def check_llm_profile_readiness(
     )
 
     return await _persist_readiness_and_return(
-        db_pool, config, profile_id, tenant_id, now,
-        readiness_status, readiness_payload, profile,
+        db_pool,
+        config,
+        profile_id,
+        tenant_id,
+        now,
+        readiness_status,
+        readiness_payload,
+        profile,
     )
 
 
@@ -8233,7 +9174,9 @@ async def activate_llm_profile(
                     )
 
                     if profile is None:
-                        raise HTTPException(status_code=404, detail="LLM provider profile not found")
+                        raise HTTPException(
+                            status_code=404, detail="LLM provider profile not found"
+                        )
 
                     # Freshness check: readiness within 15 minutes
                     checked_at = profile["readiness_checked_at"]
@@ -8305,7 +9248,9 @@ async def activate_llm_profile(
                     )
 
                     if profile is None:
-                        raise HTTPException(status_code=404, detail="LLM provider profile not found")
+                        raise HTTPException(
+                            status_code=404, detail="LLM provider profile not found"
+                        )
 
                     checked_at = profile["readiness_checked_at"]
                     if checked_at is None:
@@ -8451,6 +9396,7 @@ async def deactivate_llm_profile(
 # STARTUP
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
 @app.get("/api/metrics")
 async def get_metrics(request: Request):
     """Get pipeline metrics, optionally filtered by tenant via X-Tenant-ID header."""
@@ -8472,9 +9418,7 @@ async def get_metrics(request: Request):
             "diversity_enabled": config.rag_diversity_enabled,
             "ocr_enabled": config.rag_ocr_enabled,
             "ocr_mode": getattr(config, "rag_ocr_mode", "off"),
-            "obsidian_ingestion_enabled": getattr(
-                config, "rag_obsidian_ingestion_enabled", False
-            ),
+            "obsidian_ingestion_enabled": getattr(config, "rag_obsidian_ingestion_enabled", False),
         },
         "ingestion_jobs": {
             "total": len(ingestion_jobs),
@@ -8484,6 +9428,7 @@ async def get_metrics(request: Request):
             "failed": sum(1 for j in ingestion_jobs.values() if j.status == "failed"),
         },
     }
+
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # ANSWER STREAMING (SSE)
@@ -8593,6 +9538,7 @@ async def chat_stream(
 # GPU TELEMETRY
 # ═══════════════════════════════════════════════════════════════════════════════
 
+
 @app.get("/v1/telemetry/gpu")
 async def gpu_telemetry_stream():
     """SSE endpoint streaming real-time GPU stats via pynvml (optional dependency)."""
@@ -8600,12 +9546,12 @@ async def gpu_telemetry_stream():
 
     async def generate():
         if not getattr(config, "rag_gpu_telemetry_enabled", False):
-            yield "event: error\ndata: {\"available\": false, \"reason\": \"GPU telemetry disabled in config\"}\n\n"
+            yield 'event: error\ndata: {"available": false, "reason": "GPU telemetry disabled in config"}\n\n'
             return
 
         pynvml_spec = importlib.util.find_spec("pynvml")
         if pynvml_spec is None:
-            yield "event: error\ndata: {\"available\": false, \"reason\": \"pynvml not installed\"}\n\n"
+            yield 'event: error\ndata: {"available": false, "reason": "pynvml not installed"}\n\n'
             return
 
         import pynvml
@@ -8613,7 +9559,7 @@ async def gpu_telemetry_stream():
         try:
             pynvml.nvmlInit()
         except pynvml.NVMLError:
-            yield "event: error\ndata: {\"available\": false, \"reason\": \"NVIDIA driver not available or NVML init failed\"}\n\n"
+            yield 'event: error\ndata: {"available": false, "reason": "NVIDIA driver not available or NVML init failed"}\n\n'
             return
 
         try:
@@ -8624,9 +9570,7 @@ async def gpu_telemetry_stream():
                     mem_info = pynvml.nvmlDeviceGetMemoryInfo(handle)
                     util = pynvml.nvmlDeviceGetUtilizationRates(handle)
                     try:
-                        temp = pynvml.nvmlDeviceGetTemperature(
-                            handle, pynvml.NVML_TEMPERATURE_GPU
-                        )
+                        temp = pynvml.nvmlDeviceGetTemperature(handle, pynvml.NVML_TEMPERATURE_GPU)
                     except pynvml.NVMLError:
                         temp = 0
 
@@ -8646,6 +9590,7 @@ async def gpu_telemetry_stream():
                 pass
 
     return StreamingResponse(generate(), media_type="text/event-stream")
+
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # QUERY HISTORY (v1)
@@ -8835,9 +9780,7 @@ class QueryHistoryStore:
         else:
             async with pool.acquire() as conn:
                 status = str(
-                    await conn.execute(
-                        "DELETE FROM rag_query_traces WHERE id = $1", entry_id
-                    )
+                    await conn.execute("DELETE FROM rag_query_traces WHERE id = $1", entry_id)
                 )
         if not status.endswith(" 1"):
             raise HTTPException(status_code=404, detail="History entry not found")
@@ -8889,6 +9832,7 @@ def get_query_history_store() -> QueryHistoryStore:
 
 class HistoryEntry(BaseModel):
     """Query history entry model."""
+
     query: str
     results_count: int
     timestamp: str | None = None
@@ -8896,6 +9840,7 @@ class HistoryEntry(BaseModel):
 
 class HistoryEntryResponse(BaseModel):
     """Query history entry with ID and metadata."""
+
     id: str
     query: str
     results_count: int

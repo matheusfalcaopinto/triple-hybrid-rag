@@ -1,0 +1,95 @@
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests/test_analytics_advanced.py:4:1
+   |
+ 2 |   game theory Nash equilibrium, and network centrality with SIR contagion."""
+ 3 |
+ 4 | / from __future__ import annotations
+ 5 | |
+ 6 | | import numpy as np
+ 7 | |
+ 8 | | from triple_hybrid_rag.analytics.copula import CopulaModels
+ 9 | | from triple_hybrid_rag.analytics.game_theory import NashEquilibrium
+10 | | from triple_hybrid_rag.analytics.network_analytics import (
+11 | |     NetworkCentrality,
+12 | |     NetworkGraph,
+13 | |     SIRSimulationConfig,
+14 | | )
+15 | | from triple_hybrid_rag.analytics.time_series import GrangerCausalityAnalyzer
+   | |____________________________________________________________________________^
+   |
+help: Organize imports
+
+N802 Function name `test_do_operator_chain_reduces_C_given_do_B_0` should be lowercase
+  --> tests/test_bayesian_do_calculus.py:92:5
+   |
+92 | def test_do_operator_chain_reduces_C_given_do_B_0() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+93 |     network = _chain_network()
+94 |     do_calc = BayesianDoCalculus(network)
+   |
+
+N802 Function name `test_do_operator_chain_increases_C_given_do_B_1` should be lowercase
+   --> tests/test_bayesian_do_calculus.py:106:5
+    |
+106 | def test_do_operator_chain_increases_C_given_do_B_1() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+107 |     network = _chain_network()
+108 |     do_calc = BayesianDoCalculus(network)
+    |
+
+N802 Function name `test_identify_confounders_chain_returns_empty_for_A_and_C` should be lowercase
+   --> tests/test_bayesian_do_calculus.py:116:5
+    |
+116 | def test_identify_confounders_chain_returns_empty_for_A_and_C() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+117 |     network = _chain_network()
+118 |     do_calc = BayesianDoCalculus(network)
+    |
+
+N802 Function name `test_compute_counterfactual_chain_what_if_B_was_0` should be lowercase
+   --> tests/test_bayesian_do_calculus.py:126:5
+    |
+126 | def test_compute_counterfactual_chain_what_if_B_was_0() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+127 |     network = _chain_network()
+128 |     do_calc = BayesianDoCalculus(network)
+    |
+
+N802 Function name `test_identify_confounders_fork_finds_A_as_confounder` should be lowercase
+   --> tests/test_bayesian_do_calculus.py:147:5
+    |
+147 | def test_identify_confounders_fork_finds_A_as_confounder() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+148 |     network = _fork_network()
+149 |     do_calc = BayesianDoCalculus(network)
+    |
+
+N802 Function name `test_do_operator_fork_removes_A_influence_on_B` should be lowercase
+   --> tests/test_bayesian_do_calculus.py:157:5
+    |
+157 | def test_do_operator_fork_removes_A_influence_on_B() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+158 |     network = _fork_network()
+159 |     do_calc = BayesianDoCalculus(network)
+    |
+
+N802 Function name `test_compute_counterfactual_fork_what_if_A_was_1` should be lowercase
+   --> tests/test_bayesian_do_calculus.py:168:5
+    |
+168 | def test_compute_counterfactual_fork_what_if_A_was_1() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+169 |     network = _fork_network()
+170 |     do_calc = BayesianDoCalculus(network)
+    |
+
+N802 Function name `test_do_operator_collider_on_A_affects_B_only` should be lowercase
+   --> tests/test_bayesian_do_calculus.py:200:5
+    |
+200 | def test_do_operator_collider_on_A_affects_B_only() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+201 |     network = _collider_network()
+202 |     do_calc = BayesianDoCalculus(network)
+    |
+
+Found 9 errors.
+[*] 1 fixable with the `--fix` option.

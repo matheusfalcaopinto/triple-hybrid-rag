@@ -1,0 +1,12 @@
+Command: uv run pytest tests/test_data_lifecycle.py::test_reembed_versions_do_not_mix_incompatible_vectors -v
+Result: Passed as part of `uv run pytest tests/test_data_lifecycle.py -v` on 2026-04-29.
+
+Relevant output:
+tests/test_data_lifecycle.py::test_reembed_versions_do_not_mix_incompatible_vectors PASSED [ 66%]
+
+Full focused lifecycle suite output:
+collected 3 items
+tests/test_data_lifecycle.py::test_document_delete_purges_derived_artifacts PASSED [ 33%]
+tests/test_data_lifecycle.py::test_reembed_versions_do_not_mix_incompatible_vectors PASSED [ 66%]
+tests/test_data_lifecycle.py::test_retained_audit_and_trace_behavior_is_explicit PASSED [100%]
+============================== 3 passed in 0.37s ===============================

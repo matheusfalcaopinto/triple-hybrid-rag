@@ -1,0 +1,7 @@
+Command: uv run pytest tests/test_document_identity.py::test_identity_conflict_detects_same_content_at_different_sources -v
+Result: passed
+
+Observed output excerpt:
+tests/test_document_identity.py::test_identity_conflict_detects_same_content_at_different_sources PASSED [100%]
+
+Contract covered: same sha256 content discovered at a different canonical source returns an IdentityConflict carrying the shared DocumentId plus existing and incoming SourceId values.

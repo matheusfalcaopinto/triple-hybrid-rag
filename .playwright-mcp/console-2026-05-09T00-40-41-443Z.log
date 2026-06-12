@@ -1,0 +1,5 @@
+[   22192ms] [ERROR] Failed to load resource: net::ERR_NETWORK_CHANGED @ https://localhost:5173/node_modules/.vite/deps/chunk-JA53R2GO.js?v=18735f1d:0
+[   22192ms] [ERROR] Failed to load resource: net::ERR_NETWORK_CHANGED @ https://localhost:5173/node_modules/.vite/deps/chunk-YF4B4G2L.js?v=18735f1d:0
+[   22192ms] [ERROR] Failed to load resource: net::ERR_NETWORK_CHANGED @ https://localhost:5173/node_modules/.vite/deps/chunk-G3PMV62Z.js?v=18735f1d:0
+[   44814ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://localhost:5173/node_modules/.vite/deps/chunk-JA53R2GO.js?v=18735f1d:20102
+[   59910ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "username"): (More info: https://goo.gl/9p2vKq) %o @ https://localhost:5173/#/providers:0

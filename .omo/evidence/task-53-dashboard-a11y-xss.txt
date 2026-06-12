@@ -1,0 +1,213 @@
+# Task 53 Dashboard Workbench Real Backend Evidence
+
+Status: passed
+Backend URL: https://127.0.0.1:8009
+Tenant: default
+No Playwright route mocks were installed in this suite.
+Captured /v1 calls: 31
+
+## Coverage
+- Review Queue loaded seeded candidate detail with shared evidence inspector text.
+- Source Browser filtered the seeded source and opened source detail through real /v1/documents routes.
+- Claim/Evidence workflow listed seeded claim provenance through real /v1/provenance/claims.
+- RAG Studio ran a real /v1/query and displayed structured inspectors.
+- Graph surface loaded real /v1/graphs and displayed overlay controls/non-color labels.
+- Export Preview created a real read-only /v1/exports/wiki artifact and exposed checksums.
+- Captured screenshot at .sisyphus/evidence/task-53-dashboard-workbench-e2e.png.
+
+## Browser Safety
+Dialog messages: []
+Page errors: []
+Keyboard navigation used native sidebar buttons and named workflow controls.
+XSS payload was verified as escaped DOM text in source, claim, evidence, RAG Studio, and export preview surfaces.
+
+## Network Calls
+[
+  {
+    "method": "GET",
+    "url": "/v1/providers",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/ingestion/review/candidate-facts?limit=50",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/ingestion/review/candidate-facts?limit=50",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/ingestion/review/candidate-facts/task53-workbench-fact",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/documents?limit=100&offset=0",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/documents?limit=100&offset=0",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/documents?limit=100&offset=0&collection=task53",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/documents/11111111-5353-4000-8000-000000000001/details",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/provenance/claims?limit=12",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/provenance/claims?limit=12",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/providers/config",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/traces?limit=8",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/providers/config",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/traces?limit=8",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/evals",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/graphs?limit=80",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/documents?limit=8",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/evals",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/documents?limit=8",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/graphs?limit=80",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/query",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/traces?limit=8",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/traces/retrieval-a2ad8ea3-5505-44ea-9fe2-c2ceca0107ce",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/graphs?limit=1000",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/graphs?limit=1000",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/exports/wiki",
+    "status": 201,
+    "source": "browser"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/exports/wiki",
+    "status": 201,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/documents?limit=5&collection=task53",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/documents/11111111-5353-4000-8000-000000000001/details",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/provenance/claims?limit=5",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/graphs?limit=10",
+    "status": 200,
+    "source": "api"
+  }
+]
+

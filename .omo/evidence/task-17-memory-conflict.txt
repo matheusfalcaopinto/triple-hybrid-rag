@@ -1,0 +1,20 @@
+Task 17 memory conflict evidence
+Timestamp: 2026-04-29
+
+Command:
+uv run pytest tests/contracts/test_memory_store_contract.py::test_conflicting_memory_requires_resolution -v
+
+Observed result:
+1 passed in 0.07s. A contradictory preference for the same tenant, subject, scope, and fact_key is stored as pending_conflict with contradiction metadata and is excluded from trusted search until the resolution policy allows conflicts.
+
+Command:
+uv run pytest tests/contracts/test_memory_store_contract.py -v
+
+Observed result:
+5 passed in 0.07s. Coverage includes tenant/subject/scope search isolation, subject-scoped export/delete/retention, conflict handling, retrieval trace reuse metadata, compression metadata, and SDK-lazy optional memory scaffolds.
+
+Command:
+uv run pytest tests/test_memory_boundaries.py -v
+
+Observed result:
+4 passed in 0.07s. Boundary regressions confirm user memory remains separate from corpus graph paths.

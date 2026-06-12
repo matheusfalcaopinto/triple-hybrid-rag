@@ -1,0 +1,10 @@
+Task 67 governance CLI docs no-mutation and default-offline coverage
+
+Command run:
+uv run pytest tests/test_docs_consistency.py::test_governance_cli_docs_cover_no_mutation_and_offline_defaults -v
+
+Observed result:
+1 passed in 0.02s
+
+Coverage observed:
+The docs consistency test asserts read-only reporting scope, no live external API key defaults, OpenAI/Jina-free default checks, tenant-scoped read-only DB behavior, redaction of secrets and raw absolute paths, no-fix wording, `export-wiki` dry-run stdout behavior without `--output`, the controlled export exception through Feature D `WikiExportService`, refused existing targets, and explicit deferrals for mutation commands and mutation surfaces.

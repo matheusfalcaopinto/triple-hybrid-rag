@@ -1,0 +1,21 @@
+{
+  "budget_metadata": {
+    "budget_degraded_queries": 16,
+    "max_candidates_per_route": 4,
+    "max_estimated_cost": 0.01,
+    "max_rerank_candidates": 8,
+    "max_total_candidates": 24,
+    "provider_timeout_ms": 750
+  },
+  "max_ms": 3.01,
+  "p50_ms": 2.307,
+  "p95_ms": 2.872,
+  "pass": true,
+  "query_count": 25,
+  "route_counts": {
+    "dense": 25,
+    "graph": 12,
+    "memory": 4,
+    "sparse": 25
+  }
+}

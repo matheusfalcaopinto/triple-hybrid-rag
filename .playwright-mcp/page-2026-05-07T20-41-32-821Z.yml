@@ -1,0 +1,2866 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - heading "Triple-Hybrid-RAG" [level=1] [ref=e6]
+      - generic [ref=e7]: Dashboard v1.0
+    - generic [ref=e8]:
+      - generic [ref=e9]: Tenant
+      - combobox "Tenant" [ref=e10] [cursor=pointer]:
+        - option "Default Tenant (default)"
+        - option "Rare Earth Markets (rare-earth)" [selected]
+    - navigation "Dashboard pages" [ref=e11]:
+      - region "Operations" [ref=e12]:
+        - generic [ref=e13]: Operations
+        - button "Dashboard" [ref=e14] [cursor=pointer]:
+          - img [ref=e15]
+          - generic [ref=e20]: Dashboard
+        - button "File Ingestion" [ref=e21] [cursor=pointer]:
+          - img [ref=e22]
+          - generic [ref=e25]: File Ingestion
+      - region "Workflow" [ref=e26]:
+        - generic [ref=e27]: Workflow
+        - button "Review Queue" [ref=e28] [cursor=pointer]:
+          - img [ref=e29]
+          - generic [ref=e32]: Review Queue
+        - button "Sources" [ref=e33] [cursor=pointer]:
+          - img [ref=e34]
+          - generic [ref=e36]: Sources
+        - button "Claims/Evidence" [ref=e37] [cursor=pointer]:
+          - img [ref=e38]
+          - generic [ref=e41]: Claims/Evidence
+        - button "Export Preview" [ref=e42] [cursor=pointer]:
+          - img [ref=e43]
+          - generic [ref=e45]: Export Preview
+        - button "Obsidian" [ref=e46] [cursor=pointer]:
+          - img [ref=e47]
+          - generic [ref=e52]: Obsidian
+      - region "Retrieval" [ref=e53]:
+        - generic [ref=e54]: Retrieval
+        - button "Query Interface" [ref=e55] [cursor=pointer]:
+          - img [ref=e56]
+          - generic [ref=e59]: Query Interface
+        - button "Database Browser" [ref=e60] [cursor=pointer]:
+          - img [ref=e61]
+          - generic [ref=e65]: Database Browser
+        - button "Graph Visualization" [ref=e66] [cursor=pointer]:
+          - img [ref=e67]
+          - generic [ref=e73]: Graph Visualization
+        - button "RAG Studio" [ref=e74] [cursor=pointer]:
+          - img [ref=e75]
+          - generic [ref=e79]: RAG Studio
+      - region "Administration" [ref=e80]:
+        - generic [ref=e81]: Administration
+        - button "Configuration" [ref=e82] [cursor=pointer]:
+          - img [ref=e83]
+          - generic [ref=e86]: Configuration
+        - button "Tenants" [ref=e87] [cursor=pointer]:
+          - img [ref=e88]
+          - generic [ref=e93]: Tenants
+        - button "Providers" [active] [ref=e94] [cursor=pointer]:
+          - img [ref=e95]
+          - generic [ref=e99]: Providers
+    - generic [ref=e100]:
+      - generic [ref=e101]: Powered by
+      - generic [ref=e102]: PostgreSQL + pgvector
+  - main [ref=e103]:
+    - generic [ref=e109]:
+      - generic [ref=e110]:
+        - generic [ref=e111]:
+          - text: Provider Readiness
+          - heading "Capability Workbench" [level=2] [ref=e112]
+          - paragraph [ref=e113]: "Review every provider option from `/v1/providers/config`, including capability posture, safe configuration, policy conditions, and side-effect-free readiness checks."
+        - generic [ref=e114]:
+          - generic [ref=e115]: Collection policy
+          - generic [ref=e116]:
+            - textbox "Collection policy" [ref=e117]:
+              - /placeholder: default
+            - button "Refresh" [ref=e118] [cursor=pointer]
+      - generic [ref=e119]:
+        - generic [ref=e120]:
+          - text: Tenant
+          - strong [ref=e121]: rare-earth
+        - generic [ref=e122]:
+          - text: Collection
+          - strong [ref=e123]: general
+        - generic [ref=e124]:
+          - text: Store dimensions
+          - strong [ref=e125]: "1024"
+        - generic [ref=e126]:
+          - text: Provider kinds
+          - strong [ref=e127]: "13"
+      - generic [ref=e128]:
+        - generic [ref=e129]:
+          - generic [ref=e130]:
+            - generic [ref=e131]:
+              - text: Embedding
+              - heading "3 options" [level=3] [ref=e132]
+            - generic [ref=e133]: "Selected: local_vrag"
+          - generic [ref=e134]:
+            - article [ref=e135]:
+              - generic [ref=e136]:
+                - generic [ref=e137]:
+                  - text: embedding
+                  - heading "jina" [level=4] [ref=e138]
+                - generic [ref=e140]: ready
+              - generic [ref=e141]:
+                - generic [ref=e142]:
+                  - generic [ref=e143]: Production
+                  - generic [ref=e144]: legacy-adapter-v1
+                - generic [ref=e145]:
+                  - heading "Capability matrix" [level=5] [ref=e146]
+                  - generic [ref=e147]:
+                    - generic [ref=e148]:
+                      - text: Inputs
+                      - strong [ref=e149]: text, image
+                    - generic [ref=e150]:
+                      - text: Outputs
+                      - strong [ref=e151]: embedding
+                    - generic [ref=e152]:
+                      - text: Dimensions
+                      - strong [ref=e153]: 1024d, 2048d
+                    - generic [ref=e154]:
+                      - text: Batch
+                      - strong [ref=e155]: supported
+                    - generic [ref=e156]:
+                      - text: Streaming
+                      - strong [ref=e157]: not supported
+                    - generic [ref=e158]:
+                      - text: Multimodal
+                      - strong [ref=e159]: supported
+                    - generic [ref=e160]:
+                      - text: Network
+                      - strong [ref=e161]: required
+                    - generic [ref=e162]:
+                      - text: Max batch
+                      - strong [ref=e163]: not declared
+                - generic [ref=e164]:
+                  - heading "Safe config summary" [level=5] [ref=e165]
+                  - generic [ref=e166]:
+                    - generic [ref=e167]:
+                      - term [ref=e168]: provider
+                      - definition [ref=e169]: local_vrag
+                    - generic [ref=e170]:
+                      - term [ref=e171]: endpoint url
+                      - definition [ref=e172]: https://api.jina.ai/v1
+                    - generic [ref=e173]:
+                      - term [ref=e174]: model
+                      - definition [ref=e175]: jina-embeddings-v4
+                    - generic [ref=e176]:
+                      - term [ref=e177]: store dimensions
+                      - definition [ref=e178]: "1024"
+                    - generic [ref=e179]:
+                      - term [ref=e180]: model dimensions
+                      - definition [ref=e181]: "2048"
+                    - generic [ref=e182]:
+                      - term [ref=e183]: api key
+                      - definition [ref=e184]: •••• masked
+                - generic [ref=e185]:
+                  - heading "Collection policy preview" [level=5] [ref=e186]
+                  - generic [ref=e187]:
+                    - generic [ref=e188]:
+                      - generic [ref=e189]: Decision
+                      - strong [ref=e190]: allow
+                    - generic [ref=e191]:
+                      - generic [ref=e192]: Collection
+                      - strong [ref=e193]: general
+                    - generic [ref=e194]:
+                      - generic [ref=e195]: Sensitive
+                      - strong [ref=e196]: "no"
+                - generic [ref=e197]:
+                  - heading "Readiness conditions" [level=5] [ref=e198]
+                  - generic [ref=e199]:
+                    - generic [ref=e202]:
+                      - strong [ref=e203]: Configured
+                      - paragraph [ref=e204]: "configured: Required config is present"
+                    - generic [ref=e207]:
+                      - strong [ref=e208]: PolicyAllowed
+                      - paragraph [ref=e209]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e212]:
+                      - strong [ref=e213]: EndpointSafe
+                      - paragraph [ref=e214]: "safe: Endpoint passed SSRF checks"
+                    - generic [ref=e217]:
+                      - strong [ref=e218]: Reachable
+                      - paragraph [ref=e219]: "reachable: Provider endpoint is reachable"
+                    - generic [ref=e222]:
+                      - strong [ref=e223]: Authenticated
+                      - paragraph [ref=e224]: "authenticated: Provider authentication succeeded or is not required"
+                    - generic [ref=e227]:
+                      - strong [ref=e228]: ModelCompatible
+                      - paragraph [ref=e229]: "compatible: Model configuration is usable"
+                    - generic [ref=e232]:
+                      - strong [ref=e233]: DimensionsCompatible
+                      - paragraph [ref=e234]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e237]:
+                      - strong [ref=e238]: Ready
+                      - paragraph [ref=e239]: "ready: All readiness conditions passed"
+                - generic [ref=e240]:
+                  - button "Check readiness" [ref=e241] [cursor=pointer]
+                  - generic [ref=e242]: No lifecycle action with connection
+            - article [ref=e243]:
+              - generic [ref=e244]:
+                - generic [ref=e245]:
+                  - text: embedding
+                  - heading "local" [level=4] [ref=e246]
+                - generic [ref=e248]: not_ready
+              - generic [ref=e249]:
+                - generic [ref=e250]:
+                  - generic [ref=e251]: Production
+                  - generic [ref=e252]: legacy-adapter-v1
+                - generic [ref=e253]: "This option is visible for capability review but must not be treated as ready: readiness conditions failed."
+                - generic [ref=e254]:
+                  - heading "Capability matrix" [level=5] [ref=e255]
+                  - generic [ref=e256]:
+                    - generic [ref=e257]:
+                      - text: Inputs
+                      - strong [ref=e258]: text, image
+                    - generic [ref=e259]:
+                      - text: Outputs
+                      - strong [ref=e260]: embedding
+                    - generic [ref=e261]:
+                      - text: Dimensions
+                      - strong [ref=e262]: 1024d, 2048d
+                    - generic [ref=e263]:
+                      - text: Batch
+                      - strong [ref=e264]: supported
+                    - generic [ref=e265]:
+                      - text: Streaming
+                      - strong [ref=e266]: not supported
+                    - generic [ref=e267]:
+                      - text: Multimodal
+                      - strong [ref=e268]: supported
+                    - generic [ref=e269]:
+                      - text: Network
+                      - strong [ref=e270]: required
+                    - generic [ref=e271]:
+                      - text: Max batch
+                      - strong [ref=e272]: not declared
+                - generic [ref=e273]:
+                  - heading "Safe config summary" [level=5] [ref=e274]
+                  - generic [ref=e275]:
+                    - generic [ref=e276]:
+                      - term [ref=e277]: provider
+                      - definition [ref=e278]: local_vrag
+                    - generic [ref=e279]:
+                      - term [ref=e280]: endpoint url
+                      - definition [ref=e281]: https://127.0.0.1:9443/v1
+                    - generic [ref=e282]:
+                      - term [ref=e283]: model
+                      - definition [ref=e284]: embed
+                    - generic [ref=e285]:
+                      - term [ref=e286]: store dimensions
+                      - definition [ref=e287]: "1024"
+                    - generic [ref=e288]:
+                      - term [ref=e289]: model dimensions
+                      - definition [ref=e290]: "2048"
+                - generic [ref=e291]:
+                  - heading "Collection policy preview" [level=5] [ref=e292]
+                  - generic [ref=e293]:
+                    - generic [ref=e294]:
+                      - generic [ref=e295]: Decision
+                      - strong [ref=e296]: allow
+                    - generic [ref=e297]:
+                      - generic [ref=e298]: Collection
+                      - strong [ref=e299]: general
+                    - generic [ref=e300]:
+                      - generic [ref=e301]: Sensitive
+                      - strong [ref=e302]: "no"
+                - generic [ref=e303]:
+                  - heading "Readiness conditions" [level=5] [ref=e304]
+                  - generic [ref=e305]:
+                    - generic [ref=e308]:
+                      - strong [ref=e309]: Configured
+                      - paragraph [ref=e310]: "configured: Required config is present"
+                    - generic [ref=e313]:
+                      - strong [ref=e314]: PolicyAllowed
+                      - paragraph [ref=e315]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e318]:
+                      - strong [ref=e319]: EndpointSafe
+                      - paragraph [ref=e320]: "safe: Endpoint passed SSRF checks"
+                    - generic [ref=e323]:
+                      - strong [ref=e324]: Reachable
+                      - paragraph [ref=e325]: "not_checked: Provider config preview does not attempt network access"
+                    - generic [ref=e328]:
+                      - strong [ref=e329]: Authenticated
+                      - paragraph [ref=e330]: "not_required: Provider credentials are configured or not required"
+                    - generic [ref=e333]:
+                      - strong [ref=e334]: ModelCompatible
+                      - paragraph [ref=e335]: "compatible: Model configuration is usable"
+                    - generic [ref=e338]:
+                      - strong [ref=e339]: DimensionsCompatible
+                      - paragraph [ref=e340]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e343]:
+                      - strong [ref=e344]: Ready
+                      - paragraph [ref=e345]: "conditions_failed: One or more readiness conditions failed"
+                - generic [ref=e347]: Reachable:not_checked
+                - generic [ref=e348]:
+                  - button "Check readiness" [ref=e349] [cursor=pointer]
+                  - generic [ref=e350]: No lifecycle action and no connection attempt
+            - article [ref=e351]:
+              - generic [ref=e352]:
+                - generic [ref=e353]:
+                  - text: embedding
+                  - heading "local_vrag" [level=4] [ref=e354]
+                - generic [ref=e355]:
+                  - generic [ref=e356]: Selected
+                  - generic [ref=e357]: not_ready
+              - generic [ref=e358]:
+                - generic [ref=e359]:
+                  - generic [ref=e360]: Production
+                  - generic [ref=e361]: legacy-adapter-v1
+                - generic [ref=e362]: "This option is visible for capability review but must not be treated as ready: readiness conditions failed."
+                - generic [ref=e363]:
+                  - heading "Capability matrix" [level=5] [ref=e364]
+                  - generic [ref=e365]:
+                    - generic [ref=e366]:
+                      - text: Inputs
+                      - strong [ref=e367]: text, image
+                    - generic [ref=e368]:
+                      - text: Outputs
+                      - strong [ref=e369]: embedding
+                    - generic [ref=e370]:
+                      - text: Dimensions
+                      - strong [ref=e371]: 1024d, 2048d
+                    - generic [ref=e372]:
+                      - text: Batch
+                      - strong [ref=e373]: supported
+                    - generic [ref=e374]:
+                      - text: Streaming
+                      - strong [ref=e375]: not supported
+                    - generic [ref=e376]:
+                      - text: Multimodal
+                      - strong [ref=e377]: supported
+                    - generic [ref=e378]:
+                      - text: Network
+                      - strong [ref=e379]: required
+                    - generic [ref=e380]:
+                      - text: Max batch
+                      - strong [ref=e381]: not declared
+                - generic [ref=e382]:
+                  - heading "Safe config summary" [level=5] [ref=e383]
+                  - generic [ref=e384]:
+                    - generic [ref=e385]:
+                      - term [ref=e386]: provider
+                      - definition [ref=e387]: local_vrag
+                    - generic [ref=e388]:
+                      - term [ref=e389]: endpoint url
+                      - definition [ref=e390]: https://127.0.0.1:9443
+                    - generic [ref=e391]:
+                      - term [ref=e392]: store dimensions
+                      - definition [ref=e393]: "1024"
+                    - generic [ref=e394]:
+                      - term [ref=e395]: model dimensions
+                      - definition [ref=e396]: "2048"
+                - generic [ref=e397]:
+                  - heading "Collection policy preview" [level=5] [ref=e398]
+                  - generic [ref=e399]:
+                    - generic [ref=e400]:
+                      - generic [ref=e401]: Decision
+                      - strong [ref=e402]: allow
+                    - generic [ref=e403]:
+                      - generic [ref=e404]: Collection
+                      - strong [ref=e405]: general
+                    - generic [ref=e406]:
+                      - generic [ref=e407]: Sensitive
+                      - strong [ref=e408]: "no"
+                - generic [ref=e409]:
+                  - heading "Readiness conditions" [level=5] [ref=e410]
+                  - generic [ref=e411]:
+                    - generic [ref=e414]:
+                      - strong [ref=e415]: Configured
+                      - paragraph [ref=e416]: "configured: Required config is present"
+                    - generic [ref=e419]:
+                      - strong [ref=e420]: PolicyAllowed
+                      - paragraph [ref=e421]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e424]:
+                      - strong [ref=e425]: EndpointSafe
+                      - paragraph [ref=e426]: "safe: Endpoint passed SSRF checks"
+                    - generic [ref=e429]:
+                      - strong [ref=e430]: Reachable
+                      - paragraph [ref=e431]: "reachable: Provider endpoint is reachable"
+                    - generic [ref=e434]:
+                      - strong [ref=e435]: Authenticated
+                      - paragraph [ref=e436]: "authenticated: Provider authentication succeeded or is not required"
+                    - generic [ref=e439]:
+                      - strong [ref=e440]: ModelCompatible
+                      - paragraph [ref=e441]: "model_unloaded: Local VRAG model 'embed' is embedding:unloaded"
+                    - generic [ref=e444]:
+                      - strong [ref=e445]: DimensionsCompatible
+                      - paragraph [ref=e446]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e449]:
+                      - strong [ref=e450]: Ready
+                      - paragraph [ref=e451]: "conditions_failed: One or more readiness conditions failed"
+                - generic [ref=e453]: ModelCompatible:model_unloaded
+                - generic [ref=e454]:
+                  - button "Check readiness" [ref=e455] [cursor=pointer]
+                  - generic [ref=e456]: No lifecycle action with connection
+        - generic [ref=e457]:
+          - generic [ref=e458]:
+            - generic [ref=e459]:
+              - text: Reranker
+              - heading "3 options" [level=3] [ref=e460]
+            - generic [ref=e461]: "Selected: local_vrag"
+          - generic [ref=e462]:
+            - article [ref=e463]:
+              - generic [ref=e464]:
+                - generic [ref=e465]:
+                  - text: reranker
+                  - heading "jina" [level=4] [ref=e466]
+                - generic [ref=e468]: not_ready
+              - generic [ref=e469]:
+                - generic [ref=e470]:
+                  - generic [ref=e471]: Production
+                  - generic [ref=e472]: legacy-adapter-v1
+                - generic [ref=e473]: "This option is visible for capability review but must not be treated as ready: readiness conditions failed."
+                - generic [ref=e474]:
+                  - heading "Capability matrix" [level=5] [ref=e475]
+                  - generic [ref=e476]:
+                    - generic [ref=e477]:
+                      - text: Inputs
+                      - strong [ref=e478]: text
+                    - generic [ref=e479]:
+                      - text: Outputs
+                      - strong [ref=e480]: score
+                    - generic [ref=e481]:
+                      - text: Dimensions
+                      - strong [ref=e482]: not advertised
+                    - generic [ref=e483]:
+                      - text: Batch
+                      - strong [ref=e484]: supported
+                    - generic [ref=e485]:
+                      - text: Streaming
+                      - strong [ref=e486]: not supported
+                    - generic [ref=e487]:
+                      - text: Multimodal
+                      - strong [ref=e488]: not supported
+                    - generic [ref=e489]:
+                      - text: Network
+                      - strong [ref=e490]: required
+                    - generic [ref=e491]:
+                      - text: Max batch
+                      - strong [ref=e492]: not declared
+                - generic [ref=e493]:
+                  - heading "Safe config summary" [level=5] [ref=e494]
+                  - generic [ref=e495]:
+                    - generic [ref=e496]:
+                      - term [ref=e497]: provider
+                      - definition [ref=e498]: local_vrag
+                    - generic [ref=e499]:
+                      - term [ref=e500]: endpoint url
+                      - definition [ref=e501]: https://api.jina.ai/v1
+                    - generic [ref=e502]:
+                      - term [ref=e503]: model
+                      - definition [ref=e504]: jina-reranker-v3
+                    - generic [ref=e505]:
+                      - term [ref=e506]: api key
+                      - definition [ref=e507]: •••• masked
+                - generic [ref=e508]:
+                  - heading "Collection policy preview" [level=5] [ref=e509]
+                  - generic [ref=e510]:
+                    - generic [ref=e511]:
+                      - generic [ref=e512]: Decision
+                      - strong [ref=e513]: allow
+                    - generic [ref=e514]:
+                      - generic [ref=e515]: Collection
+                      - strong [ref=e516]: general
+                    - generic [ref=e517]:
+                      - generic [ref=e518]: Sensitive
+                      - strong [ref=e519]: "no"
+                - generic [ref=e520]:
+                  - heading "Readiness conditions" [level=5] [ref=e521]
+                  - generic [ref=e522]:
+                    - generic [ref=e525]:
+                      - strong [ref=e526]: Configured
+                      - paragraph [ref=e527]: "configured: Required config is present"
+                    - generic [ref=e530]:
+                      - strong [ref=e531]: PolicyAllowed
+                      - paragraph [ref=e532]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e535]:
+                      - strong [ref=e536]: EndpointSafe
+                      - paragraph [ref=e537]: "safe: Endpoint passed SSRF checks"
+                    - generic [ref=e540]:
+                      - strong [ref=e541]: Reachable
+                      - paragraph [ref=e542]: "not_checked: Provider config preview does not attempt network access"
+                    - generic [ref=e545]:
+                      - strong [ref=e546]: Authenticated
+                      - paragraph [ref=e547]: "configured: Provider credentials are configured or not required"
+                    - generic [ref=e550]:
+                      - strong [ref=e551]: ModelCompatible
+                      - paragraph [ref=e552]: "compatible: Model configuration is usable"
+                    - generic [ref=e555]:
+                      - strong [ref=e556]: DimensionsCompatible
+                      - paragraph [ref=e557]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e560]:
+                      - strong [ref=e561]: Ready
+                      - paragraph [ref=e562]: "conditions_failed: One or more readiness conditions failed"
+                - generic [ref=e564]: Reachable:not_checked
+                - generic [ref=e565]:
+                  - button "Check readiness" [ref=e566] [cursor=pointer]
+                  - generic [ref=e567]: No lifecycle action and no connection attempt
+            - article [ref=e568]:
+              - generic [ref=e569]:
+                - generic [ref=e570]:
+                  - text: reranker
+                  - heading "local" [level=4] [ref=e571]
+                - generic [ref=e573]: not_ready
+              - generic [ref=e574]:
+                - generic [ref=e575]:
+                  - generic [ref=e576]: Production
+                  - generic [ref=e577]: legacy-adapter-v1
+                - generic [ref=e578]: "This option is visible for capability review but must not be treated as ready: readiness conditions failed."
+                - generic [ref=e579]:
+                  - heading "Capability matrix" [level=5] [ref=e580]
+                  - generic [ref=e581]:
+                    - generic [ref=e582]:
+                      - text: Inputs
+                      - strong [ref=e583]: text
+                    - generic [ref=e584]:
+                      - text: Outputs
+                      - strong [ref=e585]: score
+                    - generic [ref=e586]:
+                      - text: Dimensions
+                      - strong [ref=e587]: not advertised
+                    - generic [ref=e588]:
+                      - text: Batch
+                      - strong [ref=e589]: supported
+                    - generic [ref=e590]:
+                      - text: Streaming
+                      - strong [ref=e591]: not supported
+                    - generic [ref=e592]:
+                      - text: Multimodal
+                      - strong [ref=e593]: not supported
+                    - generic [ref=e594]:
+                      - text: Network
+                      - strong [ref=e595]: required
+                    - generic [ref=e596]:
+                      - text: Max batch
+                      - strong [ref=e597]: not declared
+                - generic [ref=e598]:
+                  - heading "Safe config summary" [level=5] [ref=e599]
+                  - generic [ref=e600]:
+                    - generic [ref=e601]:
+                      - term [ref=e602]: provider
+                      - definition [ref=e603]: local_vrag
+                    - generic [ref=e604]:
+                      - term [ref=e605]: endpoint url
+                      - definition [ref=e606]: http://127.0.0.1:8000/v1
+                    - generic [ref=e607]:
+                      - term [ref=e608]: model
+                      - definition [ref=e609]: rerank
+                - generic [ref=e610]:
+                  - heading "Collection policy preview" [level=5] [ref=e611]
+                  - generic [ref=e612]:
+                    - generic [ref=e613]:
+                      - generic [ref=e614]: Decision
+                      - strong [ref=e615]: allow
+                    - generic [ref=e616]:
+                      - generic [ref=e617]: Collection
+                      - strong [ref=e618]: general
+                    - generic [ref=e619]:
+                      - generic [ref=e620]: Sensitive
+                      - strong [ref=e621]: "no"
+                - generic [ref=e622]:
+                  - heading "Readiness conditions" [level=5] [ref=e623]
+                  - generic [ref=e624]:
+                    - generic [ref=e627]:
+                      - strong [ref=e628]: Configured
+                      - paragraph [ref=e629]: "configured: Required config is present"
+                    - generic [ref=e632]:
+                      - strong [ref=e633]: PolicyAllowed
+                      - paragraph [ref=e634]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e637]:
+                      - strong [ref=e638]: EndpointSafe
+                      - paragraph [ref=e639]: "unsafe_provider_endpoint: endpoint_url must use https"
+                    - generic [ref=e642]:
+                      - strong [ref=e643]: Reachable
+                      - paragraph [ref=e644]: "not_checked: Provider config preview does not attempt network access"
+                    - generic [ref=e647]:
+                      - strong [ref=e648]: Authenticated
+                      - paragraph [ref=e649]: "not_required: Provider credentials are configured or not required"
+                    - generic [ref=e652]:
+                      - strong [ref=e653]: ModelCompatible
+                      - paragraph [ref=e654]: "compatible: Model configuration is usable"
+                    - generic [ref=e657]:
+                      - strong [ref=e658]: DimensionsCompatible
+                      - paragraph [ref=e659]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e662]:
+                      - strong [ref=e663]: Ready
+                      - paragraph [ref=e664]: "conditions_failed: One or more readiness conditions failed"
+                - generic [ref=e665]:
+                  - generic [ref=e666]: EndpointSafe:unsafe_provider_endpoint
+                  - generic [ref=e667]: Reachable:not_checked
+                - generic [ref=e668]:
+                  - button "Check readiness" [ref=e669] [cursor=pointer]
+                  - generic [ref=e670]: No lifecycle action and no connection attempt
+            - article [ref=e671]:
+              - generic [ref=e672]:
+                - generic [ref=e673]:
+                  - text: reranker
+                  - heading "local_vrag" [level=4] [ref=e674]
+                - generic [ref=e675]:
+                  - generic [ref=e676]: Selected
+                  - generic [ref=e677]: ready
+              - generic [ref=e678]:
+                - generic [ref=e679]:
+                  - generic [ref=e680]: Production
+                  - generic [ref=e681]: legacy-adapter-v1
+                - generic [ref=e682]:
+                  - heading "Capability matrix" [level=5] [ref=e683]
+                  - generic [ref=e684]:
+                    - generic [ref=e685]:
+                      - text: Inputs
+                      - strong [ref=e686]: text, image
+                    - generic [ref=e687]:
+                      - text: Outputs
+                      - strong [ref=e688]: score
+                    - generic [ref=e689]:
+                      - text: Dimensions
+                      - strong [ref=e690]: not advertised
+                    - generic [ref=e691]:
+                      - text: Batch
+                      - strong [ref=e692]: supported
+                    - generic [ref=e693]:
+                      - text: Streaming
+                      - strong [ref=e694]: not supported
+                    - generic [ref=e695]:
+                      - text: Multimodal
+                      - strong [ref=e696]: supported
+                    - generic [ref=e697]:
+                      - text: Network
+                      - strong [ref=e698]: required
+                    - generic [ref=e699]:
+                      - text: Max batch
+                      - strong [ref=e700]: not declared
+                - generic [ref=e701]:
+                  - heading "Safe config summary" [level=5] [ref=e702]
+                  - generic [ref=e703]:
+                    - generic [ref=e704]:
+                      - term [ref=e705]: provider
+                      - definition [ref=e706]: local_vrag
+                    - generic [ref=e707]:
+                      - term [ref=e708]: endpoint url
+                      - definition [ref=e709]: https://127.0.0.1:9443
+                - generic [ref=e710]:
+                  - heading "Collection policy preview" [level=5] [ref=e711]
+                  - generic [ref=e712]:
+                    - generic [ref=e713]:
+                      - generic [ref=e714]: Decision
+                      - strong [ref=e715]: allow
+                    - generic [ref=e716]:
+                      - generic [ref=e717]: Collection
+                      - strong [ref=e718]: general
+                    - generic [ref=e719]:
+                      - generic [ref=e720]: Sensitive
+                      - strong [ref=e721]: "no"
+                - generic [ref=e722]:
+                  - heading "Readiness conditions" [level=5] [ref=e723]
+                  - generic [ref=e724]:
+                    - generic [ref=e727]:
+                      - strong [ref=e728]: Configured
+                      - paragraph [ref=e729]: "configured: Required config is present"
+                    - generic [ref=e732]:
+                      - strong [ref=e733]: PolicyAllowed
+                      - paragraph [ref=e734]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e737]:
+                      - strong [ref=e738]: EndpointSafe
+                      - paragraph [ref=e739]: "safe: Endpoint passed SSRF checks"
+                    - generic [ref=e742]:
+                      - strong [ref=e743]: Reachable
+                      - paragraph [ref=e744]: "reachable: Provider endpoint is reachable"
+                    - generic [ref=e747]:
+                      - strong [ref=e748]: Authenticated
+                      - paragraph [ref=e749]: "authenticated: Provider authentication succeeded or is not required"
+                    - generic [ref=e752]:
+                      - strong [ref=e753]: ModelCompatible
+                      - paragraph [ref=e754]: "compatible: Model configuration is usable"
+                    - generic [ref=e757]:
+                      - strong [ref=e758]: DimensionsCompatible
+                      - paragraph [ref=e759]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e762]:
+                      - strong [ref=e763]: Ready
+                      - paragraph [ref=e764]: "ready: All readiness conditions passed"
+                - generic [ref=e765]:
+                  - button "Check readiness" [ref=e766] [cursor=pointer]
+                  - generic [ref=e767]: No lifecycle action with connection
+        - generic [ref=e768]:
+          - generic [ref=e769]:
+            - generic [ref=e770]:
+              - text: LLM
+              - heading "1 option" [level=3] [ref=e771]
+            - generic [ref=e772]: "Selected: none"
+          - article [ref=e774]:
+            - generic [ref=e775]:
+              - generic [ref=e776]:
+                - text: llm
+                - heading "openai" [level=4] [ref=e777]
+              - generic [ref=e779]: not_ready
+            - generic [ref=e780]:
+              - generic [ref=e781]:
+                - generic [ref=e782]: Production
+                - generic [ref=e783]: Requires config
+                - generic [ref=e784]: legacy-adapter-v1
+              - generic [ref=e785]: "This option is visible for capability review but must not be treated as ready: readiness conditions failed."
+              - generic [ref=e786]:
+                - heading "Capability matrix" [level=5] [ref=e787]
+                - generic [ref=e788]:
+                  - generic [ref=e789]:
+                    - text: Inputs
+                    - strong [ref=e790]: text
+                  - generic [ref=e791]:
+                    - text: Outputs
+                    - strong [ref=e792]: text
+                  - generic [ref=e793]:
+                    - text: Dimensions
+                    - strong [ref=e794]: not advertised
+                  - generic [ref=e795]:
+                    - text: Batch
+                    - strong [ref=e796]: not supported
+                  - generic [ref=e797]:
+                    - text: Streaming
+                    - strong [ref=e798]: not supported
+                  - generic [ref=e799]:
+                    - text: Multimodal
+                    - strong [ref=e800]: not supported
+                  - generic [ref=e801]:
+                    - text: Network
+                    - strong [ref=e802]: required
+                  - generic [ref=e803]:
+                    - text: Max batch
+                    - strong [ref=e804]: not declared
+              - generic [ref=e805]:
+                - heading "Safe config summary" [level=5] [ref=e806]
+                - generic [ref=e807]:
+                  - generic [ref=e808]:
+                    - term [ref=e809]: endpoint url
+                    - definition [ref=e810]: http://localhost:8000/v1
+                  - generic [ref=e811]:
+                    - term [ref=e812]: model
+                    - definition [ref=e813]: chat
+                  - generic [ref=e814]:
+                    - term [ref=e815]: api key
+                    - definition [ref=e816]: •••• masked
+              - generic [ref=e817]:
+                - heading "Collection policy preview" [level=5] [ref=e818]
+                - generic [ref=e819]:
+                  - generic [ref=e820]:
+                    - generic [ref=e821]: Decision
+                    - strong [ref=e822]: allow
+                  - generic [ref=e823]:
+                    - generic [ref=e824]: Collection
+                    - strong [ref=e825]: general
+                  - generic [ref=e826]:
+                    - generic [ref=e827]: Sensitive
+                    - strong [ref=e828]: "no"
+              - generic [ref=e829]:
+                - heading "Readiness conditions" [level=5] [ref=e830]
+                - generic [ref=e831]:
+                  - generic [ref=e834]:
+                    - strong [ref=e835]: Configured
+                    - paragraph [ref=e836]: "missing_endpoint: External provider requires a safe endpoint URL before readiness can be checked"
+                  - generic [ref=e839]:
+                    - strong [ref=e840]: PolicyAllowed
+                    - paragraph [ref=e841]: "policy_allowed: Provider is allowed by tenant policy"
+                  - generic [ref=e844]:
+                    - strong [ref=e845]: EndpointSafe
+                    - paragraph [ref=e846]: "unsafe_provider_endpoint: endpoint_url must use https"
+                  - generic [ref=e849]:
+                    - strong [ref=e850]: Reachable
+                    - paragraph [ref=e851]: "not_checked: Provider config preview does not attempt network access"
+                  - generic [ref=e854]:
+                    - strong [ref=e855]: Authenticated
+                    - paragraph [ref=e856]: "configured: Provider credentials are configured or not required"
+                  - generic [ref=e859]:
+                    - strong [ref=e860]: ModelCompatible
+                    - paragraph [ref=e861]: "compatible: Model configuration is usable"
+                  - generic [ref=e864]:
+                    - strong [ref=e865]: DimensionsCompatible
+                    - paragraph [ref=e866]: "compatible: Provider dimensions match store policy"
+                  - generic [ref=e869]:
+                    - strong [ref=e870]: Ready
+                    - paragraph [ref=e871]: "conditions_failed: One or more readiness conditions failed"
+              - generic [ref=e872]:
+                - generic [ref=e873]: Configured:missing_endpoint
+                - generic [ref=e874]: EndpointSafe:unsafe_provider_endpoint
+                - generic [ref=e875]: Reachable:not_checked
+              - generic [ref=e876]:
+                - button "Check readiness" [ref=e877] [cursor=pointer]
+                - generic [ref=e878]: No lifecycle action and no connection attempt
+        - generic [ref=e879]:
+          - generic [ref=e880]:
+            - generic [ref=e881]:
+              - text: OCR
+              - heading "1 option" [level=3] [ref=e882]
+            - generic [ref=e883]: "Selected: local_vrag"
+          - article [ref=e885]:
+            - generic [ref=e886]:
+              - generic [ref=e887]:
+                - text: ocr
+                - heading "local_vrag" [level=4] [ref=e888]
+              - generic [ref=e889]:
+                - generic [ref=e890]: Selected
+                - generic [ref=e891]: ready
+            - generic [ref=e892]:
+              - generic [ref=e893]:
+                - generic [ref=e894]: Production
+                - generic [ref=e895]: legacy-adapter-v1
+              - generic [ref=e896]:
+                - heading "Capability matrix" [level=5] [ref=e897]
+                - generic [ref=e898]:
+                  - generic [ref=e899]:
+                    - text: Inputs
+                    - strong [ref=e900]: image
+                  - generic [ref=e901]:
+                    - text: Outputs
+                    - strong [ref=e902]: text, page_artifact
+                  - generic [ref=e903]:
+                    - text: Dimensions
+                    - strong [ref=e904]: not advertised
+                  - generic [ref=e905]:
+                    - text: Batch
+                    - strong [ref=e906]: not supported
+                  - generic [ref=e907]:
+                    - text: Streaming
+                    - strong [ref=e908]: not supported
+                  - generic [ref=e909]:
+                    - text: Multimodal
+                    - strong [ref=e910]: not supported
+                  - generic [ref=e911]:
+                    - text: Network
+                    - strong [ref=e912]: required
+                  - generic [ref=e913]:
+                    - text: Max batch
+                    - strong [ref=e914]: not declared
+              - generic [ref=e915]:
+                - heading "Safe config summary" [level=5] [ref=e916]
+                - generic [ref=e917]:
+                  - generic [ref=e918]:
+                    - term [ref=e919]: provider
+                    - definition [ref=e920]: local_vrag
+                  - generic [ref=e921]:
+                    - term [ref=e922]: endpoint url
+                    - definition [ref=e923]: https://127.0.0.1:9443
+              - generic [ref=e924]:
+                - heading "Collection policy preview" [level=5] [ref=e925]
+                - generic [ref=e926]:
+                  - generic [ref=e927]:
+                    - generic [ref=e928]: Decision
+                    - strong [ref=e929]: allow
+                  - generic [ref=e930]:
+                    - generic [ref=e931]: Collection
+                    - strong [ref=e932]: general
+                  - generic [ref=e933]:
+                    - generic [ref=e934]: Sensitive
+                    - strong [ref=e935]: "no"
+              - generic [ref=e936]:
+                - heading "Readiness conditions" [level=5] [ref=e937]
+                - generic [ref=e938]:
+                  - generic [ref=e941]:
+                    - strong [ref=e942]: Configured
+                    - paragraph [ref=e943]: "configured: Required config is present"
+                  - generic [ref=e946]:
+                    - strong [ref=e947]: PolicyAllowed
+                    - paragraph [ref=e948]: "policy_allowed: Provider is allowed by tenant policy"
+                  - generic [ref=e951]:
+                    - strong [ref=e952]: EndpointSafe
+                    - paragraph [ref=e953]: "safe: Endpoint passed SSRF checks"
+                  - generic [ref=e956]:
+                    - strong [ref=e957]: Reachable
+                    - paragraph [ref=e958]: "reachable: Provider endpoint is reachable"
+                  - generic [ref=e961]:
+                    - strong [ref=e962]: Authenticated
+                    - paragraph [ref=e963]: "authenticated: Provider authentication succeeded or is not required"
+                  - generic [ref=e966]:
+                    - strong [ref=e967]: ModelCompatible
+                    - paragraph [ref=e968]: "compatible: Model configuration is usable"
+                  - generic [ref=e971]:
+                    - strong [ref=e972]: DimensionsCompatible
+                    - paragraph [ref=e973]: "compatible: Provider dimensions match store policy"
+                  - generic [ref=e976]:
+                    - strong [ref=e977]: Ready
+                    - paragraph [ref=e978]: "ready: All readiness conditions passed"
+              - generic [ref=e979]:
+                - button "Check readiness" [ref=e980] [cursor=pointer]
+                - generic [ref=e981]: No lifecycle action with connection
+        - generic [ref=e982]:
+          - generic [ref=e983]:
+            - generic [ref=e984]:
+              - text: Parser
+              - heading "1 option" [level=3] [ref=e985]
+            - generic [ref=e986]: "Selected: document_loader"
+          - article [ref=e988]:
+            - generic [ref=e989]:
+              - generic [ref=e990]:
+                - text: parser
+                - heading "document_loader" [level=4] [ref=e991]
+              - generic [ref=e992]:
+                - generic [ref=e993]: Selected
+                - generic [ref=e994]: ready
+            - generic [ref=e995]:
+              - generic [ref=e996]:
+                - generic [ref=e997]: Production
+                - generic [ref=e998]: legacy-adapter-v1
+              - generic [ref=e999]:
+                - heading "Capability matrix" [level=5] [ref=e1000]
+                - generic [ref=e1001]:
+                  - generic [ref=e1002]:
+                    - text: Inputs
+                    - strong [ref=e1003]: bytes, file
+                  - generic [ref=e1004]:
+                    - text: Outputs
+                    - strong [ref=e1005]: document_receipt, page_artifact
+                  - generic [ref=e1006]:
+                    - text: Dimensions
+                    - strong [ref=e1007]: not advertised
+                  - generic [ref=e1008]:
+                    - text: Batch
+                    - strong [ref=e1009]: not supported
+                  - generic [ref=e1010]:
+                    - text: Streaming
+                    - strong [ref=e1011]: not supported
+                  - generic [ref=e1012]:
+                    - text: Multimodal
+                    - strong [ref=e1013]: not supported
+                  - generic [ref=e1014]:
+                    - text: Network
+                    - strong [ref=e1015]: not required
+                  - generic [ref=e1016]:
+                    - text: Max batch
+                    - strong [ref=e1017]: not declared
+              - generic [ref=e1018]:
+                - heading "Safe config summary" [level=5] [ref=e1019]
+                - generic [ref=e1021]:
+                  - term [ref=e1022]: provider
+                  - definition [ref=e1023]: document_loader
+              - generic [ref=e1024]:
+                - heading "Collection policy preview" [level=5] [ref=e1025]
+                - generic [ref=e1026]:
+                  - generic [ref=e1027]:
+                    - generic [ref=e1028]: Decision
+                    - strong [ref=e1029]: allow
+                  - generic [ref=e1030]:
+                    - generic [ref=e1031]: Collection
+                    - strong [ref=e1032]: general
+                  - generic [ref=e1033]:
+                    - generic [ref=e1034]: Sensitive
+                    - strong [ref=e1035]: "no"
+              - generic [ref=e1036]:
+                - heading "Readiness conditions" [level=5] [ref=e1037]
+                - generic [ref=e1038]:
+                  - generic [ref=e1041]:
+                    - strong [ref=e1042]: Configured
+                    - paragraph [ref=e1043]: "configured: Required config is present"
+                  - generic [ref=e1046]:
+                    - strong [ref=e1047]: PolicyAllowed
+                    - paragraph [ref=e1048]: "policy_allowed: Provider is allowed by tenant policy"
+                  - generic [ref=e1051]:
+                    - strong [ref=e1052]: EndpointSafe
+                    - paragraph [ref=e1053]: "not_required: Provider does not require an external endpoint"
+                  - generic [ref=e1056]:
+                    - strong [ref=e1057]: Reachable
+                    - paragraph [ref=e1058]: "not_required: Provider endpoint is reachable"
+                  - generic [ref=e1061]:
+                    - strong [ref=e1062]: Authenticated
+                    - paragraph [ref=e1063]: "not_required: Provider authentication succeeded or is not required"
+                  - generic [ref=e1066]:
+                    - strong [ref=e1067]: ModelCompatible
+                    - paragraph [ref=e1068]: "compatible: Model configuration is usable"
+                  - generic [ref=e1071]:
+                    - strong [ref=e1072]: DimensionsCompatible
+                    - paragraph [ref=e1073]: "compatible: Provider dimensions match store policy"
+                  - generic [ref=e1076]:
+                    - strong [ref=e1077]: Ready
+                    - paragraph [ref=e1078]: "ready: All readiness conditions passed"
+              - generic [ref=e1079]:
+                - button "Check readiness" [ref=e1080] [cursor=pointer]
+                - generic [ref=e1081]: No lifecycle action and no connection attempt
+        - generic [ref=e1082]:
+          - generic [ref=e1083]:
+            - generic [ref=e1084]:
+              - text: Vector Store
+              - heading "3 options" [level=3] [ref=e1085]
+            - generic [ref=e1086]: "Selected: postgres"
+          - generic [ref=e1087]:
+            - article [ref=e1088]:
+              - generic [ref=e1089]:
+                - generic [ref=e1090]:
+                  - text: vector store
+                  - heading "postgres" [level=4] [ref=e1091]
+                - generic [ref=e1092]:
+                  - generic [ref=e1093]: Selected
+                  - generic [ref=e1094]: ready
+              - generic [ref=e1095]:
+                - generic [ref=e1096]:
+                  - generic [ref=e1097]: Production
+                  - generic [ref=e1098]: legacy-adapter-v1
+                - generic [ref=e1099]:
+                  - heading "Capability matrix" [level=5] [ref=e1100]
+                  - generic [ref=e1101]:
+                    - generic [ref=e1102]:
+                      - text: Inputs
+                      - strong [ref=e1103]: embedding
+                    - generic [ref=e1104]:
+                      - text: Outputs
+                      - strong [ref=e1105]: search_result
+                    - generic [ref=e1106]:
+                      - text: Dimensions
+                      - strong [ref=e1107]: 1024d
+                    - generic [ref=e1108]:
+                      - text: Batch
+                      - strong [ref=e1109]: not supported
+                    - generic [ref=e1110]:
+                      - text: Streaming
+                      - strong [ref=e1111]: not supported
+                    - generic [ref=e1112]:
+                      - text: Multimodal
+                      - strong [ref=e1113]: not supported
+                    - generic [ref=e1114]:
+                      - text: Network
+                      - strong [ref=e1115]: not required
+                    - generic [ref=e1116]:
+                      - text: Max batch
+                      - strong [ref=e1117]: not declared
+                - generic [ref=e1118]:
+                  - heading "Safe config summary" [level=5] [ref=e1119]
+                  - generic [ref=e1121]:
+                    - term [ref=e1122]: provider
+                    - definition [ref=e1123]: postgres
+                - generic [ref=e1124]:
+                  - heading "Collection policy preview" [level=5] [ref=e1125]
+                  - generic [ref=e1126]:
+                    - generic [ref=e1127]:
+                      - generic [ref=e1128]: Decision
+                      - strong [ref=e1129]: allow
+                    - generic [ref=e1130]:
+                      - generic [ref=e1131]: Collection
+                      - strong [ref=e1132]: general
+                    - generic [ref=e1133]:
+                      - generic [ref=e1134]: Sensitive
+                      - strong [ref=e1135]: "no"
+                - generic [ref=e1136]:
+                  - heading "Readiness conditions" [level=5] [ref=e1137]
+                  - generic [ref=e1138]:
+                    - generic [ref=e1141]:
+                      - strong [ref=e1142]: Configured
+                      - paragraph [ref=e1143]: "configured: Required config is present"
+                    - generic [ref=e1146]:
+                      - strong [ref=e1147]: PolicyAllowed
+                      - paragraph [ref=e1148]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e1151]:
+                      - strong [ref=e1152]: EndpointSafe
+                      - paragraph [ref=e1153]: "not_required: Provider does not require an external endpoint"
+                    - generic [ref=e1156]:
+                      - strong [ref=e1157]: Reachable
+                      - paragraph [ref=e1158]: "not_required: Provider does not require a network probe"
+                    - generic [ref=e1161]:
+                      - strong [ref=e1162]: Authenticated
+                      - paragraph [ref=e1163]: "not_required: Provider credentials are configured or not required"
+                    - generic [ref=e1166]:
+                      - strong [ref=e1167]: ModelCompatible
+                      - paragraph [ref=e1168]: "compatible: Model configuration is usable"
+                    - generic [ref=e1171]:
+                      - strong [ref=e1172]: DimensionsCompatible
+                      - paragraph [ref=e1173]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e1176]:
+                      - strong [ref=e1177]: Ready
+                      - paragraph [ref=e1178]: "ready: All readiness conditions passed"
+                - generic [ref=e1179]:
+                  - button "Check readiness" [ref=e1180] [cursor=pointer]
+                  - generic [ref=e1181]: No lifecycle action and no connection attempt
+            - article [ref=e1182]:
+              - generic [ref=e1183]:
+                - generic [ref=e1184]:
+                  - text: vector store
+                  - heading "qdrant" [level=4] [ref=e1185]
+                - generic [ref=e1187]: not_ready
+              - generic [ref=e1188]:
+                - generic [ref=e1189]:
+                  - generic [ref=e1190]: Production
+                  - generic [ref=e1191]: Requires config
+                  - generic [ref=e1192]: legacy-adapter-v1
+                - generic [ref=e1193]: "This option is visible for capability review but must not be treated as ready: readiness conditions failed."
+                - generic [ref=e1194]:
+                  - heading "Capability matrix" [level=5] [ref=e1195]
+                  - generic [ref=e1196]:
+                    - generic [ref=e1197]:
+                      - text: Inputs
+                      - strong [ref=e1198]: embedding
+                    - generic [ref=e1199]:
+                      - text: Outputs
+                      - strong [ref=e1200]: search_result
+                    - generic [ref=e1201]:
+                      - text: Dimensions
+                      - strong [ref=e1202]: 1024d, 2048d
+                    - generic [ref=e1203]:
+                      - text: Batch
+                      - strong [ref=e1204]: not supported
+                    - generic [ref=e1205]:
+                      - text: Streaming
+                      - strong [ref=e1206]: not supported
+                    - generic [ref=e1207]:
+                      - text: Multimodal
+                      - strong [ref=e1208]: not supported
+                    - generic [ref=e1209]:
+                      - text: Network
+                      - strong [ref=e1210]: required
+                    - generic [ref=e1211]:
+                      - text: Max batch
+                      - strong [ref=e1212]: not declared
+                - generic [ref=e1213]:
+                  - heading "Safe config summary" [level=5] [ref=e1214]
+                  - generic [ref=e1215]:
+                    - generic [ref=e1216]:
+                      - term [ref=e1217]: provider
+                      - definition [ref=e1218]: postgres
+                    - generic [ref=e1219]:
+                      - term [ref=e1220]: collection
+                      - definition [ref=e1221]: triple_hybrid_rag
+                    - generic [ref=e1222]:
+                      - term [ref=e1223]: store dimensions
+                      - definition [ref=e1224]: "1024"
+                - generic [ref=e1225]:
+                  - heading "Collection policy preview" [level=5] [ref=e1226]
+                  - generic [ref=e1227]:
+                    - generic [ref=e1228]:
+                      - generic [ref=e1229]: Decision
+                      - strong [ref=e1230]: allow
+                    - generic [ref=e1231]:
+                      - generic [ref=e1232]: Collection
+                      - strong [ref=e1233]: general
+                    - generic [ref=e1234]:
+                      - generic [ref=e1235]: Sensitive
+                      - strong [ref=e1236]: "no"
+                - generic [ref=e1237]:
+                  - heading "Readiness conditions" [level=5] [ref=e1238]
+                  - generic [ref=e1239]:
+                    - generic [ref=e1242]:
+                      - strong [ref=e1243]: Configured
+                      - paragraph [ref=e1244]: "missing_endpoint: External provider requires a safe endpoint URL before readiness can be checked"
+                    - generic [ref=e1247]:
+                      - strong [ref=e1248]: PolicyAllowed
+                      - paragraph [ref=e1249]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e1252]:
+                      - strong [ref=e1253]: EndpointSafe
+                      - paragraph [ref=e1254]: "missing_endpoint: No safe endpoint was provided"
+                    - generic [ref=e1257]:
+                      - strong [ref=e1258]: Reachable
+                      - paragraph [ref=e1259]: "not_checked: Provider config preview does not attempt network access"
+                    - generic [ref=e1262]:
+                      - strong [ref=e1263]: Authenticated
+                      - paragraph [ref=e1264]: "not_required: Provider credentials are configured or not required"
+                    - generic [ref=e1267]:
+                      - strong [ref=e1268]: ModelCompatible
+                      - paragraph [ref=e1269]: "compatible: Model configuration is usable"
+                    - generic [ref=e1272]:
+                      - strong [ref=e1273]: DimensionsCompatible
+                      - paragraph [ref=e1274]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e1277]:
+                      - strong [ref=e1278]: Ready
+                      - paragraph [ref=e1279]: "conditions_failed: One or more readiness conditions failed"
+                - generic [ref=e1280]:
+                  - generic [ref=e1281]: Configured:missing_endpoint
+                  - generic [ref=e1282]: EndpointSafe:missing_endpoint
+                  - generic [ref=e1283]: Reachable:not_checked
+                - generic [ref=e1284]:
+                  - button "Check readiness" [ref=e1285] [cursor=pointer]
+                  - generic [ref=e1286]: No lifecycle action and no connection attempt
+            - article [ref=e1287]:
+              - generic [ref=e1288]:
+                - generic [ref=e1289]:
+                  - text: vector store
+                  - heading "weaviate" [level=4] [ref=e1290]
+                - generic [ref=e1292]: not_ready
+              - generic [ref=e1293]:
+                - generic [ref=e1294]:
+                  - generic [ref=e1295]: Production
+                  - generic [ref=e1296]: Requires config
+                  - generic [ref=e1297]: legacy-adapter-v1
+                - generic [ref=e1298]: "This option is visible for capability review but must not be treated as ready: readiness conditions failed."
+                - generic [ref=e1299]:
+                  - heading "Capability matrix" [level=5] [ref=e1300]
+                  - generic [ref=e1301]:
+                    - generic [ref=e1302]:
+                      - text: Inputs
+                      - strong [ref=e1303]: embedding
+                    - generic [ref=e1304]:
+                      - text: Outputs
+                      - strong [ref=e1305]: search_result
+                    - generic [ref=e1306]:
+                      - text: Dimensions
+                      - strong [ref=e1307]: 1024d, 2048d
+                    - generic [ref=e1308]:
+                      - text: Batch
+                      - strong [ref=e1309]: not supported
+                    - generic [ref=e1310]:
+                      - text: Streaming
+                      - strong [ref=e1311]: not supported
+                    - generic [ref=e1312]:
+                      - text: Multimodal
+                      - strong [ref=e1313]: not supported
+                    - generic [ref=e1314]:
+                      - text: Network
+                      - strong [ref=e1315]: required
+                    - generic [ref=e1316]:
+                      - text: Max batch
+                      - strong [ref=e1317]: not declared
+                - generic [ref=e1318]:
+                  - heading "Safe config summary" [level=5] [ref=e1319]
+                  - generic [ref=e1320]:
+                    - generic [ref=e1321]:
+                      - term [ref=e1322]: provider
+                      - definition [ref=e1323]: postgres
+                    - generic [ref=e1324]:
+                      - term [ref=e1325]: collection
+                      - definition [ref=e1326]: TripleHybridRagChunk
+                    - generic [ref=e1327]:
+                      - term [ref=e1328]: store dimensions
+                      - definition [ref=e1329]: "1024"
+                - generic [ref=e1330]:
+                  - heading "Collection policy preview" [level=5] [ref=e1331]
+                  - generic [ref=e1332]:
+                    - generic [ref=e1333]:
+                      - generic [ref=e1334]: Decision
+                      - strong [ref=e1335]: allow
+                    - generic [ref=e1336]:
+                      - generic [ref=e1337]: Collection
+                      - strong [ref=e1338]: general
+                    - generic [ref=e1339]:
+                      - generic [ref=e1340]: Sensitive
+                      - strong [ref=e1341]: "no"
+                - generic [ref=e1342]:
+                  - heading "Readiness conditions" [level=5] [ref=e1343]
+                  - generic [ref=e1344]:
+                    - generic [ref=e1347]:
+                      - strong [ref=e1348]: Configured
+                      - paragraph [ref=e1349]: "missing_endpoint: External provider requires a safe endpoint URL before readiness can be checked"
+                    - generic [ref=e1352]:
+                      - strong [ref=e1353]: PolicyAllowed
+                      - paragraph [ref=e1354]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e1357]:
+                      - strong [ref=e1358]: EndpointSafe
+                      - paragraph [ref=e1359]: "missing_endpoint: No safe endpoint was provided"
+                    - generic [ref=e1362]:
+                      - strong [ref=e1363]: Reachable
+                      - paragraph [ref=e1364]: "not_checked: Provider config preview does not attempt network access"
+                    - generic [ref=e1367]:
+                      - strong [ref=e1368]: Authenticated
+                      - paragraph [ref=e1369]: "not_required: Provider credentials are configured or not required"
+                    - generic [ref=e1372]:
+                      - strong [ref=e1373]: ModelCompatible
+                      - paragraph [ref=e1374]: "compatible: Model configuration is usable"
+                    - generic [ref=e1377]:
+                      - strong [ref=e1378]: DimensionsCompatible
+                      - paragraph [ref=e1379]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e1382]:
+                      - strong [ref=e1383]: Ready
+                      - paragraph [ref=e1384]: "conditions_failed: One or more readiness conditions failed"
+                - generic [ref=e1385]:
+                  - generic [ref=e1386]: Configured:missing_endpoint
+                  - generic [ref=e1387]: EndpointSafe:missing_endpoint
+                  - generic [ref=e1388]: Reachable:not_checked
+                - generic [ref=e1389]:
+                  - button "Check readiness" [ref=e1390] [cursor=pointer]
+                  - generic [ref=e1391]: No lifecycle action and no connection attempt
+        - generic [ref=e1392]:
+          - generic [ref=e1393]:
+            - generic [ref=e1394]:
+              - text: Lexical Store
+              - heading "2 options" [level=3] [ref=e1395]
+            - generic [ref=e1396]: "Selected: postgres"
+          - generic [ref=e1397]:
+            - article [ref=e1398]:
+              - generic [ref=e1399]:
+                - generic [ref=e1400]:
+                  - text: lexical store
+                  - heading "bm25" [level=4] [ref=e1401]
+                - generic [ref=e1403]: ready
+              - generic [ref=e1404]:
+                - generic [ref=e1405]:
+                  - generic [ref=e1406]: Production
+                  - generic [ref=e1407]: legacy-adapter-v1
+                - generic [ref=e1408]:
+                  - heading "Capability matrix" [level=5] [ref=e1409]
+                  - generic [ref=e1410]:
+                    - generic [ref=e1411]:
+                      - text: Inputs
+                      - strong [ref=e1412]: text
+                    - generic [ref=e1413]:
+                      - text: Outputs
+                      - strong [ref=e1414]: search_result
+                    - generic [ref=e1415]:
+                      - text: Dimensions
+                      - strong [ref=e1416]: not advertised
+                    - generic [ref=e1417]:
+                      - text: Batch
+                      - strong [ref=e1418]: not supported
+                    - generic [ref=e1419]:
+                      - text: Streaming
+                      - strong [ref=e1420]: not supported
+                    - generic [ref=e1421]:
+                      - text: Multimodal
+                      - strong [ref=e1422]: not supported
+                    - generic [ref=e1423]:
+                      - text: Network
+                      - strong [ref=e1424]: not required
+                    - generic [ref=e1425]:
+                      - text: Max batch
+                      - strong [ref=e1426]: not declared
+                - generic [ref=e1427]:
+                  - heading "Safe config summary" [level=5] [ref=e1428]
+                  - generic [ref=e1430]:
+                    - term [ref=e1431]: provider
+                    - definition [ref=e1432]: postgres
+                - generic [ref=e1433]:
+                  - heading "Collection policy preview" [level=5] [ref=e1434]
+                  - generic [ref=e1435]:
+                    - generic [ref=e1436]:
+                      - generic [ref=e1437]: Decision
+                      - strong [ref=e1438]: allow
+                    - generic [ref=e1439]:
+                      - generic [ref=e1440]: Collection
+                      - strong [ref=e1441]: general
+                    - generic [ref=e1442]:
+                      - generic [ref=e1443]: Sensitive
+                      - strong [ref=e1444]: "no"
+                - generic [ref=e1445]:
+                  - heading "Readiness conditions" [level=5] [ref=e1446]
+                  - generic [ref=e1447]:
+                    - generic [ref=e1450]:
+                      - strong [ref=e1451]: Configured
+                      - paragraph [ref=e1452]: "configured: Required config is present"
+                    - generic [ref=e1455]:
+                      - strong [ref=e1456]: PolicyAllowed
+                      - paragraph [ref=e1457]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e1460]:
+                      - strong [ref=e1461]: EndpointSafe
+                      - paragraph [ref=e1462]: "not_required: Provider does not require an external endpoint"
+                    - generic [ref=e1465]:
+                      - strong [ref=e1466]: Reachable
+                      - paragraph [ref=e1467]: "not_required: Provider does not require a network probe"
+                    - generic [ref=e1470]:
+                      - strong [ref=e1471]: Authenticated
+                      - paragraph [ref=e1472]: "not_required: Provider credentials are configured or not required"
+                    - generic [ref=e1475]:
+                      - strong [ref=e1476]: ModelCompatible
+                      - paragraph [ref=e1477]: "compatible: Model configuration is usable"
+                    - generic [ref=e1480]:
+                      - strong [ref=e1481]: DimensionsCompatible
+                      - paragraph [ref=e1482]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e1485]:
+                      - strong [ref=e1486]: Ready
+                      - paragraph [ref=e1487]: "ready: All readiness conditions passed"
+                - generic [ref=e1488]:
+                  - button "Check readiness" [ref=e1489] [cursor=pointer]
+                  - generic [ref=e1490]: No lifecycle action and no connection attempt
+            - article [ref=e1491]:
+              - generic [ref=e1492]:
+                - generic [ref=e1493]:
+                  - text: lexical store
+                  - heading "postgres" [level=4] [ref=e1494]
+                - generic [ref=e1495]:
+                  - generic [ref=e1496]: Selected
+                  - generic [ref=e1497]: ready
+              - generic [ref=e1498]:
+                - generic [ref=e1499]:
+                  - generic [ref=e1500]: Production
+                  - generic [ref=e1501]: legacy-adapter-v1
+                - generic [ref=e1502]:
+                  - heading "Capability matrix" [level=5] [ref=e1503]
+                  - generic [ref=e1504]:
+                    - generic [ref=e1505]:
+                      - text: Inputs
+                      - strong [ref=e1506]: text
+                    - generic [ref=e1507]:
+                      - text: Outputs
+                      - strong [ref=e1508]: search_result
+                    - generic [ref=e1509]:
+                      - text: Dimensions
+                      - strong [ref=e1510]: not advertised
+                    - generic [ref=e1511]:
+                      - text: Batch
+                      - strong [ref=e1512]: not supported
+                    - generic [ref=e1513]:
+                      - text: Streaming
+                      - strong [ref=e1514]: not supported
+                    - generic [ref=e1515]:
+                      - text: Multimodal
+                      - strong [ref=e1516]: not supported
+                    - generic [ref=e1517]:
+                      - text: Network
+                      - strong [ref=e1518]: not required
+                    - generic [ref=e1519]:
+                      - text: Max batch
+                      - strong [ref=e1520]: not declared
+                - generic [ref=e1521]:
+                  - heading "Safe config summary" [level=5] [ref=e1522]
+                  - generic [ref=e1524]:
+                    - term [ref=e1525]: provider
+                    - definition [ref=e1526]: postgres
+                - generic [ref=e1527]:
+                  - heading "Collection policy preview" [level=5] [ref=e1528]
+                  - generic [ref=e1529]:
+                    - generic [ref=e1530]:
+                      - generic [ref=e1531]: Decision
+                      - strong [ref=e1532]: allow
+                    - generic [ref=e1533]:
+                      - generic [ref=e1534]: Collection
+                      - strong [ref=e1535]: general
+                    - generic [ref=e1536]:
+                      - generic [ref=e1537]: Sensitive
+                      - strong [ref=e1538]: "no"
+                - generic [ref=e1539]:
+                  - heading "Readiness conditions" [level=5] [ref=e1540]
+                  - generic [ref=e1541]:
+                    - generic [ref=e1544]:
+                      - strong [ref=e1545]: Configured
+                      - paragraph [ref=e1546]: "configured: Required config is present"
+                    - generic [ref=e1549]:
+                      - strong [ref=e1550]: PolicyAllowed
+                      - paragraph [ref=e1551]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e1554]:
+                      - strong [ref=e1555]: EndpointSafe
+                      - paragraph [ref=e1556]: "not_required: Provider does not require an external endpoint"
+                    - generic [ref=e1559]:
+                      - strong [ref=e1560]: Reachable
+                      - paragraph [ref=e1561]: "not_required: Provider does not require a network probe"
+                    - generic [ref=e1564]:
+                      - strong [ref=e1565]: Authenticated
+                      - paragraph [ref=e1566]: "not_required: Provider credentials are configured or not required"
+                    - generic [ref=e1569]:
+                      - strong [ref=e1570]: ModelCompatible
+                      - paragraph [ref=e1571]: "compatible: Model configuration is usable"
+                    - generic [ref=e1574]:
+                      - strong [ref=e1575]: DimensionsCompatible
+                      - paragraph [ref=e1576]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e1579]:
+                      - strong [ref=e1580]: Ready
+                      - paragraph [ref=e1581]: "ready: All readiness conditions passed"
+                - generic [ref=e1582]:
+                  - button "Check readiness" [ref=e1583] [cursor=pointer]
+                  - generic [ref=e1584]: No lifecycle action and no connection attempt
+        - generic [ref=e1585]:
+          - generic [ref=e1586]:
+            - generic [ref=e1587]:
+              - text: Graph Store
+              - heading "2 options" [level=3] [ref=e1588]
+            - generic [ref=e1589]: "Selected: postgres"
+          - generic [ref=e1590]:
+            - article [ref=e1591]:
+              - generic [ref=e1592]:
+                - generic [ref=e1593]:
+                  - text: graph store
+                  - heading "neo4j" [level=4] [ref=e1594]
+                - generic [ref=e1596]: not_ready
+              - generic [ref=e1597]:
+                - generic [ref=e1598]:
+                  - generic [ref=e1599]: Production
+                  - generic [ref=e1600]: Requires config
+                  - generic [ref=e1601]: legacy-adapter-v1
+                - generic [ref=e1602]: "This option is visible for capability review but must not be treated as ready: readiness conditions failed."
+                - generic [ref=e1603]:
+                  - heading "Capability matrix" [level=5] [ref=e1604]
+                  - generic [ref=e1605]:
+                    - generic [ref=e1606]:
+                      - text: Inputs
+                      - strong [ref=e1607]: text, entity_id
+                    - generic [ref=e1608]:
+                      - text: Outputs
+                      - strong [ref=e1609]: search_result, evidence_link, graph_edge, graph_path
+                    - generic [ref=e1610]:
+                      - text: Dimensions
+                      - strong [ref=e1611]: not advertised
+                    - generic [ref=e1612]:
+                      - text: Batch
+                      - strong [ref=e1613]: not supported
+                    - generic [ref=e1614]:
+                      - text: Streaming
+                      - strong [ref=e1615]: not supported
+                    - generic [ref=e1616]:
+                      - text: Multimodal
+                      - strong [ref=e1617]: not supported
+                    - generic [ref=e1618]:
+                      - text: Network
+                      - strong [ref=e1619]: required
+                    - generic [ref=e1620]:
+                      - text: Max batch
+                      - strong [ref=e1621]: not declared
+                - generic [ref=e1622]:
+                  - heading "Safe config summary" [level=5] [ref=e1623]
+                  - generic [ref=e1625]:
+                    - term [ref=e1626]: provider
+                    - definition [ref=e1627]: postgres
+                - generic [ref=e1628]:
+                  - heading "Collection policy preview" [level=5] [ref=e1629]
+                  - generic [ref=e1630]:
+                    - generic [ref=e1631]:
+                      - generic [ref=e1632]: Decision
+                      - strong [ref=e1633]: allow
+                    - generic [ref=e1634]:
+                      - generic [ref=e1635]: Collection
+                      - strong [ref=e1636]: general
+                    - generic [ref=e1637]:
+                      - generic [ref=e1638]: Sensitive
+                      - strong [ref=e1639]: "no"
+                - generic [ref=e1640]:
+                  - heading "Readiness conditions" [level=5] [ref=e1641]
+                  - generic [ref=e1642]:
+                    - generic [ref=e1645]:
+                      - strong [ref=e1646]: Configured
+                      - paragraph [ref=e1647]: "missing_endpoint: External provider requires a safe endpoint URL before readiness can be checked"
+                    - generic [ref=e1650]:
+                      - strong [ref=e1651]: PolicyAllowed
+                      - paragraph [ref=e1652]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e1655]:
+                      - strong [ref=e1656]: EndpointSafe
+                      - paragraph [ref=e1657]: "missing_endpoint: No safe endpoint was provided"
+                    - generic [ref=e1660]:
+                      - strong [ref=e1661]: Reachable
+                      - paragraph [ref=e1662]: "not_checked: Provider config preview does not attempt network access"
+                    - generic [ref=e1665]:
+                      - strong [ref=e1666]: Authenticated
+                      - paragraph [ref=e1667]: "not_required: Provider credentials are configured or not required"
+                    - generic [ref=e1670]:
+                      - strong [ref=e1671]: ModelCompatible
+                      - paragraph [ref=e1672]: "compatible: Model configuration is usable"
+                    - generic [ref=e1675]:
+                      - strong [ref=e1676]: DimensionsCompatible
+                      - paragraph [ref=e1677]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e1680]:
+                      - strong [ref=e1681]: Ready
+                      - paragraph [ref=e1682]: "conditions_failed: One or more readiness conditions failed"
+                - generic [ref=e1683]:
+                  - generic [ref=e1684]: Configured:missing_endpoint
+                  - generic [ref=e1685]: EndpointSafe:missing_endpoint
+                  - generic [ref=e1686]: Reachable:not_checked
+                - generic [ref=e1687]:
+                  - button "Check readiness" [ref=e1688] [cursor=pointer]
+                  - generic [ref=e1689]: No lifecycle action and no connection attempt
+            - article [ref=e1690]:
+              - generic [ref=e1691]:
+                - generic [ref=e1692]:
+                  - text: graph store
+                  - heading "postgres" [level=4] [ref=e1693]
+                - generic [ref=e1694]:
+                  - generic [ref=e1695]: Selected
+                  - generic [ref=e1696]: ready
+              - generic [ref=e1697]:
+                - generic [ref=e1698]:
+                  - generic [ref=e1699]: Production
+                  - generic [ref=e1700]: legacy-adapter-v1
+                - generic [ref=e1701]:
+                  - heading "Capability matrix" [level=5] [ref=e1702]
+                  - generic [ref=e1703]:
+                    - generic [ref=e1704]:
+                      - text: Inputs
+                      - strong [ref=e1705]: text, entity_id
+                    - generic [ref=e1706]:
+                      - text: Outputs
+                      - strong [ref=e1707]: search_result, evidence_link, graph_edge, graph_path
+                    - generic [ref=e1708]:
+                      - text: Dimensions
+                      - strong [ref=e1709]: not advertised
+                    - generic [ref=e1710]:
+                      - text: Batch
+                      - strong [ref=e1711]: not supported
+                    - generic [ref=e1712]:
+                      - text: Streaming
+                      - strong [ref=e1713]: not supported
+                    - generic [ref=e1714]:
+                      - text: Multimodal
+                      - strong [ref=e1715]: not supported
+                    - generic [ref=e1716]:
+                      - text: Network
+                      - strong [ref=e1717]: not required
+                    - generic [ref=e1718]:
+                      - text: Max batch
+                      - strong [ref=e1719]: not declared
+                - generic [ref=e1720]:
+                  - heading "Safe config summary" [level=5] [ref=e1721]
+                  - generic [ref=e1723]:
+                    - term [ref=e1724]: provider
+                    - definition [ref=e1725]: postgres
+                - generic [ref=e1726]:
+                  - heading "Collection policy preview" [level=5] [ref=e1727]
+                  - generic [ref=e1728]:
+                    - generic [ref=e1729]:
+                      - generic [ref=e1730]: Decision
+                      - strong [ref=e1731]: allow
+                    - generic [ref=e1732]:
+                      - generic [ref=e1733]: Collection
+                      - strong [ref=e1734]: general
+                    - generic [ref=e1735]:
+                      - generic [ref=e1736]: Sensitive
+                      - strong [ref=e1737]: "no"
+                - generic [ref=e1738]:
+                  - heading "Readiness conditions" [level=5] [ref=e1739]
+                  - generic [ref=e1740]:
+                    - generic [ref=e1743]:
+                      - strong [ref=e1744]: Configured
+                      - paragraph [ref=e1745]: "configured: Required config is present"
+                    - generic [ref=e1748]:
+                      - strong [ref=e1749]: PolicyAllowed
+                      - paragraph [ref=e1750]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e1753]:
+                      - strong [ref=e1754]: EndpointSafe
+                      - paragraph [ref=e1755]: "not_required: Provider does not require an external endpoint"
+                    - generic [ref=e1758]:
+                      - strong [ref=e1759]: Reachable
+                      - paragraph [ref=e1760]: "not_required: Provider does not require a network probe"
+                    - generic [ref=e1763]:
+                      - strong [ref=e1764]: Authenticated
+                      - paragraph [ref=e1765]: "not_required: Provider credentials are configured or not required"
+                    - generic [ref=e1768]:
+                      - strong [ref=e1769]: ModelCompatible
+                      - paragraph [ref=e1770]: "compatible: Model configuration is usable"
+                    - generic [ref=e1773]:
+                      - strong [ref=e1774]: DimensionsCompatible
+                      - paragraph [ref=e1775]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e1778]:
+                      - strong [ref=e1779]: Ready
+                      - paragraph [ref=e1780]: "ready: All readiness conditions passed"
+                - generic [ref=e1781]:
+                  - button "Check readiness" [ref=e1782] [cursor=pointer]
+                  - generic [ref=e1783]: No lifecycle action and no connection attempt
+        - generic [ref=e1784]:
+          - generic [ref=e1785]:
+            - generic [ref=e1786]:
+              - text: Memory Store
+              - heading "3 options" [level=3] [ref=e1787]
+            - generic [ref=e1788]: "Selected: postgres"
+          - generic [ref=e1789]:
+            - article [ref=e1790]:
+              - generic [ref=e1791]:
+                - generic [ref=e1792]:
+                  - text: memory store
+                  - heading "graphiti" [level=4] [ref=e1793]
+                - generic [ref=e1795]: not_ready
+              - generic [ref=e1796]:
+                - generic [ref=e1797]:
+                  - generic [ref=e1798]: Production
+                  - generic [ref=e1799]: Requires config
+                  - generic [ref=e1800]: legacy-adapter-v1
+                - generic [ref=e1801]: "This option is visible for capability review but must not be treated as ready: readiness conditions failed."
+                - generic [ref=e1802]:
+                  - heading "Capability matrix" [level=5] [ref=e1803]
+                  - generic [ref=e1804]:
+                    - generic [ref=e1805]:
+                      - text: Inputs
+                      - strong [ref=e1806]: text, memory_record
+                    - generic [ref=e1807]:
+                      - text: Outputs
+                      - strong [ref=e1808]: memory_record
+                    - generic [ref=e1809]:
+                      - text: Dimensions
+                      - strong [ref=e1810]: not advertised
+                    - generic [ref=e1811]:
+                      - text: Batch
+                      - strong [ref=e1812]: not supported
+                    - generic [ref=e1813]:
+                      - text: Streaming
+                      - strong [ref=e1814]: not supported
+                    - generic [ref=e1815]:
+                      - text: Multimodal
+                      - strong [ref=e1816]: not supported
+                    - generic [ref=e1817]:
+                      - text: Network
+                      - strong [ref=e1818]: required
+                    - generic [ref=e1819]:
+                      - text: Max batch
+                      - strong [ref=e1820]: not declared
+                - generic [ref=e1821]:
+                  - heading "Safe config summary" [level=5] [ref=e1822]
+                  - generic [ref=e1823]:
+                    - generic [ref=e1824]:
+                      - term [ref=e1825]: provider
+                      - definition [ref=e1826]: postgres
+                    - generic [ref=e1827]:
+                      - term [ref=e1828]: timeout
+                      - definition [ref=e1829]: "10"
+                - generic [ref=e1830]:
+                  - heading "Collection policy preview" [level=5] [ref=e1831]
+                  - generic [ref=e1832]:
+                    - generic [ref=e1833]:
+                      - generic [ref=e1834]: Decision
+                      - strong [ref=e1835]: allow
+                    - generic [ref=e1836]:
+                      - generic [ref=e1837]: Collection
+                      - strong [ref=e1838]: general
+                    - generic [ref=e1839]:
+                      - generic [ref=e1840]: Sensitive
+                      - strong [ref=e1841]: "no"
+                - generic [ref=e1842]:
+                  - heading "Readiness conditions" [level=5] [ref=e1843]
+                  - generic [ref=e1844]:
+                    - generic [ref=e1847]:
+                      - strong [ref=e1848]: Configured
+                      - paragraph [ref=e1849]: "missing_api_key: Provider requires an API key before readiness can be checked"
+                    - generic [ref=e1852]:
+                      - strong [ref=e1853]: PolicyAllowed
+                      - paragraph [ref=e1854]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e1857]:
+                      - strong [ref=e1858]: EndpointSafe
+                      - paragraph [ref=e1859]: "missing_endpoint: No safe endpoint was provided"
+                    - generic [ref=e1862]:
+                      - strong [ref=e1863]: Reachable
+                      - paragraph [ref=e1864]: "not_checked: Provider config preview does not attempt network access"
+                    - generic [ref=e1867]:
+                      - strong [ref=e1868]: Authenticated
+                      - paragraph [ref=e1869]: "missing_api_key: Provider credentials are configured or not required"
+                    - generic [ref=e1872]:
+                      - strong [ref=e1873]: ModelCompatible
+                      - paragraph [ref=e1874]: "compatible: Model configuration is usable"
+                    - generic [ref=e1877]:
+                      - strong [ref=e1878]: DimensionsCompatible
+                      - paragraph [ref=e1879]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e1882]:
+                      - strong [ref=e1883]: Ready
+                      - paragraph [ref=e1884]: "conditions_failed: One or more readiness conditions failed"
+                - generic [ref=e1885]:
+                  - generic [ref=e1886]: Configured:missing_api_key
+                  - generic [ref=e1887]: EndpointSafe:missing_endpoint
+                  - generic [ref=e1888]: Reachable:not_checked
+                  - generic [ref=e1889]: Authenticated:missing_api_key
+                - generic [ref=e1890]:
+                  - button "Check readiness" [ref=e1891] [cursor=pointer]
+                  - generic [ref=e1892]: No lifecycle action and no connection attempt
+            - article [ref=e1893]:
+              - generic [ref=e1894]:
+                - generic [ref=e1895]:
+                  - text: memory store
+                  - heading "mem0" [level=4] [ref=e1896]
+                - generic [ref=e1898]: not_ready
+              - generic [ref=e1899]:
+                - generic [ref=e1900]:
+                  - generic [ref=e1901]: Production
+                  - generic [ref=e1902]: Requires config
+                  - generic [ref=e1903]: legacy-adapter-v1
+                - generic [ref=e1904]: "This option is visible for capability review but must not be treated as ready: readiness conditions failed."
+                - generic [ref=e1905]:
+                  - heading "Capability matrix" [level=5] [ref=e1906]
+                  - generic [ref=e1907]:
+                    - generic [ref=e1908]:
+                      - text: Inputs
+                      - strong [ref=e1909]: text, memory_record
+                    - generic [ref=e1910]:
+                      - text: Outputs
+                      - strong [ref=e1911]: memory_record
+                    - generic [ref=e1912]:
+                      - text: Dimensions
+                      - strong [ref=e1913]: not advertised
+                    - generic [ref=e1914]:
+                      - text: Batch
+                      - strong [ref=e1915]: not supported
+                    - generic [ref=e1916]:
+                      - text: Streaming
+                      - strong [ref=e1917]: not supported
+                    - generic [ref=e1918]:
+                      - text: Multimodal
+                      - strong [ref=e1919]: not supported
+                    - generic [ref=e1920]:
+                      - text: Network
+                      - strong [ref=e1921]: required
+                    - generic [ref=e1922]:
+                      - text: Max batch
+                      - strong [ref=e1923]: not declared
+                - generic [ref=e1924]:
+                  - heading "Safe config summary" [level=5] [ref=e1925]
+                  - generic [ref=e1926]:
+                    - generic [ref=e1927]:
+                      - term [ref=e1928]: provider
+                      - definition [ref=e1929]: postgres
+                    - generic [ref=e1930]:
+                      - term [ref=e1931]: timeout
+                      - definition [ref=e1932]: "10"
+                - generic [ref=e1933]:
+                  - heading "Collection policy preview" [level=5] [ref=e1934]
+                  - generic [ref=e1935]:
+                    - generic [ref=e1936]:
+                      - generic [ref=e1937]: Decision
+                      - strong [ref=e1938]: allow
+                    - generic [ref=e1939]:
+                      - generic [ref=e1940]: Collection
+                      - strong [ref=e1941]: general
+                    - generic [ref=e1942]:
+                      - generic [ref=e1943]: Sensitive
+                      - strong [ref=e1944]: "no"
+                - generic [ref=e1945]:
+                  - heading "Readiness conditions" [level=5] [ref=e1946]
+                  - generic [ref=e1947]:
+                    - generic [ref=e1950]:
+                      - strong [ref=e1951]: Configured
+                      - paragraph [ref=e1952]: "missing_api_key: Provider requires an API key before readiness can be checked"
+                    - generic [ref=e1955]:
+                      - strong [ref=e1956]: PolicyAllowed
+                      - paragraph [ref=e1957]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e1960]:
+                      - strong [ref=e1961]: EndpointSafe
+                      - paragraph [ref=e1962]: "missing_endpoint: No safe endpoint was provided"
+                    - generic [ref=e1965]:
+                      - strong [ref=e1966]: Reachable
+                      - paragraph [ref=e1967]: "not_checked: Provider config preview does not attempt network access"
+                    - generic [ref=e1970]:
+                      - strong [ref=e1971]: Authenticated
+                      - paragraph [ref=e1972]: "missing_api_key: Provider credentials are configured or not required"
+                    - generic [ref=e1975]:
+                      - strong [ref=e1976]: ModelCompatible
+                      - paragraph [ref=e1977]: "compatible: Model configuration is usable"
+                    - generic [ref=e1980]:
+                      - strong [ref=e1981]: DimensionsCompatible
+                      - paragraph [ref=e1982]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e1985]:
+                      - strong [ref=e1986]: Ready
+                      - paragraph [ref=e1987]: "conditions_failed: One or more readiness conditions failed"
+                - generic [ref=e1988]:
+                  - generic [ref=e1989]: Configured:missing_api_key
+                  - generic [ref=e1990]: EndpointSafe:missing_endpoint
+                  - generic [ref=e1991]: Reachable:not_checked
+                  - generic [ref=e1992]: Authenticated:missing_api_key
+                - generic [ref=e1993]:
+                  - button "Check readiness" [ref=e1994] [cursor=pointer]
+                  - generic [ref=e1995]: No lifecycle action and no connection attempt
+            - article [ref=e1996]:
+              - generic [ref=e1997]:
+                - generic [ref=e1998]:
+                  - text: memory store
+                  - heading "postgres" [level=4] [ref=e1999]
+                - generic [ref=e2000]:
+                  - generic [ref=e2001]: Selected
+                  - generic [ref=e2002]: ready
+              - generic [ref=e2003]:
+                - generic [ref=e2004]:
+                  - generic [ref=e2005]: Production
+                  - generic [ref=e2006]: legacy-adapter-v1
+                - generic [ref=e2007]:
+                  - heading "Capability matrix" [level=5] [ref=e2008]
+                  - generic [ref=e2009]:
+                    - generic [ref=e2010]:
+                      - text: Inputs
+                      - strong [ref=e2011]: text, memory_record
+                    - generic [ref=e2012]:
+                      - text: Outputs
+                      - strong [ref=e2013]: memory_record
+                    - generic [ref=e2014]:
+                      - text: Dimensions
+                      - strong [ref=e2015]: not advertised
+                    - generic [ref=e2016]:
+                      - text: Batch
+                      - strong [ref=e2017]: not supported
+                    - generic [ref=e2018]:
+                      - text: Streaming
+                      - strong [ref=e2019]: not supported
+                    - generic [ref=e2020]:
+                      - text: Multimodal
+                      - strong [ref=e2021]: not supported
+                    - generic [ref=e2022]:
+                      - text: Network
+                      - strong [ref=e2023]: not required
+                    - generic [ref=e2024]:
+                      - text: Max batch
+                      - strong [ref=e2025]: not declared
+                - generic [ref=e2026]:
+                  - heading "Safe config summary" [level=5] [ref=e2027]
+                  - generic [ref=e2029]:
+                    - term [ref=e2030]: provider
+                    - definition [ref=e2031]: postgres
+                - generic [ref=e2032]:
+                  - heading "Collection policy preview" [level=5] [ref=e2033]
+                  - generic [ref=e2034]:
+                    - generic [ref=e2035]:
+                      - generic [ref=e2036]: Decision
+                      - strong [ref=e2037]: allow
+                    - generic [ref=e2038]:
+                      - generic [ref=e2039]: Collection
+                      - strong [ref=e2040]: general
+                    - generic [ref=e2041]:
+                      - generic [ref=e2042]: Sensitive
+                      - strong [ref=e2043]: "no"
+                - generic [ref=e2044]:
+                  - heading "Readiness conditions" [level=5] [ref=e2045]
+                  - generic [ref=e2046]:
+                    - generic [ref=e2049]:
+                      - strong [ref=e2050]: Configured
+                      - paragraph [ref=e2051]: "configured: Required config is present"
+                    - generic [ref=e2054]:
+                      - strong [ref=e2055]: PolicyAllowed
+                      - paragraph [ref=e2056]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e2059]:
+                      - strong [ref=e2060]: EndpointSafe
+                      - paragraph [ref=e2061]: "not_required: Provider does not require an external endpoint"
+                    - generic [ref=e2064]:
+                      - strong [ref=e2065]: Reachable
+                      - paragraph [ref=e2066]: "not_required: Provider does not require a network probe"
+                    - generic [ref=e2069]:
+                      - strong [ref=e2070]: Authenticated
+                      - paragraph [ref=e2071]: "not_required: Provider credentials are configured or not required"
+                    - generic [ref=e2074]:
+                      - strong [ref=e2075]: ModelCompatible
+                      - paragraph [ref=e2076]: "compatible: Model configuration is usable"
+                    - generic [ref=e2079]:
+                      - strong [ref=e2080]: DimensionsCompatible
+                      - paragraph [ref=e2081]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e2084]:
+                      - strong [ref=e2085]: Ready
+                      - paragraph [ref=e2086]: "ready: All readiness conditions passed"
+                - generic [ref=e2087]:
+                  - button "Check readiness" [ref=e2088] [cursor=pointer]
+                  - generic [ref=e2089]: No lifecycle action and no connection attempt
+        - generic [ref=e2090]:
+          - generic [ref=e2091]:
+            - generic [ref=e2092]:
+              - text: Web Search
+              - heading "4 options" [level=3] [ref=e2093]
+            - generic [ref=e2094]: "Selected: disabled"
+          - generic [ref=e2095]:
+            - article [ref=e2096]:
+              - generic [ref=e2097]:
+                - generic [ref=e2098]:
+                  - text: web search
+                  - heading "brave" [level=4] [ref=e2099]
+                - generic [ref=e2101]: not_ready
+              - generic [ref=e2102]:
+                - generic [ref=e2103]:
+                  - generic [ref=e2104]: Production
+                  - generic [ref=e2105]: Requires config
+                  - generic [ref=e2106]: legacy-adapter-v1
+                - generic [ref=e2107]: "This option is visible for capability review but must not be treated as ready: readiness conditions failed."
+                - generic [ref=e2108]:
+                  - heading "Capability matrix" [level=5] [ref=e2109]
+                  - generic [ref=e2110]:
+                    - generic [ref=e2111]:
+                      - text: Inputs
+                      - strong [ref=e2112]: text
+                    - generic [ref=e2113]:
+                      - text: Outputs
+                      - strong [ref=e2114]: web_search_result
+                    - generic [ref=e2115]:
+                      - text: Dimensions
+                      - strong [ref=e2116]: not advertised
+                    - generic [ref=e2117]:
+                      - text: Batch
+                      - strong [ref=e2118]: not supported
+                    - generic [ref=e2119]:
+                      - text: Streaming
+                      - strong [ref=e2120]: not supported
+                    - generic [ref=e2121]:
+                      - text: Multimodal
+                      - strong [ref=e2122]: not supported
+                    - generic [ref=e2123]:
+                      - text: Network
+                      - strong [ref=e2124]: required
+                    - generic [ref=e2125]:
+                      - text: Max batch
+                      - strong [ref=e2126]: not declared
+                - generic [ref=e2127]:
+                  - heading "Safe config summary" [level=5] [ref=e2128]
+                  - generic [ref=e2129]:
+                    - generic [ref=e2130]:
+                      - term [ref=e2131]: provider
+                      - definition [ref=e2132]: disabled
+                    - generic [ref=e2133]:
+                      - term [ref=e2134]: endpoint url
+                      - definition [ref=e2135]: https://api.search.brave.com/res/v1/web/search
+                    - generic [ref=e2136]:
+                      - term [ref=e2137]: enabled
+                      - definition [ref=e2138]: "false"
+                - generic [ref=e2139]:
+                  - heading "Collection policy preview" [level=5] [ref=e2140]
+                  - generic [ref=e2141]:
+                    - generic [ref=e2142]:
+                      - generic [ref=e2143]: Decision
+                      - strong [ref=e2144]: allow
+                    - generic [ref=e2145]:
+                      - generic [ref=e2146]: Collection
+                      - strong [ref=e2147]: general
+                    - generic [ref=e2148]:
+                      - generic [ref=e2149]: Sensitive
+                      - strong [ref=e2150]: "no"
+                - generic [ref=e2151]:
+                  - heading "Readiness conditions" [level=5] [ref=e2152]
+                  - generic [ref=e2153]:
+                    - generic [ref=e2156]:
+                      - strong [ref=e2157]: Configured
+                      - paragraph [ref=e2158]: "missing_api_key: Provider requires an API key before readiness can be checked"
+                    - generic [ref=e2161]:
+                      - strong [ref=e2162]: PolicyAllowed
+                      - paragraph [ref=e2163]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e2166]:
+                      - strong [ref=e2167]: EndpointSafe
+                      - paragraph [ref=e2168]: "safe: Endpoint passed SSRF checks"
+                    - generic [ref=e2171]:
+                      - strong [ref=e2172]: Reachable
+                      - paragraph [ref=e2173]: "not_checked: Provider config preview does not attempt network access"
+                    - generic [ref=e2176]:
+                      - strong [ref=e2177]: Authenticated
+                      - paragraph [ref=e2178]: "missing_api_key: Provider credentials are configured or not required"
+                    - generic [ref=e2181]:
+                      - strong [ref=e2182]: ModelCompatible
+                      - paragraph [ref=e2183]: "compatible: Model configuration is usable"
+                    - generic [ref=e2186]:
+                      - strong [ref=e2187]: DimensionsCompatible
+                      - paragraph [ref=e2188]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e2191]:
+                      - strong [ref=e2192]: Ready
+                      - paragraph [ref=e2193]: "conditions_failed: One or more readiness conditions failed"
+                - generic [ref=e2194]:
+                  - generic [ref=e2195]: Configured:missing_api_key
+                  - generic [ref=e2196]: Reachable:not_checked
+                  - generic [ref=e2197]: Authenticated:missing_api_key
+                - generic [ref=e2198]:
+                  - button "Check readiness" [ref=e2199] [cursor=pointer]
+                  - generic [ref=e2200]: No lifecycle action and no connection attempt
+            - article [ref=e2201]:
+              - generic [ref=e2202]:
+                - generic [ref=e2203]:
+                  - text: web search
+                  - heading "disabled" [level=4] [ref=e2204]
+                - generic [ref=e2205]:
+                  - generic [ref=e2206]: Selected
+                  - generic [ref=e2207]: ready
+              - generic [ref=e2208]:
+                - generic [ref=e2209]:
+                  - generic [ref=e2210]: Production
+                  - generic [ref=e2211]: legacy-adapter-v1
+                - generic [ref=e2212]:
+                  - heading "Capability matrix" [level=5] [ref=e2213]
+                  - generic [ref=e2214]:
+                    - generic [ref=e2215]:
+                      - text: Inputs
+                      - strong [ref=e2216]: text
+                    - generic [ref=e2217]:
+                      - text: Outputs
+                      - strong [ref=e2218]: web_search_result
+                    - generic [ref=e2219]:
+                      - text: Dimensions
+                      - strong [ref=e2220]: not advertised
+                    - generic [ref=e2221]:
+                      - text: Batch
+                      - strong [ref=e2222]: not supported
+                    - generic [ref=e2223]:
+                      - text: Streaming
+                      - strong [ref=e2224]: not supported
+                    - generic [ref=e2225]:
+                      - text: Multimodal
+                      - strong [ref=e2226]: not supported
+                    - generic [ref=e2227]:
+                      - text: Network
+                      - strong [ref=e2228]: not required
+                    - generic [ref=e2229]:
+                      - text: Max batch
+                      - strong [ref=e2230]: not declared
+                - generic [ref=e2231]:
+                  - heading "Safe config summary" [level=5] [ref=e2232]
+                  - generic [ref=e2233]:
+                    - generic [ref=e2234]:
+                      - term [ref=e2235]: provider
+                      - definition [ref=e2236]: disabled
+                    - generic [ref=e2237]:
+                      - term [ref=e2238]: enabled
+                      - definition [ref=e2239]: "false"
+                - generic [ref=e2240]:
+                  - heading "Collection policy preview" [level=5] [ref=e2241]
+                  - generic [ref=e2242]:
+                    - generic [ref=e2243]:
+                      - generic [ref=e2244]: Decision
+                      - strong [ref=e2245]: allow
+                    - generic [ref=e2246]:
+                      - generic [ref=e2247]: Collection
+                      - strong [ref=e2248]: general
+                    - generic [ref=e2249]:
+                      - generic [ref=e2250]: Sensitive
+                      - strong [ref=e2251]: "no"
+                - generic [ref=e2252]:
+                  - heading "Readiness conditions" [level=5] [ref=e2253]
+                  - generic [ref=e2254]:
+                    - generic [ref=e2257]:
+                      - strong [ref=e2258]: Configured
+                      - paragraph [ref=e2259]: "configured: Required config is present"
+                    - generic [ref=e2262]:
+                      - strong [ref=e2263]: PolicyAllowed
+                      - paragraph [ref=e2264]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e2267]:
+                      - strong [ref=e2268]: EndpointSafe
+                      - paragraph [ref=e2269]: "not_required: Provider does not require an external endpoint"
+                    - generic [ref=e2272]:
+                      - strong [ref=e2273]: Reachable
+                      - paragraph [ref=e2274]: "not_required: Provider endpoint is reachable"
+                    - generic [ref=e2277]:
+                      - strong [ref=e2278]: Authenticated
+                      - paragraph [ref=e2279]: "not_required: Provider authentication succeeded or is not required"
+                    - generic [ref=e2282]:
+                      - strong [ref=e2283]: ModelCompatible
+                      - paragraph [ref=e2284]: "compatible: Model configuration is usable"
+                    - generic [ref=e2287]:
+                      - strong [ref=e2288]: DimensionsCompatible
+                      - paragraph [ref=e2289]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e2292]:
+                      - strong [ref=e2293]: Ready
+                      - paragraph [ref=e2294]: "ready: All readiness conditions passed"
+                - generic [ref=e2295]:
+                  - button "Check readiness" [ref=e2296] [cursor=pointer]
+                  - generic [ref=e2297]: No lifecycle action and no connection attempt
+            - article [ref=e2298]:
+              - generic [ref=e2299]:
+                - generic [ref=e2300]:
+                  - text: web search
+                  - heading "exa" [level=4] [ref=e2301]
+                - generic [ref=e2303]: not_ready
+              - generic [ref=e2304]:
+                - generic [ref=e2305]:
+                  - generic [ref=e2306]: Production
+                  - generic [ref=e2307]: Requires config
+                  - generic [ref=e2308]: legacy-adapter-v1
+                - generic [ref=e2309]: "This option is visible for capability review but must not be treated as ready: readiness conditions failed."
+                - generic [ref=e2310]:
+                  - heading "Capability matrix" [level=5] [ref=e2311]
+                  - generic [ref=e2312]:
+                    - generic [ref=e2313]:
+                      - text: Inputs
+                      - strong [ref=e2314]: text
+                    - generic [ref=e2315]:
+                      - text: Outputs
+                      - strong [ref=e2316]: web_search_result
+                    - generic [ref=e2317]:
+                      - text: Dimensions
+                      - strong [ref=e2318]: not advertised
+                    - generic [ref=e2319]:
+                      - text: Batch
+                      - strong [ref=e2320]: not supported
+                    - generic [ref=e2321]:
+                      - text: Streaming
+                      - strong [ref=e2322]: not supported
+                    - generic [ref=e2323]:
+                      - text: Multimodal
+                      - strong [ref=e2324]: not supported
+                    - generic [ref=e2325]:
+                      - text: Network
+                      - strong [ref=e2326]: required
+                    - generic [ref=e2327]:
+                      - text: Max batch
+                      - strong [ref=e2328]: not declared
+                - generic [ref=e2329]:
+                  - heading "Safe config summary" [level=5] [ref=e2330]
+                  - generic [ref=e2331]:
+                    - generic [ref=e2332]:
+                      - term [ref=e2333]: provider
+                      - definition [ref=e2334]: disabled
+                    - generic [ref=e2335]:
+                      - term [ref=e2336]: endpoint url
+                      - definition [ref=e2337]: https://api.exa.ai/search
+                    - generic [ref=e2338]:
+                      - term [ref=e2339]: enabled
+                      - definition [ref=e2340]: "false"
+                - generic [ref=e2341]:
+                  - heading "Collection policy preview" [level=5] [ref=e2342]
+                  - generic [ref=e2343]:
+                    - generic [ref=e2344]:
+                      - generic [ref=e2345]: Decision
+                      - strong [ref=e2346]: allow
+                    - generic [ref=e2347]:
+                      - generic [ref=e2348]: Collection
+                      - strong [ref=e2349]: general
+                    - generic [ref=e2350]:
+                      - generic [ref=e2351]: Sensitive
+                      - strong [ref=e2352]: "no"
+                - generic [ref=e2353]:
+                  - heading "Readiness conditions" [level=5] [ref=e2354]
+                  - generic [ref=e2355]:
+                    - generic [ref=e2358]:
+                      - strong [ref=e2359]: Configured
+                      - paragraph [ref=e2360]: "missing_api_key: Provider requires an API key before readiness can be checked"
+                    - generic [ref=e2363]:
+                      - strong [ref=e2364]: PolicyAllowed
+                      - paragraph [ref=e2365]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e2368]:
+                      - strong [ref=e2369]: EndpointSafe
+                      - paragraph [ref=e2370]: "safe: Endpoint passed SSRF checks"
+                    - generic [ref=e2373]:
+                      - strong [ref=e2374]: Reachable
+                      - paragraph [ref=e2375]: "not_checked: Provider config preview does not attempt network access"
+                    - generic [ref=e2378]:
+                      - strong [ref=e2379]: Authenticated
+                      - paragraph [ref=e2380]: "missing_api_key: Provider credentials are configured or not required"
+                    - generic [ref=e2383]:
+                      - strong [ref=e2384]: ModelCompatible
+                      - paragraph [ref=e2385]: "compatible: Model configuration is usable"
+                    - generic [ref=e2388]:
+                      - strong [ref=e2389]: DimensionsCompatible
+                      - paragraph [ref=e2390]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e2393]:
+                      - strong [ref=e2394]: Ready
+                      - paragraph [ref=e2395]: "conditions_failed: One or more readiness conditions failed"
+                - generic [ref=e2396]:
+                  - generic [ref=e2397]: Configured:missing_api_key
+                  - generic [ref=e2398]: Reachable:not_checked
+                  - generic [ref=e2399]: Authenticated:missing_api_key
+                - generic [ref=e2400]:
+                  - button "Check readiness" [ref=e2401] [cursor=pointer]
+                  - generic [ref=e2402]: No lifecycle action and no connection attempt
+            - article [ref=e2403]:
+              - generic [ref=e2404]:
+                - generic [ref=e2405]:
+                  - text: web search
+                  - heading "searxng" [level=4] [ref=e2406]
+                - generic [ref=e2408]: not_ready
+              - generic [ref=e2409]:
+                - generic [ref=e2410]:
+                  - generic [ref=e2411]: Production
+                  - generic [ref=e2412]: Requires config
+                  - generic [ref=e2413]: legacy-adapter-v1
+                - generic [ref=e2414]: "This option is visible for capability review but must not be treated as ready: readiness conditions failed."
+                - generic [ref=e2415]:
+                  - heading "Capability matrix" [level=5] [ref=e2416]
+                  - generic [ref=e2417]:
+                    - generic [ref=e2418]:
+                      - text: Inputs
+                      - strong [ref=e2419]: text
+                    - generic [ref=e2420]:
+                      - text: Outputs
+                      - strong [ref=e2421]: web_search_result
+                    - generic [ref=e2422]:
+                      - text: Dimensions
+                      - strong [ref=e2423]: not advertised
+                    - generic [ref=e2424]:
+                      - text: Batch
+                      - strong [ref=e2425]: not supported
+                    - generic [ref=e2426]:
+                      - text: Streaming
+                      - strong [ref=e2427]: not supported
+                    - generic [ref=e2428]:
+                      - text: Multimodal
+                      - strong [ref=e2429]: not supported
+                    - generic [ref=e2430]:
+                      - text: Network
+                      - strong [ref=e2431]: required
+                    - generic [ref=e2432]:
+                      - text: Max batch
+                      - strong [ref=e2433]: not declared
+                - generic [ref=e2434]:
+                  - heading "Safe config summary" [level=5] [ref=e2435]
+                  - generic [ref=e2436]:
+                    - generic [ref=e2437]:
+                      - term [ref=e2438]: provider
+                      - definition [ref=e2439]: disabled
+                    - generic [ref=e2440]:
+                      - term [ref=e2441]: enabled
+                      - definition [ref=e2442]: "false"
+                - generic [ref=e2443]:
+                  - heading "Collection policy preview" [level=5] [ref=e2444]
+                  - generic [ref=e2445]:
+                    - generic [ref=e2446]:
+                      - generic [ref=e2447]: Decision
+                      - strong [ref=e2448]: allow
+                    - generic [ref=e2449]:
+                      - generic [ref=e2450]: Collection
+                      - strong [ref=e2451]: general
+                    - generic [ref=e2452]:
+                      - generic [ref=e2453]: Sensitive
+                      - strong [ref=e2454]: "no"
+                - generic [ref=e2455]:
+                  - heading "Readiness conditions" [level=5] [ref=e2456]
+                  - generic [ref=e2457]:
+                    - generic [ref=e2460]:
+                      - strong [ref=e2461]: Configured
+                      - paragraph [ref=e2462]: "missing_endpoint: External provider requires a safe endpoint URL before readiness can be checked"
+                    - generic [ref=e2465]:
+                      - strong [ref=e2466]: PolicyAllowed
+                      - paragraph [ref=e2467]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e2470]:
+                      - strong [ref=e2471]: EndpointSafe
+                      - paragraph [ref=e2472]: "missing_endpoint: No safe endpoint was provided"
+                    - generic [ref=e2475]:
+                      - strong [ref=e2476]: Reachable
+                      - paragraph [ref=e2477]: "not_checked: Provider config preview does not attempt network access"
+                    - generic [ref=e2480]:
+                      - strong [ref=e2481]: Authenticated
+                      - paragraph [ref=e2482]: "not_required: Provider credentials are configured or not required"
+                    - generic [ref=e2485]:
+                      - strong [ref=e2486]: ModelCompatible
+                      - paragraph [ref=e2487]: "compatible: Model configuration is usable"
+                    - generic [ref=e2490]:
+                      - strong [ref=e2491]: DimensionsCompatible
+                      - paragraph [ref=e2492]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e2495]:
+                      - strong [ref=e2496]: Ready
+                      - paragraph [ref=e2497]: "conditions_failed: One or more readiness conditions failed"
+                - generic [ref=e2498]:
+                  - generic [ref=e2499]: Configured:missing_endpoint
+                  - generic [ref=e2500]: EndpointSafe:missing_endpoint
+                  - generic [ref=e2501]: Reachable:not_checked
+                - generic [ref=e2502]:
+                  - button "Check readiness" [ref=e2503] [cursor=pointer]
+                  - generic [ref=e2504]: No lifecycle action and no connection attempt
+        - generic [ref=e2505]:
+          - generic [ref=e2506]:
+            - generic [ref=e2507]:
+              - text: Object Storage
+              - heading "2 options" [level=3] [ref=e2508]
+            - generic [ref=e2509]: "Selected: local"
+          - generic [ref=e2510]:
+            - article [ref=e2511]:
+              - generic [ref=e2512]:
+                - generic [ref=e2513]:
+                  - text: object storage
+                  - heading "local" [level=4] [ref=e2514]
+                - generic [ref=e2515]:
+                  - generic [ref=e2516]: Selected
+                  - generic [ref=e2517]: ready
+              - generic [ref=e2518]:
+                - generic [ref=e2519]:
+                  - generic [ref=e2520]: Production
+                  - generic [ref=e2521]: legacy-adapter-v1
+                - generic [ref=e2522]:
+                  - heading "Capability matrix" [level=5] [ref=e2523]
+                  - generic [ref=e2524]:
+                    - generic [ref=e2525]:
+                      - text: Inputs
+                      - strong [ref=e2526]: bytes
+                    - generic [ref=e2527]:
+                      - text: Outputs
+                      - strong [ref=e2528]: object_ref
+                    - generic [ref=e2529]:
+                      - text: Dimensions
+                      - strong [ref=e2530]: not advertised
+                    - generic [ref=e2531]:
+                      - text: Batch
+                      - strong [ref=e2532]: not supported
+                    - generic [ref=e2533]:
+                      - text: Streaming
+                      - strong [ref=e2534]: not supported
+                    - generic [ref=e2535]:
+                      - text: Multimodal
+                      - strong [ref=e2536]: not supported
+                    - generic [ref=e2537]:
+                      - text: Network
+                      - strong [ref=e2538]: not required
+                    - generic [ref=e2539]:
+                      - text: Max batch
+                      - strong [ref=e2540]: not declared
+                - generic [ref=e2541]:
+                  - heading "Safe config summary" [level=5] [ref=e2542]
+                  - generic [ref=e2544]:
+                    - term [ref=e2545]: provider
+                    - definition [ref=e2546]: local
+                - generic [ref=e2547]:
+                  - heading "Collection policy preview" [level=5] [ref=e2548]
+                  - generic [ref=e2549]:
+                    - generic [ref=e2550]:
+                      - generic [ref=e2551]: Decision
+                      - strong [ref=e2552]: allow
+                    - generic [ref=e2553]:
+                      - generic [ref=e2554]: Collection
+                      - strong [ref=e2555]: general
+                    - generic [ref=e2556]:
+                      - generic [ref=e2557]: Sensitive
+                      - strong [ref=e2558]: "no"
+                - generic [ref=e2559]:
+                  - heading "Readiness conditions" [level=5] [ref=e2560]
+                  - generic [ref=e2561]:
+                    - generic [ref=e2564]:
+                      - strong [ref=e2565]: Configured
+                      - paragraph [ref=e2566]: "configured: Required config is present"
+                    - generic [ref=e2569]:
+                      - strong [ref=e2570]: PolicyAllowed
+                      - paragraph [ref=e2571]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e2574]:
+                      - strong [ref=e2575]: EndpointSafe
+                      - paragraph [ref=e2576]: "not_required: Provider does not require an external endpoint"
+                    - generic [ref=e2579]:
+                      - strong [ref=e2580]: Reachable
+                      - paragraph [ref=e2581]: "not_required: Provider does not require a network probe"
+                    - generic [ref=e2584]:
+                      - strong [ref=e2585]: Authenticated
+                      - paragraph [ref=e2586]: "not_required: Provider credentials are configured or not required"
+                    - generic [ref=e2589]:
+                      - strong [ref=e2590]: ModelCompatible
+                      - paragraph [ref=e2591]: "compatible: Model configuration is usable"
+                    - generic [ref=e2594]:
+                      - strong [ref=e2595]: DimensionsCompatible
+                      - paragraph [ref=e2596]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e2599]:
+                      - strong [ref=e2600]: Ready
+                      - paragraph [ref=e2601]: "ready: All readiness conditions passed"
+                - generic [ref=e2602]:
+                  - button "Check readiness" [ref=e2603] [cursor=pointer]
+                  - generic [ref=e2604]: No lifecycle action and no connection attempt
+            - article [ref=e2605]:
+              - generic [ref=e2606]:
+                - generic [ref=e2607]:
+                  - text: object storage
+                  - heading "s3" [level=4] [ref=e2608]
+                - generic [ref=e2610]: not_ready
+              - generic [ref=e2611]:
+                - generic [ref=e2612]:
+                  - generic [ref=e2613]: Production
+                  - generic [ref=e2614]: Requires config
+                  - generic [ref=e2615]: legacy-adapter-v1
+                - generic [ref=e2616]: "This option is visible for capability review but must not be treated as ready: readiness conditions failed."
+                - generic [ref=e2617]:
+                  - heading "Capability matrix" [level=5] [ref=e2618]
+                  - generic [ref=e2619]:
+                    - generic [ref=e2620]:
+                      - text: Inputs
+                      - strong [ref=e2621]: bytes
+                    - generic [ref=e2622]:
+                      - text: Outputs
+                      - strong [ref=e2623]: object_ref
+                    - generic [ref=e2624]:
+                      - text: Dimensions
+                      - strong [ref=e2625]: not advertised
+                    - generic [ref=e2626]:
+                      - text: Batch
+                      - strong [ref=e2627]: not supported
+                    - generic [ref=e2628]:
+                      - text: Streaming
+                      - strong [ref=e2629]: not supported
+                    - generic [ref=e2630]:
+                      - text: Multimodal
+                      - strong [ref=e2631]: not supported
+                    - generic [ref=e2632]:
+                      - text: Network
+                      - strong [ref=e2633]: required
+                    - generic [ref=e2634]:
+                      - text: Max batch
+                      - strong [ref=e2635]: not declared
+                - generic [ref=e2636]:
+                  - heading "Safe config summary" [level=5] [ref=e2637]
+                  - generic [ref=e2639]:
+                    - term [ref=e2640]: provider
+                    - definition [ref=e2641]: local
+                - generic [ref=e2642]:
+                  - heading "Collection policy preview" [level=5] [ref=e2643]
+                  - generic [ref=e2644]:
+                    - generic [ref=e2645]:
+                      - generic [ref=e2646]: Decision
+                      - strong [ref=e2647]: allow
+                    - generic [ref=e2648]:
+                      - generic [ref=e2649]: Collection
+                      - strong [ref=e2650]: general
+                    - generic [ref=e2651]:
+                      - generic [ref=e2652]: Sensitive
+                      - strong [ref=e2653]: "no"
+                - generic [ref=e2654]:
+                  - heading "Readiness conditions" [level=5] [ref=e2655]
+                  - generic [ref=e2656]:
+                    - generic [ref=e2659]:
+                      - strong [ref=e2660]: Configured
+                      - paragraph [ref=e2661]: "missing_endpoint: External provider requires a safe endpoint URL before readiness can be checked"
+                    - generic [ref=e2664]:
+                      - strong [ref=e2665]: PolicyAllowed
+                      - paragraph [ref=e2666]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e2669]:
+                      - strong [ref=e2670]: EndpointSafe
+                      - paragraph [ref=e2671]: "missing_endpoint: No safe endpoint was provided"
+                    - generic [ref=e2674]:
+                      - strong [ref=e2675]: Reachable
+                      - paragraph [ref=e2676]: "not_checked: Provider config preview does not attempt network access"
+                    - generic [ref=e2679]:
+                      - strong [ref=e2680]: Authenticated
+                      - paragraph [ref=e2681]: "not_required: Provider credentials are configured or not required"
+                    - generic [ref=e2684]:
+                      - strong [ref=e2685]: ModelCompatible
+                      - paragraph [ref=e2686]: "compatible: Model configuration is usable"
+                    - generic [ref=e2689]:
+                      - strong [ref=e2690]: DimensionsCompatible
+                      - paragraph [ref=e2691]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e2694]:
+                      - strong [ref=e2695]: Ready
+                      - paragraph [ref=e2696]: "conditions_failed: One or more readiness conditions failed"
+                - generic [ref=e2697]:
+                  - generic [ref=e2698]: Configured:missing_endpoint
+                  - generic [ref=e2699]: EndpointSafe:missing_endpoint
+                  - generic [ref=e2700]: Reachable:not_checked
+                - generic [ref=e2701]:
+                  - button "Check readiness" [ref=e2702] [cursor=pointer]
+                  - generic [ref=e2703]: No lifecycle action and no connection attempt
+        - generic [ref=e2704]:
+          - generic [ref=e2705]:
+            - generic [ref=e2706]:
+              - text: Workflow
+              - heading "2 options" [level=3] [ref=e2707]
+            - generic [ref=e2708]: "Selected: db"
+          - generic [ref=e2709]:
+            - article [ref=e2710]:
+              - generic [ref=e2711]:
+                - generic [ref=e2712]:
+                  - text: workflow
+                  - heading "db" [level=4] [ref=e2713]
+                - generic [ref=e2714]:
+                  - generic [ref=e2715]: Selected
+                  - generic [ref=e2716]: ready
+              - generic [ref=e2717]:
+                - generic [ref=e2718]:
+                  - generic [ref=e2719]: Production
+                  - generic [ref=e2720]: legacy-adapter-v1
+                - generic [ref=e2721]:
+                  - heading "Capability matrix" [level=5] [ref=e2722]
+                  - generic [ref=e2723]:
+                    - generic [ref=e2724]:
+                      - text: Inputs
+                      - strong [ref=e2725]: workflow_payload
+                    - generic [ref=e2726]:
+                      - text: Outputs
+                      - strong [ref=e2727]: workflow_job_state
+                    - generic [ref=e2728]:
+                      - text: Dimensions
+                      - strong [ref=e2729]: not advertised
+                    - generic [ref=e2730]:
+                      - text: Batch
+                      - strong [ref=e2731]: not supported
+                    - generic [ref=e2732]:
+                      - text: Streaming
+                      - strong [ref=e2733]: not supported
+                    - generic [ref=e2734]:
+                      - text: Multimodal
+                      - strong [ref=e2735]: not supported
+                    - generic [ref=e2736]:
+                      - text: Network
+                      - strong [ref=e2737]: not required
+                    - generic [ref=e2738]:
+                      - text: Max batch
+                      - strong [ref=e2739]: not declared
+                - generic [ref=e2740]:
+                  - heading "Safe config summary" [level=5] [ref=e2741]
+                  - generic [ref=e2742]:
+                    - generic [ref=e2743]:
+                      - term [ref=e2744]: provider
+                      - definition [ref=e2745]: db
+                    - generic [ref=e2746]:
+                      - term [ref=e2747]: namespace
+                      - definition [ref=e2748]: default
+                    - generic [ref=e2749]:
+                      - term [ref=e2750]: task queue
+                      - definition [ref=e2751]: triple-hybrid-rag
+                - generic [ref=e2752]:
+                  - heading "Collection policy preview" [level=5] [ref=e2753]
+                  - generic [ref=e2754]:
+                    - generic [ref=e2755]:
+                      - generic [ref=e2756]: Decision
+                      - strong [ref=e2757]: allow
+                    - generic [ref=e2758]:
+                      - generic [ref=e2759]: Collection
+                      - strong [ref=e2760]: general
+                    - generic [ref=e2761]:
+                      - generic [ref=e2762]: Sensitive
+                      - strong [ref=e2763]: "no"
+                - generic [ref=e2764]:
+                  - heading "Readiness conditions" [level=5] [ref=e2765]
+                  - generic [ref=e2766]:
+                    - generic [ref=e2769]:
+                      - strong [ref=e2770]: Configured
+                      - paragraph [ref=e2771]: "configured: Required config is present"
+                    - generic [ref=e2774]:
+                      - strong [ref=e2775]: PolicyAllowed
+                      - paragraph [ref=e2776]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e2779]:
+                      - strong [ref=e2780]: EndpointSafe
+                      - paragraph [ref=e2781]: "not_required: Provider does not require an external endpoint"
+                    - generic [ref=e2784]:
+                      - strong [ref=e2785]: Reachable
+                      - paragraph [ref=e2786]: "not_required: Provider does not require a network probe"
+                    - generic [ref=e2789]:
+                      - strong [ref=e2790]: Authenticated
+                      - paragraph [ref=e2791]: "not_required: Provider credentials are configured or not required"
+                    - generic [ref=e2794]:
+                      - strong [ref=e2795]: ModelCompatible
+                      - paragraph [ref=e2796]: "compatible: Model configuration is usable"
+                    - generic [ref=e2799]:
+                      - strong [ref=e2800]: DimensionsCompatible
+                      - paragraph [ref=e2801]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e2804]:
+                      - strong [ref=e2805]: Ready
+                      - paragraph [ref=e2806]: "ready: All readiness conditions passed"
+                - generic [ref=e2807]:
+                  - button "Check readiness" [ref=e2808] [cursor=pointer]
+                  - generic [ref=e2809]: No lifecycle action and no connection attempt
+            - article [ref=e2810]:
+              - generic [ref=e2811]:
+                - generic [ref=e2812]:
+                  - text: workflow
+                  - heading "temporal" [level=4] [ref=e2813]
+                - generic [ref=e2815]: not_ready
+              - generic [ref=e2816]:
+                - generic [ref=e2817]:
+                  - generic [ref=e2818]: Production
+                  - generic [ref=e2819]: Requires config
+                  - generic [ref=e2820]: legacy-adapter-v1
+                - generic [ref=e2821]: "This option is visible for capability review but must not be treated as ready: readiness conditions failed."
+                - generic [ref=e2822]:
+                  - heading "Capability matrix" [level=5] [ref=e2823]
+                  - generic [ref=e2824]:
+                    - generic [ref=e2825]:
+                      - text: Inputs
+                      - strong [ref=e2826]: workflow_payload
+                    - generic [ref=e2827]:
+                      - text: Outputs
+                      - strong [ref=e2828]: workflow_job_state
+                    - generic [ref=e2829]:
+                      - text: Dimensions
+                      - strong [ref=e2830]: not advertised
+                    - generic [ref=e2831]:
+                      - text: Batch
+                      - strong [ref=e2832]: not supported
+                    - generic [ref=e2833]:
+                      - text: Streaming
+                      - strong [ref=e2834]: not supported
+                    - generic [ref=e2835]:
+                      - text: Multimodal
+                      - strong [ref=e2836]: not supported
+                    - generic [ref=e2837]:
+                      - text: Network
+                      - strong [ref=e2838]: required
+                    - generic [ref=e2839]:
+                      - text: Max batch
+                      - strong [ref=e2840]: not declared
+                - generic [ref=e2841]:
+                  - heading "Safe config summary" [level=5] [ref=e2842]
+                  - generic [ref=e2843]:
+                    - generic [ref=e2844]:
+                      - term [ref=e2845]: provider
+                      - definition [ref=e2846]: db
+                    - generic [ref=e2847]:
+                      - term [ref=e2848]: namespace
+                      - definition [ref=e2849]: default
+                    - generic [ref=e2850]:
+                      - term [ref=e2851]: task queue
+                      - definition [ref=e2852]: triple-hybrid-rag
+                - generic [ref=e2853]:
+                  - heading "Collection policy preview" [level=5] [ref=e2854]
+                  - generic [ref=e2855]:
+                    - generic [ref=e2856]:
+                      - generic [ref=e2857]: Decision
+                      - strong [ref=e2858]: allow
+                    - generic [ref=e2859]:
+                      - generic [ref=e2860]: Collection
+                      - strong [ref=e2861]: general
+                    - generic [ref=e2862]:
+                      - generic [ref=e2863]: Sensitive
+                      - strong [ref=e2864]: "no"
+                - generic [ref=e2865]:
+                  - heading "Readiness conditions" [level=5] [ref=e2866]
+                  - generic [ref=e2867]:
+                    - generic [ref=e2870]:
+                      - strong [ref=e2871]: Configured
+                      - paragraph [ref=e2872]: "missing_endpoint: External provider requires a safe endpoint URL before readiness can be checked"
+                    - generic [ref=e2875]:
+                      - strong [ref=e2876]: PolicyAllowed
+                      - paragraph [ref=e2877]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e2880]:
+                      - strong [ref=e2881]: EndpointSafe
+                      - paragraph [ref=e2882]: "missing_endpoint: No safe endpoint was provided"
+                    - generic [ref=e2885]:
+                      - strong [ref=e2886]: Reachable
+                      - paragraph [ref=e2887]: "not_checked: Provider config preview does not attempt network access"
+                    - generic [ref=e2890]:
+                      - strong [ref=e2891]: Authenticated
+                      - paragraph [ref=e2892]: "not_required: Provider credentials are configured or not required"
+                    - generic [ref=e2895]:
+                      - strong [ref=e2896]: ModelCompatible
+                      - paragraph [ref=e2897]: "compatible: Model configuration is usable"
+                    - generic [ref=e2900]:
+                      - strong [ref=e2901]: DimensionsCompatible
+                      - paragraph [ref=e2902]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e2905]:
+                      - strong [ref=e2906]: Ready
+                      - paragraph [ref=e2907]: "conditions_failed: One or more readiness conditions failed"
+                - generic [ref=e2908]:
+                  - generic [ref=e2909]: Configured:missing_endpoint
+                  - generic [ref=e2910]: EndpointSafe:missing_endpoint
+                  - generic [ref=e2911]: Reachable:not_checked
+                - generic [ref=e2912]:
+                  - button "Check readiness" [ref=e2913] [cursor=pointer]
+                  - generic [ref=e2914]: No lifecycle action and no connection attempt
+        - generic [ref=e2915]:
+          - generic [ref=e2916]:
+            - generic [ref=e2917]:
+              - text: Observability
+              - heading "2 options" [level=3] [ref=e2918]
+            - generic [ref=e2919]: "Selected: db_otel"
+          - generic [ref=e2920]:
+            - article [ref=e2921]:
+              - generic [ref=e2922]:
+                - generic [ref=e2923]:
+                  - text: observability
+                  - heading "db_otel" [level=4] [ref=e2924]
+                - generic [ref=e2925]:
+                  - generic [ref=e2926]: Selected
+                  - generic [ref=e2927]: ready
+              - generic [ref=e2928]:
+                - generic [ref=e2929]:
+                  - generic [ref=e2930]: Production
+                  - generic [ref=e2931]: legacy-adapter-v1
+                - generic [ref=e2932]:
+                  - heading "Capability matrix" [level=5] [ref=e2933]
+                  - generic [ref=e2934]:
+                    - generic [ref=e2935]:
+                      - text: Inputs
+                      - strong [ref=e2936]: query_trace, metric
+                    - generic [ref=e2937]:
+                      - text: Outputs
+                      - strong [ref=e2938]: redacted_trace, otel_signal
+                    - generic [ref=e2939]:
+                      - text: Dimensions
+                      - strong [ref=e2940]: not advertised
+                    - generic [ref=e2941]:
+                      - text: Batch
+                      - strong [ref=e2942]: not supported
+                    - generic [ref=e2943]:
+                      - text: Streaming
+                      - strong [ref=e2944]: not supported
+                    - generic [ref=e2945]:
+                      - text: Multimodal
+                      - strong [ref=e2946]: not supported
+                    - generic [ref=e2947]:
+                      - text: Network
+                      - strong [ref=e2948]: not required
+                    - generic [ref=e2949]:
+                      - text: Max batch
+                      - strong [ref=e2950]: not declared
+                - generic [ref=e2951]:
+                  - heading "Safe config summary" [level=5] [ref=e2952]
+                  - generic [ref=e2954]:
+                    - term [ref=e2955]: provider
+                    - definition [ref=e2956]: db_otel
+                - generic [ref=e2957]:
+                  - heading "Collection policy preview" [level=5] [ref=e2958]
+                  - generic [ref=e2959]:
+                    - generic [ref=e2960]:
+                      - generic [ref=e2961]: Decision
+                      - strong [ref=e2962]: allow
+                    - generic [ref=e2963]:
+                      - generic [ref=e2964]: Collection
+                      - strong [ref=e2965]: general
+                    - generic [ref=e2966]:
+                      - generic [ref=e2967]: Sensitive
+                      - strong [ref=e2968]: "no"
+                - generic [ref=e2969]:
+                  - heading "Readiness conditions" [level=5] [ref=e2970]
+                  - generic [ref=e2971]:
+                    - generic [ref=e2974]:
+                      - strong [ref=e2975]: Configured
+                      - paragraph [ref=e2976]: "configured: Required config is present"
+                    - generic [ref=e2979]:
+                      - strong [ref=e2980]: PolicyAllowed
+                      - paragraph [ref=e2981]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e2984]:
+                      - strong [ref=e2985]: EndpointSafe
+                      - paragraph [ref=e2986]: "not_required: Provider does not require an external endpoint"
+                    - generic [ref=e2989]:
+                      - strong [ref=e2990]: Reachable
+                      - paragraph [ref=e2991]: "not_required: Provider does not require a network probe"
+                    - generic [ref=e2994]:
+                      - strong [ref=e2995]: Authenticated
+                      - paragraph [ref=e2996]: "not_required: Provider credentials are configured or not required"
+                    - generic [ref=e2999]:
+                      - strong [ref=e3000]: ModelCompatible
+                      - paragraph [ref=e3001]: "compatible: Model configuration is usable"
+                    - generic [ref=e3004]:
+                      - strong [ref=e3005]: DimensionsCompatible
+                      - paragraph [ref=e3006]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e3009]:
+                      - strong [ref=e3010]: Ready
+                      - paragraph [ref=e3011]: "ready: All readiness conditions passed"
+                - generic [ref=e3012]:
+                  - button "Check readiness" [ref=e3013] [cursor=pointer]
+                  - generic [ref=e3014]: No lifecycle action and no connection attempt
+            - article [ref=e3015]:
+              - generic [ref=e3016]:
+                - generic [ref=e3017]:
+                  - text: observability
+                  - heading "langfuse" [level=4] [ref=e3018]
+                - generic [ref=e3020]: not_ready
+              - generic [ref=e3021]:
+                - generic [ref=e3022]:
+                  - generic [ref=e3023]: Production
+                  - generic [ref=e3024]: Requires config
+                  - generic [ref=e3025]: legacy-adapter-v1
+                - generic [ref=e3026]: "This option is visible for capability review but must not be treated as ready: readiness conditions failed."
+                - generic [ref=e3027]:
+                  - heading "Capability matrix" [level=5] [ref=e3028]
+                  - generic [ref=e3029]:
+                    - generic [ref=e3030]:
+                      - text: Inputs
+                      - strong [ref=e3031]: query_trace, span, score, feedback
+                    - generic [ref=e3032]:
+                      - text: Outputs
+                      - strong [ref=e3033]: redacted_trace, langfuse_signal
+                    - generic [ref=e3034]:
+                      - text: Dimensions
+                      - strong [ref=e3035]: not advertised
+                    - generic [ref=e3036]:
+                      - text: Batch
+                      - strong [ref=e3037]: not supported
+                    - generic [ref=e3038]:
+                      - text: Streaming
+                      - strong [ref=e3039]: not supported
+                    - generic [ref=e3040]:
+                      - text: Multimodal
+                      - strong [ref=e3041]: not supported
+                    - generic [ref=e3042]:
+                      - text: Network
+                      - strong [ref=e3043]: required
+                    - generic [ref=e3044]:
+                      - text: Max batch
+                      - strong [ref=e3045]: not declared
+                - generic [ref=e3046]:
+                  - heading "Safe config summary" [level=5] [ref=e3047]
+                  - generic [ref=e3048]:
+                    - generic [ref=e3049]:
+                      - term [ref=e3050]: provider
+                      - definition [ref=e3051]: db_otel
+                    - generic [ref=e3052]:
+                      - term [ref=e3053]: timeout
+                      - definition [ref=e3054]: "5"
+                    - generic [ref=e3055]:
+                      - term [ref=e3056]: batch size
+                      - definition [ref=e3057]: "50"
+                    - generic [ref=e3058]:
+                      - term [ref=e3059]: flush at
+                      - definition [ref=e3060]: "10"
+                    - generic [ref=e3061]:
+                      - term [ref=e3062]: flush interval
+                      - definition [ref=e3063]: "1"
+                - generic [ref=e3064]:
+                  - heading "Collection policy preview" [level=5] [ref=e3065]
+                  - generic [ref=e3066]:
+                    - generic [ref=e3067]:
+                      - generic [ref=e3068]: Decision
+                      - strong [ref=e3069]: allow
+                    - generic [ref=e3070]:
+                      - generic [ref=e3071]: Collection
+                      - strong [ref=e3072]: general
+                    - generic [ref=e3073]:
+                      - generic [ref=e3074]: Sensitive
+                      - strong [ref=e3075]: "no"
+                - generic [ref=e3076]:
+                  - heading "Readiness conditions" [level=5] [ref=e3077]
+                  - generic [ref=e3078]:
+                    - generic [ref=e3081]:
+                      - strong [ref=e3082]: Configured
+                      - paragraph [ref=e3083]: "missing_api_key: Provider requires an API key before readiness can be checked"
+                    - generic [ref=e3086]:
+                      - strong [ref=e3087]: PolicyAllowed
+                      - paragraph [ref=e3088]: "policy_allowed: Provider is allowed by tenant policy"
+                    - generic [ref=e3091]:
+                      - strong [ref=e3092]: EndpointSafe
+                      - paragraph [ref=e3093]: "missing_endpoint: No safe endpoint was provided"
+                    - generic [ref=e3096]:
+                      - strong [ref=e3097]: Reachable
+                      - paragraph [ref=e3098]: "not_checked: Provider config preview does not attempt network access"
+                    - generic [ref=e3101]:
+                      - strong [ref=e3102]: Authenticated
+                      - paragraph [ref=e3103]: "missing_api_key: Provider credentials are configured or not required"
+                    - generic [ref=e3106]:
+                      - strong [ref=e3107]: ModelCompatible
+                      - paragraph [ref=e3108]: "compatible: Model configuration is usable"
+                    - generic [ref=e3111]:
+                      - strong [ref=e3112]: DimensionsCompatible
+                      - paragraph [ref=e3113]: "compatible: Provider dimensions match store policy"
+                    - generic [ref=e3116]:
+                      - strong [ref=e3117]: Ready
+                      - paragraph [ref=e3118]: "conditions_failed: One or more readiness conditions failed"
+                - generic [ref=e3119]:
+                  - generic [ref=e3120]: Configured:missing_api_key
+                  - generic [ref=e3121]: EndpointSafe:missing_endpoint
+                  - generic [ref=e3122]: Reachable:not_checked
+                  - generic [ref=e3123]: Authenticated:missing_api_key
+                - generic [ref=e3124]:
+                  - button "Check readiness" [ref=e3125] [cursor=pointer]
+                  - generic [ref=e3126]: No lifecycle action and no connection attempt

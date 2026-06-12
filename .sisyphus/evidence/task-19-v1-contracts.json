@@ -1,0 +1,56 @@
+{
+  "task": 19,
+  "scope": "canonical /v1 backend contracts",
+  "canonical_paths_added_or_confirmed": [
+    "/v1/documents",
+    "/v1/documents/{document_id}/details",
+    "/v1/documents/{document_id}/download",
+    "/v1/query",
+    "/v1/graphs",
+    "/v1/graphs/entities/{entity_id}",
+    "/v1/providers",
+    "/v1/providers/config",
+    "/v1/providers/readiness",
+    "/v1/evals",
+    "/v1/traces",
+    "/v1/traces/{trace_id}",
+    "/v1/feedback",
+    "/v1/ingestion/jobs",
+    "/v1/ingestion/jobs/{job_id}",
+    "/v1/database/stats",
+    "/v1/database/entities",
+    "/v1/chunks/{chunk_id}/image"
+  ],
+  "tenant_header_coverage": [
+    "documents",
+    "document details",
+    "document download",
+    "ingestion jobs",
+    "database stats",
+    "database entities",
+    "graph entity detail",
+    "chunk image"
+  ],
+  "verification": [
+    {
+      "command": "uv run pytest dashboard/backend/tests/test_api_contracts.py dashboard/backend/tests/test_dashboard_uses_canonical_services.py -q",
+      "outcome": "passed",
+      "summary": "11 passed in 1.40s"
+    },
+    {
+      "command": "uv run ruff check dashboard/backend/main.py dashboard/backend/tests/test_api_contracts.py dashboard/backend/tests/test_dashboard_uses_canonical_services.py",
+      "outcome": "passed",
+      "summary": "All checks passed"
+    },
+    {
+      "command": "uv run ruff format --check dashboard/backend/main.py dashboard/backend/tests/test_api_contracts.py dashboard/backend/tests/test_dashboard_uses_canonical_services.py",
+      "outcome": "passed",
+      "summary": "3 files already formatted"
+    },
+    {
+      "command": "lsp_diagnostics severity=error on changed Python files",
+      "outcome": "passed",
+      "summary": "No diagnostics found for dashboard/backend/main.py, test_api_contracts.py, and test_dashboard_uses_canonical_services.py"
+    }
+  ]
+}

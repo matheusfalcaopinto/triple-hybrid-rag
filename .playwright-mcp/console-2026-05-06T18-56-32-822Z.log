@@ -1,0 +1,2 @@
+[     143ms] [ERROR] Failed to load resource: net::ERR_NETWORK_CHANGED @ https://127.0.0.1:5176/@vite/client:0
+[     143ms] [ERROR] Failed to load resource: net::ERR_NETWORK_CHANGED @ https://127.0.0.1:5176/src/main.tsx:0

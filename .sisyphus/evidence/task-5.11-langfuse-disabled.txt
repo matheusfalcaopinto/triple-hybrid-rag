@@ -1,0 +1,10 @@
+Task 5.11 Langfuse disabled/fallback evidence
+
+Command run and observed final result:
+- uv run pytest tests/test_langfuse_export.py -v -k "disabled_or_fallback"
+  Result: 2 passed, 4 deselected in 0.16s.
+
+Disabled/fallback proof:
+- Default RAGConfig(_env_file=None) keeps rag_observability_provider=db_otel and creates DBOTelObservabilityProvider with an injected local pool, not Langfuse.
+- The default DB/OTel path persists a redacted query trace locally and contains sha256 redactions instead of raw query or document text.
+- When Langfuse export raises from an injected fake client, the local DB/OTel sink still records the trace and export errors store only a hash, not the raw Langfuse secret from the exception.

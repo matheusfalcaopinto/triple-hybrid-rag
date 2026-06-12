@@ -1,0 +1,29 @@
+Task 7.14 LangGraph Checkpointing Evidence
+
+Changed files:
+- src/triple_hybrid_rag/retrieval/agentic_rag.py
+- tests/test_langgraph_checkpointing.py
+
+Commands and results:
+
+1. uv run pytest tests/test_langgraph_checkpointing.py -v
+   Result: passed
+   Output summary: 6 passed in 0.33s
+
+2. uv run ruff check src/triple_hybrid_rag/retrieval/agentic_rag.py tests/test_langgraph_checkpointing.py
+   Result: passed
+   Output summary: All checks passed!
+
+3. uv run mypy src/triple_hybrid_rag/retrieval/agentic_rag.py tests/test_langgraph_checkpointing.py
+   Result: passed
+   Output summary: Success: no issues found in 2 source files
+
+4. LSP diagnostics on src/triple_hybrid_rag/retrieval/agentic_rag.py at severity=error
+   Result: passed
+   Output summary: No diagnostics found
+
+5. LSP diagnostics on tests/test_langgraph_checkpointing.py at severity=error
+   Result: passed
+   Output summary: No diagnostics found
+
+No Docker, PostgreSQL, Redis, API keys, network, or live LangGraph services were used.

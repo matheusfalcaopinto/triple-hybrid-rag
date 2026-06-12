@@ -1,0 +1,21 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.0.2, pluggy-1.6.0 -- /home/linuxbrew/.linuxbrew/opt/python@3.14/bin/python3.14
+cachedir: .pytest_cache
+rootdir: /mnt/nvme1tb/repos/triple-hybrid-rag
+configfile: pyproject.toml
+plugins: langsmith-0.7.32, anyio-4.13.0, asyncio-1.3.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 10 items
+
+tests/test_obsidian_parser.py::test_parse_obsidian_frontmatter_tags_aliases_links_and_metadata_contract PASSED [ 10%]
+tests/test_obsidian_parser.py::test_parse_obsidian_heading_links_and_fenced_code_false_positives PASSED [ 20%]
+tests/test_obsidian_parser.py::test_parse_obsidian_malformed_yaml_is_recoverable PASSED [ 30%]
+tests/test_obsidian_parser.py::test_obsidian_note_path_rejects_absolute_host_paths[/home/user/vault/private.md] PASSED [ 40%]
+tests/test_obsidian_parser.py::test_obsidian_note_path_rejects_absolute_host_paths[C:/Users/name/Vault/note.md] PASSED [ 50%]
+tests/test_obsidian_parser.py::test_obsidian_note_path_rejects_absolute_host_paths[C:\\Users\\name\\Vault\\note.md] PASSED [ 60%]
+tests/test_obsidian_parser.py::test_obsidian_note_path_rejects_absolute_host_paths[//server/share/Vault/note.md] PASSED [ 70%]
+tests/test_obsidian_parser.py::test_obsidian_note_path_rejects_absolute_host_paths[\\\\server\\share\\Vault\\note.md] PASSED [ 80%]
+tests/test_obsidian_parser.py::test_obsidian_note_path_accepts_vault_relative_posix_paths PASSED [ 90%]
+tests/test_obsidian_parser.py::test_generic_markdown_loader_remains_plain_text PASSED [100%]
+
+============================== 10 passed in 0.40s ==============================

@@ -1,0 +1,13 @@
+Task 10 Exa blocked-host evidence
+
+Command:
+uv run pytest tests/test_web_search_providers.py::test_network_web_search_providers_block_unsafe_result_hosts -v
+
+Expected covered behavior:
+The mocked Exa provider receives a result URL on a configured blocked host, skips the denied result, and returns no WebSearchResult objects exposing that host.
+
+Result:
+2 passed in 0.09s. The parameterized evidence run includes the Exa blocked-result-host case and the matching Brave parity case.
+
+Follow-up QA correction:
+Blocked result hosts are now skipped rather than raised as whole-query failures. The focused command was rerun and passed with 2 passed in 0.10s; returned result objects do not expose the blocked host.

@@ -1,0 +1,16 @@
+docs/WEB_SERVER_IMPLEMENTATION_LEDGER.md:3:This ledger inventories every first-party fake, mock, scaffold, placeholder, legacy shim, and docs gap discovered during Task 1. It is read-only documentation for later implementation waves; it does not change runtime behavior.
+docs/WEB_SERVER_IMPLEMENTATION_LEDGER.md:17:- `dashboard/backend/main.py:642-645` — snippet-as-answer synthesis placeholder.
+docs/WEB_SERVER_IMPLEMENTATION_LEDGER.md:25:- `src/triple_hybrid_rag/ingestion/ocr.py:917` — OCR placeholder text fallback.
+docs/WEB_SERVER_IMPLEMENTATION_LEDGER.md:52:- `dashboard/frontend/e2e/task34-dashboard-qa.spec.ts:145` — mocked E2E routes for `/api/*` and `/v1/*`.
+docs/WEB_SERVER_IMPLEMENTATION_LEDGER.md:72:- `placeholder backend`
+docs/WEB_SERVER_IMPLEMENTATION_LEDGER.md:73:- `placeholder frontend`
+docs/WEB_SERVER_IMPLEMENTATION_LEDGER.md:82:| Backend jobs and answer synthesis | `dashboard/backend/main.py:432-433,642-645,943-949,1353-1363,1764-1829,1982-2068` | In-memory ingestion jobs, snippet-as-answer behavior, fake provider fallback, hardcoded eval gates, `.env` mutation from requests, and the dead legacy ingestion tail are runtime fakes/placeholder control flow. |
+docs/WEB_SERVER_IMPLEMENTATION_LEDGER.md:86:| OCR fallback | `src/triple_hybrid_rag/ingestion/ocr.py:917` | OCR fallback can return placeholder text. |
+docs/WEB_SERVER_IMPLEMENTATION_LEDGER.md:87:| Entity extraction fallback | `src/triple_hybrid_rag/core/entity_extractor.py:156` | Heuristic fallback extraction remains a runtime placeholder. |
+docs/WEB_SERVER_IMPLEMENTATION_LEDGER.md:97:| Frontend tests | `dashboard/frontend/src/components/RagStudio.test.tsx:63-123`, `dashboard/frontend/src/components/ProviderConfig.test.tsx:74-123` | Fetch mocks are deliberate test fakes for v1 contract assertions. |
+docs/WEB_SERVER_IMPLEMENTATION_LEDGER.md:100:## placeholder backend
+docs/WEB_SERVER_IMPLEMENTATION_LEDGER.md:106:| OCR fallback | `src/triple_hybrid_rag/ingestion/ocr.py:643-648,917-920` | Missing OCR endpoint returns local fallback or placeholder text. |
+docs/WEB_SERVER_IMPLEMENTATION_LEDGER.md:110:## placeholder frontend
+docs/WEB_SERVER_IMPLEMENTATION_LEDGER.md:209:| `POST /v1/pipelines/export` | absent (console-only export) | implemented | Task 8 |
+docs/WEB_SERVER_IMPLEMENTATION_LEDGER.md:210:| `POST /v1/wizard/deploy` | absent (console-only deploy) | implemented | Task 10 |
+docs/WEB_SERVER_IMPLEMENTATION_LEDGER.md:212:| `GET /htmx/search` | absent (mock hits) | implemented | Task 12 |

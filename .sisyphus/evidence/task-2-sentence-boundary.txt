@@ -1,0 +1,7 @@
+Task 2 sentence-boundary evidence
+
+Scenario: HierarchicalChunker with rag_semantic_chunking_enabled=True and embedding boundaries disabled.
+
+Expected behavior: split_document() returns ParentChunk/ChildChunk objects with semantic metadata and child text remains aligned to sentence boundaries when sentences fit within hard token caps.
+
+Verification target: tests/test_chunker.py::TestHierarchicalChunker::test_semantic_chunking_preserves_sentence_boundaries

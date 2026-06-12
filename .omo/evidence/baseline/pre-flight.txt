@@ -1,0 +1,10 @@
+=== PRE-FLIGHT BASELINE ===
+Timestamp: 2026-06-06T06:21:10.724Z
+
+Test Status: 28 collection errors (pre-existing)
+Ruff Status: 5422 errors (pre-existing)
+Health Check: No response (dashboard not running)
+Frontend Build: Not checked (baseline captured on first build)
+
+NOTE: These failures are PRE-EXISTING. This plan documents them rather than fixing them.
+Fixing them is outside scope.

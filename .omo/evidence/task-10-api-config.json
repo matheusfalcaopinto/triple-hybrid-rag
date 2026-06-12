@@ -1,0 +1,56 @@
+{
+  "task": "10. Add dashboard config/API tests and browser/API QA",
+  "date": "2026-05-07",
+  "tenant_for_live_checks": "rare-earth",
+  "backend_config_assertions": {
+    "semantic_chunking_category": "Chunking",
+    "semantic_chunking_enabled_default": false,
+    "embedding_boundary_default": false,
+    "ontology_category": "Graph",
+    "ontology_review_enabled_default": true,
+    "ontology_allowed_entity_fixture": "MATERIAL",
+    "ontology_allowed_relation_fixture": "SUPPLIES",
+    "redaction_checked": true,
+    "credentialed_url_redaction_checked": true
+  },
+  "frontend_config_assertions": {
+    "config_panel_uses_metadata_categories": ["Chunking", "Graph"],
+    "semantic_controls_rendered": true,
+    "ontology_controls_rendered": true,
+    "metadata_options_rendered_as_combobox": true,
+    "custom_ontology_admin_ui_added": false
+  },
+  "commands": [
+    {
+      "command": "uv run pytest tests/test_dashboard_config.py -v",
+      "result": "passed: 2 tests"
+    },
+    {
+      "command": "npm test -- Task23OperationalPanels.test.tsx --run",
+      "workdir": "dashboard/frontend",
+      "result": "passed: 5 tests"
+    },
+    {
+      "command": "uv run ruff check dashboard/backend/main.py tests/test_dashboard_config.py",
+      "result": "passed"
+    },
+    {
+      "command": "npm run build",
+      "workdir": "dashboard/frontend",
+      "result": "passed with existing Vite chunk-size warning"
+    }
+  ],
+  "live_service_checks": {
+    "backend_api": {
+      "url": "https://localhost:8009/api/config",
+      "header": "thr-tenant-id: rare-earth",
+      "status": "000",
+      "result": "service unavailable: connection refused"
+    },
+    "frontend": {
+      "url": "https://localhost:5173",
+      "status": "000",
+      "result": "service unavailable: connection refused"
+    }
+  }
+}

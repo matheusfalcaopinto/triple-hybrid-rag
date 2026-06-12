@@ -1,0 +1,26 @@
+Task 6.5: Enforce Per-Triple Provenance Across All Graph Write Paths
+
+Changed file scope:
+- src/triple_hybrid_rag/types.py
+- src/triple_hybrid_rag/core/entity_extractor.py
+- src/triple_hybrid_rag/graph/fact_promotion.py
+- src/triple_hybrid_rag/graph/puppygraph.py
+- src/triple_hybrid_rag/graph/neo4j_adapter.py
+- src/triple_hybrid_rag/graph/backends.py
+- src/triple_hybrid_rag/graph/sql_fallback.py
+- src/triple_hybrid_rag/ingestion/obsidian_graph.py
+- tests/test_triple_provenance.py
+
+Verification commands:
+- uv run pytest tests/test_triple_provenance.py -v
+  Result: PASS, 5 passed in 0.34s.
+- uv run ruff check src/triple_hybrid_rag/types.py src/triple_hybrid_rag/core/entity_extractor.py src/triple_hybrid_rag/graph/fact_promotion.py src/triple_hybrid_rag/graph/puppygraph.py src/triple_hybrid_rag/graph/neo4j_adapter.py src/triple_hybrid_rag/graph/backends.py src/triple_hybrid_rag/graph/sql_fallback.py src/triple_hybrid_rag/ingestion/obsidian_graph.py tests/test_triple_provenance.py
+  Result: PASS, all checks passed.
+- uv run mypy src/triple_hybrid_rag/types.py src/triple_hybrid_rag/core/entity_extractor.py src/triple_hybrid_rag/graph/fact_promotion.py src/triple_hybrid_rag/graph/puppygraph.py src/triple_hybrid_rag/graph/neo4j_adapter.py src/triple_hybrid_rag/graph/backends.py src/triple_hybrid_rag/graph/sql_fallback.py src/triple_hybrid_rag/ingestion/obsidian_graph.py
+  Result: PASS, no issues found in 8 source files.
+- lsp_diagnostics severity=error on each changed Python file
+  Result: PASS, no diagnostics found for each changed file.
+
+Notes:
+- Focused tests are dependency-free and use fakes/stubs for optional provider imports.
+- The working tree contains broad unrelated pre-existing dirty state, especially venv __pycache__ deletions and many untracked files; those were not touched for this task.

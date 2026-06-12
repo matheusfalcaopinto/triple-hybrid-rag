@@ -1,0 +1,14 @@
+===== Optional real backend smoke availability =====
+$ python - <<PY ... check localhost ports 8009 and 54332 ...
+/bin/bash: line 1: python: command not found
+EXIT_CODE=127
+
+SKIPPED: optional real-backend smoke not run because dashboard backend and/or PostgreSQL were not clearly available on localhost ports 8009 and 54332.
+
+===== Optional real backend smoke availability rerun =====
+$ uv run python - <<PY ... check localhost ports 8009 and 54332 ...
+dashboard_backend 127.0.0.1:8009 unavailable(connect_ex=111)
+postgres 127.0.0.1:54332 available
+EXIT_CODE=0
+
+SKIPPED: optional real-backend smoke not run because dashboard backend and/or PostgreSQL were not clearly available on localhost ports 8009 and 54332.

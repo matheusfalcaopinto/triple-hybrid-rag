@@ -1,0 +1,30 @@
+COMMAND: Playwright browser walkthrough via MCP against https://127.0.0.1:5173/ after safe backend/frontend startup
+WORKDIR: /mnt/nvme1tb/repos/triple-hybrid-rag
+START: 2026-06-02T21:34:11+00:00
+EXIT_CODE: 0
+SUMMARY: Frontend and backend dev servers started. Browser loaded dashboard after explicitly ignoring local self-signed certificate error. All App.tsx registry pages were clicked. Screenshot saved to .omo/evidence/dashboard-runtime-audit/browser-final.png.
+
+Pages visited:
+- Dashboard: rendered metrics overview.
+- Configuration: rendered settings categories.
+- File Ingestion: rendered upload empty state.
+- Query Interface: rendered search prompt.
+- RAG Studio: rendered search prompt.
+- Database Browser: rendered documents/actions.
+- Graph Visualization: rendered graph counts.
+- Analytics: rendered 9 engine list.
+- Pipeline Editor: rendered export/reset/clear actions.
+- Chat: rendered agent selector and send control.
+- History: rendered empty state.
+- Review Queue: rendered empty state but network 404s occurred for /api/admin/review-queue?tenant=default.
+- GPU Telemetry: rendered DISCONNECTED unavailable state.
+- Setup Wizard: rendered step 1.
+- Model Admin: rendered empty state but network 404s occurred for /api/admin/models.
+- Providers: rendered provider catalog and empty profiles.
+- Claim/Evidence: rendered empty claims state.
+
+Console/network findings:
+- 4 console resource errors from 404 responses.
+- 2 React Flow warnings about non-memoized nodeTypes/edgeTypes.
+- Bad responses: /api/admin/review-queue?tenant=default returned 404 twice; /api/admin/models returned 404 twice.
+END: 2026-06-02T21:34:11+00:00

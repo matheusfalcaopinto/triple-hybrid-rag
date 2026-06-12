@@ -1,0 +1,23 @@
+[   17015ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://127.0.0.1:5175/node_modules/.vite/deps/chunk-JA53R2GO.js?v=679439f5:20102
+[   17095ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/metrics:0
+[   17096ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/tenants:0
+[   17096ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/v1/providers/config:0
+[   17096ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/v1/evals:0
+[   17096ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/metrics:0
+[   17096ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/tenants:0
+[   17096ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/v1/providers/config:0
+[   17096ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/v1/evals:0
+[   47074ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/metrics:0
+[   77077ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/metrics:0
+[  107075ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/metrics:0
+[  137075ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/metrics:0
+[  167076ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/metrics:0
+[  197074ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/metrics:0
+[  227078ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/metrics:0
+[  257077ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/metrics:0
+[  287072ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/metrics:0
+[  317075ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/metrics:0
+[  347071ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/metrics:0
+[  377072ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/metrics:0
+[  407077ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/metrics:0
+[  437073ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ https://127.0.0.1:5175/api/metrics:0

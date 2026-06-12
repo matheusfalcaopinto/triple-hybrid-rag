@@ -1,0 +1,10 @@
+Task 67 governance CLI docs deferrals coverage
+
+Command run:
+uv run pytest tests/test_docs_consistency.py::test_governance_cli_docs_cover_no_mutation_and_offline_defaults -v
+
+Observed result:
+1 passed in 0.01s
+
+Coverage observed:
+The docs consistency test asserts that mutation commands are deferred and not advertised as Governance CLI v1 commands, including `gc`, repair, reindex, push, sync, and auto-fix. It also covers no-mutation/read-only defaults, no live external API key defaults, tenant-scoped read-only DB behavior, redaction of secrets and raw absolute paths, no-fix wording, and the controlled `export-wiki --output` write exception.

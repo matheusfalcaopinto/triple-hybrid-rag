@@ -1,0 +1,43 @@
+2026-05-08T17:31:54-03:00
+Task 10 doc contract search
+Required terms:
+dashboard/README.md:142:For dashboard-first LLM provider setup, `.env` is bootstrap-only. Use `.env` for initial
+dashboard/README.md:146:Set `RAG_PROVIDER_SECRET_KEY` before creating or migrating LLM profiles that store API keys. The
+dashboard/README.md:150:LLM profile secrets are write-only. Read responses expose `has_api_key` and `secret_updated_at`,
+dashboard/README.md:151:never raw or partial API keys. Launch presets are limited to OpenAI-compatible, Local VRAG,
+dashboard/README.md:152:Ollama/local server, and Anthropic.
+dashboard/README.md:191:| `/v1/llm-profiles` | GET | List tenant profiles, catalog, warnings, and active profile ID |
+dashboard/README.md:192:| `/v1/llm-profiles` | POST | Create an LLM profile with optional write-only API key |
+dashboard/README.md:193:| `/v1/llm-profiles/{profile_id}` | PATCH | Update profile fields or replace/clear the write-only API key |
+dashboard/README.md:194:| `/v1/llm-profiles/{profile_id}` | DELETE | Delete a tenant profile |
+dashboard/README.md:195:| `/v1/llm-profiles/{profile_id}/readiness` | POST | Run readiness checks and cache the result |
+dashboard/README.md:196:| `/v1/llm-profiles/{profile_id}/activate` | POST | Activate one ready profile for the tenant |
+dashboard/frontend/README.md:50:- `GET/POST /v1/llm-profiles`, `PATCH/DELETE /v1/llm-profiles/{profile_id}`, `POST /v1/llm-profiles/{profile_id}/readiness`, and `POST /v1/llm-profiles/{profile_id}/activate` for dashboard-first LLM setup.
+dashboard/frontend/README.md:66:LLM provider setup is dashboard-first through `/v1/llm-profiles`. For this feature, `.env` is bootstrap-only: it seeds initial values such as `RAG_PROVIDER_SECRET_KEY`, but dashboard flows do not write `.env`. `/api/config` remains a compatibility/runtime override path and is not the primary LLM setup surface.
+dashboard/frontend/README.md:68:LLM profile secrets are write-only. Profile reads expose `has_api_key` and `secret_updated_at`; hooks must strip any accidental `api_key` field before state reaches components. When `RAG_PROVIDER_SECRET_KEY` is missing or unusable, backend create, update, and bootstrap migration paths that would store secrets fail closed instead of saving plaintext.
+dashboard/frontend/README.md:70:Activation is tenant-scoped, readiness-gated, and limited to one active profile per tenant. The activate route requires cached `readiness_status="ready"` with `readiness_checked_at` no older than the implemented 15-minute window. Launch presets shown by the UI should stay limited to OpenAI-compatible, Local VRAG, Ollama/local server, and Anthropic.
+docs/api-reference.md:5:setup is dashboard-first through `/v1/llm-profiles`.
+docs/api-reference.md:13:| `/v1/llm-profiles` | GET | List profiles, launch catalog, warnings, and the active profile ID for the tenant. |
+docs/api-reference.md:14:| `/v1/llm-profiles` | POST | Create a profile. Secret fields are accepted as write-only inputs. |
+docs/api-reference.md:15:| `/v1/llm-profiles/{profile_id}` | PATCH | Update profile fields, replace an API key, or clear the stored API key. |
+docs/api-reference.md:16:| `/v1/llm-profiles/{profile_id}` | DELETE | Delete a tenant profile. |
+docs/api-reference.md:17:| `/v1/llm-profiles/{profile_id}/readiness` | POST | Run readiness checks and cache the result. |
+docs/api-reference.md:18:| `/v1/llm-profiles/{profile_id}/activate` | POST | Activate a ready profile for the tenant. |
+docs/api-reference.md:20:`GET /v1/llm-profiles` returns tenant-visible profiles, the curated catalog, warnings, and the
+docs/api-reference.md:21:active profile ID. Reads are redacted and flat: secret state is reported with `has_api_key` and
+docs/api-reference.md:22:`secret_updated_at`. The API never returns raw, masked, or partial API keys.
+docs/api-reference.md:24:The launch catalog is intentionally limited to OpenAI-compatible, Local VRAG, Ollama/local server,
+docs/api-reference.md:25:and Anthropic presets.
+docs/api-reference.md:29:For this provider feature, `.env` is bootstrap-only. Operators use `.env` to seed initial runtime
+docs/api-reference.md:30:settings and `RAG_PROVIDER_SECRET_KEY`, then use the dashboard or `/v1/llm-profiles` to manage LLM
+docs/api-reference.md:34:`RAG_PROVIDER_SECRET_KEY` is required for profile create, update, and bootstrap migration paths that
+docs/api-reference.md:42:`POST /v1/llm-profiles/{profile_id}/activate` requires a cached readiness status of `ready` checked
+docs/api-reference.md:43:within the implemented 15-minute window. Stale, missing, or non-ready checks must be refreshed with
+docs/api-reference.md:44:`POST /v1/llm-profiles/{profile_id}/readiness` before activation.
+Dashboard .env write posture:
+dashboard/README.md:144:dashboard Providers page. Dashboard flows do not write `.env` files.
+dashboard/frontend/README.md:59:- `/api/config` and `/api/config/reload` for typed runtime overrides. These are in-memory/Postgres dashboard overrides, report `env_mutated=false`, and do not write `.env`.
+dashboard/frontend/README.md:66:LLM provider setup is dashboard-first through `/v1/llm-profiles`. For this feature, `.env` is bootstrap-only: it seeds initial values such as `RAG_PROVIDER_SECRET_KEY`, but dashboard flows do not write `.env`. `/api/config` remains a compatibility/runtime override path and is not the primary LLM setup surface.
+dashboard/frontend/README.md:93:- Runtime config override flows report `env_mutated=false` and no dashboard flow writes `.env` files.
+docs/api-reference.md:31:profiles. Dashboard flows do not write `.env`, and `/api/config` remains a compatibility/runtime
+docs/api-reference.md:32:override surface that reports `env_mutated=false`.

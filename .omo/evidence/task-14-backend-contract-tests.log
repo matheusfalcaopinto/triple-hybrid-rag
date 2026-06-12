@@ -1,0 +1,2170 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.11, pytest-9.0.2, pluggy-1.6.0 -- /mnt/nvme1tb/repos/triple-hybrid-rag/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /mnt/nvme1tb/repos/triple-hybrid-rag
+configfile: pyproject.toml
+plugins: cov-7.0.0, asyncio-1.3.0, anyio-4.12.1
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 157 items
+
+dashboard/backend/tests/test_admin_models_api.py::test_admin_models_requires_admin_role PASSED [  0%]
+dashboard/backend/tests/test_admin_models_api.py::test_admin_models_get_lists_models_and_filtered_audit PASSED [  1%]
+dashboard/backend/tests/test_admin_models_api.py::test_admin_models_validate_is_preflight_only PASSED [  1%]
+dashboard/backend/tests/test_admin_models_api.py::test_admin_models_update_persists_runtime_override PASSED [  2%]
+dashboard/backend/tests/test_admin_models_api.py::test_admin_models_update_rejects_out_of_group_field PASSED [  3%]
+dashboard/backend/tests/test_admin_models_api.py::test_admin_models_reset_clears_selected_model_keys PASSED [  3%]
+dashboard/backend/tests/test_analytics_api.py::test_visible_analytics_endpoints_return_contract_envelope PASSED [  4%]
+dashboard/backend/tests/test_analytics_api.py::test_current_frontend_analytics_aliases_are_available PASSED [  5%]
+dashboard/backend/tests/test_analytics_api.py::test_analytics_routes_return_422_for_malformed_fields PASSED [  5%]
+dashboard/backend/tests/test_analytics_api.py::test_analytics_routes_return_degraded_empty_results_for_no_data_inputs PASSED [  6%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_query_returns_explainable_contract FAILED [  7%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_query_score_contract_distinguishes_missing_rerank_from_legitimate_zero_final PASSED [  7%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_query_stream_emits_named_terminal_sse_without_provider_network PASSED [  8%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_chat_stream_uses_canonical_sse_contract_and_no_legacy_api_route PASSED [  8%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_ingestion_jobs_surface_extraction_nonzero_zero_and_failure_states PASSED [  9%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_contract_surfaces_are_stable PASSED [ 10%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_frontend_critical_contracts_are_tenant_scoped FAILED [ 10%]
+dashboard/backend/tests/test_api_contracts.py::test_eval_suite_result_persists_run_and_gate_records PASSED [ 11%]
+dashboard/backend/tests/test_api_contracts.py::test_api_info_advertises_supported_upload_formats PASSED [ 12%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_graphs_sql_and_neo4j_share_frontend_schema PASSED [ 12%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_graphs_uses_sql_corpus_graph_when_graphiti_memory_is_invalid PASSED [ 13%]
+dashboard/backend/tests/test_api_contracts.py::test_openapi_exposes_required_v1_paths PASSED [ 14%]
+dashboard/backend/tests/test_api_contracts.py::test_no_api_v1_namespace_is_registered PASSED [ 14%]
+dashboard/backend/tests/test_api_contracts.py::test_v1_query_degrades_without_retrieval_dependencies PASSED [ 15%]
+dashboard/backend/tests/test_api_contracts.py::test_provider_matrix_canonical_routes_return_stable_shapes PASSED [ 15%]
+dashboard/backend/tests/test_api_contracts.py::test_claim_evidence_routes_return_stable_populated_shapes PASSED [ 16%]
+dashboard/backend/tests/test_api_contracts.py::test_claim_evidence_routes_return_empty_states PASSED [ 17%]
+dashboard/backend/tests/test_dashboard_rag_studio_api.py::test_feedback_records_all_studio_target_kinds_with_redacted_comments FAILED [ 17%]
+dashboard/backend/tests/test_dashboard_rag_studio_api.py::test_dashboard_schema_migrates_feedback_target_columns FAILED [ 18%]
+dashboard/backend/tests/test_dashboard_uses_canonical_services.py::test_legacy_api_retrieve_delegates_to_canonical_query_once PASSED [ 19%]
+dashboard/backend/tests/test_dashboard_uses_canonical_services.py::test_legacy_ingestion_routes_keep_shape_while_using_durable_canonical_jobs PASSED [ 19%]
+dashboard/backend/tests/test_dashboard_uses_canonical_services.py::test_dashboard_ingestion_background_task_uses_canonical_service PASSED [ 20%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_review_queue_list_detail_and_openapi_paths PASSED [ 21%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_short_review_queue_endpoint_lists_only_human_review_items PASSED [ 21%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_short_review_queue_endpoint_returns_empty_state PASSED [ 22%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_short_review_decide_rejects_and_appends_audit PASSED [ 22%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_review_queue_list_accepts_object_filter_without_losing_tenant_or_status PASSED [ 23%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_review_queue_entity_filter_matches_mixed_case_object_and_claims PASSED [ 24%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_review_queue_default_status_excludes_terminal_facts_until_filtered PASSED [ 24%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_approve_uses_header_actor_and_requires_override_for_failed_gates PASSED [ 25%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_reject_is_terminal_without_deleting_candidate PASSED [ 26%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_promote_requires_approval_and_is_idempotent PASSED [ 26%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_stale_precondition_blocks_review_transition PASSED [ 27%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_conflict_candidate_requires_override_before_approval PASSED [ 28%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_supersede_is_terminal_without_deleting_or_materializing PASSED [ 28%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_llm_profile_catalog_lists_four_presets_and_no_non_llm_providers FAILED [ 29%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_llm_provider_registry_exposes_only_launch_llm_capabilities PASSED [ 29%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_create_llm_profile_redacts_secret_and_preserves_read_contract FAILED [ 30%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_create_llm_profile_strips_secret_keys_from_config PASSED [ 31%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_create_llm_profile_ignores_is_active_without_readiness PASSED [ 31%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_llm_profile_read_returns_redacted_fields_only PASSED [ 32%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_patch_llm_profile_preserves_replaces_and_clears_secret FAILED [ 33%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_patch_llm_profile_strips_secret_keys_from_config FAILED [ 33%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_patch_invalidates_readiness_for_profile_config_and_secret_changes FAILED [ 34%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_patch_display_name_only_preserves_no_key_cached_readiness FAILED [ 35%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_patch_readiness_gate_ignores_is_active_without_readiness FAILED [ 35%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_activate_requires_current_readiness_after_patch_mutation FAILED [ 36%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_delete_llm_profile_soft_deletes_and_clears_active_profile_id FAILED [ 36%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_deactivate_llm_profile_uses_lifecycle_route FAILED [ 37%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_llm_profile_readiness_returns_cached_snapshot_without_api_key FAILED [ 38%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_llm_profile_readiness_rejects_unsafe_endpoint_before_probe PASSED [ 38%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_local_llm_profile_readiness_requires_loopback_before_probe PASSED [ 39%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_anthropic_readiness_uses_anthropic_headers PASSED [ 40%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_openai_compatible_ollama_and_local_vrag_readiness_use_models_probe PASSED [ 40%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_local_vrag_llm_readiness_retries_loopback_https_as_http_for_llama_cpp PASSED [ 41%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_activate_llm_profile_blocks_foreign_tenant_without_leaking_existence PASSED [ 42%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_create_and_activate_llm_profile_requires_fresh_readiness_and_updates_active_list FAILED [ 42%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_activate_llm_profile_denies_stale_or_not_ready_cache PASSED [ 43%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_llm_profile_list_is_current_tenant_only_with_warnings PASSED [ 43%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_llm_profile_openapi_includes_route_contract FAILED [ 44%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_migration_idempotent_for_same_natural_key FAILED [ 45%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_migration_creates_profiles_from_bootstrap_fields_when_provider_blank FAILED [ 45%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_bootstrap_migration_missing_secret_key_fails_closed FAILED [ 46%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py::test_llm_profile_list_exposes_catalog_and_redacted_profiles PASSED [ 47%]
+dashboard/backend/tests/test_middleware.py::test_request_id_and_security_headers_are_added_and_preserved PASSED [ 47%]
+dashboard/backend/tests/test_middleware.py::test_cors_preflight_receives_request_id_and_security_headers PASSED [ 48%]
+dashboard/backend/tests/test_middleware.py::test_request_id_is_generated_and_sensitive_text_is_redacted_from_access_log PASSED [ 49%]
+dashboard/backend/tests/test_middleware.py::test_request_body_over_limit_returns_413 PASSED [ 49%]
+dashboard/backend/tests/test_obsidian_api_contracts.py::test_local_path_sync_contract_is_tenant_scoped_and_redacts_absolute_paths PASSED [ 50%]
+dashboard/backend/tests/test_obsidian_api_contracts.py::test_upload_snapshot_sync_contract_uses_multipart_without_writeback PASSED [ 50%]
+dashboard/backend/tests/test_obsidian_api_contracts.py::test_sync_status_result_is_tenant_scoped PASSED [ 51%]
+dashboard/backend/tests/test_obsidian_api_contracts.py::test_notes_list_and_detail_expose_obsidian_metadata_without_absolute_paths PASSED [ 52%]
+dashboard/backend/tests/test_obsidian_api_contracts.py::test_graph_filters_include_obsidian_entity_and_relation_types FAILED [ 52%]
+dashboard/backend/tests/test_obsidian_api_contracts.py::test_obsidian_routes_enforce_tenant_policy_before_data_access PASSED [ 53%]
+dashboard/backend/tests/test_obsidian_api_contracts.py::test_authorized_tenant_cannot_read_another_tenants_obsidian_notes_or_jobs PASSED [ 54%]
+dashboard/backend/tests/test_obsidian_api_contracts.py::test_rejected_local_obsidian_source_ingests_zero_documents_chunks_or_edges FAILED [ 54%]
+dashboard/backend/tests/test_obsidian_api_contracts.py::test_rejected_uploaded_obsidian_json_path_ingests_zero_documents_chunks_or_edges PASSED [ 55%]
+dashboard/backend/tests/test_pipeline_wizard_actions.py::test_pipeline_export_returns_backend_artifact PASSED [ 56%]
+dashboard/backend/tests/test_pipeline_wizard_actions.py::test_pipeline_export_rejects_empty_and_partial_graphs PASSED [ 56%]
+dashboard/backend/tests/test_pipeline_wizard_actions.py::test_wizard_deploy_applies_safe_runtime_draft PASSED [ 57%]
+dashboard/backend/tests/test_pipeline_wizard_actions.py::test_wizard_deploy_rejects_invalid_draft_without_success_state PASSED [ 57%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_config_redacts_secrets_and_surfaces_dimension_warning PASSED [ 58%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_capabilities_endpoint_excludes_runtime_fake_options PASSED [ 59%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_config_excludes_runtime_fake_choices PASSED [ 59%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_config_surfaces_real_baseline_selections PASSED [ 60%]
+dashboard/backend/tests/test_provider_config_api.py::test_local_vrag_config_uses_shared_loopback_endpoint PASSED [ 61%]
+dashboard/backend/tests/test_provider_config_api.py::test_local_vrag_readiness_allows_loopback_https_and_probes_health PASSED [ 61%]
+dashboard/backend/tests/test_provider_config_api.py::test_local_vrag_llm_readiness_uses_chat_model_status PASSED [ 62%]
+dashboard/backend/tests/test_provider_config_api.py::test_local_vrag_readiness_reports_unloaded_model_as_not_ready PASSED [ 63%]
+dashboard/backend/tests/test_provider_config_api.py::test_local_vrag_readiness_normalizes_explicit_v1_endpoint PASSED [ 63%]
+dashboard/backend/tests/test_provider_config_api.py::test_local_vrag_readiness_rejects_external_endpoint_before_connection PASSED [ 64%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_config_surfaces_latest_matching_readiness_snapshot PASSED [ 64%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_config_keeps_current_static_conditions_when_snapshot_is_stale PASSED [ 65%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_config_keeps_current_model_condition_for_non_local_snapshot PASSED [ 66%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_config_ignores_snapshot_after_api_key_changes PASSED [ 66%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_config_preserves_persisted_secrets_shape PASSED [ 67%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_config_surfaces_optional_langfuse_with_redacted_secrets PASSED [ 68%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_config_replaces_fake_selected_values_with_runtime_defaults PASSED [ 68%]
+dashboard/backend/tests/test_provider_config_api.py::test_legacy_config_api_masks_secrets_and_does_not_mutate_env_file PASSED [ 69%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_readiness_denies_sensitive_external_provider PASSED [ 70%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_readiness_success_attempts_safe_live_probe PASSED [ 70%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_readiness_rejects_unsafe_endpoint_before_connection PASSED [ 71%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_readiness_rejects_unapproved_external_probe_host PASSED [ 71%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_readiness_missing_key_skips_network PASSED [ 72%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_readiness_dimension_mismatch_skips_network PASSED [ 73%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_readiness_invalid_key_reports_auth_condition PASSED [ 73%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_readiness_timeout_reports_reachable_condition PASSED [ 74%]
+dashboard/backend/tests/test_provider_config_api.py::test_provider_readiness_rate_limit_and_server_errors_are_not_ready PASSED [ 75%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_returns_retrieval_only_when_llm_unconfigured FAILED [ 75%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_no_provider_reports_generation_not_run_not_mocked_success FAILED [ 76%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_generated_provider_returns_verified_answer FAILED [ 77%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_local_vrag_reports_local_model PASSED [ 77%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_active_tenant_profile_overrides_legacy_config_only_for_tenant PASSED [ 78%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_stale_active_profile_returns_retrieval_only_without_provider_call PASSED [ 78%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_secret_decryption_failure_returns_provider_error_without_leak PASSED [ 79%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_generates_grounded_answer_and_filters_unknown_citations FAILED [ 80%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_marks_unsupported_answer_as_verification_failed FAILED [ 80%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_degrades_to_retrieval_only_on_provider_failure PASSED [ 81%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_uses_verified_extractive_answer_on_answer_timeout FAILED [ 82%]
+dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_denies_external_llm_for_sensitive_collection FAILED [ 82%]
+dashboard/backend/tests/test_session_state.py::test_session_crud_uses_no_infra_memory_fallback PASSED [ 83%]
+dashboard/backend/tests/test_session_state.py::test_session_expire_makes_session_unreadable PASSED [ 84%]
+dashboard/backend/tests/test_session_state.py::test_session_middleware_loads_from_header_or_cookie PASSED [ 84%]
+dashboard/backend/tests/test_session_state.py::test_sessions_are_tenant_isolated PASSED [ 85%]
+dashboard/backend/tests/test_session_state.py::test_session_store_falls_back_when_db_pool_is_unavailable PASSED [ 85%]
+dashboard/backend/tests/test_task_12_runtime_surfaces.py::test_htmx_search_returns_explicit_degraded_html_without_fake_hits PASSED [ 86%]
+dashboard/backend/tests/test_task_12_runtime_surfaces.py::test_document_detail_delete_and_download_reject_wrong_tenant PASSED [ 87%]
+dashboard/backend/tests/test_task_12_runtime_surfaces.py::test_graph_data_and_entity_detail_are_tenant_scoped PASSED [ 87%]
+dashboard/backend/tests/test_task_12_runtime_surfaces.py::test_gpu_telemetry_stream_reports_unavailable_without_gpu PASSED [ 88%]
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py::test_task_14_provider_readiness_no_key_does_not_probe_network PASSED [ 89%]
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py::test_task_14_analytics_invalid_payloads_return_structured_422_for_each_engine PASSED [ 89%]
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py::test_task_14_pipeline_and_wizard_invalid_inputs_have_exact_error_contracts PASSED [ 90%]
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py::test_task_14_query_and_chat_stream_error_frames_are_terminal PASSED [ 91%]
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py::test_task_14_history_crud_returns_stable_shapes PASSED [ 91%]
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py::test_task_14_gpu_telemetry_disabled_error_frame_is_single_terminal_event PASSED [ 92%]
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py::test_task_14_v1_document_and_entity_routes_reject_wrong_tenant_before_destructive_work PASSED [ 92%]
+dashboard/backend/tests/test_tenant_policy_api.py::test_x_tenant_header_without_subject_context_is_denied PASSED [ 93%]
+dashboard/backend/tests/test_tenant_policy_api.py::test_authorized_subject_header_resolves_tenant_through_policy PASSED [ 94%]
+dashboard/backend/tests/test_tenant_policy_api.py::test_document_details_secondary_queries_include_tenant PASSED [ 94%]
+dashboard/backend/tests/test_tenant_policy_api.py::test_graph_data_relation_fetch_includes_tenant PASSED [ 95%]
+dashboard/backend/tests/test_tenant_policy_api.py::test_graph_entity_secondary_queries_include_tenant PASSED [ 96%]
+dashboard/backend/tests/test_tenant_policy_api.py::test_delete_document_cleanup_queries_are_tenant_scoped PASSED [ 96%]
+dashboard/backend/tests/test_wiki_export_api.py::test_wiki_export_create_status_and_download_use_canonical_bundle PASSED [ 97%]
+dashboard/backend/tests/test_wiki_export_api.py::test_wiki_export_cross_tenant_status_and_download_are_denied PASSED [ 98%]
+dashboard/backend/tests/test_wiki_export_api.py::test_wiki_export_status_and_download_do_not_expose_backend_paths PASSED [ 98%]
+dashboard/backend/tests/test_wiki_export_api.py::test_wiki_export_failure_status_uses_redacted_error PASSED [ 99%]
+dashboard/backend/tests/test_wiki_export_api.py::test_wiki_export_openapi_paths_are_registered PASSED [100%]
+
+=================================== FAILURES ===================================
+__________________ test_v1_query_returns_explainable_contract __________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72942ab6d820>
+
+    def test_v1_query_returns_explainable_contract(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        _configure_app(monkeypatch, main, pool, service)
+    
+        client = TestClient(main.app)
+    
+        try:
+            response = client.post(
+                "/v1/query",
+                json={"query": "What is canonical?", "top_k": 3},
+                headers=TENANT_HEADERS,
+            )
+        finally:
+            _clear_app(main)
+    
+        assert response.status_code == 200
+        body = response.json()
+        assert body["api_version"] == "v1"
+        assert body["answer"]
+        assert "cannot answer" in body["answer"].lower()
+        assert body["answer_status"] == "verification_failed"
+        assert body["generation_status"] == "verification_failed"
+        assert body["trace_id"] == "trace-contract"
+        assert body["evidence"] == {"evidence-1": {"evidence_id": "evidence-1"}}
+        assert body["citations"][0]["label"] == "[c1]"
+        assert body["rerank_scores"] == [
+            {
+                "chunk_id": "00000000-0000-0000-0000-000000000021",
+                "score": 0.81,
+                "final_score": 0.73,
+            }
+        ]
+        assert body["search_results"][0]["scores"]["graph"] == 0.42
+        assert body["search_results"][0]["scores"]["rerank"] == 0.81
+        assert body["search_results"][0]["scores"]["final"] == 0.73
+        assert body["graph_paths"] == [{"source": "Entity A", "target": "Entity B"}]
+>       assert body["verification_status"] == "verification_failed"
+E       AssertionError: assert 'citations_ready' == 'verification_failed'
+E         
+E         - verification_failed
+E         + citations_ready
+
+dashboard/backend/tests/test_api_contracts.py:566: AssertionError
+____________ test_v1_frontend_critical_contracts_are_tenant_scoped _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72942bda3b00>
+tmp_path = PosixPath('/tmp/pytest-of-matheus/pytest-1/test_v1_frontend_critical_cont0')
+
+    def test_v1_frontend_critical_contracts_are_tenant_scoped(monkeypatch: Any, tmp_path: Path) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        _configure_app(monkeypatch, main, pool, service)
+        monkeypatch.setattr(main, "DOCUMENT_STORAGE_DIR", tmp_path)
+        (tmp_path / "contract-download.txt").write_bytes(b"contract file")
+        client = TestClient(main.app)
+    
+        document_id = "00000000-0000-0000-0000-000000000001"
+        chunk_id = "00000000-0000-0000-0000-000000000032"
+        entity_id = "00000000-0000-0000-0000-000000000011"
+        try:
+            ingestion_jobs = client.get("/v1/ingestion/jobs", headers=TENANT_HEADERS)
+            ingestion_job = client.get("/v1/ingestion/jobs/job-contract", headers=TENANT_HEADERS)
+            database_stats = client.get("/v1/database/stats", headers=TENANT_HEADERS)
+            document_details = client.get(
+                f"/v1/documents/{document_id}/details", headers=TENANT_HEADERS
+            )
+            entities = client.get("/v1/database/entities", headers=TENANT_HEADERS)
+            graph_entity = client.get(f"/v1/graphs/entities/{entity_id}", headers=TENANT_HEADERS)
+            chunk_image = client.get(f"/v1/chunks/{chunk_id}/image", headers=TENANT_HEADERS)
+            document_download = client.get(
+                f"/v1/documents/{document_id}/download", headers=TENANT_HEADERS
+            )
+            documents = client.get("/v1/documents", headers=TENANT_HEADERS)
+        finally:
+            _clear_app(main)
+    
+        assert ingestion_jobs.status_code == 200
+        assert ingestion_jobs.json()["jobs"][0]["job_id"] == "job-contract"
+        assert ingestion_job.status_code == 200
+        assert ingestion_job.json()["job"]["job_id"] == "job-contract"
+        assert database_stats.status_code == 200
+        assert database_stats.json()["stats"]["documents"] == 1
+        assert document_details.status_code == 200
+        assert document_details.json()["document"]["tenant_id"] == "tenant-a"
+        assert entities.status_code == 200
+        assert entities.json()["entities"][0]["name"] == "Entity A"
+        assert graph_entity.status_code == 200
+        assert graph_entity.json()["entity"]["tenant_id"] == "tenant-a"
+        assert chunk_image.status_code == 200
+        assert chunk_image.content == b"PNGDATA"
+>       assert document_download.status_code == 200
+E       assert 500 == 200
+E        +  where 500 = <Response [500 Internal Server Error]>.status_code
+
+dashboard/backend/tests/test_api_contracts.py:840: AssertionError
+_____ test_feedback_records_all_studio_target_kinds_with_redacted_comments _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72942a136ea0>
+
+    def test_feedback_records_all_studio_target_kinds_with_redacted_comments(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        _configure_app(monkeypatch, main, pool)
+        client = TestClient(main.app)
+        raw_comment = "raw user note with provider token sk-test-secret"
+    
+        try:
+            responses = [
+                client.post(
+                    "/v1/feedback",
+                    json={
+                        "trace_id": "trace-studio",
+                        "subject": "alice",
+                        "target_kind": target_kind,
+                        "target_id": f"{target_kind}-1",
+                        "rating": 1,
+                        "outcome": "helpful",
+                        "comment": raw_comment,
+                    },
+                    headers=TENANT_HEADERS,
+                )
+                for target_kind in ["answer", "citation", "entity", "relation"]
+            ]
+        finally:
+            _clear_app(main)
+    
+        for response in responses:
+            assert response.status_code == 201
+            body = response.json()
+            feedback = body["feedback"]
+            assert feedback["tenant_id"] == "tenant-a"
+            assert feedback["trace_id"] == "trace-studio"
+>           assert feedback["subject"] == "alice"
+                   ^^^^^^^^^^^^^^^^^^^
+E           KeyError: 'subject'
+
+dashboard/backend/tests/test_dashboard_rag_studio_api.py:129: KeyError
+____________ test_dashboard_schema_migrates_feedback_target_columns ____________
+
+    def test_dashboard_schema_migrates_feedback_target_columns() -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+    
+        import asyncio
+    
+>       asyncio.run(main._ensure_dashboard_schema(pool))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'dashboard_rag_studio_under_test' has no attribute '_ensure_dashboard_schema'
+
+dashboard/backend/tests/test_dashboard_rag_studio_api.py:158: AttributeError
+_____ test_llm_profile_catalog_lists_four_presets_and_no_non_llm_providers _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72942a3f8a70>
+
+    def test_llm_profile_catalog_lists_four_presets_and_no_non_llm_providers(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+    
+        try:
+            response = TestClient(main.app).get("/v1/llm-profiles", headers=TENANT_HEADERS)
+        finally:
+            _clear_app(main)
+    
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["api_version"] == "v1"
+        assert set(payload["catalog"]) == EXPECTED_PROVIDER_TYPES
+        assert all(
+            item["provider_type"] in EXPECTED_PROVIDER_TYPES for item in payload["catalog"].values()
+        )
+        assert {item["provider_name"] for item in payload["catalog"].values()} == {
+            "openai",
+            "local_vrag",
+            "ollama",
+            "anthropic",
+        }
+        local_qwen = payload["catalog"]["local_vrag"]
+>       assert local_qwen["default_base_url"] == "https://localhost:8087/v1"
+E       AssertionError: assert 'https://localhost:9443' == 'https://localhost:8087/v1'
+E         
+E         - https://localhost:8087/v1
+E         ?                   ^^^^^^^
+E         + https://localhost:9443
+E         ?                   ^^^^
+
+dashboard/backend/tests/test_llm_provider_profiles_api.py:434: AssertionError
+______ test_create_llm_profile_redacts_secret_and_preserves_read_contract ______
+  + Exception Group Traceback (most recent call last):
+  |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 79, in collapse_excgroups
+  |     yield
+  |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 192, in __call__
+  |     async with anyio.create_task_group() as task_group:
+  |                ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 783, in __aexit__
+  |     raise BaseExceptionGroup(
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 353, in from_call
+    |     result: TResult | None = func()
+    |                              ^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 245, in <lambda>
+    |     lambda: runtest_hook(item=item, **kwds),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_hooks.py", line 512, in __call__
+    |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 167, in _multicall
+    |     raise exception
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/logging.py", line 850, in pytest_runtest_call
+    |     yield
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/capture.py", line 900, in pytest_runtest_call
+    |     return (yield)
+    |             ^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/skipping.py", line 268, in pytest_runtest_call
+    |     return (yield)
+    |             ^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 121, in _multicall
+    |     res = hook_impl.function(*args)
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 179, in pytest_runtest_call
+    |     item.runtest()
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/python.py", line 1720, in runtest
+    |     self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_hooks.py", line 512, in __call__
+    |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 167, in _multicall
+    |     raise exception
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 53, in run_old_style_hookwrapper
+    |     return result.get_result()
+    |            ^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_result.py", line 103, in get_result
+    |     raise exc.with_traceback(tb)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 38, in run_old_style_hookwrapper
+    |     res = yield
+    |           ^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 121, in _multicall
+    |     res = hook_impl.function(*args)
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/python.py", line 166, in pytest_pyfunc_call
+    |     result = testfunction(**testargs)
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/tests/test_llm_provider_profiles_api.py", line 463, in test_create_llm_profile_redacts_secret_and_preserves_read_contract
+    |     response = TestClient(main.app).post(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 546, in post
+    |     return super().post(
+    |            ^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1144, in post
+    |     return self.request(
+    |            ^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 445, in request
+    |     return super().request(
+    |            ^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 825, in request
+    |     return self.send(request, auth=auth, follow_redirects=follow_redirects)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 914, in send
+    |     response = self._send_handling_auth(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    |     response = self._send_handling_redirects(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    |     response = self._send_single_request(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    |     response = transport.handle_request(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 348, in handle_request
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 345, in handle_request
+    |     portal.call(self.app, scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/anyio/from_thread.py", line 334, in call
+    |     return cast(T_Retval, self.start_task_soon(func, *args).result())
+    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    |     return self.__get_result()
+    |            ^^^^^^^^^^^^^^^^^^^
+    |   File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    |     raise self._exception
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/anyio/from_thread.py", line 259, in _call_func
+    |     retval = await retval_or_awaitable
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/applications.py", line 1135, in __call__
+    |     await super().__call__(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/applications.py", line 107, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    |     await self.app(scope, receive, _send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 191, in __call__
+    |     with recv_stream, send_stream, collapse_excgroups():
+    |                                    ^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    |     self.gen.throw(value)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 85, in collapse_excgroups
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py", line 142, in dashboard_contract_middleware
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 191, in __call__
+    |     with recv_stream, send_stream, collapse_excgroups():
+    |                                    ^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    |     self.gen.throw(value)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 85, in collapse_excgroups
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag/prometheus_metrics.py", line 311, in _count_requests
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 85, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    |     await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    |     await route.handle(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    |     await self.app(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    |     await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    |     response = await f(request)
+    |                ^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    |     raw_response = await run_endpoint_function(
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 243, in run_endpoint_function
+    |     return await dependant.call(**values)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py", line 6204, in create_llm_profile
+    |     if _psk_available(config):
+    |                       ^^^^^^
+    | NameError: name 'config' is not defined
+    +------------------------------------
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/tests/test_llm_provider_profiles_api.py", line 463, in test_create_llm_profile_redacts_secret_and_preserves_read_contract
+    response = TestClient(main.app).post(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 546, in post
+    return super().post(
+           ^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1144, in post
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 445, in request
+    return super().request(
+           ^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 348, in handle_request
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 345, in handle_request
+    portal.call(self.app, scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/anyio/from_thread.py", line 334, in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/anyio/from_thread.py", line 259, in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/applications.py", line 1135, in __call__
+    await super().__call__(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/applications.py", line 107, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 191, in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 85, in collapse_excgroups
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py", line 142, in dashboard_contract_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 191, in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 85, in collapse_excgroups
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag/prometheus_metrics.py", line 311, in _count_requests
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 85, in __call__
+    await self.app(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 243, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py", line 6204, in create_llm_profile
+    if _psk_available(config):
+                      ^^^^^^
+NameError: name 'config' is not defined
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x729428c90a70>
+
+    def test_create_llm_profile_redacts_secret_and_preserves_read_contract(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        _install_profile_pool(main)
+    
+        try:
+>           response = TestClient(main.app).post(
+                "/v1/llm-profiles",
+                headers=TENANT_HEADERS,
+                json={
+                    "provider_type": "openai_compatible",
+                    "display_name": "Primary OpenAI",
+                    "base_url": "https://api.openai.com/v1",
+                    "model": "gpt-4.1-mini",
+                    "config": {"temperature": 0.2},
+                    "api_key": RAW_SECRET,
+                },
+            )
+
+dashboard/backend/tests/test_llm_provider_profiles_api.py:463: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/starlette/testclient.py:546: in post
+    return super().post(
+.venv/lib/python3.12/site-packages/httpx/_client.py:1144: in post
+    return self.request(
+.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dashboard/backend/main.py:142: in dashboard_contract_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/triple_hybrid_rag/prometheus_metrics.py:311: in _count_requests
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+.venv/lib/python3.12/site-packages/fastapi/routing.py:243: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = <starlette.requests.Request object at 0x72942a7a4a40>
+db_pool = <test_llm_provider_profiles_api._FakeProfilePool object at 0x72942943fa70>
+
+    @app.post("/v1/llm-profiles", status_code=201)
+    async def create_llm_profile(
+        request: Request,
+        db_pool: Any = Depends(get_optional_db_pool),
+    ):
+        """Create a new LLM provider profile for the current tenant.
+    
+        api_key is encrypted at rest via provider_secrets.encrypt_secret().
+        """
+        import asyncpg
+    
+        tenant_id = request.headers.get("X-Tenant-ID")
+        if not tenant_id:
+            raise HTTPException(status_code=400, detail="Missing X-Tenant-ID header")
+    
+        body = await request.json()
+        provider_type = body.get("provider_type")
+        display_name = body.get("display_name")
+        base_url = body.get("base_url")
+        model = body.get("model")
+        raw_config = body.get("config", {})
+        api_key = body.get("api_key")
+    
+        if not provider_type or not provider_type.strip():
+            raise HTTPException(status_code=422, detail="provider_type is required")
+    
+        config_stripped = _strip_config_secrets(
+            raw_config if isinstance(raw_config, dict) else {}
+        )
+    
+        now = datetime.now(timezone.utc)
+    
+        secret_ciphertext: str | None = None
+        secret_key_id: str | None = None
+        has_api_key = False
+        secret_updated_at = None
+        readiness_status = "not_ready"
+    
+        if api_key and api_key.strip():
+            from triple_hybrid_rag.provider_secrets import encrypt_secret  # noqa: F811
+            from triple_hybrid_rag.provider_secrets import secret_key_available as _psk_available
+    
+>           if _psk_available(config):
+                              ^^^^^^
+E           NameError: name 'config' is not defined
+
+dashboard/backend/main.py:6204: NameError
+_________ test_patch_llm_profile_preserves_replaces_and_clears_secret __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72942924f860>
+
+    def test_patch_llm_profile_preserves_replaces_and_clears_secret(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        pool.conn.seed_profile(_profile_payload())
+    
+        try:
+            client = TestClient(main.app)
+            preserved = client.patch(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+                json={"display_name": "Primary OpenAI v2"},
+            )
+            replaced = client.patch(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+                json={"api_key": "replacement-secret"},
+            )
+            cleared = client.patch(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+                json={"clear_api_key": True},
+            )
+        finally:
+            _clear_app(main)
+    
+        for response in (preserved, replaced, cleared):
+>           assert response.status_code == 200
+E           assert 500 == 200
+E            +  where 500 = <Response [500 Internal Server Error]>.status_code
+
+dashboard/backend/tests/test_llm_provider_profiles_api.py:604: AssertionError
+____________ test_patch_llm_profile_strips_secret_keys_from_config _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x729428f77380>
+
+    def test_patch_llm_profile_strips_secret_keys_from_config(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        pool.conn.seed_profile(_profile_payload())
+    
+        try:
+            response = TestClient(main.app).patch(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+                json={
+                    "config": {
+                        "temperature": 0.3,
+                        "api_key": "patch-config-secret",
+                        "nested": {"password": "nested-password", "mode": "safe"},
+                    }
+                },
+            )
+            stored_config = pool.conn.rows["11111111-1111-1111-1111-111111111111"]["config"]
+        finally:
+            _clear_app(main)
+    
+>       assert response.status_code == 200, response.json()
+E       AssertionError: {'detail': "'secret_ciphertext'"}
+E       assert 500 == 200
+E        +  where 500 = <Response [500 Internal Server Error]>.status_code
+
+dashboard/backend/tests/test_llm_provider_profiles_api.py:634: AssertionError
+____ test_patch_invalidates_readiness_for_profile_config_and_secret_changes ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7294292c2870>
+
+    def test_patch_invalidates_readiness_for_profile_config_and_secret_changes(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        profile = _profile_payload()
+        profile["readiness_checked_at"] = datetime.now(UTC)
+        pool.conn.seed_profile(profile)
+    
+        try:
+            client = TestClient(main.app)
+            renamed = client.patch(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+                json={"display_name": "Primary OpenAI v2"},
+            )
+            api_key_after_rename = pool.conn.rows["11111111-1111-1111-1111-111111111111"]["api_key"]
+            endpoint_changed = client.patch(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+                json={"base_url": "https://llm.example.com/v1"},
+            )
+            profile_after_endpoint_change = dict(pool.conn.rows["11111111-1111-1111-1111-111111111111"])
+            pool.conn.rows["11111111-1111-1111-1111-111111111111"].update(
+                {
+                    "readiness_status": "ready",
+                    "readiness_checked_at": datetime.now(UTC),
+                    "readiness_payload": {"ready": True},
+                    "has_api_key": True,
+                    "api_key": "write-only-secret",
+                }
+            )
+            secret_replaced = client.patch(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+                json={"api_key": "replacement-secret"},
+            )
+            pool.conn.rows["11111111-1111-1111-1111-111111111111"].update(
+                {
+                    "readiness_status": "ready",
+                    "readiness_checked_at": datetime.now(UTC),
+                    "readiness_payload": {"ready": True},
+                    "has_api_key": True,
+                    "api_key": "write-only-secret",
+                }
+            )
+            secret_cleared = client.patch(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+                json={"clear_api_key": True},
+            )
+            profile_after_secret_clear = pool.conn.rows["11111111-1111-1111-1111-111111111111"]
+        finally:
+            _clear_app(main)
+    
+>       assert renamed.status_code == 200, renamed.json()
+E       AssertionError: {'detail': "'secret_ciphertext'"}
+E       assert 500 == 200
+E        +  where 500 = <Response [500 Internal Server Error]>.status_code
+
+dashboard/backend/tests/test_llm_provider_profiles_api.py:697: AssertionError
+________ test_patch_display_name_only_preserves_no_key_cached_readiness ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72942a1372f0>
+
+    def test_patch_display_name_only_preserves_no_key_cached_readiness(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        checked_at = datetime.now(UTC)
+        profile = _profile_payload()
+        profile.update(
+            {
+                "provider_type": "ollama",
+                "display_name": "Ready No-Key Ollama",
+                "base_url": "https://localhost:8087/v1",
+                "has_api_key": False,
+                "api_key": None,
+                "is_active": False,
+                "readiness_status": "ready",
+                "readiness_checked_at": checked_at,
+                "readiness_payload": {"ready": True, "status": "ready"},
+            }
+        )
+        pool.conn.seed_profile(profile)
+    
+        try:
+            patched = TestClient(main.app).patch(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+                json={"display_name": "Ready No-Key Ollama v2"},
+            )
+            persisted = pool.conn.rows["11111111-1111-1111-1111-111111111111"]
+        finally:
+            _clear_app(main)
+    
+>       assert patched.status_code == 200, patched.json()
+E       AssertionError: {'detail': "'secret_ciphertext'"}
+E       assert 500 == 200
+E        +  where 500 = <Response [500 Internal Server Error]>.status_code
+
+dashboard/backend/tests/test_llm_provider_profiles_api.py:743: AssertionError
+________ test_patch_readiness_gate_ignores_is_active_without_readiness _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72942a40c740>
+
+    def test_patch_readiness_gate_ignores_is_active_without_readiness(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        profile = _profile_payload()
+        profile.update(
+            {
+                "provider_type": "local_vrag",
+                "base_url": "https://localhost:8087/v1",
+                "has_api_key": False,
+                "api_key": None,
+                "readiness_status": "not_ready",
+                "readiness_checked_at": None,
+                "readiness_payload": {},
+            }
+        )
+        pool.conn.seed_profile(profile)
+    
+        try:
+            client = TestClient(main.app)
+            patched = client.patch(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+                json={"is_active": True},
+            )
+            activated = client.post(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111/activate",
+                headers=TENANT_HEADERS,
+            )
+        finally:
+            _clear_app(main)
+    
+>       assert patched.status_code == 200, patched.json()
+E       AssertionError: {'detail': "'secret_ciphertext'"}
+E       assert 500 == 200
+E        +  where 500 = <Response [500 Internal Server Error]>.status_code
+
+dashboard/backend/tests/test_llm_provider_profiles_api.py:788: AssertionError
+________ test_activate_requires_current_readiness_after_patch_mutation _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72942bdebf20>
+
+    def test_activate_requires_current_readiness_after_patch_mutation(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        profile = _profile_payload()
+        profile["readiness_checked_at"] = datetime.now(UTC)
+        pool.conn.seed_profile(profile)
+    
+        try:
+            client = TestClient(main.app)
+            patched = client.patch(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+                json={"model": "gpt-4.1"},
+            )
+            activated = client.post(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111/activate",
+                headers=TENANT_HEADERS,
+            )
+        finally:
+            _clear_app(main)
+    
+>       assert patched.status_code == 200, patched.json()
+E       AssertionError: {'detail': "'secret_ciphertext'"}
+E       assert 500 == 200
+E        +  where 500 = <Response [500 Internal Server Error]>.status_code
+
+dashboard/backend/tests/test_llm_provider_profiles_api.py:817: AssertionError
+______ test_delete_llm_profile_soft_deletes_and_clears_active_profile_id _______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x729429650b90>
+
+    def test_delete_llm_profile_soft_deletes_and_clears_active_profile_id(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        profile = _profile_payload()
+        profile["is_active"] = True
+        pool.conn.seed_profile(profile)
+    
+        try:
+            response = TestClient(main.app).delete(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111",
+                headers=TENANT_HEADERS,
+            )
+        finally:
+            _clear_app(main)
+    
+>       assert response.status_code == 200
+E       assert 204 == 200
+E        +  where 204 = <Response [204 No Content]>.status_code
+
+dashboard/backend/tests/test_llm_provider_profiles_api.py:841: AssertionError
+_______________ test_deactivate_llm_profile_uses_lifecycle_route _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x729428cdddf0>
+
+    def test_deactivate_llm_profile_uses_lifecycle_route(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        profile = _profile_payload()
+        profile["is_active"] = True
+        pool.conn.seed_profile(profile)
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111/deactivate",
+                headers=TENANT_HEADERS,
+            )
+        finally:
+            _clear_app(main)
+    
+        assert response.status_code == 200, response.json()
+>       assert response.json()["is_active"] is False
+E       assert True is False
+
+dashboard/backend/tests/test_llm_provider_profiles_api.py:864: AssertionError
+______ test_llm_profile_readiness_returns_cached_snapshot_without_api_key ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x729428b9fec0>
+
+    def test_llm_profile_readiness_returns_cached_snapshot_without_api_key(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        pool.conn.seed_profile(_profile_payload())
+        monkeypatch.setattr(main.httpx, "AsyncClient", _MockAsyncClient)
+        _MockAsyncClient.json_payload = {"data": [{"id": "gpt-4.1-mini", "type": "chat:ready"}]}
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/llm-profiles/11111111-1111-1111-1111-111111111111/readiness",
+                headers=TENANT_HEADERS,
+                json={},
+            )
+        finally:
+            _clear_app(main)
+    
+        assert response.status_code == 200
+        payload = response.json()
+        _assert_redacted_profile_subset(payload)
+        assert payload["readiness_status"] == "ready"
+        assert payload["readiness_checked_at"] is not None
+        readiness = payload["readiness"]
+>       assert list(readiness["condition_status"]) == [
+            "Configured",
+            "PolicyAllowed",
+            "EndpointSafe",
+            "Reachable",
+            "Authenticated",
+            "ModelCompatible",
+            "Ready",
+        ]
+E       AssertionError: assert ['Configured'...patible', ...] == ['Configured'...patible', ...]
+E         
+E         At index 3 diff: 'Authenticated' != 'Reachable'
+E         
+E         Full diff:
+E           [
+E               'Configured',
+E               'PolicyAllowed',...
+E         
+E         ...Full output truncated (7 lines hidden), use '-vv' to show
+
+dashboard/backend/tests/test_llm_provider_profiles_api.py:891: AssertionError
+_ test_create_and_activate_llm_profile_requires_fresh_readiness_and_updates_active_list _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7294292da990>
+
+    def test_create_and_activate_llm_profile_requires_fresh_readiness_and_updates_active_list(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        existing = _profile_payload()
+        existing["id"] = "22222222-2222-2222-2222-222222222222"
+        existing["display_name"] = "Existing Active"
+        existing["is_active"] = True
+        pool.conn.seed_profile(existing)
+        foreign = _profile_payload()
+        foreign["id"] = "33333333-3333-3333-3333-333333333333"
+        foreign["tenant_id"] = "tenant-b"
+        foreign["display_name"] = "Foreign Active"
+        foreign["is_active"] = True
+        pool.conn.seed_profile(foreign)
+        monkeypatch.setattr(main.httpx, "AsyncClient", _MockAsyncClient)
+        _MockAsyncClient.json_payload = {
+            "data": [{"id": "Qwen3.5-4B-Q4_K_M.gguf", "type": "chat:ready"}]
+        }
+    
+        try:
+            client = TestClient(main.app)
+            created = client.post(
+                "/v1/llm-profiles",
+                headers=TENANT_HEADERS,
+                json={
+                    "provider_type": "local_vrag",
+                    "display_name": "Local VRAG Profile",
+                    "base_url": "https://localhost:8087/v1",
+                    "model": "Qwen3.5-4B-Q4_K_M.gguf",
+                    "config": {"temperature": 0.1},
+                },
+            )
+            profile_id = created.json()["id"]
+            readiness = client.post(
+                f"/v1/llm-profiles/{profile_id}/readiness",
+                headers=TENANT_HEADERS,
+                json={},
+            )
+            assert readiness.status_code == 200, readiness.json()
+            assert readiness.json()["readiness_status"] == "ready", readiness.json()
+            assert pool.conn.rows[profile_id]["readiness_status"] == "ready", pool.conn.operation_log
+            assert pool.conn.rows[profile_id]["readiness_checked_at"] is not None
+            activated = client.post(
+                f"/v1/llm-profiles/{profile_id}/activate",
+                headers=TENANT_HEADERS,
+            )
+            listed = client.get("/v1/llm-profiles", headers=TENANT_HEADERS)
+        finally:
+            _clear_app(main)
+    
+        assert created.status_code == 201
+        assert readiness.status_code == 200
+        assert readiness.json()["readiness_status"] == "ready"
+        assert activated.status_code == 200, activated.json()
+        assert activated.json()["id"] == profile_id
+>       assert activated.json()["is_active"] is True
+E       assert False is True
+
+dashboard/backend/tests/test_llm_provider_profiles_api.py:1176: AssertionError
+_______________ test_llm_profile_openapi_includes_route_contract _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x729428ff8f80>
+
+    def test_llm_profile_openapi_includes_route_contract(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+    
+        try:
+            paths = main.app.openapi()["paths"]
+        finally:
+            _clear_app(main)
+    
+>       assert set(paths["/v1/llm-profiles"]) == {"get", "post"}
+E       AssertionError: assert set() == {'get', 'post'}
+E         
+E         Extra items in the right set:
+E         'get'
+E         'post'
+E         
+E         Full diff:
+E         + set()...
+E         
+E         ...Full output truncated (4 lines hidden), use '-vv' to show
+
+dashboard/backend/tests/test_llm_provider_profiles_api.py:1261: AssertionError
+________________ test_migration_idempotent_for_same_natural_key ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7294290d6ed0>
+
+    def test_migration_idempotent_for_same_natural_key(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        config = RAGConfig(
+            default_tenant_id="default",
+            rag_llm_provider="openai",
+            local_vrag_api_base="",
+            local_vrag_llm_model="",
+        )
+        monkeypatch.setattr(main, "get_settings", lambda: config)
+    
+        try:
+>           migrate = main.ensure_bootstrap_llm_profiles
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'dashboard_llm_provider_profiles_under_test' has no attribute 'ensure_bootstrap_llm_profiles'
+
+dashboard/backend/tests/test_llm_provider_profiles_api.py:1281: AttributeError
+__ test_migration_creates_profiles_from_bootstrap_fields_when_provider_blank ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7294292c2cf0>
+
+    def test_migration_creates_profiles_from_bootstrap_fields_when_provider_blank(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        config = RAGConfig(
+            default_tenant_id="default",
+            rag_llm_provider="",
+            openai_api_key=RAW_SECRET,
+            openai_base_url="https://api.openai.example/v1",
+            openai_model="gpt-field-bootstrap",
+            local_vrag_api_base="https://127.0.0.1:9443/v1",
+            local_vrag_llm_model="local-field-bootstrap",
+            provider_secret_key="",
+        )
+        monkeypatch.setattr(main, "get_settings", lambda: config)
+    
+        try:
+>           asyncio.run(main.ensure_bootstrap_llm_profiles(pool, config, "tenant-a"))
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'dashboard_llm_provider_profiles_under_test' has no attribute 'ensure_bootstrap_llm_profiles'
+
+dashboard/backend/tests/test_llm_provider_profiles_api.py:1314: AttributeError
+___________ test_bootstrap_migration_missing_secret_key_fails_closed ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x729428c7b8c0>
+
+    def test_bootstrap_migration_missing_secret_key_fails_closed(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        _configure_app(monkeypatch, main)
+        pool = _install_profile_pool(main)
+        config = RAGConfig(
+            default_tenant_id="default",
+            rag_llm_provider="openai",
+            openai_api_key=RAW_SECRET,
+            provider_secret_key="",
+        )
+        monkeypatch.setattr(main, "get_settings", lambda: config)
+    
+        try:
+>           asyncio.run(main.ensure_bootstrap_llm_profiles(pool, config, "tenant-a"))
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'dashboard_llm_provider_profiles_under_test' has no attribute 'ensure_bootstrap_llm_profiles'
+
+dashboard/backend/tests/test_llm_provider_profiles_api.py:1345: AttributeError
+________ test_graph_filters_include_obsidian_entity_and_relation_types _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72941ac3d430>
+
+    def test_graph_filters_include_obsidian_entity_and_relation_types(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        _configure_app(monkeypatch, main, pool)
+    
+        try:
+            response = TestClient(main.app).get(
+                "/v1/graphs?entity_type=obsidian_note&relation_type=obsidian_links_to&vault_id=vault-1",
+                headers=TENANT_HEADERS,
+            )
+        finally:
+            _clear_app(main)
+    
+        assert response.status_code == 200
+        body = response.json()
+>       assert body["nodes"][0]["type"] == "obsidian_note"
+               ^^^^^^^^^^^^^^^^
+E       IndexError: list index out of range
+
+dashboard/backend/tests/test_obsidian_api_contracts.py:384: IndexError
+__ test_rejected_local_obsidian_source_ingests_zero_documents_chunks_or_edges __
+  + Exception Group Traceback (most recent call last):
+  |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 79, in collapse_excgroups
+  |     yield
+  |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 192, in __call__
+  |     async with anyio.create_task_group() as task_group:
+  |                ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 783, in __aexit__
+  |     raise BaseExceptionGroup(
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 353, in from_call
+    |     result: TResult | None = func()
+    |                              ^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 245, in <lambda>
+    |     lambda: runtest_hook(item=item, **kwds),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_hooks.py", line 512, in __call__
+    |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 167, in _multicall
+    |     raise exception
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/logging.py", line 850, in pytest_runtest_call
+    |     yield
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/capture.py", line 900, in pytest_runtest_call
+    |     return (yield)
+    |             ^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/skipping.py", line 268, in pytest_runtest_call
+    |     return (yield)
+    |             ^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 121, in _multicall
+    |     res = hook_impl.function(*args)
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 179, in pytest_runtest_call
+    |     item.runtest()
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/python.py", line 1720, in runtest
+    |     self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_hooks.py", line 512, in __call__
+    |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 167, in _multicall
+    |     raise exception
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 53, in run_old_style_hookwrapper
+    |     return result.get_result()
+    |            ^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_result.py", line 103, in get_result
+    |     raise exc.with_traceback(tb)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 38, in run_old_style_hookwrapper
+    |     res = yield
+    |           ^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 121, in _multicall
+    |     res = hook_impl.function(*args)
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/python.py", line 166, in pytest_pyfunc_call
+    |     result = testfunction(**testargs)
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/tests/test_obsidian_api_contracts.py", line 453, in test_rejected_local_obsidian_source_ingests_zero_documents_chunks_or_edges
+    |     response = TestClient(main.app).post(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 546, in post
+    |     return super().post(
+    |            ^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1144, in post
+    |     return self.request(
+    |            ^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 445, in request
+    |     return super().request(
+    |            ^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 825, in request
+    |     return self.send(request, auth=auth, follow_redirects=follow_redirects)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 914, in send
+    |     response = self._send_handling_auth(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    |     response = self._send_handling_redirects(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    |     response = self._send_single_request(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    |     response = transport.handle_request(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 348, in handle_request
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 345, in handle_request
+    |     portal.call(self.app, scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/anyio/from_thread.py", line 334, in call
+    |     return cast(T_Retval, self.start_task_soon(func, *args).result())
+    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    |     return self.__get_result()
+    |            ^^^^^^^^^^^^^^^^^^^
+    |   File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    |     raise self._exception
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/anyio/from_thread.py", line 259, in _call_func
+    |     retval = await retval_or_awaitable
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/applications.py", line 1135, in __call__
+    |     await super().__call__(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/applications.py", line 107, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    |     await self.app(scope, receive, _send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 191, in __call__
+    |     with recv_stream, send_stream, collapse_excgroups():
+    |                                    ^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    |     self.gen.throw(value)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 85, in collapse_excgroups
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py", line 142, in dashboard_contract_middleware
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 191, in __call__
+    |     with recv_stream, send_stream, collapse_excgroups():
+    |                                    ^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    |     self.gen.throw(value)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 85, in collapse_excgroups
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag/prometheus_metrics.py", line 311, in _count_requests
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 85, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    |     await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    |     await route.handle(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    |     await self.app(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    |     await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    |     response = await f(request)
+    |                ^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    |     raw_response = await run_endpoint_function(
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 243, in run_endpoint_function
+    |     return await dependant.call(**values)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py", line 4789, in v1_obsidian_sync_local
+    |     manifest = acquire_local_obsidian_vault_snapshot(vault_path, body.get("vault_id"), body.get("vault_name"))
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py", line 4718, in acquire_local_obsidian_vault_snapshot
+    |     raise RuntimeError("Obsidian local snapshot acquisition is not configured")
+    | RuntimeError: Obsidian local snapshot acquisition is not configured
+    +------------------------------------
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/tests/test_obsidian_api_contracts.py", line 453, in test_rejected_local_obsidian_source_ingests_zero_documents_chunks_or_edges
+    response = TestClient(main.app).post(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 546, in post
+    return super().post(
+           ^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1144, in post
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 445, in request
+    return super().request(
+           ^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 348, in handle_request
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 345, in handle_request
+    portal.call(self.app, scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/anyio/from_thread.py", line 334, in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/anyio/from_thread.py", line 259, in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/applications.py", line 1135, in __call__
+    await super().__call__(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/applications.py", line 107, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 191, in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 85, in collapse_excgroups
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py", line 142, in dashboard_contract_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 191, in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 85, in collapse_excgroups
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag/prometheus_metrics.py", line 311, in _count_requests
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 85, in __call__
+    await self.app(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 243, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py", line 4789, in v1_obsidian_sync_local
+    manifest = acquire_local_obsidian_vault_snapshot(vault_path, body.get("vault_id"), body.get("vault_name"))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py", line 4718, in acquire_local_obsidian_vault_snapshot
+    raise RuntimeError("Obsidian local snapshot acquisition is not configured")
+RuntimeError: Obsidian local snapshot acquisition is not configured
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x729428897560>
+tmp_path = PosixPath('/tmp/pytest-of-matheus/pytest-1/test_rejected_local_obsidian_s0')
+
+    def test_rejected_local_obsidian_source_ingests_zero_documents_chunks_or_edges(
+        monkeypatch: Any,
+        tmp_path: Path,
+    ) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        allowed = tmp_path / "allowed"
+        outside = tmp_path / "outside"
+        allowed.mkdir()
+        outside.mkdir()
+        config = RAGConfig(default_tenant_id="default", rag_obsidian_allowed_roots=str(allowed))
+        monkeypatch.setattr(main, "get_settings", lambda: config)
+        cast(Any, main)._policy_service = TenantPolicyService(
+            config=config, tenant_configs={"tenant-a": {}}
+        )
+        main.app.dependency_overrides[main.get_db_pool] = lambda: pool
+    
+        try:
+>           response = TestClient(main.app).post(
+                "/v1/obsidian/sync/local",
+                json={
+                    "vault_path": str(outside),
+                    "vault_id": "vault-1",
+                    "vault_name": "Research Vault",
+                },
+                headers=TENANT_HEADERS,
+            )
+
+dashboard/backend/tests/test_obsidian_api_contracts.py:453: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/starlette/testclient.py:546: in post
+    return super().post(
+.venv/lib/python3.12/site-packages/httpx/_client.py:1144: in post
+    return self.request(
+.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dashboard/backend/main.py:142: in dashboard_contract_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/triple_hybrid_rag/prometheus_metrics.py:311: in _count_requests
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+.venv/lib/python3.12/site-packages/fastapi/routing.py:243: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dashboard/backend/main.py:4789: in v1_obsidian_sync_local
+    manifest = acquire_local_obsidian_vault_snapshot(vault_path, body.get("vault_id"), body.get("vault_name"))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = ('/tmp/pytest-of-matheus/pytest-1/test_rejected_local_obsidian_s0/outside', 'vault-1', 'Research Vault')
+kwargs = {}
+
+    def acquire_local_obsidian_vault_snapshot(*args: Any, **kwargs: Any) -> Any:
+>       raise RuntimeError("Obsidian local snapshot acquisition is not configured")
+E       RuntimeError: Obsidian local snapshot acquisition is not configured
+
+dashboard/backend/main.py:4718: RuntimeError
+__________ test_v1_query_returns_retrieval_only_when_llm_unconfigured __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72942872d070>
+
+    def test_v1_query_returns_retrieval_only_when_llm_unconfigured(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        _configure_app(
+            monkeypatch,
+            main,
+            pool,
+            service,
+            RAGConfig(default_tenant_id="default", rag_llm_provider=""),
+        )
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+        assert response.status_code == 200
+        body = response.json()
+        assert body["answer"] == ""
+        assert body["answer_status"] == "retrieval_only"
+        assert body["generation_status"] == "not_run"
+>       assert body["verification_status"] == "not_run"
+E       AssertionError: assert 'citations_ready' == 'not_run'
+E         
+E         - not_run
+E         + citations_ready
+
+dashboard/backend/tests/test_query_answer_synthesis.py:367: AssertionError
+___ test_v1_query_no_provider_reports_generation_not_run_not_mocked_success ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x729428a8f4d0>
+
+    def test_v1_query_no_provider_reports_generation_not_run_not_mocked_success(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        _configure_app(
+            monkeypatch,
+            main,
+            pool,
+            service,
+            RAGConfig(default_tenant_id="default", rag_llm_provider=""),
+        )
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+        assert response.status_code == 200
+        body = response.json()
+        assert body["answer"] == ""
+        assert body["answer_status"] == "retrieval_only"
+        assert body["generation_status"] == "not_run"
+>       assert body["verification_status"] == "not_run"
+E       AssertionError: assert 'citations_ready' == 'not_run'
+E         
+E         - not_run
+E         + citations_ready
+
+dashboard/backend/tests/test_query_answer_synthesis.py:404: AssertionError
+___________ test_v1_query_generated_provider_returns_verified_answer ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x729429133aa0>
+
+    def test_v1_query_generated_provider_returns_verified_answer(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        provider = RecordingLLMProvider(answer="Refunds require a receipt within 30 days [c1]")
+        config = RAGConfig(
+            default_tenant_id="default",
+            rag_llm_provider="openai",
+            rag_judge_enabled=False,
+        )
+        _configure_app(monkeypatch, main, pool, service, config)
+    
+        import triple_hybrid_rag.providers as providers
+    
+        monkeypatch.setattr(providers, "create_llm_provider", lambda **_kwargs: provider)
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+        assert response.status_code == 200
+        body = response.json()
+        assert body["answer"] == "Refunds require a receipt within 30 days [c1]"
+        assert body["answer_status"] == "generated"
+        assert body["generation_status"] == "succeeded"
+>       assert body["verification_status"] == "verified"
+E       AssertionError: assert 'citations_ready' == 'verified'
+E         
+E         - verified
+E         + citations_ready
+
+dashboard/backend/tests/test_query_answer_synthesis.py:440: AssertionError
+____ test_v1_query_generates_grounded_answer_and_filters_unknown_citations _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72941ae268d0>
+
+    def test_v1_query_generates_grounded_answer_and_filters_unknown_citations(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        provider = RecordingLLMProvider()
+        config = RAGConfig(default_tenant_id="default", rag_llm_provider="openai")
+        _configure_app(monkeypatch, main, pool, service, config)
+    
+        import triple_hybrid_rag.providers as providers
+    
+        monkeypatch.setattr(providers, "create_llm_provider", lambda **_kwargs: provider)
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+        assert response.status_code == 200
+        body = response.json()
+        assert body["answer"] == "Refunds require a receipt [c1] and manager approval"
+        assert "[c99]" not in body["answer"]
+        assert body["answer_status"] == "verification_failed"
+        assert body["generation_status"] == "verification_failed"
+>       assert body["verification_status"] == "verification_failed"
+E       AssertionError: assert 'citations_ready' == 'verification_failed'
+E         
+E         - verification_failed
+E         + citations_ready
+
+dashboard/backend/tests/test_query_answer_synthesis.py:662: AssertionError
+________ test_v1_query_marks_unsupported_answer_as_verification_failed _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72941aeeb6e0>
+
+    def test_v1_query_marks_unsupported_answer_as_verification_failed(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        provider = RecordingLLMProvider(answer="Manager approval is required [c1].")
+        config = RAGConfig(default_tenant_id="default", rag_llm_provider="openai")
+        _configure_app(monkeypatch, main, pool, service, config)
+    
+        import triple_hybrid_rag.providers as providers
+    
+        monkeypatch.setattr(providers, "create_llm_provider", lambda **_kwargs: provider)
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+        assert response.status_code == 200
+        body = response.json()
+        assert body["answer_status"] == "verification_failed"
+        assert body["generation_status"] == "verification_failed"
+>       assert body["verification_status"] == "verification_failed"
+E       AssertionError: assert 'citations_ready' == 'verification_failed'
+E         
+E         - verification_failed
+E         + citations_ready
+
+dashboard/backend/tests/test_query_answer_synthesis.py:696: AssertionError
+_______ test_v1_query_uses_verified_extractive_answer_on_answer_timeout ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72941ad50080>
+
+    def test_v1_query_uses_verified_extractive_answer_on_answer_timeout(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        provider = SlowLLMProvider()
+        config = RAGConfig(
+            default_tenant_id="default",
+            rag_llm_provider="openai",
+            openai_model="chat",
+            rag_runtime_provider_timeout_ms=120000,
+            rag_answer_timeout=0.01,
+        )
+        _configure_app(monkeypatch, main, pool, service, config)
+    
+        import triple_hybrid_rag.providers as providers
+    
+        monkeypatch.setattr(providers, "create_llm_provider", lambda **_kwargs: provider)
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+        assert response.status_code == 200
+        body = response.json()
+>       assert body["answer"] == "Refunds require a receipt within 30 days [c1]."
+E       AssertionError: assert 'Refunds requ... receipt [c1]' == 'Refunds requ...30 days [c1].'
+E         
+E         - Refunds require a receipt within 30 days [c1].
+E         ?                           ---------------    -
+E         + Refunds require a receipt [c1]
+
+dashboard/backend/tests/test_query_answer_synthesis.py:756: AssertionError
+__________ test_v1_query_denies_external_llm_for_sensitive_collection __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7294292d8a70>
+
+    def test_v1_query_denies_external_llm_for_sensitive_collection(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        config = RAGConfig(default_tenant_id="default", rag_llm_provider="openai")
+        _configure_app(
+            monkeypatch,
+            main,
+            pool,
+            service,
+            config,
+            tenant_configs={
+                "default": {},
+                "tenant-a": {"policy": {"sensitive_collections": ["restricted"]}},
+            },
+        )
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query",
+                json={"query": "What is the refund rule?", "collection": "restricted"},
+                headers=TENANT_HEADERS,
+            )
+        finally:
+            _clear_app(main)
+    
+        assert response.status_code == 200
+        body = response.json()
+>       assert body["answer"] == ""
+E       AssertionError: assert 'I cannot ans...val evidence.' == ''
+E         
+E         + I cannot answer from the available retrieval evidence.
+
+dashboard/backend/tests/test_query_answer_synthesis.py:801: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/_pytest/nodes.py:329
+  /mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/nodes.py:329: PytestUnknownMarkWarning: Unknown pytest.mark.integration - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    marker_ = getattr(MARK_GEN, marker)
+
+.venv/lib/python3.12/site-packages/_pytest/nodes.py:329
+  /mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/nodes.py:329: PytestUnknownMarkWarning: Unknown pytest.mark.contract - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    marker_ = getattr(MARK_GEN, marker)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED dashboard/backend/tests/test_api_contracts.py::test_v1_query_returns_explainable_contract
+FAILED dashboard/backend/tests/test_api_contracts.py::test_v1_frontend_critical_contracts_are_tenant_scoped
+FAILED dashboard/backend/tests/test_dashboard_rag_studio_api.py::test_feedback_records_all_studio_target_kinds_with_redacted_comments
+FAILED dashboard/backend/tests/test_dashboard_rag_studio_api.py::test_dashboard_schema_migrates_feedback_target_columns
+FAILED dashboard/backend/tests/test_llm_provider_profiles_api.py::test_llm_profile_catalog_lists_four_presets_and_no_non_llm_providers
+FAILED dashboard/backend/tests/test_llm_provider_profiles_api.py::test_create_llm_profile_redacts_secret_and_preserves_read_contract
+FAILED dashboard/backend/tests/test_llm_provider_profiles_api.py::test_patch_llm_profile_preserves_replaces_and_clears_secret
+FAILED dashboard/backend/tests/test_llm_provider_profiles_api.py::test_patch_llm_profile_strips_secret_keys_from_config
+FAILED dashboard/backend/tests/test_llm_provider_profiles_api.py::test_patch_invalidates_readiness_for_profile_config_and_secret_changes
+FAILED dashboard/backend/tests/test_llm_provider_profiles_api.py::test_patch_display_name_only_preserves_no_key_cached_readiness
+FAILED dashboard/backend/tests/test_llm_provider_profiles_api.py::test_patch_readiness_gate_ignores_is_active_without_readiness
+FAILED dashboard/backend/tests/test_llm_provider_profiles_api.py::test_activate_requires_current_readiness_after_patch_mutation
+FAILED dashboard/backend/tests/test_llm_provider_profiles_api.py::test_delete_llm_profile_soft_deletes_and_clears_active_profile_id
+FAILED dashboard/backend/tests/test_llm_provider_profiles_api.py::test_deactivate_llm_profile_uses_lifecycle_route
+FAILED dashboard/backend/tests/test_llm_provider_profiles_api.py::test_llm_profile_readiness_returns_cached_snapshot_without_api_key
+FAILED dashboard/backend/tests/test_llm_provider_profiles_api.py::test_create_and_activate_llm_profile_requires_fresh_readiness_and_updates_active_list
+FAILED dashboard/backend/tests/test_llm_provider_profiles_api.py::test_llm_profile_openapi_includes_route_contract
+FAILED dashboard/backend/tests/test_llm_provider_profiles_api.py::test_migration_idempotent_for_same_natural_key
+FAILED dashboard/backend/tests/test_llm_provider_profiles_api.py::test_migration_creates_profiles_from_bootstrap_fields_when_provider_blank
+FAILED dashboard/backend/tests/test_llm_provider_profiles_api.py::test_bootstrap_migration_missing_secret_key_fails_closed
+FAILED dashboard/backend/tests/test_obsidian_api_contracts.py::test_graph_filters_include_obsidian_entity_and_relation_types
+FAILED dashboard/backend/tests/test_obsidian_api_contracts.py::test_rejected_local_obsidian_source_ingests_zero_documents_chunks_or_edges
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_returns_retrieval_only_when_llm_unconfigured
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_no_provider_reports_generation_not_run_not_mocked_success
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_generated_provider_returns_verified_answer
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_generates_grounded_answer_and_filters_unknown_citations
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_marks_unsupported_answer_as_verification_failed
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_uses_verified_extractive_answer_on_answer_timeout
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_denies_external_llm_for_sensitive_collection
+================= 29 failed, 128 passed, 2 warnings in 14.52s ==================

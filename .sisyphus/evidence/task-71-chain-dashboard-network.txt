@@ -1,0 +1,44 @@
+# Task 71 Chain Dashboard Real Backend Evidence
+
+Status: passed
+Backend URL: https://127.0.0.1:8009
+Tenant: default
+No Playwright route mocks were installed in this suite.
+Captured /v1 calls: 4
+
+## Coverage
+- Claim detail API returned chain_summary for claim-old with superseded lifecycle.
+- Dashboard inspector rendered superseded/disputed/invalidated badges and escaped injected claim text.
+
+## Browser Safety
+Page errors: []
+Injected HTML claim text was verified as escaped visible text, not executable HTML.
+
+## Network Calls
+[
+  {
+    "method": "GET",
+    "url": "/v1/providers",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/provenance/claims/claim-old",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/provenance/claims?limit=12",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/provenance/claims?limit=12",
+    "status": 200,
+    "source": "browser"
+  }
+]
+

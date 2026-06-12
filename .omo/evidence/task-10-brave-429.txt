@@ -1,0 +1,10 @@
+Task 10 Brave 429 evidence
+
+Command:
+uv run pytest tests/test_web_search_providers.py::test_network_web_search_providers_report_rate_limit -v
+
+Expected covered behavior:
+The mocked Brave provider receives HTTP 429 through the injectable HTTP client and raises WebSearchRateLimitError without exposing the raw query in audit metadata.
+
+Result:
+2 passed in 0.08s. The parameterized evidence run includes the Brave HTTP 429 case and the matching Exa parity case.

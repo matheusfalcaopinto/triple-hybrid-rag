@@ -1,0 +1,7 @@
+Command: uv run pytest tests/test_document_identity.py::test_url_tracking_parameters_resolve_to_same_document_identity -v
+Result: passed
+
+Observed output excerpt:
+tests/test_document_identity.py::test_url_tracking_parameters_resolve_to_same_document_identity PASSED [100%]
+
+Contract covered: HTTPS/default-port normalization, host lowercasing, path dot-segment normalization, fragment removal, query sorting, and removal of common tracking parameters such as utm_* and fbclid while preserving the same DocumentId.

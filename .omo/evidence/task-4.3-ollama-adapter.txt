@@ -1,0 +1,18 @@
+Task 4.3 Ollama Adapter Evidence - 2026-05-15
+
+Commands run:
+- uv run pytest tests/test_ollama_adapter.py -v
+  Outcome: passed, 8 tests collected and 8 passed.
+- uv run ruff check src/triple_hybrid_rag/core/ollama_adapter.py src/triple_hybrid_rag/providers.py src/triple_hybrid_rag/config.py src/triple_hybrid_rag/capabilities.py tests/test_ollama_adapter.py
+  Outcome: passed, all checks passed.
+- uv run mypy src/triple_hybrid_rag/core/ollama_adapter.py
+  Outcome: passed, no issues found in 1 source file.
+- lsp_diagnostics error severity on src/triple_hybrid_rag/core/ollama_adapter.py, src/triple_hybrid_rag/providers.py, src/triple_hybrid_rag/config.py, src/triple_hybrid_rag/capabilities.py, and tests/test_ollama_adapter.py
+  Outcome: no diagnostics found.
+- Grep for TODO|FIXME|HACK|xxx|@ts-ignore|as any|console.log across changed source/test files
+  Outcome: no matches found.
+
+Implementation notes:
+- Added dependency-light Ollama REST support for /api/chat, /api/embeddings, and /api/tags.
+- Added RAGConfig fields rag_ollama_base_url, rag_ollama_model, and rag_ollama_embed_model with overrideable safe local defaults.
+- Registered Ollama as an optional local LLM and embedding provider without requiring a live Ollama process in unit tests.

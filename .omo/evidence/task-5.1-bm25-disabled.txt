@@ -1,0 +1,21 @@
+Task 5.1 BM25 disabled/fallback evidence
+
+Date: 2026-05-15
+Scope: Productionize BM25 Backend (#5)
+
+Focused verification:
+- Command: uv run pytest tests/test_bm25_backend.py -v
+- Result: 5 passed in 0.17s
+- Covered behavior: disabled BM25 default returns an empty safe fallback instead of constructing or querying the optional rank_bm25 backend.
+
+Disabled BM25 no-network behavior proof:
+- Command: uv run python -c '<local deterministic BM25LexicalStore script using default config and FakeBM25Okapi>'
+- Environment/config: default RAGConfig behavior with rag_bm25_enabled=False
+- Result: {'bm25_results': [], 'enabled': False, 'reason': 'flag_disabled', 'lifecycle': 'production_ready', 'rollback_state': 'implemented_disabled', 'fallback_backend': 'postgres_fts_lexical_store'}
+- Interpretation: BM25 is production-ready in the registry, but the default runtime flag keeps it disabled. The rollback/fallback state is implemented_disabled, which routes production lexical retrieval back to the stable PostgreSQL FTS lexical backend rather than requiring rank_bm25.
+
+Eval gate proof:
+- Command: uv run python -m triple_hybrid_rag.cli eval-gates --json
+- Result: command status pass; persisted gate eval.bm25.retrieval_quality has status passing and required_for ["bm25"].
+
+Conclusion: BM25 remains safely disabled by default, with capability lifecycle metadata preserving an implemented-disabled FTS fallback posture while the production-readiness gate remains passing.

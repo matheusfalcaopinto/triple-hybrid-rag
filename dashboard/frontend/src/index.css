@@ -1115,6 +1115,7 @@ code {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
+  display: flex;
 }
 
 .config-sidebar-item-icon svg {
@@ -1171,6 +1172,8 @@ code {
   width: 24px;
   height: 24px;
   color: var(--color-accent-primary);
+  display: flex;
+  flex-shrink: 0;
 }
 
 .config-main-title-icon svg {

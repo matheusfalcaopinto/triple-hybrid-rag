@@ -1,0 +1,6 @@
+Command: uv run pytest tests/test_layout_aware_ingestion.py::test_table_chunk_family_is_atomic_with_source_span -v
+Result: PASS
+
+Key output:
+tests/test_layout_aware_ingestion.py::test_table_chunk_family_is_atomic_with_source_span PASSED [100%]
+============================== 1 passed in 3.49s ===============================

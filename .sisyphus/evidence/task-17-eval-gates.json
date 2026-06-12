@@ -1,0 +1,33 @@
+{
+  "task": 17,
+  "scenario": "durable eval gate endpoint",
+  "facts": {
+    "endpoint": "/v1/evals",
+    "tables": ["rag_eval_gates", "rag_eval_runs"],
+    "gate_payload_fields": [
+      "thresholds",
+      "last_run",
+      "required_for",
+      "status",
+      "evidence",
+      "stale",
+      "failure_reasons"
+    ],
+    "default_gate_policy": "default gates are persisted if absent; responses compute no_eval_run and stale_or_missing_run rather than returning route-local constants",
+    "persistence_helper": "_persist_eval_suite_result writes rag_eval_runs and updates rag_eval_gates from suite gate records"
+  },
+  "tests": [
+    {
+      "command": "uv run pytest tests/test_citation_verifier.py tests/test_evaluation_harness.py dashboard/backend/tests/test_api_contracts.py -q",
+      "result": "23 passed"
+    },
+    {
+      "command": "uv run ruff check dashboard/backend/main.py src/triple_hybrid_rag/citations.py src/triple_hybrid_rag/retrieval/service.py tests/test_citation_verifier.py dashboard/backend/tests/test_api_contracts.py dashboard/backend/tests/test_query_answer_synthesis.py",
+      "result": "All checks passed"
+    },
+    {
+      "command": "uv run ruff format --check dashboard/backend/main.py src/triple_hybrid_rag/citations.py src/triple_hybrid_rag/retrieval/service.py tests/test_citation_verifier.py dashboard/backend/tests/test_api_contracts.py dashboard/backend/tests/test_query_answer_synthesis.py",
+      "result": "6 files already formatted"
+    }
+  ]
+}

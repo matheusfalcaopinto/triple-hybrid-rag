@@ -1,0 +1,34 @@
+{
+  "task": 14,
+  "scenario": "ocr_unavailable_does_not_store_placeholder_text",
+  "verified_at": "2026-04-30",
+  "commands": [
+    {
+      "command": "uv run pytest tests/test_document_loader_parser_provider.py tests/test_ocr_mode.py tests/test_ocr_processor.py -q",
+      "status": "passed",
+      "result": "44 passed, 2 skipped"
+    },
+    {
+      "command": "uv run ruff check src/triple_hybrid_rag/ingestion/ocr.py src/triple_hybrid_rag/ingestion/loaders.py src/triple_hybrid_rag/providers.py dashboard/backend/main.py tests/test_document_loader_parser_provider.py tests/test_ocr_mode.py tests/test_ocr_processor.py",
+      "status": "passed",
+      "result": "All checks passed"
+    },
+    {
+      "command": "uv run ruff format --check src/triple_hybrid_rag/ingestion/ocr.py src/triple_hybrid_rag/ingestion/loaders.py src/triple_hybrid_rag/providers.py dashboard/backend/main.py tests/test_document_loader_parser_provider.py tests/test_ocr_mode.py tests/test_ocr_processor.py",
+      "status": "passed",
+      "result": "7 files already formatted"
+    }
+  ],
+  "structured_unavailable_state": {
+    "text": "",
+    "confidence": 0.0,
+    "error": "No OCR backend available",
+    "metadata": {
+      "state": "unavailable",
+      "reason": "ocr_backend_missing",
+      "searchable": false
+    }
+  },
+  "live_local_vrag_ocr_verified": false,
+  "notes": "No live OCR server success is claimed; test coverage verifies missing fallback OCR backend returns empty non-searchable text instead of the prior placeholder string."
+}

@@ -1,0 +1,1580 @@
+{
+  "source_file": "hf_papers_research/output/papers_index.json",
+  "counts": {
+    "excluded_records": 262
+  },
+  "excluded_papers": [
+    {
+      "paper_id": "2604.05458",
+      "title": "MA-IDS: Multi-Agent RAG Framework for IoT Network Intrusion Detection with an Experience Library",
+      "relevance_score": 45,
+      "reason": "excluded as domain-specific (iot) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2512.16301",
+      "title": "Adaptation of Agentic AI: A Survey of Post-Training, Memory, and Skills",
+      "relevance_score": 40,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.11721",
+      "title": "When OpenClaw Meets Hospital: Toward an Agentic Operating System for Dynamic Clinical Workflows",
+      "relevance_score": 39,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.27127",
+      "title": "Red-MIRROR: Agentic LLM-based Autonomous Penetration Testing with Reflective Verification and Knowledge-augmented Interaction",
+      "relevance_score": 39,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.11243",
+      "title": "Knowledge Compounding: An Empirical Economic Analysis of Self-Evolving Knowledge Wikis under the Agentic ROI Framework",
+      "relevance_score": 37,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.15485",
+      "title": "LLM4C2Rust: Large Language Models for Automated Memory-Safe Code Transpilation",
+      "relevance_score": 37,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.04951",
+      "title": "Retrieval-Augmented Generation with Covariate Time Series",
+      "relevance_score": 36,
+      "reason": "excluded as domain-specific (iot) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.05519",
+      "title": "Verify as You Go: An LLM-Powered Browser Extension for Fake News Detection",
+      "relevance_score": 36,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.04663",
+      "title": "Neuro-Symbolic Financial Reasoning via Deterministic Fact Ledgers and Adversarial Low-Latency Hallucination Detector",
+      "relevance_score": 35,
+      "reason": "excluded as domain-specific (financial) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.28361",
+      "title": "Deep Research of Deep Research: From Transformer to Agent, From AI to AI for Science",
+      "relevance_score": 35,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.05540",
+      "title": "Learning to Edit Knowledge via Instruction-based Chain-of-Thought Prompting",
+      "relevance_score": 35,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.06633",
+      "title": "Argus: Reorchestrating Static Analysis via a Multi-Agent Ensemble for Full-Chain Security Vulnerability Detection",
+      "relevance_score": 35,
+      "reason": "excluded as domain-specific (supply chain) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2511.08605",
+      "title": "Mina: A Multilingual LLM-Powered Legal Assistant Agent for Bangladesh for Empowering Access to Justice",
+      "relevance_score": 34,
+      "reason": "excluded as domain-specific (legal) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.21284",
+      "title": "Spatial Metaphors for LLM Memory: A Critical Analysis of the MemPalace Architecture",
+      "relevance_score": 34,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.00185",
+      "title": "QUASAR: A Universal Autonomous System for Atomistic Simulation and a Benchmark of Its Capabilities",
+      "relevance_score": 33,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.04496",
+      "title": "ReThinker: Scientific Reasoning by Rethinking with Guided Reflection and Confidence Control",
+      "relevance_score": 33,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.16493",
+      "title": "MMA: Multimodal Memory Agent",
+      "relevance_score": 33,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.05569",
+      "title": "CBR-to-SQL: Rethinking Retrieval-based Text-to-SQL using Case-based Reasoning in the Healthcare Domain",
+      "relevance_score": 33,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.07997",
+      "title": "CMMR-VLN: Vision-and-Language Navigation via Continual Multimodal Memory Retrieval",
+      "relevance_score": 33,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.21329",
+      "title": "COINBench: Moving Beyond Individual Perspectives to Collective Intent Understanding",
+      "relevance_score": 33,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.27404",
+      "title": "Heterogeneous Debate Engine: Identity-Grounded Cognitive Architecture for Resilient LLM-Based Ethical Tutoring",
+      "relevance_score": 33,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2511.14043",
+      "title": "AISAC: An Integrated multi-agent System for Transparent, Retrieval-Grounded Scientific Assistance",
+      "relevance_score": 32,
+      "reason": "excluded as domain-specific (sql) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2512.13040",
+      "title": "Understanding Structured Financial Data with LLMs: A Case Study on Fraud Detection",
+      "relevance_score": 32,
+      "reason": "excluded as domain-specific (financial) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.02270",
+      "title": "dziribot: rag based intelligent conversational agent for algerian arabic dialect",
+      "relevance_score": 32,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.05883",
+      "title": "A Guide to Large Language Models in Modeling and Simulation: From Core Techniques to Critical Challenges",
+      "relevance_score": 32,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.15013",
+      "title": "Text Style Transfer with Parameter-efficient LLM Finetuning and Round-trip Translation",
+      "relevance_score": 32,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.04614",
+      "title": "SGR3 Model: Scene Graph Retrieval-Reasoning Model in 3D",
+      "relevance_score": 32,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.07368",
+      "title": "Position: LLMs Must Use Functor-Based and RAG-Driven Bias Mitigation for Fairness",
+      "relevance_score": 32,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.28128",
+      "title": "ORACAL: A Robust and Explainable Multimodal Framework for Smart Contract Vulnerability Detection with Causal Graph Enrichment",
+      "relevance_score": 32,
+      "reason": "excluded as domain-specific (smart contract) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.07403",
+      "title": "RefineRAG: Word-Level Poisoning Attacks via Retriever-Guided Text Refinement",
+      "relevance_score": 32,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.15951",
+      "title": "Integrating Graphs, Large Language Models, and Agents: Reasoning and Retrieval",
+      "relevance_score": 32,
+      "reason": "excluded as domain-specific (robotic) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.22683",
+      "title": "SUPERGLASSES: Benchmarking Vision Language Models as Intelligent Agents for AI Smart Glasses",
+      "relevance_score": 31,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.02834",
+      "title": "ESL-Bench: An Event-Driven Synthetic Longitudinal Benchmark for Health Agents",
+      "relevance_score": 31,
+      "reason": "excluded as domain-specific (clinical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.04593",
+      "title": "Ruling Out to Rule In: Contrastive Hypothesis Retrieval for Medical Question Answering",
+      "relevance_score": 31,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.20735",
+      "title": "RMIT-ADM+S at the MMU-RAG NeurIPS 2025 Competition",
+      "relevance_score": 30,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.00774",
+      "title": "Structure Matters: Evaluating Multi-Agents Orchestration in Generative Therapeutic Chatbots",
+      "relevance_score": 30,
+      "reason": "excluded as domain-specific (clinical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.20432",
+      "title": "Coding Agents are Effective Long-Context Processors",
+      "relevance_score": 30,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.02688",
+      "title": "MatClaw: An Autonomous Code-First LLM Agent for End-to-End Materials Exploration",
+      "relevance_score": 30,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.14267",
+      "title": "Enhancing LLM-based Search Agents via Contribution Weighted Group Relative Policy Optimization",
+      "relevance_score": 30,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.16359",
+      "title": "LLM4Log: A Systematic Review of Large Language Model-based Log Analysis",
+      "relevance_score": 30,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.19755",
+      "title": "Explainable AML Triage with LLMs: Evidence Retrieval and Counterfactual Checks",
+      "relevance_score": 30,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.04510",
+      "title": "OSCAgent: Accelerating the Discovery of Organic Solar Cells with LLM Agents",
+      "relevance_score": 29,
+      "reason": "excluded as domain-specific (solar) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.19407",
+      "title": "Multi-CoLoR: Context-Aware Localization and Reasoning across Multi-Language Codebases",
+      "relevance_score": 29,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.22856",
+      "title": "Retrieval-Guided Photovoltaic Inventory Estimation from Satellite Imagery for Distribution Grid Planning",
+      "relevance_score": 29,
+      "reason": "excluded as domain-specific (solar) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.03571",
+      "title": "Selective Forgetting for Large Reasoning Models",
+      "relevance_score": 29,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.06711",
+      "title": "Specializing Large Models for Oracle Bone Script Interpretation via Component-Grounded Multimodal Knowledge Augmentation",
+      "relevance_score": 29,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.07784",
+      "title": "Automotive Engineering-Centric Agentic AI Workflow Framework",
+      "relevance_score": 29,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.13787",
+      "title": "ToolOmni: Enabling Open-World Tool Use via Agentic learning with Proactive Retrieval and Grounded Execution",
+      "relevance_score": 29,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.01558",
+      "title": "How Implicit Bias Accumulates and Propagates in LLM Long-term Memory",
+      "relevance_score": 28,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.11746",
+      "title": "Leveraging Language Models to Discover Evidence-Based Actions for OSS Sustainability",
+      "relevance_score": 28,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.04743",
+      "title": "DARE: Aligning LLM Agents with the R Statistical Ecosystem via Distribution-Aware Retrieval",
+      "relevance_score": 28,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.07605",
+      "title": "Deep Research for Recommender Systems",
+      "relevance_score": 28,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.09641",
+      "title": "PRECEPT: Planning Resilience via Experience, Context Engineering & Probing Trajectories A Unified Framework for Test-Time Adaptation with Compositional Rule Learning and Pareto-Guided Prompt Evolution",
+      "relevance_score": 28,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.13244",
+      "title": "Agentic AI, Retrieval-Augmented Generation, and the Institutional Turn: Legal Architectures and Financial Governance in the Age of Distributional AGI",
+      "relevance_score": 28,
+      "reason": "excluded as domain-specific (legal) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.14170",
+      "title": "Citation-Enforced RAG for Fiscal Document Intelligence: Cited, Explainable Knowledge Retrieval in Tax Compliance",
+      "relevance_score": 28,
+      "reason": "excluded as domain-specific (financial) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.12034",
+      "title": "Memory as Metabolism: A Design for Companion Knowledge Systems",
+      "relevance_score": 28,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.20948",
+      "title": "Can Virtual Agents Care? Designing an Empathetic and Personalized LLM-Driven Conversational Agent",
+      "relevance_score": 28,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2511.21382",
+      "title": "Large Language Models for Unit Test Generation: Achievements, Challenges, and Opportunities",
+      "relevance_score": 27,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.21477",
+      "title": "Pancake: Hierarchical Memory System for Multi-Agent LLM Serving",
+      "relevance_score": 27,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.13191",
+      "title": "From Experiments to Expertise: Scientific Knowledge Consolidation for AI-Driven Computational Research",
+      "relevance_score": 27,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.29592",
+      "title": "Bioinspired123D: Generative 3D Modeling System for Bioinspired Structures",
+      "relevance_score": 27,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.07487",
+      "title": "CLEAR: Context Augmentation from Contrastive Learning of Experience via Agentic Reflection",
+      "relevance_score": 27,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.07894",
+      "title": "TSUBASA: Improving Long-Horizon Personalization via Evolving Memory and Self-Learning with Context Distillation",
+      "relevance_score": 27,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.08898",
+      "title": "Omakase: proactive assistance with actionable suggestions for evolving scientific research projects",
+      "relevance_score": 27,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.10937",
+      "title": "Benchmarking and Enabling Efficient Chinese Medical Retrieval via Asymmetric Encoders",
+      "relevance_score": 27,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.13074",
+      "title": "PersonaVLM: Long-Term Personalized Multimodal LLMs",
+      "relevance_score": 27,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.13552",
+      "title": "Training-Free Test-Time Contrastive Learning for Large Language Models",
+      "relevance_score": 27,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.20855",
+      "title": "Caesar: Deep Agentic Web Exploration for Creative Answer Synthesis",
+      "relevance_score": 27,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2407.07791",
+      "title": "Flooding Spread of Manipulated Knowledge in LLM-Based Multi-Agent Communities",
+      "relevance_score": 26,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.05524",
+      "title": "AI Agent Systems for Supply Chains: Structured Decision Prompts and Memory Retrieval",
+      "relevance_score": 26,
+      "reason": "excluded as domain-specific (supply chain) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.12705",
+      "title": "MedXIAOHE: A Comprehensive Recipe for Building Medical MLLMs",
+      "relevance_score": 26,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.22680",
+      "title": "Toward Personalized LLM-Powered Agents: Foundations, Evaluation, and Future Directions",
+      "relevance_score": 26,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.10891",
+      "title": "A Hybrid Knowledge-Grounded Framework for Safety and Traceability in Prescription Verification",
+      "relevance_score": 26,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.13256",
+      "title": "Training-Free Agentic AI: Probabilistic Control and Coordination in Multi-Agent LLM Systems",
+      "relevance_score": 26,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.27539",
+      "title": "Toward Reliable Evaluation of LLM-Based Financial Multi-Agent Systems: Taxonomy, Coordination Primacy, and Cost Awareness",
+      "relevance_score": 26,
+      "reason": "excluded as domain-specific (financial) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.06171",
+      "title": "LLM-Augmented Knowledge Base Construction For Root Cause Analysis",
+      "relevance_score": 26,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.10923",
+      "title": "Mem$^2$Evolve: Towards Self-Evolving Agents via Co-Evolutionary Capability Expansion and Experience Distillation",
+      "relevance_score": 26,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.05465",
+      "title": "Can We Classify Flaky Tests Using Only Test Code? An LLM-Based Empirical Study",
+      "relevance_score": 25,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.08181",
+      "title": "AutoAdapt: An Automated Domain Adaptation Framework for LLMs",
+      "relevance_score": 25,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.10808",
+      "title": "Nurture-First Agent Development: Building Domain-Expert AI Agents Through Conversational Knowledge Crystallization",
+      "relevance_score": 25,
+      "reason": "excluded as domain-specific (financial) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.27146",
+      "title": "Learning to Predict Future-Aligned Research Proposals with Language Models",
+      "relevance_score": 25,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.28998",
+      "title": "Design Principles for the Construction of a Benchmark Evaluating Security Operation Capabilities of Multi-agent AI Systems",
+      "relevance_score": 25,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.04103",
+      "title": "Compliance-by-Construction Argument Graphs: Using Generative AI to Produce Evidence-Linked Formal Arguments for Certification-Grade Accountability",
+      "relevance_score": 25,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.04373",
+      "title": "Decocted Experience Improves Test-Time Inference in LLM Agents",
+      "relevance_score": 25,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.08124",
+      "title": "Beyond Stochastic Exploration: What Makes Training Data Valuable for Agentic Search",
+      "relevance_score": 25,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.15385",
+      "title": "Prompt-Driven Code Summarization: A Systematic Literature Review",
+      "relevance_score": 25,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2601.14943",
+      "title": "State of the Art of LLM-Enabled Interaction with Visualization",
+      "relevance_score": 24,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.09463",
+      "title": "SpotAgent: Grounding Visual Geo-localization in Large Vision-Language Models through Agentic Reasoning",
+      "relevance_score": 24,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.22963",
+      "title": "FactGuard: Agentic Video Misinformation Detection via Reinforcement Learning",
+      "relevance_score": 24,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.06358",
+      "title": "A Scalable Benchmark for Repository-Oriented Long-Horizon Conversational Context Management",
+      "relevance_score": 24,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.08388",
+      "title": "A Hierarchical Error-Corrective Graph Framework for Autonomous Agents with LLM-Based Action Generation",
+      "relevance_score": 24,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.14597",
+      "title": "D-MEM: Dopamine-Gated Agentic Memory via Reward Prediction Error Routing",
+      "relevance_score": 24,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.20215",
+      "title": "Multi-Agent Debate with Memory Masking",
+      "relevance_score": 24,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.21551",
+      "title": "AI In Cybersecurity Education -- Scalable Agentic CTF Design Principles and Educational Outcomes",
+      "relevance_score": 24,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.23566",
+      "title": "AscendOptimizer: Episodic Agent for Ascend NPU Operator Optimization",
+      "relevance_score": 24,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.27150",
+      "title": "MediHive: A Decentralized Agent Collective for Medical Reasoning",
+      "relevance_score": 24,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.04457",
+      "title": "Retrieval Augmented Conversational Recommendation with Reinforcement Learning",
+      "relevance_score": 24,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.06177",
+      "title": "WebExpert: domain-aware web agents with critic-guided expert experience for high-precision search",
+      "relevance_score": 24,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.08206",
+      "title": "\"Theater of Mind\" for LLMs: A Cognitive Architecture Based on Global Workspace Theory",
+      "relevance_score": 24,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.09075",
+      "title": "Hierarchical Alignment: Enforcing Hierarchical Instruction-Following in LLMs through Logical Consistency",
+      "relevance_score": 24,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.05708",
+      "title": "Cost-Efficient RAG for Entity Matching with LLMs: A Blocking-based Exploration",
+      "relevance_score": 23,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.11182",
+      "title": "MetaMem: Evolving Meta-Memory for Knowledge Utilization through Self-Reflective Symbolic Optimization",
+      "relevance_score": 23,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.11724",
+      "title": "WebTestPilot: Agentic End-to-End Web Testing against Natural Language Specification by Inferring Oracles with Symbolized GUI Elements",
+      "relevance_score": 23,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.21127",
+      "title": "\"Are You Sure?\": An Empirical Study of Human Perception Vulnerability in LLM-Driven Agentic Systems",
+      "relevance_score": 23,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.06582",
+      "title": "Agentic SPARQL: Evaluating SPARQL-MCP-powered Intelligent Agents on the Federated KGQA Benchmark",
+      "relevance_score": 23,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.08159",
+      "title": "Learning Hierarchical Knowledge in Text-Rich Networks with Taxonomy-Informed Representation Learning",
+      "relevance_score": 23,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.03236",
+      "title": "BLADE: Better Language Answers through Dialogue and Explanations",
+      "relevance_score": 23,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.07269",
+      "title": "Joint Optimization of Reasoning and Dual-Memory for Self-Learning Diagnostic Agent",
+      "relevance_score": 23,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.09000",
+      "title": "StreamMeCo: Long-Term Agent Memory Compression for Efficient Streaming Video Understanding",
+      "relevance_score": 23,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.12717",
+      "title": "Transferable Expertise for Autonomous Agents via Real-World Case-Based Learning",
+      "relevance_score": 23,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.18206",
+      "title": "A Control Architecture for Training-Free Memory Use",
+      "relevance_score": 23,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.19820",
+      "title": "KnowPilot: Your Knowledge-Driven Copilot for Domain Tasks",
+      "relevance_score": 23,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2407.17789",
+      "title": "Very Large-Scale Multi-Agent Simulation in AgentScope",
+      "relevance_score": 22,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2512.18436",
+      "title": "VeruSAGE: A Study of Agent-Based Verification for Rust Systems",
+      "relevance_score": 22,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2601.12078",
+      "title": "Optimizing User Profiles via Contextual Bandits for Retrieval-Augmented LLM Personalization",
+      "relevance_score": 22,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.07181",
+      "title": "PACIFIC: Can LLMs Discern the Traits Influencing Your Preferences? Evaluating Personality-Driven Preference Alignment in LLMs",
+      "relevance_score": 22,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.17022",
+      "title": "ReIn: Conversational Error Recovery with Reasoning Inception",
+      "relevance_score": 22,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.22697",
+      "title": "Reinforcing Real-world Service Agents: Balancing Utility and Cost in Task-oriented Dialogue",
+      "relevance_score": 22,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.01059",
+      "title": "GroupGPT: A Token-efficient and Privacy-preserving Agentic Framework for Multi-User Chat Assistant",
+      "relevance_score": 22,
+      "reason": "excluded as domain-specific (iot) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.01637",
+      "title": "DriveCombo: Benchmarking Compositional Traffic Rule Reasoning in Autonomous Driving",
+      "relevance_score": 22,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.04885",
+      "title": "Bounded State in an Infinite Horizon: Proactive Hierarchical Memory for Ad-Hoc Recall over Streaming Dialogues",
+      "relevance_score": 22,
+      "reason": "excluded as domain-specific (iot) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.26707",
+      "title": "The Cognitive Divergence: AI Context Windows, Human Attention Decline, and the Delegation Feedback Loop",
+      "relevance_score": 22,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.29403",
+      "title": "Security in LLM-as-a-Judge: A Comprehensive SoK",
+      "relevance_score": 22,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.03826",
+      "title": "Context Matters: Evaluating Context Strategies for Automated ADR Generation Using LLMs",
+      "relevance_score": 22,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.06173",
+      "title": "Beyond Case Law: Evaluating Structure-Aware Retrieval and Safety in Statute-Centric Legal QA",
+      "relevance_score": 22,
+      "reason": "excluded as domain-specific (legal) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.06603",
+      "title": "Scientific Knowledge-driven Decoding Constraints Improving the Reliability of LLMs",
+      "relevance_score": 22,
+      "reason": "excluded as domain-specific (clinical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.06770",
+      "title": "FlowExtract: Procedural Knowledge Extraction from Maintenance Flowcharts",
+      "relevance_score": 22,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.13071",
+      "title": "EVE: A Domain-Specific LLM Framework for Earth Intelligence",
+      "relevance_score": 22,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.15705",
+      "title": "Towards Robust Endogenous Reasoning: Unifying Drift Adaptation in Non-Stationary Tuning",
+      "relevance_score": 22,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.21590",
+      "title": "AgenticQwen: Training Small Agentic Language Models with Dual Data Flywheels for Industrial-Scale Tool Use",
+      "relevance_score": 22,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.21896",
+      "title": "Nemobot Games: Crafting Strategic AI Gaming Agents for Interactive Learning with Large Language Models",
+      "relevance_score": 22,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.03158",
+      "title": "PAMAS: Self-Adaptive Multi-Agent System with Perspective Aggregation for Misinformation Detection",
+      "relevance_score": 21,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.21461",
+      "title": "VecGlypher: Unified Vector Glyph Generation with Language Models",
+      "relevance_score": 21,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.23271",
+      "title": "Evaluating Stochasticity in Deep Research Agents",
+      "relevance_score": 21,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.05831",
+      "title": "Knowledge-driven Reasoning for Mobile Agentic AI: Concepts, Approaches, and Directions",
+      "relevance_score": 21,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.05933",
+      "title": "Implicit Style Conditioning: A Structured Style-Rewrite Framework for Low-Resource Character Modeling",
+      "relevance_score": 21,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.13043",
+      "title": "Before and After ChatGPT: Revisiting AI-Based Dialogue Systems for Emotional Support",
+      "relevance_score": 21,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.14997",
+      "title": "OrgForge: A Multi-Agent Simulation Framework for Verifiable Synthetic Corporate Corpora",
+      "relevance_score": 21,
+      "reason": "excluded as domain-specific (legal) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.21354",
+      "title": "The Workload-Router-Pool Architecture for LLM Inference Optimization: A Vision Paper from the vLLM Semantic Router Project",
+      "relevance_score": 21,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.23064",
+      "title": "Mind Your HEARTBEAT! Claw Background Execution Inherently Enables Silent Memory Pollution",
+      "relevance_score": 21,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.12867",
+      "title": "QuarkMedSearch: A Long-Horizon Deep Search Agent for Exploring Medical Intelligence",
+      "relevance_score": 21,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.17699",
+      "title": "SelfHeal: Empirical Fix Pattern Analysis and Bug Repair in LLM Agents",
+      "relevance_score": 21,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.18459",
+      "title": "Progressive Online Video Understanding with Evidence-Aligned Timing and Transparent Decisions",
+      "relevance_score": 21,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.20300",
+      "title": "FSFM: A Biologically-Inspired Framework for Selective Forgetting of Agent Memory",
+      "relevance_score": 21,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.21144",
+      "title": "Using Machine Mental Imagery for Representing Common Ground in Situated Dialogue",
+      "relevance_score": 21,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2512.13047",
+      "title": "Sharpen the Spec, Cut the Code: A Case for Generative File System with SYSSPEC",
+      "relevance_score": 20,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2512.18925",
+      "title": "An Empirical Study of Developer-Provided Context for AI Coding Assistants in Open-Source Projects",
+      "relevance_score": 20,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2601.03378",
+      "title": "RepoShapley: Shapley-Enhanced Context Filtering for Repository-Level Code Completion",
+      "relevance_score": 20,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2601.10609",
+      "title": "iTIMO: An LLM-empowered Synthesis Dataset for Travel Itinerary Modification",
+      "relevance_score": 20,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.02360",
+      "title": "Automated Multiple Mini Interview (MMI) Scoring",
+      "relevance_score": 20,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.02444",
+      "title": "RANKVIDEO: Reasoning Reranking for Text-to-Video Retrieval",
+      "relevance_score": 20,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.16192",
+      "title": "Revolutionizing Long-Term Memory in AI: New Horizons with High-Capacity and High-Speed Storage",
+      "relevance_score": 20,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.23047",
+      "title": "CL4SE: Benchmarking Context Learning on Software Engineering",
+      "relevance_score": 20,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.00105",
+      "title": "LIDS: LLM Summary Inference Under the Layered Lens",
+      "relevance_score": 20,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.04191",
+      "title": "Towards Realistic Personalization: Evaluating Long-Horizon Preference Following in Personalized User-LLM Interactions",
+      "relevance_score": 20,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.08425",
+      "title": "IronEngine: Towards General AI Assistant",
+      "relevance_score": 20,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.09002",
+      "title": "Security Considerations for Multi-agent Systems",
+      "relevance_score": 20,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.11025",
+      "title": "LLMGreenRec: LLM-Based Multi-Agent Recommender System for Sustainable E-Commerce",
+      "relevance_score": 20,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.12683",
+      "title": "Experimental evidence of progressive ChatGPT models self-convergence",
+      "relevance_score": 20,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.13985",
+      "title": "Supervised Fine-Tuning versus Reinforcement Learning: A Study of Post-Training Methods for Large Language Models",
+      "relevance_score": 20,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.20884",
+      "title": "NoveltyAgent: Autonomous Novelty Reporting Agent with Point-wise Novelty Analysis and Self-Validation",
+      "relevance_score": 20,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.27694",
+      "title": "Can Large Language Models Simulate Human Cognition Beyond Behavioral Imitation?",
+      "relevance_score": 20,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.29023",
+      "title": "Human-Like Lifelong Memory: A Neuroscience-Grounded Architecture for Infinite Interaction",
+      "relevance_score": 20,
+      "reason": "excluded as domain-specific (clinical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.03888",
+      "title": "PolySwarm: A Multi-Agent Large Language Model Framework for Prediction Market Trading and Latency Arbitrage",
+      "relevance_score": 20,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.03955",
+      "title": "Symbolic-Vector Attention Fusion for Collective Intelligence",
+      "relevance_score": 20,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.04208",
+      "title": "Towards Agentic Defect Reasoning: A Graph-Assisted Retrieval Framework for Laser Powder Bed Fusion",
+      "relevance_score": 20,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.06684",
+      "title": "GraphWalker: Graph-Guided In-Context Learning for Clinical Reasoning on Electronic Health Records",
+      "relevance_score": 20,
+      "reason": "excluded as domain-specific (clinical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.07857",
+      "title": "Networking-Aware Energy Efficiency in Agentic AI Inference: A Survey",
+      "relevance_score": 20,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.08326",
+      "title": "ProMedical: Hierarchical Fine-Grained Criteria Modeling for Medical LLM Alignment via Explicit Injection",
+      "relevance_score": 20,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.16592",
+      "title": "Human Cognition in Machines: A Unified Perspective of World Models",
+      "relevance_score": 20,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.18584",
+      "title": "MathNet: a Global Multimodal Benchmark for Mathematical Reasoning and Retrieval",
+      "relevance_score": 20,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.21352",
+      "title": "CARE: Counselor-Aligned Response Engine for Online Mental-Health Support",
+      "relevance_score": 20,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.22175",
+      "title": "DySCO: Dynamic Attention-Scaling Decoding for Long-Context LMs",
+      "relevance_score": 19,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.02091",
+      "title": "Learning from Synthetic Data Improves Multi-hop Reasoning",
+      "relevance_score": 19,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.03655",
+      "title": "Mozi: Governed Autonomy for Drug Discovery LLM Agents",
+      "relevance_score": 19,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.22008",
+      "title": "On the Challenges and Opportunities of Learned Sparse Retrieval for Code",
+      "relevance_score": 19,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.27008",
+      "title": "RASPRef: Retrieval-Augmented Self-Supervised Prompt Refinement for Large Reasoning Models",
+      "relevance_score": 19,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.27435",
+      "title": "Improving Attributed Long-form Question Answering with Intent Awareness",
+      "relevance_score": 19,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.28767",
+      "title": "Gen-Searcher: Reinforcing Agentic Search for Image Generation",
+      "relevance_score": 19,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.29152",
+      "title": "SimMOF: AI agent for Automated MOF Simulations",
+      "relevance_score": 19,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.29878",
+      "title": "Performance Evaluation of LLMs in Automated RDF Knowledge Graph Generation",
+      "relevance_score": 19,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.06762",
+      "title": "ARuleCon: Agentic Security Rule Conversion",
+      "relevance_score": 19,
+      "reason": "excluded as domain-specific (intrusion) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.09889",
+      "title": "In-situ process monitoring for defect detection in wire-arc additive manufacturing: an agentic AI approach",
+      "relevance_score": 19,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.10031",
+      "title": "CoSToM:Causal-oriented Steering for Intrinsic Theory-of-Mind Alignment in Large Language Models",
+      "relevance_score": 19,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.10352",
+      "title": "ClawVM: Harness-Managed Virtual Memory for Stateful Tool-Using LLM Agents",
+      "relevance_score": 19,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.12487",
+      "title": "KG-Reasoner: A Reinforced Model for End-to-End Multi-Hop Knowledge Graph Reasoning",
+      "relevance_score": 19,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2511.03475",
+      "title": "ContextPilot: Fast Long-Context Inference via Context Reuse",
+      "relevance_score": 18,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2511.17680",
+      "title": "Research and Prototyping Study of an LLM-Based Chatbot for Electromagnetic Simulations",
+      "relevance_score": 18,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.04592",
+      "title": "From Static Inference to Dynamic Interaction: A Survey of Streaming Large Language Models",
+      "relevance_score": 18,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.13793",
+      "title": "GhanaNLP Parallel Corpora: Comprehensive Multilingual Resources for Low-Resource Ghanaian Languages",
+      "relevance_score": 18,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.22114",
+      "title": "Lemma Discovery in Agentic Program Verification",
+      "relevance_score": 18,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.23996",
+      "title": "Forensic Implications of Localized AI: Artifact Analysis of Ollama, LM Studio, and llama.cpp",
+      "relevance_score": 18,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.12127",
+      "title": "BLAST: Blockchain-based LLM-powered Agentic Spectrum Trading",
+      "relevance_score": 18,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.13242",
+      "title": "On the Creativity of AI Agents",
+      "relevance_score": 18,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.17227",
+      "title": "Cloud-native and Distributed Systems for Efficient and Scalable Large Language Models -- A Research Agenda",
+      "relevance_score": 18,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.05150",
+      "title": "GreekMMLU: A Native-Sourced Multitask Benchmark for Evaluating Language Models in Greek",
+      "relevance_score": 17,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.05381",
+      "title": "Clinical Validation of Medical-based Large Language Model Chatbots on Ophthalmic Patient Queries with LLM-based Evaluation",
+      "relevance_score": 17,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.14265",
+      "title": "STATe-of-Thoughts: Structured Action Templates for Tree-of-Thoughts",
+      "relevance_score": 17,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.01153",
+      "title": "RAG-RUSS: A Retrieval-Augmented Robotic Ultrasound for Autonomous Carotid Examination",
+      "relevance_score": 17,
+      "reason": "excluded as domain-specific (medical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.21178",
+      "title": "LLM-based Automated Architecture View Generation: Where Are We Now?",
+      "relevance_score": 17,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.08000",
+      "title": "PASK: Toward Intent-Aware Proactive Agents with Long-Term Memory",
+      "relevance_score": 17,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.08388",
+      "title": "Awakening the Sleeping Agent: Lean-Specific Agentic Data Reactivates General Tool Use in Goedel Prover",
+      "relevance_score": 17,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.09593",
+      "title": "Benchmarking Compound AI Applications for Hardware-Software Co-Design",
+      "relevance_score": 17,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.12634",
+      "title": "RPRA: Predicting an LLM-Judge for Efficient but Performant Inference",
+      "relevance_score": 17,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.12776",
+      "title": "EvoSpark: Endogenous Interactive Agent Societies for Unified Long-Horizon Narrative Evolution",
+      "relevance_score": 17,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.13955",
+      "title": "Towards Personalizing Secure Programming Education with LLM-Injected Vulnerabilities",
+      "relevance_score": 17,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.21251",
+      "title": "CAP: Controllable Alignment Prompting for Unlearning in LLMs",
+      "relevance_score": 17,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.28533",
+      "title": "GraphWalker: Agentic Knowledge Graph Question Answering via Synthetic Trajectory Curriculum",
+      "relevance_score": 16,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.04815",
+      "title": "LiveFact: A Dynamic, Time-Aware Benchmark for LLM-Driven Fake News Detection",
+      "relevance_score": 16,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2512.04949",
+      "title": "CARL: Focusing Agentic Reinforcement Learning on Critical Actions",
+      "relevance_score": 15,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2601.09152",
+      "title": "PrivacyReasoner: Can LLM Emulate a Human-like Privacy Mind?",
+      "relevance_score": 15,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2601.12667",
+      "title": "Empowering All-in-Loop Health Management of Spacecraft Power System in the Mega-Constellation Era via Human-AI Collaboration",
+      "relevance_score": 15,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.05258",
+      "title": "CoPE: Clipped RoPE as A Scalable Free Lunch for Long Context LLMs",
+      "relevance_score": 15,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.14721",
+      "title": "WebWorld: A Large-Scale World Model for Web Agent Training",
+      "relevance_score": 15,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.16671",
+      "title": "SPARC: Scenario Planning and Reasoning for Automated C Unit Test Generation",
+      "relevance_score": 15,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.19844",
+      "title": "LLM-enabled Applications Require System-Level Threat Monitoring",
+      "relevance_score": 15,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.20513",
+      "title": "From Performance to Purpose: A Sociotechnical Taxonomy for Evaluating Large Language Model Utility",
+      "relevance_score": 15,
+      "reason": "excluded as domain-specific (iot) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.22764",
+      "title": "Evaluating and Improving Automated Repository-Level Rust Issue Resolution with LLM-based Agents",
+      "relevance_score": 15,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.29252",
+      "title": "Scaling the Long Video Understanding of Multimodal Large Language Models via Visual Memory Mechanism",
+      "relevance_score": 15,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.06566",
+      "title": "AI-Driven Research for Databases",
+      "relevance_score": 15,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.08455",
+      "title": "KnowU-Bench: Towards Interactive, Proactive, and Personalized Mobile Agent Evaluation",
+      "relevance_score": 15,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.17715",
+      "title": "Program Structure-aware Language Models: Targeted Software Testing beyond Textual Semantics",
+      "relevance_score": 15,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2508.02739",
+      "title": "Kronos: A Foundation Model for the Language of Financial Markets",
+      "relevance_score": 14,
+      "reason": "excluded as domain-specific (financial) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.17413",
+      "title": "DAVE: A Policy-Enforcing LLM Spokesperson for Secure Multi-Document Data Sharing",
+      "relevance_score": 14,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.19672",
+      "title": "SkillOrchestra: Learning to Route Agents via Skill Transfer",
+      "relevance_score": 14,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.19990",
+      "title": "A Context-Aware Knowledge Graph Platform for Stream Processing in Industrial IoT",
+      "relevance_score": 14,
+      "reason": "excluded as domain-specific (iot) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.20812",
+      "title": "Qwen-BIM: developing large language model for BIM-based design with domain-specific benchmark and dataset",
+      "relevance_score": 14,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.03790",
+      "title": "T2S-Bench & Structure-of-Thought: Benchmarking and Prompting Comprehensive Text-to-Structure Reasoning",
+      "relevance_score": 14,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.09296",
+      "title": "Diagnosing and Repairing Citation Failures in Generative Engine Optimization",
+      "relevance_score": 14,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.20340",
+      "title": "ContractSkill: Repairable Contract-Based Skills for Multimodal Web Agents",
+      "relevance_score": 14,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.22083",
+      "title": "A Context Engineering Framework for Improving Enterprise AI Agents based on Digital-Twin MDP",
+      "relevance_score": 14,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.29010",
+      "title": "Improving Efficiency of GPU Kernel Optimization Agents using a Domain-Specific Language and Speed-of-Light Guidance",
+      "relevance_score": 14,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.29893",
+      "title": "Perfecting Human-AI Interaction at Clinical Scale. Turning Production Signals into Safer, More Human Conversations",
+      "relevance_score": 14,
+      "reason": "excluded as domain-specific (clinical) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.06618",
+      "title": "PoC-Adapt: Semantic-Aware Automated Vulnerability Reproduction with LLM Multi-Agents and Reinforcement Learning-Driven Adaptive Policy",
+      "relevance_score": 14,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.07883",
+      "title": "An Agentic Evaluation Architecture for Historical Bias Detection in Educational Textbooks",
+      "relevance_score": 14,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.17450",
+      "title": "Compiling Deterministic Structure into SLM Harnesses",
+      "relevance_score": 14,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.19351",
+      "title": "DASH-KV: Accelerating Long-Context LLM Inference via Asymmetric KV Cache Hashing",
+      "relevance_score": 14,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2601.01780",
+      "title": "LIA: Supervised Fine-Tuning of Large Language Models for Automatic Issue Assignment",
+      "relevance_score": 13,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2601.09365",
+      "title": "Frame of Reference: Addressing the Challenges of Common Ground Representation in Situational Dialogs",
+      "relevance_score": 13,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2602.16653",
+      "title": "Agent Skill Framework: Perspectives on the Potential of Small Language Models in Industrial Environments",
+      "relevance_score": 13,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.09619",
+      "title": "Context Engineering: From Prompts to Corporate Multi-Agent Architecture",
+      "relevance_score": 13,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.02381",
+      "title": "Agentic AI-Empowered Wireless Agent Networks With Semantic-Aware Collaboration via ILAC",
+      "relevance_score": 13,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.13533",
+      "title": "Evolvable Embodied Agent for Robotic Manipulation via Long Short-Term Reflection and Optimization",
+      "relevance_score": 13,
+      "reason": "excluded as domain-specific (robotic) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.18003",
+      "title": "SELF-EMO: Emotional Self-Evolution from Recognition to Consistent Expression",
+      "relevance_score": 13,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.21131",
+      "title": "Cross-Session Threats in AI Agents: Benchmark, Evaluation, and Algorithms",
+      "relevance_score": 13,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.21570",
+      "title": "SpecSyn: LLM-based Synthesis and Refinement of Formal Specifications for Real-world Program Verification",
+      "relevance_score": 13,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2512.18470",
+      "title": "SWE-EVO: Benchmarking Coding Agents in Long-Horizon Software Evolution Scenarios",
+      "relevance_score": 12,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.10604",
+      "title": "Step 3.5 Flash: Open Frontier-Level Intelligence with 11B Active Parameters",
+      "relevance_score": 12,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.00068",
+      "title": "The Global Landscape of Environmental AI Regulation: From the Cost of Reasoning to a Right to Green AI",
+      "relevance_score": 12,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.00680",
+      "title": "MemPO: Self-Memory Policy Optimization for Long-Horizon Agents",
+      "relevance_score": 12,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2603.07896",
+      "title": "SMGI: A Structural Theory of General Artificial Intelligence",
+      "relevance_score": 12,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.14937",
+      "title": "LLM as Graph Kernel: Rethinking Message Passing on Text-Rich Graphs",
+      "relevance_score": 12,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.05079",
+      "title": "SVAgent: Storyline-Guided Long Video Understanding via Cross-Modal Multi-Agent Collaboration",
+      "relevance_score": 12,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2601.05505",
+      "title": "FlashMem: Distilling Intrinsic Latent Memory via Computation Reuse",
+      "relevance_score": 11,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.05735",
+      "title": "CSRv2: Unlocking Ultra-Sparse Embeddings",
+      "relevance_score": 11,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2604.21840",
+      "title": "TraceScope: Interactive URL Triage via Decoupled Checklist Adjudication",
+      "relevance_score": 11,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2512.20352",
+      "title": "Multi-LLM Thematic Analysis with Dual Reliability Metrics: Combining Cohen's Kappa and Semantic Similarity for Qualitative Research Validation",
+      "relevance_score": 10,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2602.19385",
+      "title": "Adaptive Data Augmentation with Multi-armed Bandit: Sample-Efficient Embedding Calibration for Implicit Pattern Recognition",
+      "relevance_score": 10,
+      "reason": "excluded because it is less directly useful for a unified agentic graph/vector RAG architecture than the curated subset"
+    },
+    {
+      "paper_id": "2603.29062",
+      "title": "CivicShield: A Cross-Domain Defense-in-Depth Framework for Securing Government-Facing AI Chatbots Against Multi-Turn Adversarial Attacks",
+      "relevance_score": 10,
+      "reason": "excluded as domain-specific (security) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.06231",
+      "title": "Automating Database-Native Function Code Synthesis with LLMs",
+      "relevance_score": 10,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.11716",
+      "title": "SWE-AGILE: A Software Agent Framework for Efficiently Managing Dynamic Reasoning Context",
+      "relevance_score": 10,
+      "reason": "excluded as domain-specific (code) rather than broadly reusable for a general-purpose RAG stack"
+    },
+    {
+      "paper_id": "2604.21444",
+      "title": "HiCrew: Hierarchical Reasoning for Long-Form Video Understanding via Question-Aware Multi-Agent Collaboration",
+      "relevance_score": 10,
+      "reason": "excluded as domain-specific (iot) rather than broadly reusable for a general-purpose RAG stack"
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+╔══════════════════════════════════════════════════════════════╗
+║        F3: REAL MANUAL QA — DASHBOARD BACKEND VERIFICATION    ║
+║        Date: 2026-05-18 19:01 UTC                            ║
+║        Backend: https://localhost:8009 (SSL self-signed)     ║
+╚══════════════════════════════════════════════════════════════╝
+
+═══════════════════════════════════════════════════════════════
+ SCENARIO TESTS
+═══════════════════════════════════════════════════════════════
+
+[S1] Health Check:                          [PASS] 200
+  GET /api/health → {"status":"healthy"}
+
+[S2] LLM Profiles List:                     [PASS] 200
+  GET /v1/llm-profiles (X-Tenant-ID: test)
+  → Returns catalog with 4 presets + empty profiles array
+
+[S3] LLM Profiles Catalog:                  [FAIL] ROUTING BUG
+  GET /v1/llm-profiles/catalog
+  → Without X-Tenant-ID: 400 (correct isolation)
+  → With X-Tenant-ID: 500 (routes to /{id}, invalid UUID 'catalog')
+  Root cause: No dedicated /catalog route endpoint.
+  Catalog data IS returned in the list (S2) response.
+  Fix: Add explicit @app.get("/v1/llm-profiles/catalog") route
+       BEFORE the /{profile_id} route to avoid capture.
+
+[S4] Claim Chains:                          [PASS] 200
+  GET /api/provenance/claim-chains → {"chains":[]}
+
+[S5] Evidence (missing claim):              [PASS] 200
+  GET /api/provenance/claims/missing-id/evidence
+  → {"evidence":[],"citations":[]} (graceful empty)
+
+[S6] Config:                                [PASS] 200
+  GET /api/config → Full config dict with categories
+
+[S7] Feedback POST:                         [FAIL] DB SCHEMA MISMATCH
+  POST /v1/feedback → 500
+  Error: column "event_type" of relation "rag_audit_events" does not exist
+  Root cause: Code inserts into event_type column but DB table
+  was created from schema.sql WITHOUT that column (stale docker volume).
+  Schema.sql has event_type TEXT, but table was created from older schema.
+
+[S8] Tenant Isolation (no header):          [PASS] 400
+  GET /v1/llm-profiles → {"detail":"Missing X-Tenant-ID header"}
+
+═══════════════════════════════════════════════════════════════
+ EDGE CASE TESTS
+═══════════════════════════════════════════════════════════════
+
+[E9] Invalid Profile ID (not-a-uuid):       [FAIL] 500 (expected 404)
+  GET /v1/llm-profiles/not-a-uuid → 500 Internal Server Error
+  Error: invalid input for query argument $2: 'not-a-uuid'
+  Root cause: No UUID format validation before DB query.
+  Fix: Add UUID validation in the path parameter handler.
+
+[E10] Invalid Feedback (bad payload):       [PASS] 422
+  POST /v1/feedback with {"rating":"bad"}
+  → {"detail":"target_kind is required"} (returns 422 as expected)
+
+═══════════════════════════════════════════════════════════════
+ ADDITIONAL ENDPOINTS COVERAGE
+═══════════════════════════════════════════════════════════════
+
+[EXTRA-1] POST /v1/llm-profiles (create):   [FAIL] 500
+  Error: type object 'datetime.datetime' has no attribute 'timezone'
+  Line 3179 uses datetime.now(datetime.timezone.utc)
+  but import is `from datetime import datetime` (line 21)
+  → datetime is the class, not the module.
+
+[EXTRA-2] PATCH /v1/llm-profiles/{id}:      [FAIL] 500
+  Same datetime.timezone bug (line 3356)
+
+[EXTRA-3] DELETE /v1/llm-profiles/{id}:     [FAIL] 500
+  Same datetime.timezone bug (line 3547)
+
+[EXTRA-4] POST .../{id}/readiness:          [FAIL] 500
+  Same datetime.timezone bug (line 3612)
+
+[EXTRA-5] POST .../{id}/activate:           [FAIL] 500
+  Same datetime.timezone bug (line 3861)
+
+[EXTRA-6] POST .../{id}/deactivate:         [FAIL] 500
+  Same datetime.timezone bug (line 4025)
+
+[EXTRA-7] GET /v1/query/stream?query=test:  [PASS] 200
+  SSE endpoint returns event: error with
+  "Answer streaming is disabled in configuration"
+  (graceful config-driven behavior, not a code error)
+
+[EXTRA-8] POST /api/retrieve:               [PASS] 200
+  Returns results with status fields
+  (generation_status, answer_status, verification_status)
+
+[EXTRA-9] GET /v1/llm-profiles/{valid-uuid}: [PASS] 404
+  Valid UUID for non-existent profile
+  → {"detail":"LLM provider profile not found"}
+
+═══════════════════════════════════════════════════════════════
+ BUG ROOT CAUSE SUMMARY
+═══════════════════════════════════════════════════════════════
+
+BUG #1 (CRITICAL): datetime.timezone import (7 endpoints)
+  File: dashboard/backend/main.py, line 21
+  Import: `from datetime import datetime`
+  This imports ONLY the datetime CLASS, not the datetime MODULE.
+  Then line 3179 does: `datetime.now(datetime.timezone.utc)`
+  → AttributeError because datetime class has no 'timezone' attr.
+  Affects: POST/PATCH/DELETE /v1/llm-profiles, readiness, activate, deactivate
+  Fix: Change to `from datetime import datetime, timezone` and
+       use `timezone.utc` instead of `datetime.timezone.utc`
+       (6 occurrences: lines 3179, 3356, 3547, 3612, 3861, 4025)
+
+BUG #2 (MEDIUM): Missing /catalog route
+  File: dashboard/backend/main.py (around line 3086-3283)
+  No dedicated GET /v1/llm-profiles/catalog endpoint.
+  The catalog data is embedded in the list response but a direct
+  hit to /catalog gets routed to /{profile_id} and crashes.
+  Fix: Add explicit @app.get("/v1/llm-profiles/catalog") BEFORE
+       the @app.get("/v1/llm-profiles/{profile_id}") route.
+
+BUG #3 (MEDIUM): Missing UUID validation (1 endpoint)
+  GET /v1/llm-profiles/{profile_id} doesn't validate UUID format
+  before passing to DB, causing 500 instead of 404.
+  Fix: Add UUID validation or use FastAPI's Path validation.
+
+BUG #4 (MEDIUM): Feedback DB schema mismatch (1 endpoint)
+  POST /v1/feedback → column "event_type" does not exist.
+  Schema.sql defines event_type TEXT but the running DB table
+  was created without it (stale docker volume).
+  Fix: Recreate docker volume or add ALTER TABLE migration.
+
+═══════════════════════════════════════════════════════════════
+ RESULTS SUMMARY
+═══════════════════════════════════════════════════════════════
+
+Scenarios: 4/8 Pass | Integration: 1/9 Pass (extra endpoints)
+Edge Cases: 1/2 Pass
+VERDICT: REJECT — 4 bugs found (1 critical, 3 medium)
+────────────────────────────────────────────────────────────
+BREAKDOWN:
+  PASS: 10 endpoints
+  FAIL: 8 endpoints (7 due to same datetime bug)

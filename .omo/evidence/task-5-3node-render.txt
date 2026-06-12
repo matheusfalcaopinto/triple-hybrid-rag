@@ -1,0 +1,13 @@
+
+> frontend@0.0.0 test
+> vitest D3GraphViewer.test.tsx --run -t renders the 3-node fixture
+
+
+ RUN  v4.1.5 /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 5 skipped (6)
+   Start at  20:01:58
+   Duration  764ms (transform 146ms, setup 55ms, import 329ms, tests 53ms, environment 260ms)
+

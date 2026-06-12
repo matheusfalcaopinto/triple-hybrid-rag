@@ -1,0 +1,28 @@
+Task 5.10 Productionize Exa Search Provider (#111)
+Date: 2026-05-15
+
+Scope verified:
+- Exa remains optional external and disabled by default through rag_web_search_enabled=false and rag_web_search_provider=disabled.
+- Exa search uses an injected/fake HTTP client in tests and sends Exa-compatible POST /search payloads.
+- Exa get_contents validates input URLs before request, calls the companion /contents endpoint only for safe URLs, and omits unsafe provider-returned URLs.
+- Base URL and result/content URLs use the existing SSRF-safe WebSearchURLPolicy.
+- Search/result metadata and audit records expose query_hash only, not raw query text or API keys.
+- Factory-created Exa providers are tenant-scoped and return empty before HTTP use for non-construction tenants.
+- Capability metadata is production_ready, requires_eval_gate=false, safe_default=optional_not_default_web_search_provider, with rollback path: Keep rag_web_search_enabled=false or rag_web_search_provider=disabled.
+
+Commands actually run:
+- uv run pytest tests/test_exa_search.py -v --block-network
+  Result: 12 passed in 0.25s
+- uv run ruff check src/triple_hybrid_rag/web_search.py tests/test_exa_search.py
+  Result: All checks passed!
+- uv run mypy src/triple_hybrid_rag/web_search.py
+  Result: Success: no issues found in 1 source file
+- uv run pytest tests/test_capability_registry.py -v
+  Result: 8 passed in 0.14s
+
+Diagnostics and focused scan:
+- lsp_diagnostics severity=error on src/triple_hybrid_rag/web_search.py: no diagnostics found
+- lsp_diagnostics severity=error on src/triple_hybrid_rag/providers.py: no diagnostics found
+- lsp_diagnostics severity=error on src/triple_hybrid_rag/capabilities.py: no diagnostics found
+- lsp_diagnostics severity=error on tests/test_exa_search.py: no diagnostics found
+- Focused grep for TODO|FIXME|HACK|xxx|@ts-ignore|as any|console.log in scoped files: no matches found

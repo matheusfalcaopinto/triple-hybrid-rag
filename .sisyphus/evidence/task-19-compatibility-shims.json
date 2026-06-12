@@ -1,0 +1,43 @@
+{
+  "task": 19,
+  "scope": "legacy /api compatibility shims",
+  "compatibility_scenarios": [
+    {
+      "legacy_route": "/api/retrieve",
+      "canonical_delegate": "/v1/query",
+      "behavior": "Preserves legacy result shape while routing retrieval through the canonical service seam; legacy metadata keeps retrieval verification status while /v1 keeps answer verification status."
+    },
+    {
+      "legacy_route": "/api/ingest/jobs",
+      "canonical_state": "rag_workflow_jobs dashboard_ingestion rows",
+      "behavior": "Preserves {jobs: [...]} response shape and reads durable canonical ingestion workflow state for the resolved tenant."
+    },
+    {
+      "legacy_route": "/api/ingest/status/{job_id}",
+      "canonical_state": "rag_workflow_jobs dashboard_ingestion row",
+      "behavior": "Preserves direct job object response shape and reads durable canonical ingestion workflow state for the resolved tenant."
+    }
+  ],
+  "protected_resource_checks": [
+    "/v1/chunks/{chunk_id}/image requires tenant-scoped chunk lookup",
+    "/v1/documents/{document_id}/download requires tenant-scoped document lookup",
+    "/v1/graphs/entities/{entity_id} requires tenant-scoped entity lookup"
+  ],
+  "verification": [
+    {
+      "command": "uv run pytest dashboard/backend/tests/test_api_contracts.py dashboard/backend/tests/test_dashboard_uses_canonical_services.py -q",
+      "outcome": "passed",
+      "summary": "11 passed in 1.40s"
+    },
+    {
+      "command": "uv run ruff check dashboard/backend/main.py dashboard/backend/tests/test_api_contracts.py dashboard/backend/tests/test_dashboard_uses_canonical_services.py",
+      "outcome": "passed",
+      "summary": "All checks passed"
+    },
+    {
+      "command": "uv run ruff format --check dashboard/backend/main.py dashboard/backend/tests/test_api_contracts.py dashboard/backend/tests/test_dashboard_uses_canonical_services.py",
+      "outcome": "passed",
+      "summary": "3 files already formatted"
+    }
+  ]
+}

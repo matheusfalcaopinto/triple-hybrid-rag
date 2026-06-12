@@ -1,0 +1,32 @@
+Task 64 provenance-check evidence
+
+Command: uv run pytest tests/test_governance_cli_graph_provenance.py -v
+Result: passed, 4 tests collected, 4 passed.
+
+Provenance-specific evidence:
+- test_provenance_check_reports_tenant_scoped_findings_without_mutation passed.
+- The fake asyncpg connection records every SQL statement and asserts no mutating verbs are used.
+- The fake transaction records readonly=True and the test asserts one read-only transaction was used.
+- The fake provenance/citation/evidence table snapshot before and after `thr provenance-check --json --tenant tenant-a --collection docs` is identical.
+- Tenant-scoped fixture data includes tenant-b provenance defects, and the tenant-a output omits tenant-b evidence/resource IDs and tenant values.
+- Dependency-unavailable behavior for both `graph-check` and `provenance-check` maps to governance status `unavailable` and CLI exit code 3.
+
+Focused quality gates:
+- uv run ruff check src/triple_hybrid_rag/governance tests/test_governance_cli_graph_provenance.py: passed.
+- uv run ruff format --check src/triple_hybrid_rag/governance tests/test_governance_cli_graph_provenance.py: passed.
+- lsp_diagnostics severity=error on provenance_check.py, read_only_db.py, framework.py, and test_governance_cli_graph_provenance.py: no diagnostics.
+
+Task 64 correction evidence - 2026-05-07
+
+Command: uv run pytest tests/test_governance_cli_graph_provenance.py -v
+Result: passed, 4 tests collected, 4 passed.
+
+Correction-specific provenance evidence:
+- DB-backed governance checks now set tenant session context with `SELECT set_config('app.tenant_id', $1, true)` inside the read-only transaction before provenance reads.
+- The fake connection asserts the tenant-context statement is the first recorded SQL statement and that subsequent provenance reads occur afterward.
+- Existing provenance tenant isolation, no-mutation snapshots, dependency-unavailable status `unavailable`, and CLI exit code 3 behavior remain covered.
+
+Focused quality gates:
+- uv run ruff check src/triple_hybrid_rag/governance tests/test_governance_cli_graph_provenance.py: passed.
+- uv run ruff format --check src/triple_hybrid_rag/governance tests/test_governance_cli_graph_provenance.py: passed.
+- lsp_diagnostics severity=error on read_only_db.py, graph_check.py, provenance_check.py, and test_governance_cli_graph_provenance.py: no diagnostics.

@@ -1,0 +1,21 @@
+Task 6.4 PDF OCR threshold verification
+
+Command: uv run pytest tests/test_pdf_ocr_threshold.py -v
+Outcome: PASS
+Details: 5 passed in 0.13s.
+
+Command: uv run ruff check src/triple_hybrid_rag/ingestion/loaders.py tests/test_pdf_ocr_threshold.py
+Outcome: PASS
+Details: All checks passed.
+
+Command: uv run ruff check src/triple_hybrid_rag/config.py
+Outcome: PASS
+Details: All checks passed.
+
+Command: uv run mypy src/triple_hybrid_rag/ingestion/loaders.py
+Outcome: PASS
+Details: Success: no issues found in 1 source file.
+
+Command: lsp_diagnostics on src/triple_hybrid_rag/ingestion/loaders.py, src/triple_hybrid_rag/config.py, tests/test_pdf_ocr_threshold.py with severity=error
+Outcome: PASS
+Details: No diagnostics found for all changed Python files at error severity.

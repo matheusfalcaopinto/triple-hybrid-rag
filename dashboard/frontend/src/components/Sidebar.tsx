@@ -1,6 +1,7 @@
 import type { Page } from '../types';
 import type { ReactNode } from 'react';
 import { TenantSelector } from './TenantSelector';
+import { useAuth } from '../context/AuthContext';
 
 interface SidebarProps {
     currentPage: Page;
@@ -195,6 +196,8 @@ const navItems: { id: Page; label: string; icon: ReactNode }[] = [
 ];
 
 export function Sidebar({ currentPage, onNavigate }: SidebarProps) {
+    const { logout } = useAuth();
+
     return (
         <aside className="sidebar">
             <div className="sidebar-logo">
@@ -216,6 +219,28 @@ export function Sidebar({ currentPage, onNavigate }: SidebarProps) {
                     </div>
                 ))}
             </nav>
+            <div style={{ padding: 'var(--space-4)', borderTop: '1px solid var(--color-border)' }}>
+                <button
+                    className="nav-item"
+                    onClick={logout}
+                    style={{
+                        background: 'none',
+                        border: 'none',
+                        width: '100%',
+                        cursor: 'pointer',
+                        padding: 'var(--space-2)',
+                        borderRadius: 'var(--radius-md)',
+                        color: 'var(--color-text-secondary)',
+                    }}
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                    <span>Logout</span>
+                </button>
+            </div>
             <div style={{ padding: 'var(--space-4)', borderTop: '1px solid var(--color-border)' }}>
                 <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-tertiary)' }}>
                     Powered by

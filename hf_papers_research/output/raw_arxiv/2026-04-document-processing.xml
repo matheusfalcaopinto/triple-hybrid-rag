@@ -1,0 +1,90 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/4ZYmSx02NbqYbyeOdO4H/2cprOk</id>
+  <title>arXiv Query: search_query=all:"document processing" AND submittedDate:"202604010000 TO 202604302359"&amp;id_list=&amp;start=0&amp;max_results=100</title>
+  <updated>2026-04-28T13:54:32Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:%22document+processing%22+AND+submittedDate:%22202604010000+TO+202604302359%22&amp;start=0&amp;max_results=100&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>100</opensearch:itemsPerPage>
+  <opensearch:totalResults>3</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2604.23644v1</id>
+    <title>RaV-IDP: A Reconstruction-as-Validation Framework for Faithful Intelligent Document Processing</title>
+    <updated>2026-04-26T10:26:42Z</updated>
+    <link href="https://arxiv.org/abs/2604.23644v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.23644v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Intelligent document processing pipelines extract structured entities (tables, images, and text) from documents for use in downstream systems such as knowledge bases, retrieval-augmented generation, and analytics. A persistent limitation of existing pipelines is that extraction output is produced without any intrinsic mechanism to verify whether it faithfully represents the source. Model-internal confidence scores measure inference certainty, not correspondence to the document, and extraction errors pass silently into downstream consumers.
+  We present Reconstruction as Validation (RaV-IDP), a document processing pipeline that introduces reconstruction as a first-class architectural component. After each entity is extracted, a dedicated reconstructor renders the extracted representation back into a form comparable to the original document region, and a comparator scores fidelity between the reconstruction and the unmodified source crop. This fidelity score is a grounded, label-free quality signal. When fidelity falls below a per-entity-type threshold, a structured GPT-4.1 vision fallback is triggered and the validation loop repeats. We enforce a bootstrap constraint: the comparator always anchors against the original document region, never against the extraction, preventing the validation from becoming circular.
+  We further propose a per-stage evaluation framework pairing each pipeline component with an appropriate benchmark. The code pipeline is publicly available at https://github.com/pritesh-2711/RaV-IDP for experimentation and use.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-26T10:26:42Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Pritesh Jha</name>
+    </author>
+    <arxiv:doi>10.5281/zenodo.19694316</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.5281/zenodo.19694316" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.22061v1</id>
+    <title>Lightweight Retrieval-Augmented Generation and Large Language Model-Based Modeling for Scalable Patient-Trial Matching</title>
+    <updated>2026-04-23T20:36:38Z</updated>
+    <link href="https://arxiv.org/abs/2604.22061v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.22061v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Patient-trial matching requires reasoning over long, heterogeneous electronic health records (EHRs) and complex eligibility criteria, posing significant challenges for scalability, generalization, and computational efficiency. Existing approaches either rely on full-document processing with large language models (LLMs), which is computationally expensive, or use traditional machine learning methods that struggle to capture unstructured clinical narratives. In this work, we propose a lightweight framework that combines retrieval-augmented generation and large language model-based modeling for scalable patient-trial matching. The framework explicitly separates two key components: retrieval-augmented generation is used to identify clinically relevant segments from long EHRs, reducing input complexity, while large language models are used to encode these selected segments into informative representations. These representations are further refined through dimensionality reduction and modeled using lightweight predictors, enabling efficient and scalable downstream classification. We evaluate the proposed approach on multiple public benchmarks (n2c2, SIGIR, TREC 2021/2022) and a real-world multimodal dataset from Mayo Clinic (MCPMD). Results show that retrieval-based information selection significantly reduces computational burden while preserving clinically meaningful signals. We further demonstrate that frozen LLMs provide strong representations for structured clinical data, whereas fine-tuning is essential for modeling unstructured clinical narratives. Importantly, the proposed lightweight pipeline achieves performance comparable to end-to-end LLM approaches with substantially lower computational cost.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-23T20:36:38Z</published>
+    <arxiv:comment>31 pages, 7 figures</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Xiaodi Li</name>
+    </author>
+    <author>
+      <name>Yang Xiao</name>
+    </author>
+    <author>
+      <name>Munhwan Lee</name>
+    </author>
+    <author>
+      <name>Konstantinos Leventakos</name>
+    </author>
+    <author>
+      <name>Young J. Juhn</name>
+    </author>
+    <author>
+      <name>David Jones</name>
+    </author>
+    <author>
+      <name>Terence T. Sio</name>
+    </author>
+    <author>
+      <name>Wei Liu</name>
+    </author>
+    <author>
+      <name>Maria Vassilaki</name>
+    </author>
+    <author>
+      <name>Nansu Zong</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.02200v1</id>
+    <title>Towards Position-Robust Talent Recommendation via Large Language Models</title>
+    <updated>2026-04-02T15:54:03Z</updated>
+    <link href="https://arxiv.org/abs/2604.02200v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.02200v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Talent recruitment is a critical, yet costly process for many industries, with high recruitment costs and long hiring cycles. Existing talent recommendation systems increasingly adopt large language models (LLMs) due to their remarkable language understanding capabilities. However, most prior approaches follow a pointwise paradigm, which requires LLMs to repeatedly process some text and fails to capture the relationships among candidates in the list, resulting in higher token consumption and suboptimal recommendations. Besides, LLMs exhibit position bias and the lost-in-the-middle issue when answering multiple-choice questions and processing multiple long documents. To address these issues, we introduce an implicit strategy to utilize LLM's potential output for the recommendation task and propose L3TR, a novel framework for listwise talent recommendation with LLMs. In this framework, we propose a block attention mechanism and a local positional encoding method to enhance inter-document processing and mitigate the position bias and concurrent token bias issue. We also introduce an ID sampling method for resolving the inconsistency between candidate set sizes in the training phase and the inference phase. We design evaluation methods to detect position bias and token bias and training-free debiasing methods. Extensive experiments on two real-world datasets validated the effectiveness of L3TR, showing consistent improvements over existing baselines.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-02T15:54:03Z</published>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Silin Du</name>
+    </author>
+    <author>
+      <name>Hongyan Liu</name>
+    </author>
+  </entry>
+</feed>

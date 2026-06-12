@@ -1,0 +1,17 @@
+F3 Phase 1: API Verification Results
+=====================================
+
+Task 1 QA - Config API Provider Selection:
+  PASS: exactly 2 Provider Selection fields (rag_embed_dim_store, rag_embed_batch_size)
+  PASS: all 8 removed fields are absent
+
+Task 3 QA - Admin Models API:
+  Models array: 0 entries (no embedding/reranker groups)
+  PASS: no forbidden groups (embedding, reranker)
+  NOTE: LLM group also absent (0 models total) - needs Playwright verification
+
+Task 5 QA - Multi-kind Profile Fetch:
+  PASS: embedding profiles endpoint valid (0 profiles)
+  PASS: reranker profiles endpoint valid (0 profiles)  
+  PASS: llm profiles endpoint valid (1 profile)
+  PASS: all 3 kind endpoints return valid responses

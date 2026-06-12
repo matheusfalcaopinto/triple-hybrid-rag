@@ -1,0 +1,16 @@
+2026-05-07 Task 6 manual induction evidence
+
+Command:
+uv run pytest tests/test_ontology_suggestions.py tests/test_entity_extractor.py tests/test_entity_extraction.py -v
+
+Relevant assertions:
+- POST /v1/ontology/suggestions/induce is explicit/manual and uses requested collection plus capped sample_limit.
+- Provider policy is evaluated before induction; sensitive external provider use without allowlist returns 403.
+- Mocked induction creates only pending durable suggestions.
+- Tests use a fake extractor/repository and do not call PostgreSQL, OpenAI, Jina, dashboard services, or API keys.
+
+Result: 17 passed in 1.28s.
+
+LSP diagnostics:
+Changed files checked with error severity after implementation.
+Result: no diagnostics found for dashboard/backend/main.py or tests/test_ontology_suggestions.py.

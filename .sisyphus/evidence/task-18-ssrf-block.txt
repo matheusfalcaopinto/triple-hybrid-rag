@@ -1,0 +1,13 @@
+Task 18 SSRF and disabled-default web-search evidence
+
+Command: uv run pytest tests/test_web_search_security.py::test_private_metadata_loopback_urls_blocked -v
+Observed result: 9 passed in 0.07s.
+Covered blocked targets: localhost, 127.0.0.1, 10.0.0.5, 172.16.1.2, 192.168.1.10, 169.254.169.254, ::1, fe80::1, and metadata.google.internal.
+
+Command: uv run pytest tests/test_web_search_security.py -v
+Observed result: 14 passed in 0.11s.
+Covered allowlist/blocklist behavior, result URL SSRF rejection, disabled default behavior, NO_NETWORK pre-activation blocking, and explicit enablement requirements.
+
+Command: NO_NETWORK=1 uv run pytest tests/test_web_search_security.py::test_web_search_disabled_by_default -v
+Observed result: 1 passed in 0.08s.
+Confirmed default provider is disabled, returns no results, records only query hash/count metadata, and makes no socket call under a socket-level guard.

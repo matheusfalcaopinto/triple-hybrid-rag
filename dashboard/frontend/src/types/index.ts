@@ -197,7 +197,7 @@ export type LlmProviderType =
 	| "anthropic";
 export type LlmReadinessStatus = "not_ready" | "degraded" | "checking" | "ready" | "failed";
 
-export type ProviderKind = "llm" | "embedding" | "reranker";
+export type ProviderKind = "llm" | "embedding" | "reranker" | "ocr";
 
 export interface LlmProviderProfile {
 	id: string;

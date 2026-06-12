@@ -1,0 +1,3 @@
+[     149ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=adf48a33:20102
+[     261ms] [ERROR] Failed to load resource: net::ERR_NETWORK_CHANGED @ https://localhost:5173/api/metrics:0
+[     261ms] [ERROR] Failed to load resource: net::ERR_NETWORK_CHANGED @ https://localhost:5173/api/sessions:0

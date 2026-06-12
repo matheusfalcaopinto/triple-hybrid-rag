@@ -1,0 +1,19 @@
+Task 3 entity extraction UI evidence
+
+Screenshot capture was attempted through the Playwright MCP against a mocked Vite page, but the local dashboard dev server automatically used the repository self-signed HTTPS certificate and Playwright rejected it with ERR_CERT_AUTHORITY_INVALID. A second HTTP-only Vite attempt was not feasible because Vite 7 in this project rejected the attempted --https false override as an unknown CLI option.
+
+Text evidence from focused mocked UI tests:
+- `npm test -- FileUpload.test.tsx --run`: 1 test file passed, 3 tests passed.
+- `npm test -- FileUpload.test.tsx Task22CanonicalContracts.test.tsx --run`: 2 test files passed, 8 tests passed.
+
+Covered mocked FileUpload states:
+- Success with nonzero explicit extraction result renders `Entity extraction succeeded: 3 entities` and `Entities: 3`.
+- Success with zero explicit extraction result renders `Entity extraction succeeded: 0 entities` and `Entities: 0`.
+- Running explicit extraction status renders `Entity extraction running` and `Entities: running`.
+- Not-configured explicit extraction status renders `Entity extraction not configured` and `Entities: not configured`.
+
+Related diagnostics and build:
+- `lsp_diagnostics` reported no diagnostics for `dashboard/frontend/src/components/FileUpload.tsx`.
+- `lsp_diagnostics` reported no diagnostics for `dashboard/frontend/src/components/FileUpload.test.tsx`.
+- `lsp_diagnostics` reported no diagnostics for `dashboard/frontend/src/types/index.ts`.
+- `npm run build` completed successfully with the existing large chunk warning.

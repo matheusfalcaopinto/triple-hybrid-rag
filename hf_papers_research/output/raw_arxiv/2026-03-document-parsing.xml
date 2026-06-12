@@ -1,0 +1,804 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/gw+S7hPr2UeCkpuPKaze6dGzBus</id>
+  <title>arXiv Query: search_query=all:"document parsing" AND submittedDate:"202603010000 TO 202603312359"&amp;id_list=&amp;start=0&amp;max_results=100</title>
+  <updated>2026-04-28T13:54:48Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:%22document+parsing%22+AND+submittedDate:%22202603010000+TO+202603312359%22&amp;start=0&amp;max_results=100&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>100</opensearch:itemsPerPage>
+  <opensearch:totalResults>16</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2603.28130v1</id>
+    <title>MDPBench: A Benchmark for Multilingual Document Parsing in Real-World Scenarios</title>
+    <updated>2026-03-30T07:47:46Z</updated>
+    <link href="https://arxiv.org/abs/2603.28130v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.28130v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We introduce Multilingual Document Parsing Benchmark, the first benchmark for multilingual digital and photographed document parsing. Document parsing has made remarkable strides, yet almost exclusively on clean, digital, well-formatted pages in a handful of dominant languages. No systematic benchmark exists to evaluate how models perform on digital and photographed documents across diverse scripts and low-resource languages. MDPBench comprises 3,400 document images spanning 17 languages, diverse scripts, and varied photographic conditions, with high-quality annotations produced through a rigorous pipeline of expert model labeling, manual correction, and human verification. To ensure fair comparison and prevent data leakage, we maintain separate public and private evaluation splits. Our comprehensive evaluation of both open-source and closed-source models uncovers a striking finding: while closed-source models (notably Gemini3-Pro) prove relatively robust, open-source alternatives suffer dramatic performance collapse, particularly on non-Latin scripts and real-world photographed documents, with an average drop of 17.8% on photographed documents and 14.0% on non-Latin scripts. These results reveal significant performance imbalances across languages and conditions, and point to concrete directions for building more inclusive, deployment-ready parsing systems. Source available at https://github.com/Yuliang-Liu/MultimodalOCR.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-30T07:47:46Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Zhang Li</name>
+    </author>
+    <author>
+      <name>Zhibo Lin</name>
+    </author>
+    <author>
+      <name>Qiang Liu</name>
+    </author>
+    <author>
+      <name>Ziyang Zhang</name>
+    </author>
+    <author>
+      <name>Shuo Zhang</name>
+    </author>
+    <author>
+      <name>Zidun Guo</name>
+    </author>
+    <author>
+      <name>Jiajun Song</name>
+    </author>
+    <author>
+      <name>Jiarui Zhang</name>
+    </author>
+    <author>
+      <name>Xiang Bai</name>
+    </author>
+    <author>
+      <name>Yuliang Liu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.24326v2</id>
+    <title>Boosting Document Parsing Efficiency and Performance with Coarse-to-Fine Visual Processing</title>
+    <updated>2026-04-03T06:49:01Z</updated>
+    <link href="https://arxiv.org/abs/2603.24326v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.24326v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Document parsing is a fine-grained task where image resolution significantly impacts performance. While advanced research leveraging vision-language models benefits from high-resolution input to boost model performance, this often leads to a quadratic increase in the number of vision tokens and significantly raises computational costs. We attribute this inefficiency to substantial visual regions redundancy in document images, like background. To tackle this, we propose PaddleOCR-VL, a novel coarse-to-fine architecture that focuses on semantically relevant regions while suppressing redundant ones, thereby improving both efficiency and performance. Specifically, we introduce a lightweight Valid Region Focus Module (VRFM) which leverages localization and contextual relationship prediction capabilities to identify valid vision tokens. Subsequently, we design and train a compact yet powerful 0.9B vision-language model (PaddleOCR-VL-0.9B) to perform detailed recognition, guided by VRFM outputs to avoid direct processing of the entire large image. Extensive experiments demonstrate that PaddleOCR-VL achieves state-of-the-art performance in both page-level parsing and element-level recognition. It significantly outperforms existing solutions, exhibits strong competitiveness against top-tier VLMs, and delivers fast inference while utilizing substantially fewer vision tokens and parameters, highlighting the effectiveness of targeted coarse-to-fine parsing for accurate and efficient document understanding. The source code and models are publicly available at https://github.com/PaddlePaddle/PaddleOCR.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.IR" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-25T14:08:56Z</published>
+    <arxiv:comment>Accepted by CVPR2026</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Cheng Cui</name>
+    </author>
+    <author>
+      <name>Ting Sun</name>
+    </author>
+    <author>
+      <name>Suyin Liang</name>
+    </author>
+    <author>
+      <name>Tingquan Gao</name>
+    </author>
+    <author>
+      <name>Zelun Zhang</name>
+    </author>
+    <author>
+      <name>Jiaxuan Liu</name>
+    </author>
+    <author>
+      <name>Xueqing Wang</name>
+    </author>
+    <author>
+      <name>Changda Zhou</name>
+    </author>
+    <author>
+      <name>Hongen Liu</name>
+    </author>
+    <author>
+      <name>Manhui Lin</name>
+    </author>
+    <author>
+      <name>Yue Zhang</name>
+    </author>
+    <author>
+      <name>Yubo Zhang</name>
+    </author>
+    <author>
+      <name>Jing Zhang</name>
+    </author>
+    <author>
+      <name>Jun Zhang</name>
+    </author>
+    <author>
+      <name>Xing Wei</name>
+    </author>
+    <author>
+      <name>Yi Liu</name>
+    </author>
+    <author>
+      <name>Dianhai Yu</name>
+    </author>
+    <author>
+      <name>Yanjun Ma</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.23885v3</id>
+    <title>Towards Real-World Document Parsing via Realistic Scene Synthesis and Document-Aware Training</title>
+    <updated>2026-04-18T12:13:54Z</updated>
+    <link href="https://arxiv.org/abs/2603.23885v3" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.23885v3" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Document parsing has recently advanced with multimodal large language models (MLLMs) that directly map document images to structured outputs. Traditional cascaded pipelines depend on precise layout analysis and often fail under casually captured or non-standard conditions. Although end-to-end approaches mitigate this dependency, they still exhibit repetitive, hallucinated, and structurally inconsistent predictions - primarily due to the scarcity of large-scale, high-quality full-page (document-level) end-to-end parsing data and the lack of structure-aware training strategies. To address these challenges, we propose a data-training co-design framework for robust end-to-end document parsing. A Realistic Scene Synthesis strategy constructs large-scale, structurally diverse full-page end-to-end supervision by composing layout templates with rich document elements, while a Document-Aware Training Recipe introduces progressive learning and structure-token optimization to enhance structural fidelity and decoding stability. We further build Wild-OmniDocBench, a benchmark derived from real-world captured documents for robustness evaluation. Integrated into a 1B-parameter MLLM, our method achieves superior accuracy and robustness across both scanned/digital and real-world captured scenarios. All models, data synthesis pipelines, and benchmarks will be publicly released to advance future research in document understanding.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-25T03:19:09Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Gengluo Li</name>
+    </author>
+    <author>
+      <name>Pengyuan Lyu</name>
+    </author>
+    <author>
+      <name>Chengquan Zhang</name>
+    </author>
+    <author>
+      <name>Huawen Shen</name>
+    </author>
+    <author>
+      <name>Liang Wu</name>
+    </author>
+    <author>
+      <name>Xingyu Wan</name>
+    </author>
+    <author>
+      <name>Gangyan Zeng</name>
+    </author>
+    <author>
+      <name>Han Hu</name>
+    </author>
+    <author>
+      <name>Can Ma</name>
+    </author>
+    <author>
+      <name>Yu Zhou</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.22458v1</id>
+    <title>MinerU-Diffusion: Rethinking Document OCR as Inverse Rendering via Diffusion Decoding</title>
+    <updated>2026-03-23T18:25:17Z</updated>
+    <link href="https://arxiv.org/abs/2603.22458v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.22458v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Optical character recognition (OCR) has evolved from line-level transcription to structured document parsing, requiring models to recover long-form sequences containing layout, tables, and formulas. Despite recent advances in vision-language models, most existing systems rely on autoregressive decoding, which introduces sequential latency and amplifies error propagation in long documents. In this work, we revisit document OCR from an inverse rendering perspective, arguing that left-to-right causal generation is an artifact of serialization rather than an intrinsic property of the task. Motivated by this insight, we propose MinerU-Diffusion, a unified diffusion-based framework that replaces autoregressive sequential decoding with parallel diffusion denoising under visual conditioning. MinerU-Diffusion employs a block-wise diffusion decoder and an uncertainty-driven curriculum learning strategy to enable stable training and efficient long-sequence inference. Extensive experiments demonstrate that MinerU-Diffusion consistently improves robustness while achieving up to 3.2x faster decoding compared to autoregressive baselines. Evaluations on the proposed Semantic Shuffle benchmark further confirm its reduced dependence on linguistic priors and stronger visual OCR capability.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-23T18:25:17Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Hejun Dong</name>
+    </author>
+    <author>
+      <name>Junbo Niu</name>
+    </author>
+    <author>
+      <name>Bin Wang</name>
+    </author>
+    <author>
+      <name>Weijun Zeng</name>
+    </author>
+    <author>
+      <name>Wentao Zhang</name>
+    </author>
+    <author>
+      <name>Conghui He</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.21190v1</id>
+    <title>DS2SC-Agent: A Multi-Agent Automated Pipeline for Rapid Chiplet Model Generation</title>
+    <updated>2026-03-22T12:23:38Z</updated>
+    <link href="https://arxiv.org/abs/2603.21190v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.21190v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Constructing behavioral-level chiplet models (e.g., SystemC) is crucial for early-stage heterogeneous architecture exploration. Traditional manual modeling is notoriously time-consuming and error-prone. Recently, Large Language Models (LLMs) have demonstrated immense potential in automating hardware code generation. However, existing LLM-assisted design frameworks predominantly target highly structured or well-defined design specifications. In practical engineering scenarios, raw datasheets typically encompass lengthy, complex, and highly unstructured information. Consequently, reliable code generation directly from these raw datasheets suffers from severe challenges, including context vanishing and logical hallucinations.To overcome this critical bottleneck, this paper proposes DS2SC-Agent(Datasheet-to-SystemC-Agent): the first end-to-end, fully automated generation pipeline that translates raw datasheets directly into SystemC chiplet models. This system establishes a highly efficient multi-agent collaborative framework. By decoupling the intricate modeling tasks, the proposed pipeline orchestrates a fully automated workflow encompassing unstructured long-document parsing, SystemC core code construction, testbench stimulus generation, and adaptive closed-loop debugging. We comprehensively evaluate the proposed framework on representative single-function chiplets across the analog, digital, and radio frequency (RF) domains--specifically, a Limiting Amplifier (LA), a Fast Fourier Transform (FFT) module, and a Power Amplifier (PA). The evaluation demonstrates that our pipeline seamlessly processes complex real-world datasheets to consistently generate functionally correct SystemC models. This provides a highly efficient and reliable paradigm for agile model library construction while drastically minimizing manual intervention.</summary>
+    <category term="cs.AR" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-22T12:23:38Z</published>
+    <arxiv:comment>9 pages,5figures</arxiv:comment>
+    <arxiv:primary_category term="cs.AR"/>
+    <author>
+      <name>Yiwei Wu</name>
+    </author>
+    <author>
+      <name>Yifan Wu</name>
+    </author>
+    <author>
+      <name>Yunhao Xiong</name>
+    </author>
+    <author>
+      <name>Dengwei Zhao</name>
+    </author>
+    <author>
+      <name>Jiaxuan Shen</name>
+    </author>
+    <author>
+      <name>Jianfei Jiang</name>
+    </author>
+    <author>
+      <name>Guanghui He</name>
+    </author>
+    <author>
+      <name>Shikui Tu</name>
+    </author>
+    <author>
+      <name>Yanan Sun</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.15409v1</id>
+    <title>SEA-Vision: A Multilingual Benchmark for Comprehensive Document and Scene Text Understanding in Southeast Asia</title>
+    <updated>2026-03-16T15:21:12Z</updated>
+    <link href="https://arxiv.org/abs/2603.15409v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.15409v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Multilingual document and scene text understanding plays an important role in applications such as search, finance, and public services. However, most existing benchmarks focus on high-resource languages and fail to evaluate models in realistic multilingual environments. In Southeast Asia, the diversity of languages, complex writing systems, and highly varied document types make this challenge even greater. We introduce SEA-Vision, a benchmark that jointly evaluates Document Parsing and Text-Centric Visual Question Answering (TEC-VQA) across 11 Southeast Asian languages. SEA-Vision contains 15,234 document parsing pages from nine representative document types, annotated with hierarchical page-, block-, and line-level labels. It also provides 7,496 TEC-VQA question-answer pairs that probe text recognition, numerical calculation, comparative analysis, logical reasoning, and spatial understanding. To make such multilingual, multi-task annotation feasible, we design a hybrid pipeline for Document Parsing and TEC-VQA. It combines automated filtering and scoring with MLLM-assisted labeling and lightweight native-speaker verification, greatly reducing manual labeling while maintaining high quality. We evaluate several leading multimodal models and observe pronounced performance degradation on low-resource Southeast Asian languages, highlighting substantial remaining gaps in multilingual document and scene text understanding. We believe SEA-Vision will help drive global progress in document and scene text understanding.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-16T15:21:12Z</published>
+    <arxiv:comment>Accepted By CVPR2026</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Pengfei Yue</name>
+    </author>
+    <author>
+      <name>Xingran Zhao</name>
+    </author>
+    <author>
+      <name>Juntao Chen</name>
+    </author>
+    <author>
+      <name>Peng Hou</name>
+    </author>
+    <author>
+      <name>Wang Longchao</name>
+    </author>
+    <author>
+      <name>Jianghang Lin</name>
+    </author>
+    <author>
+      <name>Shengchuan Zhang</name>
+    </author>
+    <author>
+      <name>Anxiang Zeng</name>
+    </author>
+    <author>
+      <name>Liujuan Cao</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.15206v1</id>
+    <title>Efficient Document Parsing via Parallel Token Prediction</title>
+    <updated>2026-03-16T12:45:34Z</updated>
+    <link href="https://arxiv.org/abs/2603.15206v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.15206v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Document parsing, as a fundamental yet crucial vision task, is being revolutionized by vision-language models (VLMs). However, the autoregressive (AR) decoding inherent to VLMs creates a significant bottleneck, severely limiting parsing speed. In this paper, we propose Parallel-Token Prediction (PTP), a plugable, model-agnostic and simple-yet-effective method that enables VLMs to generate multiple future tokens in parallel with improved sample efficiency. Specifically, we insert some learnable tokens into the input sequence and design corresponding training objectives to equip the model with parallel decoding capabilities for document parsing. Furthermore, to support effective training, we develop a comprehensive data generation pipeline that efficiently produces large-scale, high-quality document parsing training data for VLMs. Extensive experiments on OmniDocBench and olmOCR-bench demonstrate that our method not only significantly improves decoding speed (1.6x-2.2x) but also reduces model hallucinations and exhibits strong generalization abilities.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-16T12:45:34Z</published>
+    <arxiv:comment>Accepted by CVPR 2026 Findings</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Lei Li</name>
+    </author>
+    <author>
+      <name>Ze Zhao</name>
+    </author>
+    <author>
+      <name>Meng Li</name>
+    </author>
+    <author>
+      <name>Zhongwang Lun</name>
+    </author>
+    <author>
+      <name>Yi Yuan</name>
+    </author>
+    <author>
+      <name>Xingjing Lu</name>
+    </author>
+    <author>
+      <name>Zheng Wei</name>
+    </author>
+    <author>
+      <name>Jiang Bian</name>
+    </author>
+    <author>
+      <name>Zang Li</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.13651v1</id>
+    <title>Benchmarking Large Language Models on Reference Extraction and Parsing in the Social Sciences and Humanities</title>
+    <updated>2026-03-13T23:25:03Z</updated>
+    <link href="https://arxiv.org/abs/2603.13651v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.13651v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Bibliographic reference extraction and parsing are foundational for citation indexing, linking, and downstream scholarly knowledge-graph construction. However, most established evaluations focus on clean, English, end-of-document bibliographies, and therefore underrepresent the Social Sciences and Humanities (SSH), where citations are frequently multilingual, embedded in footnotes, abbreviated, and shaped by heterogeneous historical conventions. We present a unified benchmark that targets these SSH-realistic conditions across three complementary datasets: CEX (English journal articles spanning multiple disciplines), EXCITE (German/English documents with end-section, footnote-only, and mixed regimes), and LinkedBooks (humanities references with strong stylistic variation and multilinguality). We evaluate three tasks of increasing difficulty -- reference extraction, reference parsing, and end-to-end document parsing -- under a schema-constrained setup that enables direct comparison between a strong supervised pipeline baseline (GROBID) and contemporary LLMs (DeepSeek-V3.1, Mistral-Small-3.2-24B, Gemma-3-27B-it, and Qwen3-VL (4B-32B variants)). Across datasets, extraction largely saturates beyond a moderate capability threshold, while parsing and end-to-end parsing remain the primary bottlenecks due to structured-output brittleness under noisy layouts. We further show that lightweight LoRA adaptation yields consistent gains -- especially on SSH-heavy benchmarks -- and that segmentation/pipelining can substantially improve robustness. Finally, we argue for hybrid deployment via routing: leveraging GROBID for well-structured, in-distribution PDFs while escalating multilingual and footnote-heavy documents to task-adapted LLMs.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.IR" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-13T23:25:03Z</published>
+    <arxiv:comment>12 pages, 2 figures. Accepted at the SCOLIA 2026 Workshop (Second Workshop on Scholarly Information Access), co-located with ECIR 2026. Workshop date: April 2, 2026</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <arxiv:journal_ref>Proceedings of the Second International Workshop on Scholarly Information Access (SCOLIA 2026), co-located with ECIR 2026, Delft, The Netherlands, April 2, 2026. CEUR Workshop Proceedings, Vol. 4187, pp. 16-30</arxiv:journal_ref>
+    <author>
+      <name>Yurui Zhu</name>
+    </author>
+    <author>
+      <name>Giovanni Colavizza</name>
+    </author>
+    <author>
+      <name>Matteo Romanello</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.13032v2</id>
+    <title>Multimodal OCR: Parse Anything from Documents</title>
+    <updated>2026-03-19T09:48:54Z</updated>
+    <link href="https://arxiv.org/abs/2603.13032v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.13032v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We present Multimodal OCR (MOCR), a document parsing paradigm that jointly parses text and graphics into unified textual representations. Unlike conventional OCR systems that focus on text recognition and leave graphical regions as cropped pixels, our method, termed dots.mocr, treats visual elements such as charts, diagrams, tables, and icons as first-class parsing targets, enabling systems to parse documents while preserving semantic relationships across elements. It offers several advantages: (1) it reconstructs both text and graphics as structured outputs, enabling more faithful document reconstruction; (2) it supports end-to-end training over heterogeneous document elements, allowing models to exploit semantic relations between textual and visual components; and (3) it converts previously discarded graphics into reusable code-level supervision, unlocking multimodal supervision embedded in existing documents. To make this paradigm practical at scale, we build a comprehensive data engine from PDFs, rendered webpages, and native SVG assets, and train a compact 3B-parameter model through staged pretraining and supervised fine-tuning. We evaluate dots.mocr from two perspectives: document parsing and structured graphics parsing. On document parsing benchmarks, it ranks second only to Gemini 3 Pro on our OCR Arena Elo leaderboard, surpasses existing open-source document parsing systems, and sets a new state of the art of 83.9 on olmOCR Bench. On structured graphics parsing, our model achieves higher reconstruction quality than Gemini 3 Pro across image-to-SVG benchmarks, demonstrating strong performance on charts, UI layouts, scientific figures, and chemical diagrams. These results show a scalable path toward building large-scale image-to-code corpora for multimodal pretraining. Code and models are publicly available at https://github.com/rednote-hilab/dots.mocr.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-13T14:42:21Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Handong Zheng</name>
+    </author>
+    <author>
+      <name>Yumeng Li</name>
+    </author>
+    <author>
+      <name>Kaile Zhang</name>
+    </author>
+    <author>
+      <name>Liang Xin</name>
+    </author>
+    <author>
+      <name>Guangwei Zhao</name>
+    </author>
+    <author>
+      <name>Hao Liu</name>
+    </author>
+    <author>
+      <name>Jiayu Chen</name>
+    </author>
+    <author>
+      <name>Jie Lou</name>
+    </author>
+    <author>
+      <name>Qi Fu</name>
+    </author>
+    <author>
+      <name>Rui Yang</name>
+    </author>
+    <author>
+      <name>Shuo Jiang</name>
+    </author>
+    <author>
+      <name>Weijian Luo</name>
+    </author>
+    <author>
+      <name>Weijie Su</name>
+    </author>
+    <author>
+      <name>Weijun Zhang</name>
+    </author>
+    <author>
+      <name>Xingyu Zhu</name>
+    </author>
+    <author>
+      <name>Yabin Li</name>
+    </author>
+    <author>
+      <name>Yiwei ma</name>
+    </author>
+    <author>
+      <name>Yu Chen</name>
+    </author>
+    <author>
+      <name>Yuqiu Ji</name>
+    </author>
+    <author>
+      <name>Zhaohui Yu</name>
+    </author>
+    <author>
+      <name>Guang Yang</name>
+    </author>
+    <author>
+      <name>Colin Zhang</name>
+    </author>
+    <author>
+      <name>Lei Zhang</name>
+    </author>
+    <author>
+      <name>Yuliang Liu</name>
+    </author>
+    <author>
+      <name>Xiang Bai</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.11044v1</id>
+    <title>Agentar-Fin-OCR</title>
+    <updated>2026-03-11T17:59:42Z</updated>
+    <link href="https://arxiv.org/abs/2603.11044v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.11044v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>In this paper, we propose Agentar-Fin-OCR, a document parsing system tailored to financial-domain documents, transforming ultra-long financial PDFs into semantically consistent, highly accurate, structured outputs with auditing-grade provenance. To address finance-specific challenges such as complex layouts, cross-page structural discontinuities, and cell-level referencing capability, Agentar-Fin-OCR combines (1) a Cross-page Contents Consolidation algorithm to restore continuity across pages and a Document-level Heading Hierarchy Reconstruction (DHR) module to build a globally consistent Table of Contents (TOC) tree for structure-aware retrieval, and (2) a difficulty-adaptive curriculum learning training strategy for table parsing, together with a CellBBoxRegressor module that uses structural anchor tokens to localize table cells from decoder hidden states without external detectors. Experiments demonstrate that our model shows high performance on the table parsing metrics of OmniDocBench. To enable realistic evaluation in the financial vertical, we further introduce FinDocBench, a benchmark that includes six financial document categories with expert-verified annotations and evaluation metrics including Table of Contents edit-distance-based similarity (TocEDS), cross-page concatenated TEDS, and Table Cell Intersection over Union (C-IoU). We evaluate a wide range of state-of-the-art models on FinDocBench to assess their capabilities and remaining limitations on financial documents. Overall, Agentar-Fin-OCR and FinDocBench provide a practical foundation for reliable downstream financial document applications.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-11T17:59:42Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Siyi Qian</name>
+    </author>
+    <author>
+      <name>Xiongfei Bai</name>
+    </author>
+    <author>
+      <name>Bingtao Fu</name>
+    </author>
+    <author>
+      <name>Yichen Lu</name>
+    </author>
+    <author>
+      <name>Gaoyang Zhang</name>
+    </author>
+    <author>
+      <name>Xudong Yang</name>
+    </author>
+    <author>
+      <name>Peng Zhang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.13398v1</id>
+    <title>Qianfan-OCR: A Unified End-to-End Model for Document Intelligence</title>
+    <updated>2026-03-11T16:08:22Z</updated>
+    <link href="https://arxiv.org/abs/2603.13398v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.13398v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We present Qianfan-OCR, a 4B-parameter end-to-end vision-language model that unifies document parsing, layout analysis, and document understanding within a single architecture. It performs direct image-to-Markdown conversion and supports diverse prompt-driven tasks including table extraction, chart understanding, document QA, and key information extraction. To address the loss of explicit layout analysis in end-to-end OCR, we propose Layout-as-Thought, an optional thinking phase triggered by special think tokens that generates structured layout representations -- bounding boxes, element types, and reading order -- before producing final outputs, recovering layout grounding capabilities while improving accuracy on complex layouts. Qianfan-OCR ranks first among end-to-end models on OmniDocBench v1.5 (93.12) and OlmOCR Bench (79.8), achieves competitive results on OCRBench, CCOCR, DocVQA, and ChartQA against general VLMs of comparable scale, and attains the highest average score on public key information extraction benchmarks, surpassing Gemini-3.1-Pro, Seed-2.0, and Qwen3-VL-235B. The model is publicly accessible via the Baidu AI Cloud Qianfan platform.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-11T16:08:22Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Daxiang Dong</name>
+    </author>
+    <author>
+      <name>Mingming Zheng</name>
+    </author>
+    <author>
+      <name>Dong Xu</name>
+    </author>
+    <author>
+      <name>Chunhua Luo</name>
+    </author>
+    <author>
+      <name>Bairong Zhuang</name>
+    </author>
+    <author>
+      <name>Yuxuan Li</name>
+    </author>
+    <author>
+      <name>Ruoyun He</name>
+    </author>
+    <author>
+      <name>Haoran Wang</name>
+    </author>
+    <author>
+      <name>Wenyu Zhang</name>
+    </author>
+    <author>
+      <name>Wenbo Wang</name>
+    </author>
+    <author>
+      <name>Yicheng Wang</name>
+    </author>
+    <author>
+      <name>Xue Xiong</name>
+    </author>
+    <author>
+      <name>Ayong Zheng</name>
+    </author>
+    <author>
+      <name>Xiaoying Zuo</name>
+    </author>
+    <author>
+      <name>Ziwei Ou</name>
+    </author>
+    <author>
+      <name>Jingnan Gu</name>
+    </author>
+    <author>
+      <name>Quanhao Guo</name>
+    </author>
+    <author>
+      <name>Jianmin Wu</name>
+    </author>
+    <author>
+      <name>Dawei Yin</name>
+    </author>
+    <author>
+      <name>Dou Shen</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.10910v2</id>
+    <title>GLM-OCR Technical Report</title>
+    <updated>2026-03-16T13:48:45Z</updated>
+    <link href="https://arxiv.org/abs/2603.10910v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.10910v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>GLM-OCR is an efficient 0.9B-parameter compact multimodal model designed for real-world document understanding. It combines a 0.4B-parameter CogViT visual encoder with a 0.5B-parameter GLM language decoder, achieving a strong balance between computational efficiency and recognition performance. To address the inefficiency of standard autoregressive decoding in deterministic OCR tasks, GLM-OCR introduces a Multi-Token Prediction (MTP) mechanism that predicts multiple tokens per step, significantly improving decoding throughput while keeping memory overhead low through shared parameters. At the system level, a two-stage pipeline is adopted: PP-DocLayout-V3 first performs layout analysis, followed by parallel region-level recognition. Extensive evaluations on public benchmarks and industrial scenarios show that GLM-OCR achieves competitive or state-of-the-art performance in document parsing, text and formula transcription, table structure recovery, and key information extraction. Its compact architecture and structured generation make it suitable for both resource-constrained edge deployment and large-scale production systems.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-11T15:55:47Z</published>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Shuaiqi Duan</name>
+    </author>
+    <author>
+      <name>Yadong Xue</name>
+    </author>
+    <author>
+      <name>Weihan Wang</name>
+    </author>
+    <author>
+      <name>Zhe Su</name>
+    </author>
+    <author>
+      <name>Huan Liu</name>
+    </author>
+    <author>
+      <name>Sheng Yang</name>
+    </author>
+    <author>
+      <name>Guobing Gan</name>
+    </author>
+    <author>
+      <name>Guo Wang</name>
+    </author>
+    <author>
+      <name>Zihan Wang</name>
+    </author>
+    <author>
+      <name>Shengdong Yan</name>
+    </author>
+    <author>
+      <name>Dexin Jin</name>
+    </author>
+    <author>
+      <name>Yuxuan Zhang</name>
+    </author>
+    <author>
+      <name>Guohong Wen</name>
+    </author>
+    <author>
+      <name>Yanfeng Wang</name>
+    </author>
+    <author>
+      <name>Yutao Zhang</name>
+    </author>
+    <author>
+      <name>Xiaohan Zhang</name>
+    </author>
+    <author>
+      <name>Wenyi Hong</name>
+    </author>
+    <author>
+      <name>Yukuo Cen</name>
+    </author>
+    <author>
+      <name>Da Yin</name>
+    </author>
+    <author>
+      <name>Bin Chen</name>
+    </author>
+    <author>
+      <name>Wenmeng Yu</name>
+    </author>
+    <author>
+      <name>Xiaotao Gu</name>
+    </author>
+    <author>
+      <name>Jie Tang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.08655v1</id>
+    <title>OfficeQA Pro: An Enterprise Benchmark for End-to-End Grounded Reasoning</title>
+    <updated>2026-03-09T17:34:53Z</updated>
+    <link href="https://arxiv.org/abs/2603.08655v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.08655v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We introduce OfficeQA Pro, a benchmark for evaluating AI agents on grounded, multi-document reasoning over a large and heterogeneous document corpus. The corpus consists of U.S. Treasury Bulletins spanning nearly 100 years, comprising 89,000 pages and over 26 million numerical values. OfficeQA Pro consists of 133 questions that require precise document parsing, retrieval, and analytical reasoning across both unstructured text and tabular data. Frontier LLMs including Claude Opus 4.6, GPT-5.4, and Gemini 3.1 Pro Preview achieve less than 5% accuracy on OfficeQA Pro when relying on parametric knowledge, and less than 12% with additional access to the web. When provided directly with the document corpus, frontier agents still struggle on over half of questions, scoring 34.1% on average. We find that providing agents with a structured document representation produced by Databricks' ai_parse_document yields a 16.1% average relative performance gain across agents. We conduct additional ablations to study the effects of model selection, table representation, retrieval strategy, and test-time scaling on performance. Despite these improvements, significant headroom remains before agents can be considered reliable at enterprise-grade grounded reasoning.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.IR" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-09T17:34:53Z</published>
+    <arxiv:comment>24 pages, 16 figures. Introduces the OfficeQA Pro benchmark for grounded reasoning over enterprise documents</arxiv:comment>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Krista Opsahl-Ong</name>
+    </author>
+    <author>
+      <name>Arnav Singhvi</name>
+    </author>
+    <author>
+      <name>Jasmine Collins</name>
+    </author>
+    <author>
+      <name>Ivan Zhou</name>
+    </author>
+    <author>
+      <name>Cindy Wang</name>
+    </author>
+    <author>
+      <name>Ashutosh Baheti</name>
+    </author>
+    <author>
+      <name>Owen Oertell</name>
+    </author>
+    <author>
+      <name>Jacob Portes</name>
+    </author>
+    <author>
+      <name>Sam Havens</name>
+    </author>
+    <author>
+      <name>Erich Elsen</name>
+    </author>
+    <author>
+      <name>Michael Bendersky</name>
+    </author>
+    <author>
+      <name>Matei Zaharia</name>
+    </author>
+    <author>
+      <name>Xing Chen</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.04205v1</id>
+    <title>Real5-OmniDocBench: A Full-Scale Physical Reconstruction Benchmark for Robust Document Parsing in the Wild</title>
+    <updated>2026-03-04T15:49:06Z</updated>
+    <link href="https://arxiv.org/abs/2603.04205v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.04205v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>While Vision-Language Models (VLMs) achieve near-perfect scores on digital document benchmarks like OmniDocBench, their performance in the unpredictable physical world remains largely unknown due to the lack of controlled yet realistic evaluations. We introduce Real5-OmniDocBench, the first benchmark that performs a full-scale, one-to-one physical reconstruction of the entire OmniDocBench v1.5 (1,355 images) across five critical real-world scenarios: Scanning, Warping, Screen-Photography, Illumination, and Skew. Unlike prior benchmark that either lack digital correspondence or employ partial sampling, our complete ground-truth mapping enables, for the first time, rigorous factor-wise attribution of performance degradation-allowing us to pinpoint whether failures stem from geometric distortions, optical artifacts, or model limitations. Our benchmark establishes a challenging new standard for the community, demonstrating that the 'reality gap' in document parsing is far from closed, and provides a diagnostic tool to guide the development of truly resilient document intelligence.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-04T15:49:06Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Changda Zhou</name>
+    </author>
+    <author>
+      <name>Ziyue Gao</name>
+    </author>
+    <author>
+      <name>Xueqing Wang</name>
+    </author>
+    <author>
+      <name>Tingquan Gao</name>
+    </author>
+    <author>
+      <name>Cheng Cui</name>
+    </author>
+    <author>
+      <name>Jing Tang</name>
+    </author>
+    <author>
+      <name>Yi Liu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.01840v1</id>
+    <title>FireRed-OCR Technical Report</title>
+    <updated>2026-03-02T13:19:23Z</updated>
+    <link href="https://arxiv.org/abs/2603.01840v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.01840v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We present FireRed-OCR, a systematic framework to specialize general VLMs into high-performance OCR models. Large Vision-Language Models (VLMs) have demonstrated impressive general capabilities but frequently suffer from ``structural hallucination'' when processing complex documents, limiting their utility in industrial OCR applications. In this paper, we introduce FireRed-OCR, a novel framework designed to transform general-purpose VLMs (based on Qwen3-VL) into pixel-precise structural document parsing experts. To address the scarcity of high-quality structured data, we construct a ``Geometry + Semantics'' Data Factory. Unlike traditional random sampling, our pipeline leverages geometric feature clustering and multi-dimensional tagging to synthesize and curate a highly balanced dataset, effectively handling long-tail layouts and rare document types. Furthermore, we propose a Three-Stage Progressive Training strategy that guides the model from pixel-level perception to logical structure generation. This curriculum includes: (1) Multi-task Pre-alignment to ground the model's understanding of document structure; (2) Specialized SFT for standardizing full-image Markdown output; and (3) Format-Constrained Group Relative Policy Optimization (GRPO), which utilizes reinforcement learning to enforce strict syntactic validity and structural integrity (e.g., table closure, formula syntax). Extensive evaluations on OmniDocBench v1.5 demonstrate that FireRed-OCR achieves state-of-the-art performance with an overall score of 92.94\%, significantly outperforming strong baselines such as DeepSeek-OCR 2 and OCRVerse across text, formula, table, and reading order metrics. We open-source our code and model weights to facilitate the ``General VLM to Specialized Structural Expert'' paradigm.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="eess.IV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-02T13:19:23Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Hao Wu</name>
+    </author>
+    <author>
+      <name>Haoran Lou</name>
+    </author>
+    <author>
+      <name>Xinyue Li</name>
+    </author>
+    <author>
+      <name>Zuodong Zhong</name>
+    </author>
+    <author>
+      <name>Zhaojun Sun</name>
+    </author>
+    <author>
+      <name>Phellon Chen</name>
+    </author>
+    <author>
+      <name>Xuanhe Zhou</name>
+    </author>
+    <author>
+      <name>Kai Zuo</name>
+    </author>
+    <author>
+      <name>Yibo Chen</name>
+    </author>
+    <author>
+      <name>Xu Tang</name>
+    </author>
+    <author>
+      <name>Yao Hu</name>
+    </author>
+    <author>
+      <name>Boxiang Zhou</name>
+    </author>
+    <author>
+      <name>Jian Wu</name>
+    </author>
+    <author>
+      <name>Yongji Wu</name>
+    </author>
+    <author>
+      <name>Wenxin Yu</name>
+    </author>
+    <author>
+      <name>Yingmiao Liu</name>
+    </author>
+    <author>
+      <name>Yuhao Huang</name>
+    </author>
+    <author>
+      <name>Manjie Xu</name>
+    </author>
+    <author>
+      <name>Gang Liu</name>
+    </author>
+    <author>
+      <name>Yidong Ma</name>
+    </author>
+    <author>
+      <name>Zhichao Sun</name>
+    </author>
+    <author>
+      <name>Changhao Qiao</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2603.01666v1</id>
+    <title>Beyond the Grid: Layout-Informed Multi-Vector Retrieval with Parsed Visual Document Representations</title>
+    <updated>2026-03-02T09:55:00Z</updated>
+    <link href="https://arxiv.org/abs/2603.01666v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2603.01666v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Harnessing the full potential of visually-rich documents requires retrieval systems that understand not just text, but intricate layouts, a core challenge in Visual Document Retrieval (VDR). The prevailing multi-vector architectures, while powerful, face a crucial storage bottleneck that current optimization strategies, such as embedding merging, pruning, or using abstract tokens, fail to resolve without compromising performance or ignoring vital layout cues. To address this, we introduce ColParse, a novel paradigm that leverages a document parsing model to generate a small set of layout-informed sub-image embeddings, which are then fused with a global page-level vector to create a compact and structurally-aware multi-vector representation. Extensive experiments demonstrate that our method reduces storage requirements by over 95% while simultaneously yielding significant performance gains across numerous benchmarks and base models. ColParse thus bridges the critical gap between the fine-grained accuracy of multi-vector retrieval and the practical demands of large-scale deployment, offering a new path towards efficient and interpretable multimodal information systems.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.IR" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-03-02T09:55:00Z</published>
+    <arxiv:comment>Under review</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Yibo Yan</name>
+    </author>
+    <author>
+      <name>Mingdong Ou</name>
+    </author>
+    <author>
+      <name>Yi Cao</name>
+    </author>
+    <author>
+      <name>Xin Zou</name>
+    </author>
+    <author>
+      <name>Shuliang Liu</name>
+    </author>
+    <author>
+      <name>Jiahao Huo</name>
+    </author>
+    <author>
+      <name>Yu Huang</name>
+    </author>
+    <author>
+      <name>James Kwok</name>
+    </author>
+    <author>
+      <name>Xuming Hu</name>
+    </author>
+  </entry>
+</feed>

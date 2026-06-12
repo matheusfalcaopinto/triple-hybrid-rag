@@ -186,6 +186,7 @@ export function ProvidersPage() {
         llm: 0,
         embedding: 0,
         reranker: 0,
+        ocr: 0,
     });
 
     const [modalOpen, setModalOpen] = useState(false);
@@ -215,7 +216,7 @@ export function ProvidersPage() {
     const loadAllProfilesForCounts = useCallback(async () => {
         const data = await fetchAllProfiles();
         if (data?.profiles) {
-            const counts: Record<ProviderKind, number> = { llm: 0, embedding: 0, reranker: 0 };
+            const counts: Record<ProviderKind, number> = { llm: 0, embedding: 0, reranker: 0, ocr: 0 };
             for (const p of data.profiles) {
                 const k = p.provider_kind as ProviderKind;
                 if (k && k in counts) counts[k]++;
@@ -420,7 +421,7 @@ export function ProvidersPage() {
             {!loading && (
                 <>
                     <div className="kind-tabs">
-                        {(['llm', 'embedding', 'reranker'] as ProviderKind[]).map(kind => (
+                        {(['llm', 'embedding', 'reranker', 'ocr'] as ProviderKind[]).map(kind => (
                             <button
                                 key={kind}
                                 data-testid={`kind-tab-${kind}`}
@@ -465,61 +466,6 @@ export function ProvidersPage() {
                             })}
                         </div>
                     </div>
-
-                    {activeProfile && (
-                        <div className="active-profile-card">
-                            <div className="active-profile-header">
-                                <div>
-                                    <h3>
-                                        <span className="badge badge-purple" style={{ marginRight: 'var(--space-2)' }}>ACTIVE</span>
-                                        {activeProfile.display_name}
-                                    </h3>
-                                </div>
-                                <button
-                                    className="btn btn-secondary btn-sm"
-                                    onClick={() => handleDeactivate(activeProfile.id)}
-                                >
-                                    Deactivate
-                                </button>
-                            </div>
-                            <div className="active-profile-details">
-                                <div className="active-profile-detail">
-                                    <span className="active-profile-detail-label">Provider Type</span>
-                                    <span className="active-profile-detail-value">
-                                        <span className="badge badge-info">{activeProfile.provider_type}</span>
-                                        {activeProfile.provider_kind && (
-                                            <span className={`kind-badge kind-badge-${activeProfile.provider_kind}`} style={{ marginLeft: 'var(--space-2)' }}>
-                                                {activeProfile.provider_kind}
-                                            </span>
-                                        )}
-                                    </span>
-                                </div>
-                                <div className="active-profile-detail">
-                                    <span className="active-profile-detail-label">Model</span>
-                                    <span className="active-profile-detail-value">
-                                        <code>{activeProfile.model}</code>
-                                    </span>
-                                </div>
-                                <div className="active-profile-detail">
-                                    <span className="active-profile-detail-label">Base URL</span>
-                                    <span className="active-profile-detail-value" style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--text-xs)' }}>
-                                        {activeProfile.base_url}
-                                    </span>
-                                </div>
-                                <div className="active-profile-detail">
-                                    <span className="active-profile-detail-label">Readiness</span>
-                                    <span className="active-profile-detail-value">
-                                        {readinessBadge(activeProfile.readiness_status)}
-                                        {activeProfile.readiness_checked_at && (
-                                            <span style={{ marginLeft: 'var(--space-2)', fontSize: 'var(--text-xs)', color: 'var(--color-text-tertiary)' }}>
-                                                {formatTime(activeProfile.readiness_checked_at)}
-                                            </span>
-                                        )}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    )}
 
                     {profiles.length > 0 ? (
                         <div className="profile-grid">

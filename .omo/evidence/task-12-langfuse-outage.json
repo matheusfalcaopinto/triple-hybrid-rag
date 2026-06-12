@@ -1,0 +1,14 @@
+{
+  "task": "12",
+  "provider": "langfuse",
+  "outage_behavior": {
+    "local_trace_persistence_first": true,
+    "export_errors_nonfatal": true,
+    "dashboard_traces_source": "rag_query_traces",
+    "feedback_persistence_independent_of_export": true
+  },
+  "focused_assertions": [
+    "tests/test_langfuse_observability_provider.py::test_langfuse_export_failure_is_nonfatal_and_keeps_local_trace",
+    "dashboard/backend/tests/test_api_contracts.py::test_v1_contract_surfaces_are_stable"
+  ]
+}

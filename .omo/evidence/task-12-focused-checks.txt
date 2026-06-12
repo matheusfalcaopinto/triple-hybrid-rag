@@ -1,0 +1,21 @@
+Task 12 focused checks
+
+Pytest:
+- `uv run pytest tests/test_chunker.py tests/test_p1_enhancements.py -v` -> passed, 73 tests
+- `uv run pytest tests/test_entity_extractor.py tests/test_entity_extraction.py tests/test_graph_fact_promotion.py -v` -> passed, 26 tests
+- `uv run pytest tests/test_unified_ingestion_service.py tests/test_layout_aware_ingestion.py tests/test_deployment_profiles.py -v` -> passed, 15 tests
+- `uv run pytest tests/test_code_ingestion_contract.py tests/test_sql_graph_fallback.py -v` -> passed, 14 tests
+- `uv run pytest tests/test_docs_consistency.py -v` -> passed, 11 tests
+
+Ruff:
+- `uv run ruff check src/triple_hybrid_rag/config.py src/triple_hybrid_rag/core/chunker.py src/triple_hybrid_rag/core/semantic_boundary_planner.py src/triple_hybrid_rag/core/entity_extractor.py src/triple_hybrid_rag/graph/ontology_suggestions.py src/triple_hybrid_rag/graph/puppygraph.py dashboard/backend/main.py tests/test_chunker.py tests/test_p1_enhancements.py tests/test_entity_extractor.py tests/test_entity_extraction.py tests/test_graph_fact_promotion.py tests/test_unified_ingestion_service.py tests/test_layout_aware_ingestion.py tests/test_deployment_profiles.py tests/test_code_ingestion_contract.py tests/test_sql_graph_fallback.py tests/test_docs_consistency.py` -> passed
+
+Frontend:
+- `npm test -- GraphViewer.test.tsx Task22CanonicalContracts.test.tsx Task23OperationalPanels.test.tsx --run` -> passed, 3 files / 12 tests
+- `npm run build` -> passed; build completed with existing large-chunk warning only
+
+Diagnostics:
+- Targeted `lsp_diagnostics` on the plan's changed Python source/test files -> no diagnostics found
+
+Notes:
+- No source files were edited in Task 12.

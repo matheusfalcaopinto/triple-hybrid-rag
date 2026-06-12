@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import './index.css';
 import { TenantProvider } from './context/TenantContext';
+import { useTenant } from './context/useTenant';
+import { useAuth } from './context/AuthContext';
+import { LoginPage } from './components/LoginPage';
 import { Sidebar } from './components/Sidebar';
 import { ConfigPanel } from './components/ConfigPanel';
 import { FileUpload } from './components/FileUpload';
@@ -28,21 +31,23 @@ interface ReplayRequest {
   sequence: number;
 }
 
-function App() {
+function AppContent() {
+  const { user, isLoading } = useAuth();
   const [currentPage, setCurrentPage] = useState<Page>('dashboard');
   const [replayRequest, setReplayRequest] = useState<ReplayRequest | null>(null);
-  const { data: metrics, fetchMetrics } = useMetrics();
+  const { tenantId } = useTenant();
+  const { data: metrics, fetchMetrics } = useMetrics(tenantId);
 
   const loadMetrics = useCallback(() => {
     fetchMetrics();
   }, [fetchMetrics]);
 
   useEffect(() => {
+    if (!user) return;
     loadMetrics();
-    // Refresh metrics every 30 seconds
     const interval = setInterval(loadMetrics, 30000);
     return () => clearInterval(interval);
-  }, [loadMetrics]);
+  }, [loadMetrics, user]);
 
   const handleHistoryReplay = useCallback((query: string) => {
     setReplayRequest((previous) => ({
@@ -51,6 +56,14 @@ function App() {
     }));
     setCurrentPage('retrieval');
   }, []);
+
+  if (isLoading) {
+    return <div className="app-loading">Loading...</div>;
+  }
+
+  if (!user) {
+    return <LoginPage />;
+  }
 
   const renderPage = () => {
     switch (currentPage) {
@@ -94,15 +107,19 @@ function App() {
   };
 
   return (
-    <TenantProvider>
       <div className="app-layout">
         <Sidebar currentPage={currentPage} onNavigate={setCurrentPage} />
         <main className="main-content">
           {renderPage()}
         </main>
       </div>
-    </TenantProvider>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <TenantProvider>
+      <AppContent />
+    </TenantProvider>
+  );
+}

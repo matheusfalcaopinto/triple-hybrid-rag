@@ -1,0 +1,86 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/health",
+    "status_code": 200,
+    "body": {
+      "status": "healthy",
+      "timestamp": "2026-06-02T21:52:14.977969"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/database/stats",
+    "status_code": 200,
+    "body": {
+      "documents": 140,
+      "parent_chunks": 2947,
+      "child_chunks": 12531,
+      "entities": 7780,
+      "relations": 6482,
+      "candidate_facts": 8471
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/retrieve",
+    "status_code": 200,
+    "body": {
+      "query": "smoke compatibility route",
+      "trace_id": "trace-fe026206-df55-40fd-9d68-45dce692bbeb",
+      "answer": "I cannot answer from the available retrieval evidence.",
+      "results": [],
+      "total_results": 0,
+      "generation_status": "verification_failed",
+      "answer_status": "verification_failed",
+      "verification_status": "verification_failed",
+      "channels": {
+        "semantic": 0,
+        "lexical": 0,
+        "graph": 0
+      },
+      "metadata": {
+        "trace_id": "trace-fe026206-df55-40fd-9d68-45dce692bbeb",
+        "trace": {
+          "channel_counts": {
+            "semantic": 0,
+            "lexical": 0,
+            "graph": 0
+          },
+          "warnings": [
+            {
+              "channel": "retrieval",
+              "stage": "startup",
+              "reason": "dashboard_retrieval_service_unconfigured",
+              "degraded": true
+            }
+          ]
+        },
+        "warnings": [
+          {
+            "channel": "retrieval",
+            "stage": "startup",
+            "reason": "dashboard_retrieval_service_unconfigured",
+            "degraded": true
+          }
+        ],
+        "verification_status": "verification_failed",
+        "query_trace": {
+          "trace_id": "",
+          "steps": []
+        },
+        "answer_generation": {
+          "ran": false,
+          "reason": null,
+          "error": "TypeError",
+          "generation_status": "verification_failed",
+          "answer_status": "verification_failed"
+        },
+        "answer_verification": {
+          "ran": true,
+          "reason": null
+        }
+      }
+    }
+  }
+]

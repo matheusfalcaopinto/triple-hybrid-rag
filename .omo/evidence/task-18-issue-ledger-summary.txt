@@ -1,0 +1,26 @@
+Task 18 — Issue Ledger Summary
+===============================
+Generated: 2026-06-05
+Source: .omo/evidence/dashboard-runtime-audit/issue-ledger.json
+
+Total issues audited: 17
+
+Per-classification counts:
+  confirmed_runtime_failure:      6  (DASH-AUDIT-001,002,003,004,009,010)
+  confirmed_static_contract_drift: 8  (DASH-AUDIT-005,006,007,008,011,012,013,014)
+  suspicious_needs_reproduction:  3  (DASH-AUDIT-015,016,017)
+
+Per-resolution mapping:
+  fixed_by_task:          14  (DASH-AUDIT-001 through 014)
+  deferred_out_of_scope:   0  (none)
+  false_positive:          3  (DASH-AUDIT-015,016,017)
+
+JQ verification (zero open confirmed_* issues):
+  Command: jq '[.issues[] | select(.status == "open" and
+    (.classification == "confirmed_runtime_failure" or
+     .classification == "confirmed_static_contract_drift") and
+     .deferred_out_of_scope != true)] | length'
+  Result:  0  ✅  ALL CONFIRMED_* ISSUES ARE CLOSED
+
+Evidence completeness check:
+  All 23 verification_evidence file references exist. ✅

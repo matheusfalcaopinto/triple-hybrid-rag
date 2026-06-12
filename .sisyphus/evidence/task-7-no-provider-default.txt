@@ -1,0 +1,7 @@
+Command summary:
+- `uv run ruff check tests/test_chunker.py tests/test_entity_extraction.py` passed.
+- `uv run pytest tests/test_chunker.py tests/test_entity_extraction.py tests/test_entity_extractor.py tests/test_graph_fact_promotion.py tests/test_ontology_suggestions.py -v` passed.
+
+Verified coverage:
+- Default semantic chunking remains provider-free.
+- Structured chunking cases passed for code blocks, tables, lists, headings, and OCR/noisy text.

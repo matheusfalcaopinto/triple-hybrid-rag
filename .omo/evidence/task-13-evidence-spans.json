@@ -1,0 +1,20 @@
+{
+  "task": 13,
+  "evidence": "provenance receipts and evidence spans",
+  "changes_verified": [
+    "Canonical ingestion defaults to AsyncDBProvenanceRepository when a DB pool is supplied, while tests can still inject in-memory provenance repositories.",
+    "Legacy ingestion now passes the receipt document_id into Ingestor.ingest_file so rag_documents, chunks, receipts, and evidence share the same document identity.",
+    "IngestResult.metadata.chunk_spans carries persisted chunk IDs plus page and character offsets when ChildChunk exposes them.",
+    "EvidenceLink.span_offsets uses available page_start, page_end, char_start, and char_end rather than synthetic empty spans."
+  ],
+  "focused_test": {
+    "name": "test_evidence_links_use_real_chunk_ids_and_available_spans",
+    "result": "passed as part of required pytest command",
+    "assertions": [
+      "evidence owner_id and chunk_id match the real persisted chunk id",
+      "evidence document_id matches the receipt document id",
+      "page_start, char_start, and char_end are preserved from chunk span metadata",
+      "metadata.span_available is true when offsets are present"
+    ]
+  }
+}

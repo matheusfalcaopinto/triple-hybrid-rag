@@ -1,0 +1,6 @@
+[   87914ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://127.0.0.1:5175/node_modules/.vite/deps/chunk-JA53R2GO.js?v=18735f1d:20102
+[   94977ms] [ERROR] Failed to load resource: net::ERR_NETWORK_CHANGED @ https://127.0.0.1:5175/api/metrics:0
+[   94977ms] [ERROR] Failed to load resource: net::ERR_NETWORK_CHANGED @ https://127.0.0.1:5175/api/tenants:0
+[   94977ms] [ERROR] Failed to load resource: net::ERR_NETWORK_CHANGED @ https://127.0.0.1:5175/v1/providers/config:0
+[   94977ms] [ERROR] Failed to load resource: net::ERR_NETWORK_CHANGED @ https://127.0.0.1:5175/v1/evals:0
+[   94979ms] [ERROR] Failed to load resource: net::ERR_NETWORK_CHANGED @ https://127.0.0.1:5175/api/metrics:0

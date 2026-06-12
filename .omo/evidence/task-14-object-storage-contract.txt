@@ -1,0 +1,14 @@
+Task 14 object storage contract evidence
+
+Commands:
+uv run pytest tests/contracts/test_object_storage_contract.py -v
+uv run pytest tests/contracts/test_provider_factories.py -v
+uv run ruff check src/triple_hybrid_rag/contracts.py src/triple_hybrid_rag/object_storage.py src/triple_hybrid_rag/provenance.py src/triple_hybrid_rag/ingestion/service.py src/triple_hybrid_rag/ingestion/__init__.py src/triple_hybrid_rag/providers.py tests/test_document_receipts.py tests/contracts/test_object_storage_contract.py
+
+Results:
+tests/contracts/test_object_storage_contract.py: 5 passed in 0.07s
+tests/contracts/test_provider_factories.py: 7 passed in 0.44s
+Focused Ruff: All checks passed.
+
+Observed behavior:
+Local filesystem object storage round-trips bytes and is content-addressed. The S3-compatible scaffold imports without boto3, uses an injected client in tests, and is blocked before activation under `NO_NETWORK=1`.

@@ -1,0 +1,25 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.0.2, pluggy-1.6.0 -- /home/linuxbrew/.linuxbrew/opt/python@3.14/bin/python3.14
+cachedir: .pytest_cache
+rootdir: /mnt/nvme1tb/repos/triple-hybrid-rag
+configfile: pyproject.toml
+plugins: langsmith-0.7.32, anyio-4.13.0, asyncio-1.3.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 14 items
+
+tests/test_code_source_scanner.py::test_local_scan_returns_repo_relative_manifest_with_languages PASSED [  7%]
+tests/test_code_source_scanner.py::test_ignored_generated_vendor_and_unsupported_files_are_not_parser_eligible PASSED [ 14%]
+tests/test_code_source_scanner.py::test_root_gitignore_patterns_are_honored_without_parser_eligibility PASSED [ 21%]
+tests/test_code_source_scanner.py::test_secret_files_are_skipped_and_not_embedded PASSED [ 28%]
+tests/test_code_source_scanner.py::test_secret_content_markers_are_skipped_without_content_output PASSED [ 35%]
+tests/test_code_source_scanner.py::test_local_path_requires_allowed_root_and_rejects_symlink_escape PASSED [ 42%]
+tests/test_code_source_scanner.py::test_local_non_regular_files_are_not_read_as_source PASSED [ 50%]
+tests/test_code_source_scanner.py::test_binary_oversize_file_count_total_bytes_and_depth_caps PASSED [ 57%]
+tests/test_code_source_scanner.py::test_uploaded_zip_and_tar_archives_return_safe_manifest PASSED [ 64%]
+tests/test_code_source_scanner.py::test_zip_slip_and_tar_slip_are_rejected[../escape.py] PASSED [ 71%]
+tests/test_code_source_scanner.py::test_zip_slip_and_tar_slip_are_rejected[/absolute.py] PASSED [ 78%]
+tests/test_code_source_scanner.py::test_zip_slip_and_tar_slip_are_rejected[C:/repo/app.py] PASSED [ 85%]
+tests/test_code_source_scanner.py::test_zip_slip_and_tar_slip_are_rejected[C:\\repo\\app.py] PASSED [ 92%]
+tests/test_code_source_scanner.py::test_archive_rejects_links_and_uncompressed_size_cap PASSED [100%]
+
+============================== 14 passed in 0.40s ==============================

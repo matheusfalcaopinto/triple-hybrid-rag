@@ -1,0 +1,107 @@
+# Task 34 Obsidian Real Backend Smoke
+
+Status: passed
+Backend URL: https://127.0.0.1:8009
+Tenant: default
+Vault: task-34-obsidian-default-1778082359476
+No Playwright route mocks were installed in this suite.
+Captured /v1 calls: 15
+
+## Coverage
+- Uploaded and synchronized a deterministic Obsidian fixture snapshot through /v1/obsidian/sync/upload.
+- Verified sync summary, note list, note detail, unresolved link metadata, graph filter response, and /v1/query retrieval response.
+- Captured UI screenshot at .sisyphus/evidence/task-34-obsidian-e2e.png.
+
+## Network Calls
+[
+  {
+    "method": "GET",
+    "url": "/v1/providers",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/obsidian/sync/upload",
+    "status": 201,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/obsidian/notes?vault_id=task-34-obsidian-default-1778082359476",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/obsidian/notes/task-34-obsidian-default-1778082359476/Projects/Alpha.md",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/graphs?entity_type=obsidian_note&relation_type=obsidian_links_to&vault_id=task-34-obsidian-default-1778082359476",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/query",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/providers/config",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/evals",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/providers/config",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/evals",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/obsidian/notes?limit=100&offset=0&vault_id=task-34-obsidian-default-1778082359476",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/obsidian/notes/task-34-obsidian-default-1778082359476/Projects%2FAlpha.md",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/graphs?limit=1000",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/graphs?limit=1000",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/graphs?limit=1000&vault_id=task-34-obsidian-default-1778082359476",
+    "status": 200,
+    "source": "browser"
+  }
+]

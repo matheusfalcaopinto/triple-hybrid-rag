@@ -1,0 +1,43 @@
+{
+  "task": 15,
+  "scenario": "entity extraction explicit fallback mode",
+  "config": {
+    "rag_entity_extraction_allow_fallback": true
+  },
+  "forced_failure": "EntityRelationExtractor._extract_batch raises RuntimeError('forced provider failure')",
+  "facts": {
+    "result_status": "fallback",
+    "fallback_used": true,
+    "entities_inserted": "at least 1 heuristic entity from deterministic fallback",
+    "stored_entity_metadata": {
+      "fallback": true,
+      "provider": "local-heuristic",
+      "extractor_id": "deterministic-heuristic-entity-extractor",
+      "confidence": 0.45,
+      "warning_contains": "forced provider failure"
+    },
+    "dashboard_workflow_metadata": {
+      "source_of_truth": "rag_workflow_jobs metadata.dashboard_job",
+      "entity_extraction_status": "fallback",
+      "entity_extraction_result_fallback": true,
+      "warning_visible": true
+    }
+  },
+  "commands": [
+    {
+      "command": "uv run pytest tests/test_entity_extraction.py tests/test_workflow_jobs.py::test_entity_extraction_fallback_status_is_persisted_to_dashboard_job -v",
+      "result": "passed",
+      "summary": "6 passed in 0.66s"
+    },
+    {
+      "command": "uv run ruff check src/triple_hybrid_rag/core/entity_extractor.py src/triple_hybrid_rag/config.py dashboard/backend/main.py tests/test_entity_extraction.py tests/test_workflow_jobs.py",
+      "result": "passed",
+      "summary": "All checks passed!"
+    },
+    {
+      "command": "uv run ruff format --check src/triple_hybrid_rag/core/entity_extractor.py src/triple_hybrid_rag/config.py dashboard/backend/main.py tests/test_entity_extraction.py tests/test_workflow_jobs.py",
+      "result": "passed",
+      "summary": "5 files already formatted"
+    }
+  ]
+}

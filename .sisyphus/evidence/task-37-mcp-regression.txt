@@ -1,0 +1,41 @@
+Command: lsp_diagnostics severity=error on scripts/smoke_mcp_surface.py, src/triple_hybrid_rag/mcp_adapter.py, tests/mcp/test_mcp_readonly_tools.py, tests/mcp/test_mcp_smoke.py
+Result: passed
+
+Observed output summary:
+- No error diagnostics found on changed Python files after adding the script-local stale-import suppression required by this LSP environment.
+
+Command: uv run pytest tests/mcp/test_mcp_contract.py tests/mcp/test_mcp_readonly_tools.py -v
+Result: passed
+
+Observed output summary:
+- collected 20 items
+- contract tests verified disabled-by-default posture, stdio-first/http explicit enablement, exact approved schema set, untrusted document_content labels, caps, and authoritative tenant claims
+- read-only adapter tests verified query delegation, tenant denial, chunk/multi-get happy and failure paths, graph caps, schema validation, provenance/eval/ingestion read seams, unknown-tool denial, and redaction
+- 20 passed in 0.79s
+
+Command: uv run pytest tests/mcp/test_mcp_smoke.py -v
+Result: passed
+
+Observed output summary:
+- collected 1 item
+- MCP smoke regression script test PASSED
+- 1 passed in 0.84s
+
+Command: uv run ruff check scripts/smoke_mcp_surface.py tests/mcp src/triple_hybrid_rag/mcp_contract.py src/triple_hybrid_rag/mcp_adapter.py
+Result: passed
+
+Observed output summary:
+- All checks passed.
+
+Command: uv run ruff format --check scripts/smoke_mcp_surface.py tests/mcp src/triple_hybrid_rag/mcp_contract.py src/triple_hybrid_rag/mcp_adapter.py
+Result: passed
+
+Observed output summary:
+- 6 files already formatted.
+
+Command: uv run mypy src/triple_hybrid_rag/mcp_contract.py src/triple_hybrid_rag/mcp_adapter.py tests/mcp
+Result: passed
+
+Observed output summary:
+- Success: no issues found in 5 source files.
+- Mypy also printed note-only annotation-unchecked messages from existing src/triple_hybrid_rag/evaluation/metrics.py imports; no MCP errors were reported.

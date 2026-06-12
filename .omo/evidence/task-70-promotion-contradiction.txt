@@ -1,0 +1,3 @@
+Command: uv run pytest tests/test_claim_chain_workflows.py::test_promotion_conflict_creates_same_tenant_contradiction_link -v
+Exit status: 0
+Observed summary: test_promotion_conflict_creates_same_tenant_contradiction_link passed; promotion conflict produced one same-tenant unordered contradicts chain after conflict detection.

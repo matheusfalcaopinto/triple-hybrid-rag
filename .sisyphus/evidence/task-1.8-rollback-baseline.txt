@@ -1,0 +1,23 @@
+Command: uv run python -m triple_hybrid_rag.cli rollback hyde --json
+Outcome: exit code 0; rollback was accepted, produced a disable-only config override, returned the feature to implemented_disabled effective lifecycle, and kept baseline retrieval safe.
+
+Output:
+{
+  "baseline_safety": {
+    "disabled_flags": [],
+    "enabled_flags": [
+      "rag_lexical_enabled",
+      "rag_semantic_enabled",
+      "rag_graph_enabled"
+    ],
+    "safe": true
+  },
+  "command": "rollback",
+  "config_overrides": {
+    "rag_hyde_enabled": false
+  },
+  "effective_lifecycle_state": "implemented_disabled",
+  "feature_id": "hyde",
+  "rollback_path": "Disable rag_hyde_enabled and route original query directly to retrieval.",
+  "status": "pass"
+}

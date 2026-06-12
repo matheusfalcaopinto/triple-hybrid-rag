@@ -1,0 +1,21 @@
+Task 5.1 BM25 enabled/scoring evidence
+
+Date: 2026-05-15
+Scope: Productionize BM25 Backend (#5)
+
+Focused verification:
+- Command: uv run pytest tests/test_bm25_backend.py -v
+- Result: 5 passed in 0.17s
+- Covered behavior: enabled BM25 ranks a deterministic corpus, disabled default returns a safe fallback, missing rank_bm25 dependency returns a safe fallback, scoring failures return a safe fallback, and replace_documents rebuilds the async wrapper index.
+
+Enabled BM25 no-network behavior proof:
+- Command: uv run python -c '<local deterministic BM25LexicalStore script using FakeBM25Okapi>'
+- Environment/config: RAGConfig(rag_bm25_enabled=True), eval.bm25.retrieval_quality=passing
+- Result: {'count': 1, 'scores': [3.0], 'channels': ['lexical'], 'provider': ['rank-bm25']}
+- Interpretation: the enabled BM25 backend returns a positive BM25 lexical score, uses the lexical result channel, and records the rank-bm25 provider metadata.
+
+Eval gate proof:
+- Command: uv run python -m triple_hybrid_rag.cli eval-gates --json | jq '.metadata.persisted_gates[] | select(.required_for[]? == "bm25") | {gate_id, status, required_for, metadata}'
+- Result: {"gate_id":"eval.bm25.retrieval_quality","status":"passing","required_for":["bm25"],"metadata":{"capability_id":"bm25","evidence_source":"tests/test_bm25_backend.py","source":"capability_registry"}}
+
+Conclusion: BM25 enabled/scoring behavior and the BM25 production eval gate are passing without network, Docker, or live provider dependencies.

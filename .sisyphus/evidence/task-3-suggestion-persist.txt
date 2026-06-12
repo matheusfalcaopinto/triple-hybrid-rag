@@ -1,0 +1,19 @@
+Task 3 ontology suggestion persistence evidence - 2026-05-07
+
+Implemented durable storage in database/schema.sql:
+- CREATE TABLE IF NOT EXISTS rag_ontology_suggestions with the required UUID id, tenant_id, label, label_kind, normalized_label, definition, examples, confidence, status, source, source_chunk_id, ontology_version, metadata, created_at, and updated_at columns.
+- Added label_kind/status/source CHECK constraints, a unique index on (tenant_id, label_kind, normalized_label), a status index, FORCE RLS, and tenant isolation policy.
+
+Implemented Python storage contract in src/triple_hybrid_rag/graph/ontology_suggestions.py:
+- AsyncDBOntologySuggestionRepository.create_suggestion inserts/upserts pending suggestions into rag_ontology_suggestions.
+- get_suggestion, list_suggestions, and update_status read/update durable DB rows instead of process memory or frontend state.
+- update_status writes status transition audit metadata into metadata.status_transitions.
+
+Focused proof:
+- tests/test_graph_fact_promotion.py::test_pending_ontology_suggestion_persists_for_rare_earth_tenant creates and reads a pending rare-earth suggestion with examples, source_chunk_id, normalized_label, and audit transition metadata.
+- tests/test_graph_fact_promotion.py::test_ontology_suggestion_duplicate_upsert_is_deterministic proves duplicate labels normalize to one durable row and keep pending status.
+
+Verification:
+- uv run ruff check src/triple_hybrid_rag/graph/__init__.py src/triple_hybrid_rag/graph/ontology_suggestions.py tests/test_graph_fact_promotion.py tests/test_workflow_jobs.py -> All checks passed.
+- uv run pytest tests/test_graph_fact_promotion.py tests/test_workflow_jobs.py -v -> 30 passed, 1 skipped.
+- lsp_diagnostics severity=error on changed Python files -> No diagnostics found.

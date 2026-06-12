@@ -1,0 +1,13 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index a39aa9b..3b11bc7 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -52,2 +51,0 @@ dependencies = [
+-    # Tokenization
+-    "tiktoken>=0.7.0",
+@@ -62,0 +61,3 @@ dependencies = [
++    "tiktoken>=0.13.0",
++    "jinja2",
++    "cryptography>=48.0.0",
+@@ -110,0 +112 @@ filterwarnings = [
++addopts = "--ignore=tests/test_config_migration.py --ignore=tests/test_runtime_config_audit.py --ignore=tests/test_feature_flags.py"

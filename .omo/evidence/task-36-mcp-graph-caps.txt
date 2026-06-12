@@ -1,0 +1,12 @@
+Command: uv run pytest tests/mcp/test_mcp_readonly_tools.py::test_thr_graph_neighbors_caps_nodes_edges_and_reports_truncation tests/mcp/test_mcp_readonly_tools.py::test_thr_graph_neighbors_defaults_to_canonical_neighborhood_seam -v
+Result: passed
+
+Observed output summary:
+- collected 2 items
+- tests/mcp/test_mcp_readonly_tools.py::test_thr_graph_neighbors_caps_nodes_edges_and_reports_truncation PASSED
+- tests/mcp/test_mcp_readonly_tools.py::test_thr_graph_neighbors_defaults_to_canonical_neighborhood_seam PASSED
+- 2 passed in 0.52s
+
+Coverage note:
+- Verifies graph depth/node/edge cap clipping reports structured warnings and `caps` metadata.
+- Verifies default graph neighbor behavior uses the canonical `SQLGraphStoreAdapter.neighborhood()` seam and passes requested depth as the bounded `radius` instead of silently running a one-hop custom traversal.

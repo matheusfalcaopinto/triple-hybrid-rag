@@ -1,0 +1,38 @@
+INFO:     Started server process [715635]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on https://127.0.0.1:8009 (Press CTRL+C to quit)
+INFO:     127.0.0.1:44322 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42882 - "GET /api/session/current HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42888 - "POST /api/sessions HTTP/1.1" 201 Created
+INFO:     127.0.0.1:42868 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42898 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38024 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52768 - "GET /api/session/current HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52772 - "POST /api/sessions HTTP/1.1" 201 Created
+INFO:     127.0.0.1:52764 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52778 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52934 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52960 - "GET /api/session/current HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52972 - "POST /api/sessions HTTP/1.1" 201 Created
+INFO:     127.0.0.1:52944 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52980 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52982 - "POST /v1/pipelines/export HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39080 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39084 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34550 - "GET /api/session/current HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34564 - "POST /api/sessions HTTP/1.1" 201 Created
+INFO:     127.0.0.1:34538 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34570 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34578 - "POST /v1/pipelines/export HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34590 - "POST /v1/wizard/deploy HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:41320 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41336 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50474 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50484 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52156 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52158 - "GET /api/metrics HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [715635]

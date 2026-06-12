@@ -1,0 +1,7 @@
+Task 49 Claim/Evidence inspector XSS evidence
+escaped_script_visible=true
+alert_calls=0
+script_text_visible=true
+script_count=0
+inspector_visible=true
+evidence_visible=true

@@ -1,0 +1,50 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - heading "Triple-Hybrid-RAG" [level=1] [ref=e6]
+      - generic [ref=e7]: Dashboard v1.0
+    - generic [ref=e8]:
+      - generic [ref=e9]: Tenant
+      - combobox "Tenant" [ref=e10] [cursor=pointer]:
+        - option "default" [selected]
+    - navigation [ref=e11]:
+      - button "Dashboard Dashboard" [ref=e12] [cursor=pointer]:
+        - img "Dashboard" [ref=e13]
+        - generic [ref=e18]: Dashboard
+      - button "Configuration Configuration" [ref=e19] [cursor=pointer]:
+        - img "Configuration" [ref=e20]
+        - generic [ref=e23]: Configuration
+      - button "File Ingestion File Ingestion" [ref=e24] [cursor=pointer]:
+        - img "File Ingestion" [ref=e25]
+        - generic [ref=e28]: File Ingestion
+      - button "Review Queue Review Queue" [ref=e29] [cursor=pointer]:
+        - img "Review Queue" [ref=e30]
+        - generic [ref=e33]: Review Queue
+      - button "Query Interface Query Interface" [ref=e34] [cursor=pointer]:
+        - img "Query Interface" [ref=e35]
+        - generic [ref=e38]: Query Interface
+      - button "Database Browser Database Browser" [ref=e39] [cursor=pointer]:
+        - img "Database Browser" [ref=e40]
+        - generic [ref=e44]: Database Browser
+      - button "Obsidian Obsidian" [ref=e45] [cursor=pointer]:
+        - img "Obsidian" [ref=e46]
+        - generic [ref=e51]: Obsidian
+      - button "Graph Visualization Graph Visualization" [ref=e52] [cursor=pointer]:
+        - img "Graph Visualization" [ref=e53]
+        - generic [ref=e59]: Graph Visualization
+      - button "RAG Studio RAG Studio" [ref=e60] [cursor=pointer]:
+        - img "RAG Studio" [ref=e61]
+        - generic [ref=e65]: RAG Studio
+      - button "Tenants Tenants" [ref=e66] [cursor=pointer]:
+        - img "Tenants" [ref=e67]
+        - generic [ref=e72]: Tenants
+      - button "Providers Providers" [ref=e73] [cursor=pointer]:
+        - img "Providers" [ref=e74]
+        - generic [ref=e78]: Providers
+    - generic [ref=e79]:
+      - generic [ref=e80]: Powered by
+      - generic [ref=e81]: PostgreSQL + pgvector
+  - main [ref=e82]:
+    - generic [ref=e84]:
+      - heading "Dashboard" [level=2] [ref=e85]
+      - paragraph [ref=e86]: Loading metrics...

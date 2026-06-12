@@ -1,0 +1,10 @@
+Task 68 governance CLI no-mutation suite
+
+Command run:
+uv run pytest tests/test_governance_cli_no_mutation.py -v
+
+Observed result:
+8 passed in 0.52s
+
+Coverage observed:
+The no-mutation suite covers all seven Governance CLI v1 commands. DB-backed commands graph-check, provenance-check, eval-gates, and stale-claims run through fake read-only transactions, set tenant context first, reject mutating SQL verbs, close connections, and preserve row snapshots plus status snapshots. Doctor issues only SELECT 1 for its DB check. Lint does not invoke subprocess or shell source linters and reports mutates_files=false. Export-wiki default stdout mode creates no files, while explicit --output is tested as the allowed deterministic artifact-write exception.

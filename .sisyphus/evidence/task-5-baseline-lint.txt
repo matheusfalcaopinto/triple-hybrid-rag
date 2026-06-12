@@ -1,0 +1,12 @@
+BASELINE: Lint (ruff check src/ tests/ dashboard/backend/)
+Date: 2026-05-18
+Session: ses_1c3eafd92ffeHlHcP77oOwflWk
+
+Result: 5500 ruff errors (4898 auto-fixable)
+Primary categories:
+- UP035: typing.List deprecated → use list
+- UP006: Use list instead of List for type annotation
+- F401: unused imports
+- B017: Do not assert blind exception
+
+These are pre-existing and out of scope. We will only fix NEW errors introduced by this plan.

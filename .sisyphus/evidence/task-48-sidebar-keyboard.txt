@@ -1,0 +1,7 @@
+Task 48 sidebar keyboard evidence
+Start: Dashboard button clicked and focused
+Keys: ArrowDown -> End -> Enter
+Final hash: #/providers
+Focused element: Providers
+Current page nav item: Providers
+Visible focus style token: .nav-item:focus-visible uses var(--color-border-focus)

@@ -1,0 +1,275 @@
+# Task 25 Real Backend Network Evidence
+
+Status: passed
+Backend URL: https://127.0.0.1:8009
+Tenant: default
+No Playwright route mocks were installed in this suite.
+Captured /v1 calls: 43
+
+## Network Calls
+[
+  {
+    "method": "GET",
+    "url": "/v1/providers",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/providers/config",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/providers/config",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/evals",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/evals",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/providers/config",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/providers/config",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/query",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/providers/config",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/traces?limit=8",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/providers/config",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/traces?limit=8",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/evals",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/graphs?limit=80",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/documents?limit=8",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/graphs?limit=80",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/evals",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/documents?limit=8",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/query",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/traces?limit=8",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/traces/retrieval-e5360ef3-044e-477e-b75d-befea177218b",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/query",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "POST",
+    "url": "/v1/feedback",
+    "status": 201,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/graphs?limit=1000",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/documents",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/database/stats",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/graphs?limit=1000",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/documents/11111111-2525-4000-8000-000000000001/details",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/documents?limit=25&offset=0",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/database/stats",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/documents/11111111-2525-4000-8000-000000000001/download",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/documents?limit=25&offset=0",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/chunks/11111111-2525-4000-8000-000000000003/image",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/providers/config",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/providers/config",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/evals",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/evals",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/traces",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/evals",
+    "status": 200,
+    "source": "browser"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/database/stats",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/database/entities",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/graphs",
+    "status": 200,
+    "source": "api"
+  },
+  {
+    "method": "GET",
+    "url": "/v1/providers/config",
+    "status": 200,
+    "source": "api"
+  }
+]
+
+## Required Coverage Notes
+- All required checks passed.
+
+## Non-Required Notes
+- None

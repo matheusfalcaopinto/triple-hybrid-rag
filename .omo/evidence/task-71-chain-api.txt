@@ -1,0 +1,12 @@
+# Task 71 Chain API Evidence
+
+Command: `uv run pytest tests/test_claim_chain_api.py -v`
+Exit status: 0
+
+Observed summary:
+- `test_claim_detail_returns_empty_chain_summary` passed with active lifecycle, empty `incoming`/`outgoing`, `depth=2`, `has_more=false`, and `next_cursor=null`.
+- `test_claim_detail_returns_single_chain_summary` passed with `claim-old` reported as `superseded`, `current_claim_id=claim-current`, and sanitized source metadata without hidden evidence spans.
+- `test_claim_detail_returns_multi_chain_summary_in_deterministic_order` passed with deterministic ordering by lifecycle precedence, `created_at DESC`, and chain ID, plus superseded/disputed/invalidated related claim IDs.
+- `test_claim_detail_caps_chain_traversal_with_cursor` passed with the first page capped at 50 links and `next_cursor=50`, followed by the remaining 5 links.
+
+No cross-tenant rows were present in the fake tenant-scoped pool, and every query used `X-Tenant-ID`, `X-Subject-ID`, and `X-Subject-Tenants` headers.

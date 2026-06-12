@@ -1,0 +1,24 @@
+Task 5.7 Productionize Memory Compression (#105)
+Date: 2026-05-15
+
+Changed files:
+- src/triple_hybrid_rag/memory_compression.py
+- tests/test_memory_compression.py
+- src/triple_hybrid_rag/config.py
+- src/triple_hybrid_rag/capabilities.py
+
+Verification:
+- lsp_diagnostics src/triple_hybrid_rag/memory_compression.py: no error diagnostics
+- lsp_diagnostics tests/test_memory_compression.py: no error diagnostics
+- lsp_diagnostics src/triple_hybrid_rag/config.py: no error diagnostics
+- lsp_diagnostics src/triple_hybrid_rag/capabilities.py: no error diagnostics
+- uv run pytest tests/test_memory_compression.py -v: 4 passed
+- uv run ruff check src/triple_hybrid_rag/memory_compression.py tests/test_memory_compression.py: All checks passed
+- uv run mypy src/triple_hybrid_rag/memory_compression.py: Success, no issues found
+- uv run pytest tests/test_capability_registry.py -v: 8 passed
+
+Behavior proven:
+- Enabled memory compression prunes stale and expired records.
+- Same tenant/subject/scope memory chunks merge into compression summaries.
+- Summary records preserve source memory ids, facts, metadata, tenant, subject, and source scope.
+- Capability registry exposes research.memory_compression as production_ready with safe default disabled and focused eval evidence metadata.

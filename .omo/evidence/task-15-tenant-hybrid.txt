@@ -1,0 +1,16 @@
+Task 15 tenant-hybrid evidence - 2026-04-29
+
+Command:
+uv run pytest tests/contracts/test_vector_store_contract.py::test_hybrid_store_filters_by_tenant -v
+
+Result:
+1 passed in 0.08s
+
+Contract-suite regression:
+uv run pytest tests/contracts/test_vector_store_contract.py tests/contracts/test_lexical_store_contract.py -v
+7 passed in 0.17s
+
+Covered scenario:
+- Hybrid candidate generation calls both dense and lexical adapters with tenant-a.
+- Fake Postgres rows for tenant-b are excluded from all returned candidates.
+- The contract test asserts both SQL calls were issued with tenant-a as the first RPC parameter.

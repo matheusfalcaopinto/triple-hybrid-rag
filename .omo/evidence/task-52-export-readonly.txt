@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "route": "#/export-preview over canonical /v1/exports/wiki mock contract",
+  "maliciousPreviewTextVisible": true,
+  "maliciousPreviewHtmlEscaped": true,
+  "documentBodyHasEscapedScriptText": true,
+  "documentBodyHasRawScriptElement": false,
+  "dialogAlertCount": 0,
+  "textareaPresent": false,
+  "contenteditablePresent": false,
+  "forbiddenMutationControlsFound": [],
+  "observedExportRequests": [
+    {
+      "url": "https://127.0.0.1:8009/v1/exports/wiki",
+      "method": "POST",
+      "tenant": "default",
+      "subject": "dashboard-user",
+      "body": "{\"collection\":\"governance\"}"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+Listing tests:
+  [chromium] › admin-models.spec.ts:22:5 › Admin Model Setup › navigates to the Model Admin page and renders the heading
+  [chromium] › analytics.spec.ts:27:5 › Analytics › navigates to the Analytics page and renders the heading
+  [chromium] › chat.spec.ts:22:5 › Bidirectional Chat › navigates to the Chat page and renders the heading
+  [chromium] › claims.spec.ts:29:5 › Claims & Evidence › navigates to the Claim/Evidence page and renders the heading
+  [chromium] › dashboard-shell.spec.ts:18:5 › Dashboard shell › renders the sidebar shell with the brand and tenant selector
+  [chromium] › dashboard-shell.spec.ts:23:5 › Dashboard shell › shows every navigation label from Sidebar.tsx
+  [chromium] › dashboard-shell.spec.ts:52:5 › Dashboard shell › lands on the Dashboard page (MetricsDashboard) by default
+  [chromium] › history-replay.spec.ts:125:5 › Query History and Replay › history panel shows empty state when no queries
+  [chromium] › history-replay.spec.ts:130:5 › Query History and Replay › history panel lists query entries with replay button
+  [chromium] › history-replay.spec.ts:143:10 › Query History and Replay › successful query execution creates history and replay fills retrieval input
+  [chromium] › history-replay.spec.ts:165:10 › Query History and Replay › clear history removes all entries
+  [chromium] › history-replay.spec.ts:179:10 › Query History and Replay › route jumping navigates to retrieval page on replay
+  [chromium] › htmx.spec.ts:18:5 › HTMX (server-rendered partials) › htmx search template is reachable on the backend
+  [chromium] › pipeline.spec.ts:22:5 › Pipeline Editor (export) › navigates to the Pipeline Editor page and renders the heading
+  [chromium] › providers.spec.ts:15:5 › Providers › navigates to the Providers page and renders the heading
+  [chromium] › retrieval.spec.ts:56:5 › Retrieval (Query Interface) › navigates to the Query Interface and renders the heading
+  [chromium] › retrieval.spec.ts:61:5 › Retrieval (Query Interface) › search input + search button are visible on the retrieval page
+  [chromium] › retrieval.spec.ts:67:5 › Retrieval (Query Interface) › submitting a query renders a result card from the stubbed /api/retrieve
+  [chromium] › review-queue.spec.ts:22:5 › Review Queue › navigates to the Review Queue page and renders the heading
+  [chromium] › wizard.spec.ts:22:5 › Setup Wizard (deploy) › navigates to the Setup Wizard page and renders the wizard UI
+Total: 20 tests in 12 files

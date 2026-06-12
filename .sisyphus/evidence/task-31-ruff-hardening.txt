@@ -1,0 +1,12 @@
+Task 31 Ruff hardening evidence
+
+Command:
+uv run ruff check src/ tests/ dashboard/backend/
+
+Result:
+All checks passed!
+
+Notes:
+- Initial run reported 5,064 Ruff errors; safe and reviewed mechanical fixes reduced this to zero.
+- Most changes were import ordering, whitespace cleanup, Python 3.12 typing modernization, explicit zip(strict=...) additions, exception chaining, and FastAPI dependency singleton defaults.
+- This command was rerun after the module-form mypy hardening changes and remained clean.

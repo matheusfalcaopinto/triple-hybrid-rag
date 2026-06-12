@@ -1,0 +1,15 @@
+COMMAND: uv run pytest dashboard/backend/tests/test_ingestion_review_queue_api.py::test_review_queue_entity_filter_matches_mixed_case_object_and_claims dashboard/backend/tests/test_ingestion_review_queue_api.py::test_review_queue_default_status_excludes_terminal_facts_until_filtered -v
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.0.2, pluggy-1.6.0 -- /home/linuxbrew/.linuxbrew/opt/python@3.14/bin/python3.14
+cachedir: .pytest_cache
+rootdir: /mnt/nvme1tb/repos/triple-hybrid-rag
+configfile: pyproject.toml
+plugins: langsmith-0.7.32, anyio-4.13.0, asyncio-1.3.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 2 items
+
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_review_queue_entity_filter_matches_mixed_case_object_and_claims PASSED [ 50%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py::test_review_queue_default_status_excludes_terminal_facts_until_filtered PASSED [100%]
+
+============================== 2 passed in 0.76s ===============================

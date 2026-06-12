@@ -1,0 +1,14 @@
+Task 5.3 PuppyGraph no-infrastructure evidence
+
+Deterministic proof target:
+- `tests/test_puppygraph.py` injects an in-memory async session factory into `PuppyGraphClient`; it does not require Docker, PuppyGraph, Neo4j, PostgreSQL, network, or API keys.
+- Node CRUD proof: `test_entity_crud_is_tenant_scoped` creates, reads, updates, deletes, and re-reads an `Entity` under `tenant-a`; the same entity id is invisible to `tenant-b`.
+- Relation CRUD and traversal proof: `test_relation_crud_and_traversal_are_tenant_scoped` creates, reads, updates, traverses, and deletes a `Relation`; traversal returns only the `tenant-a` edge while a `tenant-b` edge sharing the source id is excluded.
+- Failure/rollback proof: `test_write_failure_rolls_back_and_redacts_password` forces a write failure through the fake transaction, verifies rollback count is incremented, no entity is persisted, and logs do not expose the secret text.
+- Optional/safe posture proof: `test_optional_disabled_and_unscoped_query_plan_are_safe` verifies disabled graph config does not connect and unscoped planner Cypher is rejected before any session call.
+- Capability proof: `test_puppygraph_capability_is_optional_production_ready` verifies `puppygraph_client` is `production_ready`, disabled by default, and points to this focused no-infra test evidence.
+
+Commands to run:
+- `uv run pytest tests/test_puppygraph.py -v`
+- `uv run ruff check src/triple_hybrid_rag/graph/puppygraph.py tests/test_puppygraph.py`
+- `uv run mypy src/triple_hybrid_rag/graph/puppygraph.py`

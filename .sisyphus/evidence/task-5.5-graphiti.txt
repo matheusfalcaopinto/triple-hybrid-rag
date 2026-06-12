@@ -1,0 +1,20 @@
+Task 5.5 Productionize Graphiti Memory (#101)
+Date: 2026-05-15
+
+Implementation summary:
+- Added src/triple_hybrid_rag/memory_graphiti.py as a dependency-optional Graphiti episodic memory adapter.
+- Wired the provider factory to construct the production Graphiti adapter while keeping endpoint/API-key use lazy and injected-client tests no-network.
+- Promoted ledger-derived graphiti_memory capability metadata to production_ready with safe_default=optional_not_default_memory_backend and evidence source tests/test_graphiti_memory.py.
+- Added tests/test_graphiti_memory.py covering create/read/search/list/update/delete behavior, deterministic temporal filters, tenant isolation, memory/corpus graph separation metadata, missing-config safety, provider factory wiring, and capability metadata.
+
+Verification commands and outcomes:
+- uv run pytest tests/test_graphiti_memory.py -v
+  Outcome: PASS, 5 passed in 0.15s.
+- uv run ruff check src/triple_hybrid_rag/memory_graphiti.py tests/test_graphiti_memory.py
+  Outcome: PASS, All checks passed.
+- uv run mypy src/triple_hybrid_rag/memory_graphiti.py
+  Outcome: PASS, Success: no issues found in 1 source file.
+- lsp_diagnostics severity=error on src/triple_hybrid_rag/memory_graphiti.py, tests/test_graphiti_memory.py, src/triple_hybrid_rag/capabilities.py, and src/triple_hybrid_rag/providers.py
+  Outcome: PASS, no diagnostics found.
+- uv run ruff check src/triple_hybrid_rag/capabilities.py src/triple_hybrid_rag/providers.py
+  Outcome: PASS, All checks passed.

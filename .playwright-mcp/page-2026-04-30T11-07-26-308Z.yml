@@ -1,0 +1,134 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - heading "Triple-Hybrid-RAG" [level=1] [ref=e6]
+      - generic [ref=e7]: Dashboard v1.0
+    - generic [ref=e8]:
+      - generic [ref=e9]: Tenant
+      - combobox "Tenant" [ref=e10] [cursor=pointer]:
+        - option "default" [selected]
+    - navigation [ref=e11]:
+      - button "Dashboard Dashboard" [ref=e12] [cursor=pointer]:
+        - img "Dashboard" [ref=e13]
+        - generic [ref=e18]: Dashboard
+      - button "Configuration Configuration" [ref=e19] [cursor=pointer]:
+        - img "Configuration" [ref=e20]
+        - generic [ref=e23]: Configuration
+      - button "File Ingestion File Ingestion" [ref=e24] [cursor=pointer]:
+        - img "File Ingestion" [ref=e25]
+        - generic [ref=e28]: File Ingestion
+      - button "Query Interface Query Interface" [ref=e29] [cursor=pointer]:
+        - img "Query Interface" [ref=e30]
+        - generic [ref=e33]: Query Interface
+      - button "Database Browser Database Browser" [ref=e34] [cursor=pointer]:
+        - img "Database Browser" [ref=e35]
+        - generic [ref=e39]: Database Browser
+      - button "Graph Visualization Graph Visualization" [ref=e40] [cursor=pointer]:
+        - img "Graph Visualization" [ref=e41]
+        - generic [ref=e47]: Graph Visualization
+      - button "RAG Studio RAG Studio" [active] [ref=e48] [cursor=pointer]:
+        - img "RAG Studio" [ref=e49]
+        - generic [ref=e53]: RAG Studio
+      - button "Tenants Tenants" [ref=e54] [cursor=pointer]:
+        - img "Tenants" [ref=e55]
+        - generic [ref=e60]: Tenants
+      - button "Providers Providers" [ref=e61] [cursor=pointer]:
+        - img "Providers" [ref=e62]
+        - generic [ref=e66]: Providers
+    - generic [ref=e67]:
+      - generic [ref=e68]: Powered by
+      - generic [ref=e69]: PostgreSQL + pgvector
+  - main [ref=e70]:
+    - generic [ref=e176]:
+      - generic [ref=e177]:
+        - generic [ref=e178]:
+          - text: RAG Studio
+          - heading "Explainability Workbench" [level=2] [ref=e179]
+          - paragraph [ref=e180]: Inspect citations, evidence, graph paths, eval gates, traces, feedback, and tenant provider state from the canonical v1 contracts.
+        - button "Refresh studio" [ref=e181] [cursor=pointer]
+      - generic [ref=e182]:
+        - generic [ref=e183]:
+          - text: Documents
+          - strong [ref=e184]: "0"
+        - generic [ref=e185]:
+          - text: Graph nodes
+          - strong [ref=e186]: "1"
+        - generic [ref=e187]:
+          - text: Eval gates
+          - strong [ref=e188]: "1"
+        - generic [ref=e189]:
+          - text: Recent traces
+          - strong [ref=e190]: "1"
+      - generic [ref=e191]:
+        - generic [ref=e193]:
+          - heading "Query Explorer" [level=3] [ref=e194]
+          - paragraph [ref=e195]: "Runs `/v1/query` with explain mode for answer status, ranked retrieval, citations, evidence spans, graph paths, and trace capture."
+        - generic [ref=e196]:
+          - textbox "Ask a grounded question..." [ref=e197]
+          - button "Run v1 query" [disabled] [ref=e198] [cursor=pointer]
+        - paragraph [ref=e200]: Run a query to inspect answer evidence.
+      - generic [ref=e201]:
+        - generic [ref=e202]:
+          - generic [ref=e203]:
+            - heading "Graph Neighborhood" [level=3] [ref=e204]
+            - generic [ref=e205]: /v1/graphs
+          - generic [ref=e207]: Evidence · CONCEPT
+          - generic [ref=e209]: entity-1 -> entity-2
+        - generic [ref=e210]:
+          - generic [ref=e211]:
+            - heading "Eval Gates" [level=3] [ref=e212]
+            - generic [ref=e213]: /v1/evals
+          - generic [ref=e214]:
+            - strong [ref=e215]: grounding
+            - generic [ref=e216]: not_configured · citations
+        - generic [ref=e217]:
+          - generic [ref=e218]:
+            - heading "Tenant Provider State" [level=3] [ref=e219]
+            - generic [ref=e220]: /v1/providers/config
+          - generic [ref=e221]:
+            - strong [ref=e222]: embedding
+            - generic [ref=e223]: local_vrag · ready
+          - generic [ref=e224]:
+            - strong [ref=e225]: llm
+            - generic [ref=e226]: none · not_ready
+        - generic [ref=e227]:
+          - generic [ref=e228]:
+            - heading "Recent Trace Index" [level=3] [ref=e229]
+            - generic [ref=e230]: /v1/traces
+          - button "trace-old 0 steps" [ref=e231]:
+            - code [ref=e232]: trace-old
+            - generic [ref=e233]: 0 steps
+      - generic [ref=e234]:
+        - generic [ref=e236]:
+          - heading "Feedback Capture" [level=3] [ref=e237]
+          - paragraph [ref=e238]: "Choose an answer, citation, entity, or relation target, then submit the rating and outcome to `/v1/feedback`."
+        - generic [ref=e239]:
+          - generic [ref=e240]:
+            - generic [ref=e241]: Target kind
+            - combobox "Target kind" [ref=e242]:
+              - option "answer" [selected]
+              - option "citation"
+              - option "entity"
+              - option "relation"
+          - generic [ref=e243]:
+            - generic [ref=e244]: Target id
+            - combobox "Target id" [ref=e245]:
+              - option "Answer for trace-old" [selected]
+          - generic [ref=e246]:
+            - generic [ref=e247]: Rating
+            - combobox "Rating" [ref=e248]:
+              - option "Helpful (+1)" [selected]
+              - option "Neutral (0)"
+              - option "Needs review (-1)"
+          - generic [ref=e249]:
+            - generic [ref=e250]: Outcome
+            - combobox "Outcome" [ref=e251]:
+              - option "helpful" [selected]
+              - option "incorrect"
+              - option "missing context"
+              - option "not relevant"
+          - generic [ref=e252]:
+            - generic [ref=e253]: Comment
+            - textbox "Comment" [ref=e254]:
+              - /placeholder: Optional comment, redacted by backend storage
+          - button "Submit feedback" [disabled] [ref=e256] [cursor=pointer]

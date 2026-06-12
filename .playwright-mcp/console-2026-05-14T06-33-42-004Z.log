@@ -1,0 +1,18 @@
+[    5679ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://localhost:5173/node_modules/.vite/deps/chunk-JA53R2GO.js?v=679439f5:20102
+[    6021ms] TypeError: Cannot read properties of undefined (reading 'entity_types')
+    at https://localhost:5173/src/components/D3GraphViewer.tsx?t=1778735771926:2322:26
+    at updateMemo (https://localhost:5173/node_modules/.vite/deps/chunk-JA53R2GO.js?v=679439f5:6545:21)
+    at Object.useMemo (https://localhost:5173/node_modules/.vite/deps/chunk-JA53R2GO.js?v=679439f5:18969:20)
+    at exports.useMemo (https://localhost:5173/node_modules/.vite/deps/chunk-WUR7D6NS.js?v=679439f5:947:36)
+    at D3GraphViewerContent (https://localhost:5173/src/components/D3GraphViewer.tsx?t=1778735771926:2320:36)
+    at Object.react_stack_bottom_frame (https://localhost:5173/node_modules/.vite/deps/chunk-JA53R2GO.js?v=679439f5:18509:20)
+    at renderWithHooks (https://localhost:5173/node_modules/.vite/deps/chunk-JA53R2GO.js?v=679439f5:5654:24)
+    at updateFunctionComponent (https://localhost:5173/node_modules/.vite/deps/chunk-JA53R2GO.js?v=679439f5:7475:21)
+    at beginWork (https://localhost:5173/node_modules/.vite/deps/chunk-JA53R2GO.js?v=679439f5:8525:20)
+    at runWithFiberInDEV (https://localhost:5173/node_modules/.vite/deps/chunk-JA53R2GO.js?v=679439f5:997:72)
+[    6021ms] [WARNING] %s
+
+%s
+ An error occurred in the <D3GraphViewerContent> component. Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries. @ https://localhost:5173/node_modules/.vite/deps/chunk-JA53R2GO.js?v=679439f5:6965
+[   84023ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://localhost:5173/node_modules/.vite/deps/chunk-JA53R2GO.js?v=679439f5:20102

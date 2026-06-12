@@ -1,0 +1,25 @@
+Task 4.5: Harden HTTP Inference Client with Circuit Breaker + Error Taxonomy
+
+Changed files:
+- src/triple_hybrid_rag/core/http_client.py
+- src/triple_hybrid_rag/core/embedder.py
+- src/triple_hybrid_rag/core/reranker.py
+- tests/test_http_client.py
+
+Implemented:
+- CircuitBreaker opens after 5 consecutive failures and permits a half-open probe after 30 seconds via injectable clock.
+- ErrorTaxonomy classifies 429/503/timeouts as retryable, 401/403/404 as fatal, and expected-vs-actual item shortfalls as degraded.
+- InferenceClient wraps httpx.AsyncClient with private-target guards, localhost-safe loopback allowance, retry/backoff with jitter, operation-specific timeouts, SSE streaming, and local metrics.
+- Local MultimodalEmbedder uses the shared client for direct httpx embedding paths.
+- Local Reranker uses the shared client with max_attempts=1 so its existing 3-attempt retry loop and delay semantics remain intact.
+
+Verification:
+- uv run pytest tests/test_http_client.py -v: 8 passed.
+- uv run pytest tests/test_embedder.py tests/test_reranker.py -v: 7 passed.
+- uv run ruff check src/triple_hybrid_rag/core/http_client.py src/triple_hybrid_rag/core/embedder.py src/triple_hybrid_rag/core/reranker.py tests/test_http_client.py: passed.
+- uv run mypy src/triple_hybrid_rag/core/http_client.py: passed with no issues.
+- lsp_diagnostics on src/triple_hybrid_rag/core/http_client.py, src/triple_hybrid_rag/core/embedder.py, src/triple_hybrid_rag/core/reranker.py, and tests/test_http_client.py: no errors.
+
+Notes:
+- Focused tests use httpx.MockTransport and deterministic injected sleep/jitter/clock seams; no live endpoints, API keys, Docker, or network are required.
+- The shared client is intentionally not routed into Jina/local_vrag providers because those paths have provider-specific retry/session behavior and were outside the safe adoption scope.

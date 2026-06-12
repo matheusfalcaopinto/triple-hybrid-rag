@@ -1,0 +1,66 @@
+Task 31 mypy evidence
+
+Module-form command:
+uv run python -m mypy src/
+
+Result:
+src/triple_hybrid_rag/evaluation/metrics.py:374: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:375: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:376: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:377: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:22: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:23: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:60: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:61: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:62: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:63: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:64: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+Success: no issues found in 73 source files.
+
+Console-script command:
+uv run mypy src/
+
+Result:
+error: Failed to spawn: `mypy`
+  Caused by: No such file or directory (os error 2)
+
+Notes:
+- The console-script executable remains unavailable in the current uv environment even though mypy is listed in the dev dependency group.
+- Module-form mypy is the accepted verification path for this environment because `.venv`/executable shims were out of scope and must not be edited.
+
+## 2026-04-30T00:33:54Z exact mypy console-script blocker resolved
+- Diagnosis: `.venv/bin/mypy` had a stale shebang pointing at `/home/matheus/repos/triple-hybrid-rag/.venv/bin/python`; the current repository is `/mnt/nvme1tb/repos/triple-hybrid-rag`.
+- Repair: `uv sync --group dev --reinstall-package mypy --frozen` reinstalled the existing locked dev dependency `mypy==1.19.1` and regenerated the console script with the current venv path.
+- Verification: `uv run mypy src/` and `uv run python -m mypy src/` both exit 0 with `Success: no issues found in 73 source files`.
+
+Exact console-script command:
+COMMAND: uv run mypy src/
+EXIT: 0
+src/triple_hybrid_rag/evaluation/metrics.py:384: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:385: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:386: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:387: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:23: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:24: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:62: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:63: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:64: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:65: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:66: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+Success: no issues found in 73 source files
+
+Secondary module-form command:
+COMMAND: uv run python -m mypy src/
+EXIT: 0
+src/triple_hybrid_rag/evaluation/metrics.py:384: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:385: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:386: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:387: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:23: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:24: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:62: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:63: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:64: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:65: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:66: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+Success: no issues found in 73 source files

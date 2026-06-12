@@ -1,0 +1,11 @@
+Task 5.7 Memory Compression Disabled/Fallback Evidence
+Date: 2026-05-15
+
+Verification:
+- uv run pytest tests/test_memory_compression.py -v -k "disabled_or_fallback": 1 passed, 3 deselected
+
+Behavior proven:
+- RAGConfig default keeps rag_memory_compression_enabled=false.
+- Disabled compression returns input records unchanged.
+- Disabled compression does not prune stale records, does not mutate baseline behavior, and reports reason=feature_disabled without crashing.
+- Rollback path is safe: set rag_memory_compression_enabled=false and keep raw scoped temporal memory records.

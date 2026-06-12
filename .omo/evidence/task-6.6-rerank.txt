@@ -1,0 +1,27 @@
+Task 6.6 Harden Staged Reranking with Pluggable Contracts (#12)
+
+Verification commands run on 2026-05-15:
+
+1. lsp_diagnostics /mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag/retrieval/multi_stage_rerank.py severity=error
+Result: No diagnostics found
+
+2. lsp_diagnostics /mnt/nvme1tb/repos/triple-hybrid-rag/tests/test_staged_rerank.py severity=error
+Result: No diagnostics found
+
+3. uv run pytest tests/test_staged_rerank.py -v
+Result: 3 passed in 0.17s
+
+4. uv run ruff check src/triple_hybrid_rag/retrieval/multi_stage_rerank.py tests/test_staged_rerank.py
+Result: All checks passed!
+
+5. uv run mypy src/triple_hybrid_rag/retrieval/multi_stage_rerank.py
+Result: Success: no issues found in 1 source file
+
+6. marker grep in src/triple_hybrid_rag/retrieval/multi_stage_rerank.py
+Result: No matches found
+
+7. marker grep in tests/test_staged_rerank.py
+Result: No matches found
+
+8. uv run pytest tests/test_retrieval_enhancements.py::TestMultiStageReranker -v
+Result: Blocked during collection by pre-existing optional dependency gap: ModuleNotFoundError: No module named 'openai' from tests/test_retrieval_enhancements.py importing triple_hybrid_rag.retrieval.hyde through retrieval/__init__.py.

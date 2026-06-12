@@ -1,0 +1,35 @@
+{
+  "task": 18,
+  "scenario": "optional graph channel failure degrades without losing semantic results",
+  "facts": {
+    "warning_shape": {
+      "channel": "graph",
+      "stage": "search",
+      "reason": "RuntimeError: graph store unavailable",
+      "degraded": true
+    },
+    "partial_results_preserved": true,
+    "graph_results": 0,
+    "semantic_results": 1,
+    "query_trace_exposes_warning": true,
+    "synthetic_evidence_marked_generated_fallback": true
+  },
+  "verification": [
+    {
+      "command": "uv run pytest tests/test_citation_verifier.py dashboard/backend/tests/test_api_contracts.py -q",
+      "result": "20 passed"
+    },
+    {
+      "command": "lsp_diagnostics severity=error on changed Python files",
+      "result": "No diagnostics found"
+    },
+    {
+      "command": "uv run ruff check src/triple_hybrid_rag/retrieval/service.py tests/test_citation_verifier.py dashboard/backend/tests/test_api_contracts.py",
+      "result": "All checks passed"
+    },
+    {
+      "command": "uv run ruff format --check src/triple_hybrid_rag/retrieval/service.py tests/test_citation_verifier.py dashboard/backend/tests/test_api_contracts.py",
+      "result": "3 files already formatted"
+    }
+  ]
+}
