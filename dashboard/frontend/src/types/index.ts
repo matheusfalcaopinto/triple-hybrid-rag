@@ -64,7 +64,31 @@ export interface RetrievalResponse {
 	query: string;
 	results: SearchResult[];
 	total_results: number;
+	channels?: {
+		semantic: number;
+		lexical: number;
+		graph: number;
+	};
 	query_plan?: unknown;
+	api_version?: string;
+	trace_id?: string;
+	answer?: string;
+	answer_status?: string;
+	generation_status?: string;
+	verification_status?: string;
+	answer_provider?: Record<string, unknown>;
+	evidence?: Record<string, unknown>;
+	citations?: Citation[];
+	cited_labels?: string[];
+	source_spans?: Record<string, unknown>;
+	rerank_scores?: Array<{
+		chunk_id: string;
+		score: number | null;
+		final_score: number;
+	}>;
+	graph_paths?: GraphPath[];
+	refusal_status?: Record<string, unknown>;
+	metadata?: Record<string, unknown>;
 }
 
 export interface DatabaseStats {
@@ -321,7 +345,23 @@ export interface EvidenceLink {
 	created_at: string | null;
 }
 
+export interface EvidenceItem {
+	evidence_id?: string | null;
+	document_id?: string | null;
+	chunk_id?: string | null;
+	quote_text: string;
+	weight?: number;
+}
+
+export interface GraphPath {
+	tenant_id?: string;
+	node_ids?: string[];
+	relation_ids?: string[];
+	[key: string]: unknown;
+}
+
 export interface Citation {
+	// Claim-provenance fields
 	citation_id: string;
 	claim_id: string;
 	citation_label: string | null;
@@ -331,6 +371,13 @@ export interface Citation {
 	source_chunk_id: string | null;
 	page_number: number | null;
 	created_at: string | null;
+	// Query-response citation fields (optional)
+	label?: string;
+	document_id?: string | null;
+	chunk_id?: string | null;
+	quoted_text?: string;
+	source_title?: string | null;
+	evidence_links?: EvidenceItem[];
 }
 
 export type ClaimLinkType = "supports" | "contradicts" | "refines" | "replaces";

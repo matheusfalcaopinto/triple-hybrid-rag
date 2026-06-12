@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { V1_BASE } from '../hooks/apiUtils';
 import type { RetrievalResponse, SearchResult } from '../hooks/useApi';
-import { useRetrieval } from '../hooks/useApi';
+import { useRetrieval, fetchApi } from '../hooks/useApi';
+import { formatScore } from '../utils/formatScore';
 
 const emptyChannels = { semantic: 0, lexical: 0, graph: 0 };
 
@@ -67,8 +68,22 @@ export function RagStudio() {
     const [streamedAnswer, setStreamedAnswer] = useState('');
     const [streamError, setStreamError] = useState<string | null>(null);
     const [streamedData, setStreamedData] = useState<RetrievalResponse | null>(null);
+    const [streamingEnabled, setStreamingEnabled] = useState(true);
     const eventSourceRef = useRef<EventSource | null>(null);
-    const { data, loading, error, query: executeQuery } = useRetrieval();
+    const { data, loading, error } = useRetrieval();
+
+    useEffect(() => {
+        fetchApi<{ config: Record<string, { value: unknown }> }>('/config')
+            .then(data => {
+                const cfg = data?.config;
+                if (cfg && 'rag_answer_streaming_enabled' in cfg) {
+                    setStreamingEnabled(cfg['rag_answer_streaming_enabled'].value === true);
+                }
+            })
+            .catch(() => {
+                setStreamingEnabled(true);
+            });
+    }, []);
 
     useEffect(() => () => eventSourceRef.current?.close(), []);
 
@@ -76,9 +91,22 @@ export function RagStudio() {
         async (queryText: string, message?: string) => {
             setStreaming(false);
             setStreamError(message ?? null);
-            await executeQuery(queryText);
+            try {
+                const result = await fetchApi<RetrievalResponse>('/v1/query', {
+                    method: 'POST',
+                    body: JSON.stringify({ query: queryText }),
+                });
+                if (result) {
+                    if (result.answer) {
+                        setStreamedAnswer(result.answer);
+                    }
+                    setStreamedData(result);
+                }
+            } catch (err) {
+                setStreamError(err instanceof Error ? err.message : 'Fallback query failed');
+            }
         },
-        [executeQuery]
+        []
     );
 
     const handleSubmit = useCallback(
@@ -88,11 +116,33 @@ export function RagStudio() {
             if (!queryText) return;
 
             eventSourceRef.current?.close();
-            setStreaming(true);
             setStreamedAnswer('');
             setStreamError(null);
             setStreamedData(null);
 
+            if (!streamingEnabled) {
+                setStreaming(false);
+                try {
+                    const result = await fetchApi<RetrievalResponse & { answer?: string }>(
+                        '/v1/query',
+                        {
+                            method: 'POST',
+                            body: JSON.stringify({ query: queryText }),
+                        }
+                    );
+                    if (result) {
+                        if (result.answer) {
+                            setStreamedAnswer(result.answer);
+                        }
+                        setStreamedData(result);
+                    }
+                } catch (err) {
+                    setStreamError(err instanceof Error ? err.message : 'Query failed');
+                }
+                return;
+            }
+
+            setStreaming(true);
             let receivedToken = false;
             let completed = false;
             const source = new EventSource(streamUrl(queryText));
@@ -152,16 +202,16 @@ export function RagStudio() {
     const results: SearchResult[] = displayData?.results ?? [];
     const busy = loading || streaming;
 
-    const formatScore = (score: number | undefined | null) => {
-        if (score === undefined || score === null) return '—';
-        return score.toFixed(4);
-    };
-
     return (
         <div className="animate-fadeIn">
             <div className="page-header">
-                <h2>RAG Studio</h2>
-                <p>Advanced RAG pipeline with real-time streaming</p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                    <h2>RAG Studio</h2>
+                    <span className={`badge ${streamingEnabled ? 'badge-success' : 'badge-warning'}`}>
+                        Streaming: {streamingEnabled ? 'ON' : 'OFF'}
+                    </span>
+                </div>
+                <p>Advanced RAG pipeline{streamingEnabled ? ' with real-time streaming' : ''}</p>
             </div>
 
             <form onSubmit={handleSubmit}>

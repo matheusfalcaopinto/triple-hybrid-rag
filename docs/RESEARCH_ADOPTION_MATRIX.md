@@ -223,7 +223,7 @@ Consolidated from 9 research sources: triple-hybrid-rag self-analysis, Ouroboros
 
 | # | Feature | Status | Source(s) | Details |
 |---|---|---|---|---|
-| 123 | **Dashboard RAG studio** | ✅ DONE | — | FastAPI backend (8009) + React/Vite frontend (5173). |
+| 123 | **Dashboard RAG studio** | ⚠️ PARTIAL | — | FastAPI backend (8009) + React/Vite frontend (5173). |
 | 124 | **MCP read-only adapter** | 🚫 GATED | voice-agent-v5 | 8 read-only tools, disabled by default. voice-agent-v5 had 63 MCP tools (CRM, Calendar, Email, WhatsApp). |
 | 125 | **Governance CLI v1** | ✅ DONE | — | 7 commands: doctor, lint, graph-check, provenance-check, eval-gates, export-wiki, stale-claims. |
 | 126 | **HTMX dashboard** | ❌ ABSENT | Ouroboros | Ouroboros uses FastAPI + HTMX server-rendered UI with partials. Lighter than React SPA. |

@@ -16,6 +16,7 @@ import type {
 	ClaimsResponse,
 	ConfigAuditRecord,
 	EvidenceLink,
+	GraphPath,
 	LlmProfileCreatePayload,
 	LlmProfileListResponse,
 	LlmProfileReadinessResponse,
@@ -98,7 +99,7 @@ export interface RetrievalResponse {
 	query: string;
 	results: SearchResult[];
 	total_results: number;
-	channels: {
+	channels?: {
 		semantic: number;
 		lexical: number;
 		graph: number;
@@ -107,6 +108,22 @@ export interface RetrievalResponse {
 	generation_status?: string;
 	answer_status?: string;
 	verification_status?: string;
+	api_version?: string;
+	trace_id?: string;
+	answer?: string;
+	answer_provider?: Record<string, unknown>;
+	evidence?: Record<string, unknown>;
+	citations?: Citation[];
+	cited_labels?: string[];
+	source_spans?: Record<string, unknown>;
+	rerank_scores?: Array<{
+		chunk_id: string;
+		score: number | null;
+		final_score: number;
+	}>;
+	graph_paths?: GraphPath[];
+	refusal_status?: Record<string, unknown>;
+	metadata?: Record<string, unknown>;
 }
 
 export interface DatabaseStats {

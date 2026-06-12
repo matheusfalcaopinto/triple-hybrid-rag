@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useRetrieval, type SearchResult } from '../hooks/useApi';
+import { formatScore } from '../utils/formatScore';
 
 interface QueryInterfaceProps {
     replayRequest?: {
@@ -28,11 +29,6 @@ export function QueryInterface({ replayRequest }: QueryInterfaceProps) {
     );
 
     const results: SearchResult[] = data?.results ?? [];
-
-    const formatScore = (score: number | undefined | null) => {
-        if (score === undefined || score === null) return '—';
-        return score.toFixed(4);
-    };
 
     return (
         <div className="animate-fadeIn">
