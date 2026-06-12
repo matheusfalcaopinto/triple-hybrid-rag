@@ -1,9 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { V1_BASE } from "../hooks/apiUtils";
 import type { RetrievalResponse, SearchResult } from "../hooks/useApi";
 import { fetchApi, useRetrieval } from "../hooks/useApi";
+import { useTenant } from "../context/useTenant";
+import type { Citation, EvidenceItem } from "../types";
 import { formatScore } from "../utils/formatScore";
+import { CitationPanel } from "./CitationPanel";
+import { EvidenceCard } from "./EvidenceCard";
+import { GraphPathSummary } from "./GraphPathSummary";
 import { RedactedText } from "./RedactedText";
+import { TraceDetailPanel } from "./TraceDetailPanel";
 
 const emptyChannels = { semantic: 0, lexical: 0, graph: 0 };
 
@@ -114,6 +120,70 @@ function verificationBadgeClass(status: string | undefined): string {
 	}
 }
 
+type ExtraEvidenceFields = {
+	span_start?: number | null;
+	span_end?: number | null;
+	created_at?: string | null;
+};
+
+function normalizeEvidenceDict(
+	raw: Record<string, unknown> | undefined,
+): (EvidenceItem & ExtraEvidenceFields)[] {
+	if (!raw) return [];
+	return Object.entries(raw).map(([key, value]) => {
+		if (isRecord(value)) {
+			return {
+				evidence_id:
+					typeof value.evidence_id === "string" ? value.evidence_id : key,
+				document_id:
+					typeof value.document_id === "string"
+						? value.document_id
+						: null,
+				chunk_id:
+					typeof value.chunk_id === "string" ? value.chunk_id : null,
+				quote_text:
+					typeof value.quote_text === "string" ? value.quote_text : "",
+				weight:
+					typeof value.weight === "number"
+						? value.weight
+						: typeof value.confidence === "number"
+							? value.confidence
+							: undefined,
+				span_start:
+					typeof value.span_start === "number"
+						? value.span_start
+						: null,
+				span_end:
+					typeof value.span_end === "number" ? value.span_end : null,
+				created_at:
+					typeof value.created_at === "string"
+						? value.created_at
+						: null,
+			};
+		}
+		return {
+			evidence_id: key,
+			quote_text: "",
+			weight: 0,
+		};
+	});
+}
+
+function findEvidenceIdForLabel(
+	citations: Citation[],
+	label: string,
+): string | null {
+	const citation = citations.find(
+		(c) => (c.label ?? c.citation_label) === label,
+	);
+	if (!citation) return null;
+	if (citation.evidence_id) return citation.evidence_id;
+	if (citation.evidence_links && citation.evidence_links.length > 0) {
+		return citation.evidence_links[0].evidence_id ?? null;
+	}
+	return null;
+}
+
 export function RagStudio() {
 	const [query, setQuery] = useState("");
 	const [streaming, setStreaming] = useState(false);
@@ -124,7 +194,33 @@ export function RagStudio() {
 	);
 	const [streamingEnabled, setStreamingEnabled] = useState(true);
 	const eventSourceRef = useRef<EventSource | null>(null);
+	const [showTracePanel, setShowTracePanel] = useState(false);
 	const { data, loading, error } = useRetrieval();
+	const { tenantId } = useTenant();
+
+	const displayData = streamedData ?? data;
+	const results: SearchResult[] = displayData?.results ?? [];
+	const busy = loading || streaming;
+
+	// Citation → Evidence interactive linkage
+	const [activeCitation, setActiveCitation] = useState<string | null>(null);
+	const evidenceRefs = useRef<Map<string, HTMLDivElement | null>>(new Map());
+
+	const activeEvidenceId = useMemo(() => {
+		if (!activeCitation || !displayData?.citations) return null;
+		return findEvidenceIdForLabel(displayData.citations, activeCitation);
+	}, [activeCitation, displayData?.citations]);
+
+	useEffect(() => {
+		if (activeEvidenceId) {
+			const el = evidenceRefs.current.get(activeEvidenceId);
+			el?.scrollIntoView({ behavior: "smooth", block: "center" });
+		}
+	}, [activeEvidenceId]);
+
+	const handleCitationClick = useCallback((label: string) => {
+		setActiveCitation((prev) => (prev === label ? null : label));
+	}, []);
 
 	useEffect(() => {
 		fetchApi<{ config: Record<string, { value: unknown }> }>("/config")
@@ -177,6 +273,7 @@ export function RagStudio() {
 			setStreamedAnswer("");
 			setStreamError(null);
 			setStreamedData(null);
+			setActiveCitation(null);
 
 			if (!streamingEnabled) {
 				setStreaming(false);
@@ -252,6 +349,16 @@ export function RagStudio() {
 						typeof payload.answer_provider === "object"
 							? (payload.answer_provider as Record<string, unknown>)
 							: undefined,
+					evidence:
+						payload.evidence && typeof payload.evidence === "object"
+							? (payload.evidence as Record<string, unknown>)
+							: undefined,
+					citations: Array.isArray(payload.citations)
+						? (payload.citations as Citation[])
+						: undefined,
+					cited_labels: Array.isArray(payload.cited_labels)
+						? (payload.cited_labels as string[])
+						: undefined,
 				});
 			});
 
@@ -281,10 +388,6 @@ export function RagStudio() {
 		},
 		[fallbackToRetrieval, query],
 	);
-
-	const displayData = streamedData ?? data;
-	const results: SearchResult[] = displayData?.results ?? [];
-	const busy = loading || streaming;
 
 	return (
 		<div className="animate-fadeIn">
@@ -460,6 +563,8 @@ export function RagStudio() {
 											<span
 												key={`seg-${idx}`}
 												className="badge badge-purple"
+												role="button"
+												tabIndex={0}
 												style={{
 													cursor: "pointer",
 													margin: "0 var(--space-1)",
@@ -467,6 +572,19 @@ export function RagStudio() {
 												}}
 												title={`Citation ${segment.value}`}
 												data-citation={segment.value}
+												onClick={() =>
+													handleCitationClick(
+														segment.value.replace(/[\[\]]/g, ""),
+													)
+												}
+												onKeyDown={(e) => {
+													if (e.key === "Enter" || e.key === " ") {
+														e.preventDefault();
+														handleCitationClick(
+															segment.value.replace(/[\[\]]/g, ""),
+														);
+													}
+												}}
 											>
 												<RedactedText text={segment.value} />
 											</span>
@@ -512,8 +630,30 @@ export function RagStudio() {
 									</div>
 								);
 							})()}
+						{displayData.citations && displayData.citations.length > 0 && (
+							<div
+								style={{
+									marginTop: "var(--space-4)",
+									paddingTop: "var(--space-3)",
+									borderTop: "1px solid var(--color-border)",
+								}}
+							>
+								<CitationPanel
+									citations={displayData.citations}
+									citedLabels={displayData.cited_labels ?? []}
+									activeCitation={activeCitation ?? undefined}
+									onCitationClick={handleCitationClick}
+								/>
+							</div>
+						)}
 					</div>
 				)}
+
+			{displayData && (
+				<GraphPathSummary
+					graphPaths={displayData.graph_paths ?? []}
+				/>
+			)}
 
 			{displayData && (
 				<div>
@@ -526,9 +666,45 @@ export function RagStudio() {
 						}}
 					>
 						<h3>Results ({displayData.total_results})</h3>
-						{displayData.query_plan != null && (
-							<span className="badge badge-info">Query Plan Available</span>
-						)}
+						<div
+							style={{
+								display: "flex",
+								alignItems: "center",
+								gap: "var(--space-3)",
+							}}
+						>
+							{displayData.query_plan != null && (
+								<span className="badge badge-info">Query Plan Available</span>
+							)}
+							{displayData.trace_id && (
+								<>
+									<code
+										style={{
+											fontSize: "var(--text-xs)",
+											color: "var(--color-text-tertiary)",
+										}}
+									>
+										{displayData.trace_id.slice(0, 8)}...
+									</code>
+									<button
+										type="button"
+										onClick={() => setShowTracePanel(true)}
+										style={{
+											fontSize: "var(--text-xs)",
+											padding: "var(--space-1) var(--space-3)",
+											background: "var(--color-bg-tertiary)",
+											color: "var(--color-accent-primary)",
+											border: "1px solid var(--color-border)",
+											borderRadius: "var(--radius-md)",
+											cursor: "pointer",
+											transition: "var(--transition-fast)",
+										}}
+									>
+										View Trace
+									</button>
+								</>
+							)}
+						</div>
 					</div>
 
 					{results.length === 0 ? (
@@ -664,6 +840,57 @@ export function RagStudio() {
 				</div>
 			)}
 
+			{displayData && displayData.evidence != null && (
+				<>
+					{(() => {
+						const evidenceList = normalizeEvidenceDict(displayData.evidence);
+						if (evidenceList.length === 0) return null;
+						return (
+							<div style={{ marginTop: "var(--space-8)" }}>
+								<div
+									style={{
+										display: "flex",
+										justifyContent: "space-between",
+										alignItems: "center",
+										marginBottom: "var(--space-4)",
+									}}
+								>
+									<h3>Evidence ({evidenceList.length})</h3>
+								</div>
+								<div
+									style={{
+										display: "flex",
+										flexDirection: "column",
+										gap: "var(--space-4)",
+									}}
+								>
+									{evidenceList.map((evidence, idx) => {
+										const eid = evidence.evidence_id ?? "";
+										const isHighlighted = activeEvidenceId === eid;
+										return (
+											<div
+												key={eid || `ev-${idx}`}
+												ref={(el) => {
+													evidenceRefs.current.set(eid, el);
+												}}
+											>
+												<EvidenceCard
+													evidence={evidence}
+													highlighted={isHighlighted}
+													onClick={() => {
+														setActiveCitation(null);
+													}}
+												/>
+											</div>
+										);
+									})}
+								</div>
+							</div>
+						);
+					})()}
+				</>
+			)}
+
 			{!displayData && !busy && (
 				<div className="empty-state">
 					<svg
@@ -678,6 +905,13 @@ export function RagStudio() {
 					</svg>
 					<p>Enter a query to search your documents</p>
 				</div>
+			)}
+			{showTracePanel && displayData?.trace_id && (
+				<TraceDetailPanel
+					traceId={displayData.trace_id}
+					tenantId={tenantId}
+					onClose={() => setShowTracePanel(false)}
+				/>
 			)}
 		</div>
 	);
