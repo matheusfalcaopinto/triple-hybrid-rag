@@ -124,6 +124,8 @@ async def test_neighborhood_edges_include_provenance_links() -> None:
 
     assert edges[0].evidence_links
     assert edges[0].evidence_links[0].tenant_id == "tenant-a"
+    assert edges[0].evidence_links[0].chunk_id == edges[0].metadata["chunk_id"]
+    assert edges[0].evidence_links[0].chunk_id != edges[0].source_parent_id
     assert edges[0].document_id is not None
 
 
@@ -145,5 +147,5 @@ def _edge_row(
         "document_id": uuid4(),
         "source_parent_id": uuid4(),
         "created_at": created_at or datetime(2026, 1, 10),
-        "metadata": {"source": "characterization"},
+        "metadata": {"source": "characterization", "chunk_id": str(uuid4())},
     }

@@ -55,9 +55,7 @@ def validate_password_strength(password: str) -> list[str]:
         return issues
 
     if len(password) < PASSWORD_MIN_LENGTH:
-        issues.append(
-            f"Password must be at least {PASSWORD_MIN_LENGTH} characters in length."
-        )
+        issues.append(f"Password must be at least {PASSWORD_MIN_LENGTH} characters in length.")
 
     return issues
 

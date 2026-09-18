@@ -1,4 +1,0 @@
-Runtime /v1/providers/config selected provider evidence
-selected_contains_fake=False
-options_contain_fake=False
-selected_values={"embedding": "local_vrag", "graph_store": "postgres", "lexical_store": "postgres", "llm": "", "memory_store": "postgres", "object_storage": "local", "observability": "", "ocr": "", "parser": "", "reranker": "local_vrag", "vector_store": "postgres", "web_search": "disabled", "workflow": ""}

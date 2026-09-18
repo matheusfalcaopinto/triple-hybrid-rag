@@ -4,14 +4,61 @@ from __future__ import annotations
 
 import pytest
 
-from triple_hybrid_rag.capabilities import GateStatus, resolve_capability
+from triple_hybrid_rag.capabilities import CAPABILITY_REGISTRY, GateStatus, resolve_capability
 from triple_hybrid_rag.config import (
     RAGConfig,
     get_feature_flag_report,
     validate_runtime_config_overrides,
 )
 from triple_hybrid_rag.contracts import PolicyDecision, ProviderKind
+from triple_hybrid_rag.evaluation.gate_binding import EvalGateBinding
 from triple_hybrid_rag.policy import SubjectContext, TenantPolicyService
+
+
+def _gate_binding(capability_id: str = "default") -> EvalGateBinding:
+    _ = capability_id
+    return EvalGateBinding(
+        tenant_id="default",
+        config_fingerprint="config:test",
+        model_fingerprint="model:test",
+        corpus_fingerprint="corpus:test",
+        schema_revision="schema:test",
+        code_revision="code:test",
+    )
+
+
+def _passing_gate(capability_id: str, gate_id: str) -> dict[str, dict[str, object]]:
+    return {
+        gate_id: {
+            "status": GateStatus.PASSING.value,
+            "metrics": {
+                "ndcg@5": 1.0,
+                "mrr": 1.0,
+                "recall@10": 1.0,
+                "p95_latency_ms": 1.0,
+                "provider_calls": 0,
+                "pass": True,
+            },
+            "metadata": {
+                "tenant_id": "default",
+                "capability_id": capability_id,
+                "config_fingerprint": "config:test",
+                "model_fingerprint": "model:test",
+                "corpus_fingerprint": "corpus:test",
+                "schema_revision": "schema:test",
+                "code_revision": "code:test",
+                "required_metrics": ["ndcg", "mrr", "recall"],
+                "threshold_version": "retrieval_quality.v1",
+                "metric_thresholds": {"min_ndcg": 1.0, "min_mrr": 1.0, "min_recall": 1.0},
+                "pass_explicit": True,
+                "validation_tier": "candidate_runtime_real_provider",
+                "real_provider_validation": True,
+                "promotion_eligible": True,
+                "controlled_degradation_detected": True,
+                "feature_exercised": True,
+            },
+        }
+    }
 
 
 def test_gated_feature_defaults_off_until_eval_gate_passes() -> None:
@@ -26,11 +73,52 @@ def test_gated_feature_defaults_off_until_eval_gate_passes() -> None:
     allowed = resolve_capability(
         "hyde",
         config=config,
-        eval_gate_status={"eval.hyde.retrieval_quality": GateStatus.PASSING},
+        eval_gate_status=_passing_gate("hyde", "eval.hyde.retrieval_quality"),
+        eval_gate_binding=_gate_binding("hyde"),
     )
 
     assert allowed.enabled is True
     assert allowed.reason == "enabled"
+
+
+def test_passing_gate_status_without_metadata_does_not_promote() -> None:
+    resolution = resolve_capability(
+        "hyde",
+        config=RAGConfig(rag_hyde_enabled=True),
+        eval_gate_status={"eval.hyde.retrieval_quality": GateStatus.PASSING},
+    )
+
+    assert resolution.enabled is False
+    assert resolution.gate_status == GateStatus.PASSING.value
+    assert resolution.reason == "eval_gate_metadata_missing"
+
+
+def test_advanced_beta_config_flags_default_off() -> None:
+    fields = RAGConfig.model_fields
+
+    for field_name in (
+        "rag_hyde_enabled",
+        "rag_query_expansion_enabled",
+        "rag_multistage_rerank_enabled",
+        "rag_diversity_enabled",
+        "rag_multimodal_embedding_enabled",
+    ):
+        assert fields[field_name].default is False
+
+
+def test_eval_gated_boolean_capabilities_default_off() -> None:
+    fields = RAGConfig.model_fields
+
+    enabled_by_default = {
+        capability_id: capability.config_flag
+        for capability_id, capability in CAPABILITY_REGISTRY.items()
+        if capability.requires_eval_gate
+        and capability.config_flag is not None
+        and capability.config_flag in fields
+        and fields[capability.config_flag].default is True
+    }
+
+    assert enabled_by_default == {}
 
 
 def test_tenant_override_requires_passing_eval_gate() -> None:
@@ -50,7 +138,8 @@ def test_tenant_override_requires_passing_eval_gate() -> None:
         "hyde",
         config=config,
         tenant_overrides={"hyde": True},
-        eval_gate_status={"eval.hyde.retrieval_quality": "passing"},
+        eval_gate_status=_passing_gate("hyde", "eval.hyde.retrieval_quality"),
+        eval_gate_binding=_gate_binding("hyde"),
     )
     assert allowed.enabled is True
 
@@ -71,7 +160,8 @@ def test_bm25_config_flag_defaults_off_and_requires_eval_gate() -> None:
     enabled_resolution = resolve_capability(
         "bm25",
         config=RAGConfig(rag_bm25_enabled=True),
-        eval_gate_status={"eval.bm25.retrieval_quality": GateStatus.PASSING},
+        eval_gate_status=_passing_gate("bm25", "eval.bm25.retrieval_quality"),
+        eval_gate_binding=_gate_binding("bm25"),
     )
 
     assert enabled_resolution.enabled is True
@@ -85,17 +175,14 @@ def test_global_rollback_disables_gated_feature_capabilities() -> None:
         rag_query_expansion_enabled=True,
         rag_splade_enabled=True,
     )
-    passing_gates = {
-        "eval.hyde.retrieval_quality": GateStatus.PASSING,
-        "eval.query_expansion.retrieval_quality": GateStatus.PASSING,
-        "eval.splade.retrieval_quality": GateStatus.PASSING,
-    }
-
     for capability_id in ("hyde", "query_expansion", "splade"):
         resolution = resolve_capability(
             capability_id,
             config=config,
-            eval_gate_status=passing_gates,
+            eval_gate_status=_passing_gate(
+                capability_id,
+                f"eval.{capability_id}.retrieval_quality",
+            ),
         )
 
         assert resolution.enabled is False
@@ -113,9 +200,9 @@ def test_feature_flag_report_includes_effective_states_and_rollback() -> None:
     report = get_feature_flag_report(
         config,
         eval_gate_status={
-            "eval.hyde.retrieval_quality": "passing",
-            "eval.query_expansion.retrieval_quality": "passing",
-            "eval.splade.retrieval_quality": "passing",
+            **_passing_gate("hyde", "eval.hyde.retrieval_quality"),
+            **_passing_gate("query_expansion", "eval.query_expansion.retrieval_quality"),
+            **_passing_gate("splade", "eval.splade.retrieval_quality"),
         },
     )
 
@@ -179,7 +266,8 @@ async def test_tenant_flag_cannot_override_policy_deny() -> None:
         "web_search",
         config=RAGConfig(),
         tenant_overrides={"web_search": True},
-        eval_gate_status={"eval.web_search.security_quality": GateStatus.PASSING},
+        eval_gate_status=_passing_gate("web_search", "eval.web_search.security_quality"),
+        eval_gate_binding=_gate_binding("web_search"),
         policy_decision=policy_decision,
     )
 

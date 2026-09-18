@@ -16,6 +16,11 @@ from urllib.parse import urlencode
 
 from triple_hybrid_rag.config import RAGConfig, get_settings
 from triple_hybrid_rag.types import EntityType, RelationType
+from triple_hybrid_rag.web.safe_http import (
+    DEFAULT_MAX_RESPONSE_BYTES,
+    fetch_url,
+    normalize_fetch_url,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -534,16 +539,8 @@ class GdeltIngestor:
         return elapsed.total_seconds() >= self._poll_interval
 
     def _get_http_client(self) -> Any:
-        """Return the configured HTTP client, creating one lazily if needed."""
-        if self._http_client is not None:
-            return self._http_client
-
-        import httpx
-
-        return httpx.AsyncClient(
-            timeout=httpx.Timeout(30.0),
-            headers={"User-Agent": "triple-hybrid-rag-gdelt/1.0"},
-        )
+        """Return an explicitly injected HTTP client, when tests provide one."""
+        return self._http_client
 
     async def poll(self) -> GDELTPollResult:
         """Execute one GDELT polling cycle.
@@ -575,18 +572,28 @@ class GdeltIngestor:
                 "format": "json",
                 "maxrecords": "250",
             }
-            url = f"{self._api_endpoint}?{urlencode(params)}"
+            endpoint = normalize_fetch_url(self._api_endpoint)
+            url = f"{endpoint}?{urlencode(params)}"
 
-            if hasattr(client, "__aenter__"):
+            raw_text: bytes | str
+            if client is None:
+                response = await fetch_url(
+                    url,
+                    timeout_ms=30000,
+                    max_bytes=DEFAULT_MAX_RESPONSE_BYTES,
+                    headers={"User-Agent": "triple-hybrid-rag-gdelt/1.0"},
+                )
+                if response.status >= 400:
+                    raise RuntimeError(f"HTTP {response.status}")
+                raw_text = response.body
+            elif hasattr(client, "__aenter__"):
                 async with client:
-                    response = await client.get(url, follow_redirects=True)
+                    response = await client.get(url, follow_redirects=False)
+                    raw_text = await _read_bounded_response(response)
             else:
-                response = await client.get(url, follow_redirects=True)
+                response = await client.get(url, follow_redirects=False)
+                raw_text = await _read_bounded_response(response)
 
-            if hasattr(response, "raise_for_status"):
-                response.raise_for_status()
-
-            raw_text = await response.aread() if hasattr(response, "aread") else response.text
             raw_data = json.loads(raw_text)
 
             events = parse_events(raw_data)
@@ -609,14 +616,20 @@ class GdeltIngestor:
                 polled_at=_utcnow(),
                 message=f"Poll error: {exc}",
             )
-        finally:
-            # Close client if we created it lazily and it supports aclose
-            if self._http_client is None and client is not None:
-                if hasattr(client, "aclose"):
-                    try:
-                        await client.aclose()
-                    except Exception:
-                        pass
+
+
+async def _read_bounded_response(response: Any) -> bytes | str:
+    if hasattr(response, "raise_for_status"):
+        response.raise_for_status()
+    if hasattr(response, "aread"):
+        body = await response.aread()
+        if len(body) > DEFAULT_MAX_RESPONSE_BYTES:
+            raise ValueError("GDELT response exceeds byte limit")
+        return bytes(body)
+    text = str(response.text)
+    if len(text.encode("utf-8")) > DEFAULT_MAX_RESPONSE_BYTES:
+        raise ValueError("GDELT response exceeds byte limit")
+    return text
 
 
 def parse_events(raw_data: dict[str, Any]) -> list[GDELTEvent]:

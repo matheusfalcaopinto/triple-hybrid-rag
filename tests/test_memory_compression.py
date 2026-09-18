@@ -10,9 +10,56 @@ from triple_hybrid_rag.capabilities import (
 )
 from triple_hybrid_rag.config import RAGConfig
 from triple_hybrid_rag.contracts import MemoryRecord, MemoryScope, MemoryStatus
+from triple_hybrid_rag.evaluation.gate_binding import EvalGateBinding
 from triple_hybrid_rag.memory_compression import MemoryCompressor
 
 NOW = datetime(2026, 5, 15, 12, 0, 0)
+
+
+def _gate_binding(capability_id: str = "default") -> EvalGateBinding:
+    _ = capability_id
+    return EvalGateBinding(
+        tenant_id="default",
+        config_fingerprint="config:test",
+        model_fingerprint="model:test",
+        corpus_fingerprint="corpus:test",
+        schema_revision="schema:test",
+        code_revision="code:test",
+    )
+
+
+def _passing_memory_compression_gate() -> dict[str, dict[str, object]]:
+    return {
+        "eval.research.memory_compression.memory_quality": {
+            "status": GateStatus.PASSING.value,
+            "metrics": {
+                "ndcg@5": 1.0,
+                "mrr": 1.0,
+                "recall@10": 1.0,
+                "p95_latency_ms": 1.0,
+                "provider_calls": 0,
+                "pass": True,
+            },
+            "metadata": {
+                "tenant_id": "default",
+                "capability_id": "research.memory_compression",
+                "config_fingerprint": "config:test",
+                "model_fingerprint": "model:test",
+                "corpus_fingerprint": "corpus:test",
+                "schema_revision": "schema:test",
+                "code_revision": "code:test",
+                "required_metrics": ["ndcg", "mrr", "recall"],
+                "threshold_version": "retrieval_quality.v1",
+                "metric_thresholds": {"min_ndcg": 1.0, "min_mrr": 1.0, "min_recall": 1.0},
+                "pass_explicit": True,
+                "validation_tier": "candidate_runtime_real_provider",
+                "real_provider_validation": True,
+                "promotion_eligible": True,
+                "controlled_degradation_detected": True,
+                "feature_exercised": True,
+            },
+        }
+    }
 
 
 def _memory(
@@ -170,6 +217,7 @@ def test_memory_compression_config_and_capability_wiring_is_safe_default() -> No
     enabled = resolve_capability(
         "research.memory_compression",
         config=RAGConfig(rag_memory_compression_enabled=True),
-        eval_gate_status={"eval.research.memory_compression.memory_quality": GateStatus.PASSING},
+        eval_gate_status=_passing_memory_compression_gate(),
+        eval_gate_binding=_gate_binding("research.memory_compression"),
     )
     assert enabled.enabled is True

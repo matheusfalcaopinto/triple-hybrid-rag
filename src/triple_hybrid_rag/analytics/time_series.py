@@ -3,14 +3,15 @@
 The engine is intentionally infrastructure-free:
 - Fits a deterministic vector autoregression with local least-squares algebra.
 - Computes serializable multi-step forecasts and impulse responses from fitted lags.
-- Tests Granger causality with nested OLS residuals and a stable p-value approximation.
+- Tests Granger causality with nested OLS residuals and computes the F survival
+  probability through a native regularized incomplete beta implementation.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from math import exp, isfinite
+from math import exp, isfinite, lgamma, log, log1p
 from typing import Any, cast
 
 import numpy as np
@@ -144,7 +145,9 @@ class GrangerCausalityResult:
             "restricted_rss": _rounded(self.restricted_rss),
             "numerator_degrees_of_freedom": self.numerator_degrees_of_freedom,
             "denominator_degrees_of_freedom": self.denominator_degrees_of_freedom,
-            "method": "nested_ols_f_test_exponential_tail_approximation",
+            "method": "nested_ols_f_test_regularized_beta_survival",
+            "p_value_method": "f_distribution_survival_regularized_incomplete_beta",
+            "p_value_is_approximation": False,
         }
 
 
@@ -179,7 +182,9 @@ def fit_var(config: TimeSeriesAnalysisConfig) -> VARModelFit:
     """Fit a deterministic vector autoregression with ordinary least squares."""
 
     variables, matrix = _series_matrix(config.series)
-    design, targets = _lagged_design(matrix, config.lag_order, include_variables=range(len(variables)))
+    design, targets = _lagged_design(
+        matrix, config.lag_order, include_variables=range(len(variables))
+    )
     beta = _least_squares(design, targets)
     predictions = design @ beta
     residuals = targets - predictions
@@ -215,7 +220,9 @@ def granger_causality_test(config: TimeSeriesAnalysisConfig) -> GrangerCausality
     )
 
     target = unrestricted_targets[:, target_index]
-    unrestricted_residuals = target - unrestricted_design @ _least_squares(unrestricted_design, target)
+    unrestricted_residuals = target - unrestricted_design @ _least_squares(
+        unrestricted_design, target
+    )
     restricted_residuals = target - restricted_design @ _least_squares(restricted_design, target)
     unrestricted_rss = _residual_sum_squares(unrestricted_residuals)
     restricted_rss = _residual_sum_squares(restricted_residuals)
@@ -243,10 +250,14 @@ def impulse_response(fit: VARModelFit, steps: int) -> dict[str, list[dict[str, f
 
     _validate_minimum_int(steps, "steps", minimum=1)
     variable_count = len(fit.variables)
-    responses = np.zeros((steps, variable_count, variable_count), dtype=np.float64)
+    responses: npt.NDArray[np.float64] = np.zeros(
+        (steps, variable_count, variable_count), dtype=np.float64
+    )
     responses[0] = np.eye(variable_count, dtype=np.float64)
     for step in range(1, steps):
-        step_response = np.zeros((variable_count, variable_count), dtype=np.float64)
+        step_response: npt.NDArray[np.float64] = np.zeros(
+            (variable_count, variable_count), dtype=np.float64
+        )
         for lag_index in range(min(fit.lag_order, step)):
             step_response += fit.coefficients[lag_index] @ responses[step - lag_index - 1]
         responses[step] = step_response
@@ -395,7 +406,9 @@ def _reshape_coefficients(
     variable_count: int,
     lag_order: int,
 ) -> npt.NDArray[np.float64]:
-    coefficients = np.zeros((lag_order, variable_count, variable_count), dtype=np.float64)
+    coefficients: npt.NDArray[np.float64] = np.zeros(
+        (lag_order, variable_count, variable_count), dtype=np.float64
+    )
     for lag_index in range(lag_order):
         start = lag_index * variable_count
         end = start + variable_count
@@ -408,11 +421,74 @@ def _residual_sum_squares(residuals: npt.NDArray[np.float64]) -> float:
 
 
 def _f_tail_probability(f_statistic: float, numerator_df: int, denominator_df: int) -> float:
-    if f_statistic <= 0.0:
+    if not isfinite(float(f_statistic)) or f_statistic <= 0.0:
         return 1.0
-    scaled_statistic = float(f_statistic) * numerator_df / max(1, denominator_df)
-    probability = exp(-0.5 * max(0.0, scaled_statistic) * denominator_df)
-    return min(1.0, max(0.0, probability))
+    dfn = float(numerator_df)
+    dfd = float(denominator_df)
+    x = dfd / (dfd + dfn * float(f_statistic))
+    return _regularized_incomplete_beta(x, dfd / 2.0, dfn / 2.0)
+
+
+def _regularized_incomplete_beta(x_value: float, alpha: float, beta: float) -> float:
+    if not 0.0 <= x_value <= 1.0:
+        raise ValueError("x_value must be between 0.0 and 1.0")
+    if alpha <= 0.0 or beta <= 0.0:
+        raise ValueError("alpha and beta must be positive")
+    if x_value == 0.0:
+        return 0.0
+    if x_value == 1.0:
+        return 1.0
+    log_beta_term = (
+        alpha * log(x_value)
+        + beta * log1p(-x_value)
+        - lgamma(alpha)
+        - lgamma(beta)
+        + lgamma(alpha + beta)
+    )
+    front = exp(log_beta_term)
+    if x_value < (alpha + 1.0) / (alpha + beta + 2.0):
+        value = front * _beta_continued_fraction(alpha, beta, x_value) / alpha
+        return min(1.0, max(0.0, value))
+    value = 1.0 - front * _beta_continued_fraction(beta, alpha, 1.0 - x_value) / beta
+    return min(1.0, max(0.0, value))
+
+
+def _beta_continued_fraction(alpha: float, beta: float, x_value: float) -> float:
+    max_iterations = 200
+    fpmin = 1.0e-300
+    qab = alpha + beta
+    qap = alpha + 1.0
+    qam = alpha - 1.0
+    c = 1.0
+    d = 1.0 - qab * x_value / qap
+    if abs(d) < fpmin:
+        d = fpmin
+    d = 1.0 / d
+    h = d
+    for iteration in range(1, max_iterations + 1):
+        m2 = 2 * iteration
+        aa = iteration * (beta - iteration) * x_value / ((qam + m2) * (alpha + m2))
+        d = 1.0 + aa * d
+        if abs(d) < fpmin:
+            d = fpmin
+        c = 1.0 + aa / c
+        if abs(c) < fpmin:
+            c = fpmin
+        d = 1.0 / d
+        h *= d * c
+        aa = -(alpha + iteration) * (qab + iteration) * x_value / ((alpha + m2) * (qap + m2))
+        d = 1.0 + aa * d
+        if abs(d) < fpmin:
+            d = fpmin
+        c = 1.0 + aa / c
+        if abs(c) < fpmin:
+            c = fpmin
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < 3.0e-14:
+            break
+    return h
 
 
 def _coefficient_records(
@@ -457,3 +533,72 @@ def _rounded(value: float) -> float:
     if not isfinite(float(value)):
         return 0.0
     return round(float(value), 10)
+
+
+class GrangerCausalityAnalyzer:
+    """Compatibility facade for all-pairs deterministic Granger analysis."""
+
+    def __init__(
+        self,
+        series: Mapping[str, Sequence[float]],
+        *,
+        lag_order: int = DEFAULT_VAR_LAG_ORDER,
+        p_threshold: float = 0.05,
+        enabled: bool = True,
+    ) -> None:
+        self.series = series
+        self.lag_order = lag_order
+        self.p_threshold = float(p_threshold)
+        self.enabled = enabled
+
+    def analyze(self) -> dict[str, Any]:
+        if not self.enabled:
+            return self._degraded()
+        variables = list(self.series)
+        if len(variables) < 2:
+            return self._degraded()
+        results: list[dict[str, Any]] = []
+        for cause in variables:
+            for target in variables:
+                if cause == target:
+                    continue
+                try:
+                    result = granger_causality_test(
+                        TimeSeriesAnalysisConfig(
+                            series=self.series,
+                            lag_order=self.lag_order,
+                            cause_variable=cause,
+                            target_variable=target,
+                        )
+                    )
+                except ValueError:
+                    return self._degraded()
+                record = result.to_record()
+                record["significant"] = result.p_value <= self.p_threshold
+                results.append(record)
+        validated = [record for record in results if bool(record["significant"])]
+        pruned = [record for record in results if not bool(record["significant"])]
+        return {
+            "engine": "granger_causality_enhanced",
+            "granger_results": results,
+            "validated_edges": validated,
+            "pruned_edges": pruned,
+            "total_pairs_tested": len(results),
+            "external_services_used": False,
+        }
+
+    def validate_temporal_edges(self) -> dict[str, Any]:
+        if not self.enabled:
+            return self._degraded()
+        result = self.analyze()
+        if result.get("status") == "degraded":
+            return result
+        return {
+            "validated_edges": result["validated_edges"],
+            "pruned_edges": result["pruned_edges"],
+            "external_services_used": False,
+        }
+
+    @staticmethod
+    def _degraded() -> dict[str, Any]:
+        return {"status": "degraded", "empty": True, "external_services_used": False}

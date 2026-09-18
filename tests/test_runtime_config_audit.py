@@ -98,24 +98,11 @@ def test_runtime_override_validation_rejects_security_critical_plaintext_secret(
     assert "Secret-like runtime overrides are rejected" in result.errors["OPENAI_API_KEY"]
 
 
-def test_runtime_config_schema_exposes_override_and_audit_contracts() -> None:
+def test_runtime_config_store_is_explicitly_ephemeral_and_schema_neutral() -> None:
     schema = (Path(__file__).resolve().parents[1] / "database" / "schema.sql").read_text(
         encoding="utf-8"
     )
 
-    assert "CREATE TABLE IF NOT EXISTS runtime_config_overrides" in schema
-    assert "CREATE TABLE IF NOT EXISTS config_audit_log" in schema
-    for column in (
-        "id TEXT PRIMARY KEY",
-        "tenant_id TEXT NOT NULL",
-        "config_key TEXT NOT NULL",
-        "config_value JSONB NOT NULL",
-        "set_by TEXT NOT NULL",
-        "set_at TIMESTAMPTZ",
-        "expires_at TIMESTAMPTZ",
-        "previous_value JSONB",
-    ):
-        assert column in schema
-    assert "runtime_config_overrides_active_key_uq" in schema
-    assert "old_value JSONB" in schema
-    assert "new_value JSONB" in schema
+    assert ConfigOverrideStore.persistence_mode == "memory"
+    assert "CREATE TABLE IF NOT EXISTS runtime_config_overrides" not in schema
+    assert "CREATE TABLE IF NOT EXISTS config_audit_log" not in schema

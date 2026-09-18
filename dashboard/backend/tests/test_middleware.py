@@ -12,7 +12,7 @@ from unittest.mock import patch
 from uuid import UUID, uuid4
 
 import pytest
-from fastapi import Request, Response
+from fastapi import HTTPException, Request, Response
 from fastapi.testclient import TestClient
 
 
@@ -119,7 +119,7 @@ def test_cors_preflight_receives_request_id_and_security_headers() -> None:
         response = TestClient(main.app).options(
             "/api/health",
             headers={
-                "Origin": "https://example.invalid",
+                "Origin": "https://127.0.0.1:5173",
                 "Access-Control-Request-Method": "GET",
             },
         )
@@ -131,8 +131,139 @@ def test_cors_preflight_receives_request_id_and_security_headers() -> None:
     assert headers["x-content-type-options"] == "nosniff"
     assert headers["x-frame-options"] == "DENY"
     assert "default-src 'self'" in headers["content-security-policy"]
-    assert "access-control-allow-origin" in headers
+    assert headers["access-control-allow-origin"] == "https://127.0.0.1:5173"
+    assert headers["access-control-allow-credentials"] == "true"
     assert info_mock.call_count == 1
+
+
+def test_htmx_can_be_embedded_only_from_the_same_origin(monkeypatch: pytest.MonkeyPatch) -> None:
+    main = _load_dashboard_main()
+    monkeypatch.setattr(main, "_DASHBOARD_ALLOWED_ORIGINS", ())
+    client = TestClient(main.app)
+
+    htmx_headers = _response_headers(client.get("/htmx/"))
+    assert htmx_headers["x-frame-options"] == "SAMEORIGIN"
+    assert "frame-ancestors 'self'" in htmx_headers["content-security-policy"]
+    assert "default-src 'self'" in htmx_headers["content-security-policy"]
+
+    other_headers = _response_headers(client.get("/htmx-unrelated"))
+    assert other_headers["x-frame-options"] == "DENY"
+    assert "frame-ancestors 'none'" in other_headers["content-security-policy"]
+
+
+def test_htmx_frame_policy_uses_configured_dashboard_origins_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    main = _load_dashboard_main()
+    monkeypatch.setattr(main, "_DASHBOARD_ALLOWED_ORIGINS", ("https://dashboard.example.test",))
+    client = TestClient(main.app)
+    response = client.get("/htmx/", headers={"Origin": "https://untrusted.invalid"})
+    assert "x-frame-options" not in response.headers
+    assert (
+        "frame-ancestors 'self' https://dashboard.example.test"
+        in response.headers["content-security-policy"]
+    )
+    assert "untrusted.invalid" not in response.headers["content-security-policy"]
+    other = client.get("/api/health")
+    assert other.headers["x-frame-options"] == "DENY"
+    assert "frame-ancestors 'none'" in other.headers["content-security-policy"]
+
+
+def test_credentialed_cors_returns_explicit_origin_and_rejects_unknown_origin() -> None:
+    main = _load_dashboard_main()
+    client = TestClient(main.app)
+    response = client.get("/api/health", headers={"Origin": "http://localhost:5173"})
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert response.headers["access-control-allow-credentials"] == "true"
+    assert "Origin" in response.headers["vary"]
+    untrusted = client.options(
+        "/api/health",
+        headers={
+            "Origin": "https://example.invalid",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "x-tenant-id,content-type",
+        },
+    )
+    assert untrusted.status_code == 400
+    assert "access-control-allow-origin" not in untrusted.headers
+
+
+def test_cookie_mutations_reject_untrusted_browser_origin_before_handler() -> None:
+    main = _load_dashboard_main()
+    _register_test_route(main)
+    client = TestClient(main.app, cookies={"thr_session_id": "synthetic-session"})
+    for browser_headers in (
+        {"Origin": "https://untrusted.invalid"},
+        {"Origin": "null"},
+        {"Sec-Fetch-Site": "cross-site"},
+    ):
+        rejected = client.post("/__test__/echo", content=b"abc", headers=browser_headers)
+        assert rejected.status_code == 403
+        assert rejected.json()["detail"]["reason"] == "untrusted_request_origin"
+        assert rejected.headers["x-request-id"]
+    for browser_headers in (
+        {"Origin": "http://localhost:5173"},
+        {"Origin": "http://testserver"},
+        {},
+    ):
+        allowed = client.post("/__test__/echo", content=b"abc", headers=browser_headers)
+        assert allowed.status_code == 200
+        assert allowed.text == "3"
+
+
+@pytest.mark.parametrize("status_code", [429, 503])
+def test_allowed_origin_can_read_early_rate_limit_errors(
+    monkeypatch: pytest.MonkeyPatch, status_code: int
+) -> None:
+    main = _load_dashboard_main()
+
+    def unavailable() -> None:
+        raise HTTPException(status_code=status_code, detail={"reason": "rate_limit_unavailable"})
+
+    async def authorized(_request: Any) -> str:
+        return "synthetic-tenant"
+
+    monkeypatch.setattr(main, "_dashboard_rate_limiter", unavailable)
+    monkeypatch.setattr(main, "_rate_limit_authorized_tenant", authorized)
+    response = TestClient(main.app).get(
+        "/v1/admin/rate-limit/status", headers={"Origin": "http://localhost:5173"}
+    )
+    assert response.status_code == status_code
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert response.headers["access-control-allow-credentials"] == "true"
+    assert "X-Request-ID" in response.headers["access-control-expose-headers"]
+    assert "X-RateLimit-Remaining" in response.headers["access-control-expose-headers"]
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-request-id"]
+
+
+def test_login_rejects_untrusted_origin_without_existing_session() -> None:
+    main = _load_dashboard_main()
+    response = TestClient(main.app).post(
+        "/api/auth/login", json={}, headers={"Origin": "https://untrusted.invalid"}
+    )
+    assert response.status_code == 403
+
+
+def test_https_login_cookie_has_secure_httponly_and_same_site() -> None:
+    from starlette.requests import Request
+
+    main = _load_dashboard_main()
+    response = Response()
+    request = Request(
+        {
+            "type": "http",
+            "scheme": "https",
+            "server": ("localhost", 8009),
+            "path": "/",
+            "headers": [],
+        }
+    )
+    main._auth_set_session_cookie(response, "synthetic-session", request)
+    cookie = response.headers["set-cookie"]
+    assert "Secure" in cookie
+    assert "HttpOnly" in cookie
+    assert "SameSite=lax" in cookie
 
 
 def test_request_id_is_generated_and_sensitive_text_is_redacted_from_access_log() -> None:

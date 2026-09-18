@@ -31,14 +31,12 @@ import hashlib
 import sys
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 from uuid import uuid4
 
 # Rich TUI imports
 from rich.console import Console
-from rich.live import Live
 from rich.panel import Panel
 from rich.progress import (
     BarColumn,
@@ -51,18 +49,17 @@ from rich.progress import (
     TimeRemainingColumn,
 )
 from rich.table import Table
-from rich.text import Text
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from triple_hybrid_rag.config import get_settings, reset_settings
 from triple_hybrid_rag.core.chunker import HierarchicalChunker
-from triple_hybrid_rag.core.embedder import get_embedder, MultimodalEmbedder
+from triple_hybrid_rag.core.embedder import get_embedder
 from triple_hybrid_rag.core.entity_extractor import EntityRelationExtractor
 from triple_hybrid_rag.core.fusion import RRFFusion
-from triple_hybrid_rag.core.reranker import get_reranker, Reranker
-from triple_hybrid_rag.types import ChildChunk, SearchResult, SearchChannel, Modality
+from triple_hybrid_rag.core.reranker import Reranker
+from triple_hybrid_rag.types import Modality, SearchChannel, SearchResult
 
 # Console for rich output
 console = Console()
@@ -73,8 +70,8 @@ TEST_DOCUMENT = """
 
 ## Overview
 
-Triple-Hybrid RAG is a document retrieval system developed by Acme Corporation in 2026. 
-The project lead is Dr. Sarah Chen, who previously worked at Google Research. 
+Triple-Hybrid RAG is a document retrieval system developed by Acme Corporation in 2026.
+The project lead is Dr. Sarah Chen, who previously worked at Google Research.
 The system costs approximately $50,000 per month to operate at scale.
 
 ## Key Components
@@ -108,7 +105,7 @@ Entities include: PERSON, ORGANIZATION, PRODUCT, CLAUSE.
 
 The core team includes:
 - Dr. Sarah Chen (Lead Architect)
-- John Smith (Backend Engineer)  
+- John Smith (Backend Engineer)
 - Maria Garcia (ML Engineer)
 - Bob Johnson (DevOps)
 
@@ -117,22 +114,25 @@ The project is funded by TechVentures Capital with a Series A of $10 million.
 
 TENANT_ID = "test-org"
 
+
 @dataclass
 class StageResult:
     """Result from a pipeline stage."""
+
     name: str
     duration: float
     items_processed: int
     status: str = "✅"
     rate: float = 0.0
-    details: Dict[str, Any] = field(default_factory=dict)
-    error: Optional[str] = None
+    details: dict[str, Any] = field(default_factory=dict)
+    error: str | None = None
+
 
 class PipelineTracker:
     """Tracks pipeline progress and metrics."""
 
     def __init__(self):
-        self.stages: List[StageResult] = []
+        self.stages: list[StageResult] = []
         self.start_time: float = 0
         self.current_stage: str = ""
 
@@ -154,6 +154,7 @@ class PipelineTracker:
     def stages_total(self) -> int:
         return len(self.stages)
 
+
 def create_progress() -> Progress:
     """Create a rich progress bar."""
     return Progress(
@@ -167,6 +168,7 @@ def create_progress() -> Progress:
         console=console,
         transient=True,
     )
+
 
 def create_results_table(tracker: PipelineTracker) -> Table:
     """Create results summary table."""
@@ -189,6 +191,7 @@ def create_results_table(tracker: PipelineTracker) -> Table:
 
     return table
 
+
 def print_header():
     """Print styled header."""
     console.print()
@@ -202,6 +205,7 @@ def print_header():
     )
     console.print()
 
+
 def print_config(config):
     """Print configuration summary."""
     config_table = Table(show_header=False, box=None, padding=(0, 2))
@@ -209,47 +213,60 @@ def print_config(config):
     config_table.add_column("Value", style="green")
 
     config_table.add_row("Database", config.database_url[:50] + "...")
-    
+
     # Show Jina or local embedding provider
-    embed_provider = getattr(config, 'rag_embed_provider', 'local')
-    rerank_provider = getattr(config, 'rag_rerank_provider', 'local')
-    
-    if embed_provider.lower() == 'jina':
+    embed_provider = getattr(config, "rag_embed_provider", "local")
+    rerank_provider = getattr(config, "rag_rerank_provider", "local")
+
+    if embed_provider.lower() == "jina":
         config_table.add_row("Embed Provider", "[cyan]Jina AI (Cloud)[/cyan]")
-        config_table.add_row("Embed Model", getattr(config, 'jina_embed_model', 'jina-embeddings-v4'))
-        config_table.add_row("Embed Dimensions", str(getattr(config, 'jina_embed_dimensions', 1024)))
+        config_table.add_row(
+            "Embed Model", getattr(config, "jina_embed_model", "jina-embeddings-v4")
+        )
+        config_table.add_row(
+            "Embed Dimensions", str(getattr(config, "jina_embed_dimensions", 1024))
+        )
     else:
         config_table.add_row("Embed Provider", "[yellow]Local (vLLM/Ollama)[/yellow]")
         config_table.add_row("Embed API", config.rag_embed_api_base)
         config_table.add_row("Embed Model", config.rag_embed_model)
-    
-    if rerank_provider.lower() == 'jina':
+
+    if rerank_provider.lower() == "jina":
         config_table.add_row("Rerank Provider", "[cyan]Jina AI (Cloud)[/cyan]")
-        config_table.add_row("Rerank Model", getattr(config, 'jina_rerank_model', 'jina-reranker-v3'))
+        config_table.add_row(
+            "Rerank Model", getattr(config, "jina_rerank_model", "jina-reranker-v3")
+        )
     else:
         config_table.add_row("Rerank Provider", "[yellow]Local (vLLM/Ollama)[/yellow]")
         config_table.add_row("Rerank API", config.rag_rerank_api_base)
-    
+
     config_table.add_row("OpenAI Model", config.openai_model)
     config_table.add_row("PuppyGraph", config.puppygraph_bolt_url)
     config_table.add_row("Graph Enabled", str(config.rag_graph_enabled))
-    
+
     # New Phase 1-6 settings
-    hyde_enabled = getattr(config, 'rag_hyde_enabled', False)
-    query_exp_enabled = getattr(config, 'rag_query_expansion_enabled', False)
-    multistage_enabled = getattr(config, 'rag_multistage_rerank_enabled', False)
-    diversity_enabled = getattr(config, 'rag_diversity_enabled', False)
-    
+    hyde_enabled = getattr(config, "rag_hyde_enabled", False)
+    query_exp_enabled = getattr(config, "rag_query_expansion_enabled", False)
+    multistage_enabled = getattr(config, "rag_multistage_rerank_enabled", False)
+    diversity_enabled = getattr(config, "rag_diversity_enabled", False)
+
     config_table.add_row("─" * 15, "─" * 20)
     config_table.add_row("HyDE Enabled", "[green]✓[/green]" if hyde_enabled else "[dim]✗[/dim]")
-    config_table.add_row("Query Expansion", "[green]✓[/green]" if query_exp_enabled else "[dim]✗[/dim]")
-    config_table.add_row("Multi-Stage Rerank", "[green]✓[/green]" if multistage_enabled else "[dim]✗[/dim]")
-    config_table.add_row("Diversity Opt", "[green]✓[/green]" if diversity_enabled else "[dim]✗[/dim]")
+    config_table.add_row(
+        "Query Expansion", "[green]✓[/green]" if query_exp_enabled else "[dim]✗[/dim]"
+    )
+    config_table.add_row(
+        "Multi-Stage Rerank", "[green]✓[/green]" if multistage_enabled else "[dim]✗[/dim]"
+    )
+    config_table.add_row(
+        "Diversity Opt", "[green]✓[/green]" if diversity_enabled else "[dim]✗[/dim]"
+    )
 
     console.print(Panel(config_table, title="Configuration", border_style="blue"))
     console.print()
 
-async def stage_chunking(config, tracker: PipelineTracker) -> Tuple[list, list]:
+
+async def stage_chunking(config, tracker: PipelineTracker) -> tuple[list, list]:
     """Stage 1: Hierarchical Chunking."""
     console.print("[bold cyan]━━━ Stage 1: Chunking[/bold cyan]")
 
@@ -274,16 +291,21 @@ async def stage_chunking(config, tracker: PipelineTracker) -> Tuple[list, list]:
     )
     tracker.add_result(result)
 
-    console.print(f"   [green]✓[/green] Parents: {len(parent_chunks)}, Children: {len(child_chunks)}")
+    console.print(
+        f"   [green]✓[/green] Parents: {len(parent_chunks)}, Children: {len(child_chunks)}"
+    )
     console.print(f"   [green]✓[/green] Rate: {rate:.1f} chunks/s")
     console.print()
 
     return parent_chunks, child_chunks
 
+
 async def stage_embedding(config, child_chunks: list, tracker: PipelineTracker) -> list:
     """Stage 2: Embedding (Jina AI or vLLM)."""
-    embed_provider = getattr(config, 'rag_embed_provider', 'local')
-    provider_label = "[cyan]Jina AI[/cyan]" if embed_provider.lower() == 'jina' else "[yellow]vLLM[/yellow]"
+    embed_provider = getattr(config, "rag_embed_provider", "local")
+    provider_label = (
+        "[cyan]Jina AI[/cyan]" if embed_provider.lower() == "jina" else "[yellow]vLLM[/yellow]"
+    )
     console.print(f"[bold cyan]━━━ Stage 2: Embedding ({provider_label})[/bold cyan]")
 
     embedder = get_embedder(config)
@@ -300,7 +322,7 @@ async def stage_embedding(config, child_chunks: list, tracker: PipelineTracker) 
     rate = len(embeddings) / duration if duration > 0 else 0
 
     # Assign embeddings to chunks
-    for chunk, emb in zip(child_chunks, embeddings):
+    for chunk, emb in zip(child_chunks, embeddings, strict=False):
         chunk.embedding = emb
 
     result = StageResult(
@@ -313,15 +335,18 @@ async def stage_embedding(config, child_chunks: list, tracker: PipelineTracker) 
     tracker.add_result(result)
 
     console.print(f"   [green]✓[/green] Embedded: {len(embeddings)} texts")
-    console.print(f"   [green]✓[/green] Rate: {rate:.1f} texts/s, Dim: {len(embeddings[0]) if embeddings else 0}")
+    console.print(
+        f"   [green]✓[/green] Rate: {rate:.1f} texts/s, Dim: {len(embeddings[0]) if embeddings else 0}"
+    )
     console.print()
 
     await embedder.close()
     return child_chunks
 
-async def stage_ner(config, child_chunks: list, tracker: PipelineTracker) -> Tuple[list, list]:
+
+async def stage_ner(config, child_chunks: list, tracker: PipelineTracker) -> tuple[list, list]:
     """Stage 3: Entity Extraction (NER).
-    
+
     Returns:
         Tuple of (entities, relations)
     """
@@ -329,12 +354,14 @@ async def stage_ner(config, child_chunks: list, tracker: PipelineTracker) -> Tup
 
     if not config.openai_api_key:
         console.print("   [yellow]⚠[/yellow] OPENAI_API_KEY not set, skipping")
-        tracker.add_result(StageResult(
-            name="3. NER",
-            duration=0,
-            items_processed=0,
-            status="⏭️",
-        ))
+        tracker.add_result(
+            StageResult(
+                name="3. NER",
+                duration=0,
+                items_processed=0,
+                status="⏭️",
+            )
+        )
         return [], []
 
     extractor = EntityRelationExtractor(config=config)
@@ -360,7 +387,9 @@ async def stage_ner(config, child_chunks: list, tracker: PipelineTracker) -> Tup
             )
             tracker.add_result(result)
 
-            console.print(f"   [green]✓[/green] Entities: {len(entities)}, Relations: {len(relations)}")
+            console.print(
+                f"   [green]✓[/green] Entities: {len(entities)}, Relations: {len(relations)}"
+            )
             console.print(f"   [green]✓[/green] Duration: {duration:.1f}s")
 
             # Group entities by type
@@ -369,13 +398,17 @@ async def stage_ner(config, child_chunks: list, tracker: PipelineTracker) -> Tup
                 by_type.setdefault(e.entity_type, []).append(e.name)
 
             for etype, names in list(by_type.items())[:4]:
-                console.print(f"   [dim]• {etype}: {', '.join(names[:3])}{'...' if len(names) > 3 else ''}[/dim]")
+                console.print(
+                    f"   [dim]• {etype}: {', '.join(names[:3])}{'...' if len(names) > 3 else ''}[/dim]"
+                )
 
             # Show some relations if any
             if relations:
-                console.print(f"   [dim]Relations:[/dim]")
+                console.print("   [dim]Relations:[/dim]")
                 for rel in relations[:3]:
-                    console.print(f"   [dim]• {rel.subject} --[{rel.relation_type}]--> {rel.object}[/dim]")
+                    console.print(
+                        f"   [dim]• {rel.subject} --[{rel.relation_type}]--> {rel.object}[/dim]"
+                    )
 
             console.print()
             return entities, relations
@@ -383,17 +416,22 @@ async def stage_ner(config, child_chunks: list, tracker: PipelineTracker) -> Tup
         except Exception as e:
             duration = time.perf_counter() - start
             console.print(f"   [red]✗[/red] Error: {e}")
-            tracker.add_result(StageResult(
-                name="3. NER",
-                duration=duration,
-                items_processed=0,
-                status="❌",
-                error=str(e),
-            ))
+            tracker.add_result(
+                StageResult(
+                    name="3. NER",
+                    duration=duration,
+                    items_processed=0,
+                    status="❌",
+                    error=str(e),
+                )
+            )
             console.print()
             return [], []
 
-async def stage_db_storage(config, parent_chunks: list, child_chunks: list, tracker: PipelineTracker) -> Tuple[Optional[str], list]:
+
+async def stage_db_storage(
+    config, parent_chunks: list, child_chunks: list, tracker: PipelineTracker
+) -> tuple[str | None, list]:
     """Stage 4: Database Storage."""
     console.print("[bold cyan]━━━ Stage 4: Database Storage[/bold cyan]")
 
@@ -401,7 +439,9 @@ async def stage_db_storage(config, parent_chunks: list, child_chunks: list, trac
         import asyncpg
     except ImportError:
         console.print("   [yellow]⚠[/yellow] asyncpg not installed")
-        tracker.add_result(StageResult(name="4. DB Storage", duration=0, items_processed=0, status="⏭️"))
+        tracker.add_result(
+            StageResult(name="4. DB Storage", duration=0, items_processed=0, status="⏭️")
+        )
         return None, []
 
     try:
@@ -412,21 +452,35 @@ async def stage_db_storage(config, parent_chunks: list, child_chunks: list, trac
         async with pool.acquire() as conn:
             # Create document
             doc_hash = hashlib.sha256(TEST_DOCUMENT.encode()).hexdigest()
-            document_id = await conn.fetchval("""
+            document_id = await conn.fetchval(
+                """
                 INSERT INTO rag_documents (tenant_id, hash_sha256, file_name, title, ingestion_status)
                 VALUES ($1, $2, $3, $4, $5)
                 ON CONFLICT (tenant_id, hash_sha256) DO UPDATE SET title = EXCLUDED.title
                 RETURNING id
-            """, TENANT_ID, doc_hash, 'test_document.txt', 'Test Document', 'completed')
+            """,
+                TENANT_ID,
+                doc_hash,
+                "test_document.txt",
+                "Test Document",
+                "completed",
+            )
 
             # Insert parent chunks
             parent_ids = []
             for idx, parent in enumerate(parent_chunks):
-                parent_id = await conn.fetchval("""
+                parent_id = await conn.fetchval(
+                    """
                     INSERT INTO rag_parent_chunks (document_id, tenant_id, index_in_document, text, page_start)
                     VALUES ($1, $2, $3, $4, $5)
                     RETURNING id
-                """, document_id, TENANT_ID, idx, parent.text, parent.page_start or 1)
+                """,
+                    document_id,
+                    TENANT_ID,
+                    idx,
+                    parent.text,
+                    parent.page_start or 1,
+                )
                 parent_ids.append(parent_id)
 
             # Insert child chunks
@@ -437,7 +491,8 @@ async def stage_db_storage(config, parent_chunks: list, child_chunks: list, trac
                     content_hash = hashlib.sha256(chunk.text.encode()).hexdigest()[:32]
                     embedding_str = "[" + ",".join(str(x) for x in chunk.embedding) + "]"
 
-                    chunk_id = await conn.fetchval("""
+                    chunk_id = await conn.fetchval(
+                        """
                         INSERT INTO rag_child_chunks (
                             parent_id, document_id, tenant_id, index_in_parent,
                             text, content_hash, embedding_1024, page
@@ -445,7 +500,16 @@ async def stage_db_storage(config, parent_chunks: list, child_chunks: list, trac
                         VALUES ($1, $2, $3, $4, $5, $6, $7::vector, $8)
                         ON CONFLICT (tenant_id, content_hash) DO UPDATE SET text = EXCLUDED.text
                         RETURNING id
-                    """, parent_id, document_id, TENANT_ID, idx, chunk.text, content_hash, embedding_str, chunk.page or 1)
+                    """,
+                        parent_id,
+                        document_id,
+                        TENANT_ID,
+                        idx,
+                        chunk.text,
+                        content_hash,
+                        embedding_str,
+                        chunk.page or 1,
+                    )
                     chunk_ids.append(str(chunk_id))
 
         duration = time.perf_counter() - start
@@ -469,92 +533,128 @@ async def stage_db_storage(config, parent_chunks: list, child_chunks: list, trac
 
     except Exception as e:
         console.print(f"   [red]✗[/red] Error: {e}")
-        tracker.add_result(StageResult(name="4. DB Storage", duration=0, items_processed=0, status="❌", error=str(e)))
+        tracker.add_result(
+            StageResult(
+                name="4. DB Storage", duration=0, items_processed=0, status="❌", error=str(e)
+            )
+        )
         console.print()
         return None, []
 
-async def stage_entity_storage(config, entities: list, relations: list, document_id: str, chunk_ids: list, tracker: PipelineTracker):
+
+async def stage_entity_storage(
+    config,
+    entities: list,
+    relations: list,
+    document_id: str,
+    chunk_ids: list,
+    tracker: PipelineTracker,
+):
     """Stage 5: Entity Storage (Entities + Relations + Mentions)."""
     console.print("[bold cyan]━━━ Stage 5: Entity Storage[/bold cyan]")
 
     if not entities or not chunk_ids:
         console.print("   [yellow]⚠[/yellow] No entities or chunks to store")
-        tracker.add_result(StageResult(name="5. Entity Storage", duration=0, items_processed=0, status="⏭️"))
+        tracker.add_result(
+            StageResult(name="5. Entity Storage", duration=0, items_processed=0, status="⏭️")
+        )
         console.print()
         return
 
     try:
-        import asyncpg
         from uuid import UUID
+
+        import asyncpg
 
         pool = await asyncpg.create_pool(config.database_url, min_size=1, max_size=5)
         start = time.perf_counter()
 
         async with pool.acquire() as conn:
             doc_uuid = UUID(document_id)
-            
+
             # Map canonical_name -> entity_id for relation lookup
-            entity_id_map: Dict[str, UUID] = {}
+            entity_id_map: dict[str, UUID] = {}
             entity_ids = []
 
             # Store entities
             for entity in entities[:20]:  # Increased limit
-                entity_id = await conn.fetchval("""
+                entity_id = await conn.fetchval(
+                    """
                     INSERT INTO rag_entities (tenant_id, document_id, entity_type, name, canonical_name, description)
                     VALUES ($1, $2, $3, $4, $5, $6)
-                    ON CONFLICT (tenant_id, canonical_name) DO UPDATE SET 
+                    ON CONFLICT (tenant_id, canonical_name) DO UPDATE SET
                         name = EXCLUDED.name,
                         description = COALESCE(EXCLUDED.description, rag_entities.description)
                     RETURNING id
-                """, TENANT_ID, doc_uuid, entity.entity_type, entity.name, entity.canonical_name, 
-                    getattr(entity, 'description', None))
+                """,
+                    TENANT_ID,
+                    doc_uuid,
+                    entity.entity_type,
+                    entity.name,
+                    entity.canonical_name,
+                    getattr(entity, "description", None),
+                )
                 entity_ids.append(entity_id)
                 entity_id_map[entity.canonical_name] = entity_id
 
             # Store mentions with proper mapping
             mentions = 0
             chunk_uuid_list = [UUID(cid) for cid in chunk_ids]
-            
+
             for entity in entities[:20]:
                 entity_id = entity_id_map.get(entity.canonical_name)
                 if not entity_id:
                     continue
-                
+
                 # Try to match chunk_id from entity extraction, fallback to first chunks
-                mention_text = getattr(entity, 'mention_text', None) or entity.name
-                
+                mention_text = getattr(entity, "mention_text", None) or entity.name
+
                 # Link entity to relevant chunks (use first few if no specific chunk_id)
                 for chunk_uuid in chunk_uuid_list[:3]:
-                    await conn.execute("""
+                    await conn.execute(
+                        """
                         INSERT INTO rag_entity_mentions (entity_id, child_chunk_id, document_id, mention_text, confidence)
                         VALUES ($1, $2, $3, $4, $5)
                         ON CONFLICT DO NOTHING
-                    """, entity_id, chunk_uuid, doc_uuid, mention_text, 
-                        getattr(entity, 'confidence', 0.8))
+                    """,
+                        entity_id,
+                        chunk_uuid,
+                        doc_uuid,
+                        mention_text,
+                        getattr(entity, "confidence", 0.8),
+                    )
                     mentions += 1
 
             # Store relations (CRITICAL for PuppyGraph edges!)
             relation_count = 0
             import json
+
             for relation in relations[:30]:  # Store up to 30 relations
                 subject_id = entity_id_map.get(relation.subject)
                 object_id = entity_id_map.get(relation.object)
-                
+
                 if not subject_id or not object_id:
                     continue  # Skip if either entity not found
-                
+
                 # Prepare metadata as JSON string for asyncpg
-                evidence = getattr(relation, 'evidence', None)
+                evidence = getattr(relation, "evidence", None)
                 metadata_dict = {"evidence": evidence} if evidence else {}
                 metadata_json = json.dumps(metadata_dict)
-                
-                await conn.execute("""
+
+                await conn.execute(
+                    """
                     INSERT INTO rag_relations (tenant_id, document_id, relation_type, subject_entity_id, object_entity_id, confidence, metadata)
                     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
                     ON CONFLICT DO NOTHING
-                """, TENANT_ID, doc_uuid, relation.relation_type, subject_id, object_id,
-                    getattr(relation, 'confidence', 0.7),
-                    metadata_json)
+                """,
+                    TENANT_ID,
+                    doc_uuid,
+                    relation.relation_type,
+                    subject_id,
+                    object_id,
+                    getattr(relation, "confidence", 0.7),
+                    metadata_json,
+                )
                 relation_count += 1
 
         duration = time.perf_counter() - start
@@ -568,7 +668,9 @@ async def stage_entity_storage(config, entities: list, relations: list, document
         )
         tracker.add_result(result)
 
-        console.print(f"   [green]✓[/green] Entities: {len(entity_ids)}, Mentions: {mentions}, Relations: {relation_count}")
+        console.print(
+            f"   [green]✓[/green] Entities: {len(entity_ids)}, Mentions: {mentions}, Relations: {relation_count}"
+        )
         console.print()
 
         await pool.close()
@@ -576,94 +678,104 @@ async def stage_entity_storage(config, entities: list, relations: list, document
     except Exception as e:
         console.print(f"   [red]✗[/red] Error: {e}")
         import traceback
+
         traceback.print_exc()
-        tracker.add_result(StageResult(name="5. Entity Storage", duration=0, items_processed=0, status="❌"))
+        tracker.add_result(
+            StageResult(name="5. Entity Storage", duration=0, items_processed=0, status="❌")
+        )
         console.print()
 
-async def stage_hyde_expansion(config, tracker: PipelineTracker) -> Tuple[str, List[str]]:
+
+async def stage_hyde_expansion(config, tracker: PipelineTracker) -> tuple[str, list[str]]:
     """Stage 6: HyDE & Query Expansion (Phase 2 Enhancement)."""
     console.print("[bold cyan]━━━ Stage 6: HyDE & Query Expansion (NEW)[/bold cyan]")
 
     query = "Who is the lead architect and what is their background?"
     hyde_doc = None
     expanded_queries = [query]
-    import httpx
 
     # Test HyDE
-    hyde_enabled = getattr(config, 'rag_hyde_enabled', False)
+    hyde_enabled = getattr(config, "rag_hyde_enabled", False)
     if hyde_enabled and config.openai_api_key:
         try:
-            from triple_hybrid_rag.retrieval import HyDEGenerator, HyDEConfig
-            
+            from triple_hybrid_rag.retrieval import HyDEConfig, HyDEGenerator
+
             hyde_cfg = HyDEConfig(
                 enabled=True,
-                model=getattr(config, 'rag_hyde_model', config.openai_model),
-                temperature=getattr(config, 'rag_hyde_temperature', 0.7),
+                model=getattr(config, "rag_hyde_model", config.openai_model),
+                temperature=getattr(config, "rag_hyde_temperature", 0.7),
                 num_hypotheticals=1,
             )
-            
+
             start = time.perf_counter()
             hyde_gen = HyDEGenerator(config=config, hyde_config=hyde_cfg)
             hyde_result = await hyde_gen.generate(query)
             hyde_duration = time.perf_counter() - start
-            
+
             hyde_doc = hyde_result.primary_hypothetical
             if hyde_doc:
                 console.print(f"   [green]✓[/green] HyDE generated ({hyde_duration:.2f}s)")
                 console.print(f"   [dim]  Doc preview: {hyde_doc[:80]}...[/dim]")
             else:
-                console.print(f"   [yellow]⚠[/yellow] HyDE returned no document")
-            
+                console.print("   [yellow]⚠[/yellow] HyDE returned no document")
+
         except Exception as e:
             console.print(f"   [yellow]⚠[/yellow] HyDE error: {e}")
     else:
-        console.print(f"   [dim]  HyDE: Disabled or no API key[/dim]")
+        console.print("   [dim]  HyDE: Disabled or no API key[/dim]")
 
     # Test Query Expansion
-    query_exp_enabled = getattr(config, 'rag_query_expansion_enabled', False)
+    query_exp_enabled = getattr(config, "rag_query_expansion_enabled", False)
     if query_exp_enabled and config.openai_api_key:
         try:
             from triple_hybrid_rag.retrieval import QueryExpander, QueryExpansionConfig
-            
+
             exp_config = QueryExpansionConfig(
                 enabled=True,
-                num_query_variants=getattr(config, 'rag_query_expansion_num_variants', 3),
+                num_query_variants=getattr(config, "rag_query_expansion_num_variants", 3),
             )
-            
+
             start = time.perf_counter()
             expander = QueryExpander(config=config, expansion_config=exp_config)
             expansion_result = await expander.expand(query)
             exp_duration = time.perf_counter() - start
-            
+
             expanded_queries = expansion_result.all_queries[:5]
-            console.print(f"   [green]✓[/green] Query expanded to {len(expanded_queries)} variants ({exp_duration:.2f}s)")
+            console.print(
+                f"   [green]✓[/green] Query expanded to {len(expanded_queries)} variants ({exp_duration:.2f}s)"
+            )
             for i, q in enumerate(expanded_queries[:3]):
-                console.print(f"   [dim]  [{i+1}] {q[:60]}...[/dim]")
-                
+                console.print(f"   [dim]  [{i + 1}] {q[:60]}...[/dim]")
+
         except Exception as e:
             console.print(f"   [yellow]⚠[/yellow] Query expansion error: {e}")
     else:
-        console.print(f"   [dim]  Query Expansion: Disabled or no API key[/dim]")
+        console.print("   [dim]  Query Expansion: Disabled or no API key[/dim]")
 
     duration = 0.5  # Placeholder for total stage
-    tracker.add_result(StageResult(
-        name="6. HyDE & Query Expansion",
-        duration=duration,
-        items_processed=len(expanded_queries),
-        status="✅" if hyde_doc or len(expanded_queries) > 1 else "⏭️",
-        details={"hyde": hyde_doc is not None, "variants": len(expanded_queries)},
-    ))
+    tracker.add_result(
+        StageResult(
+            name="6. HyDE & Query Expansion",
+            duration=duration,
+            items_processed=len(expanded_queries),
+            status="✅" if hyde_doc or len(expanded_queries) > 1 else "⏭️",
+            details={"hyde": hyde_doc is not None, "variants": len(expanded_queries)},
+        )
+    )
     console.print()
-    
+
     return query, expanded_queries
 
-async def stage_retrieval(config, child_chunks: list, query: str, tracker: PipelineTracker) -> Tuple[list, list, list]:
+
+async def stage_retrieval(
+    config, child_chunks: list, query: str, tracker: PipelineTracker
+) -> tuple[list, list, list]:
     """Stage 7: Triple-Hybrid Retrieval."""
     console.print("[bold cyan]━━━ Stage 7: Retrieval (Lexical + Semantic + Graph)[/bold cyan]")
 
     embedder = get_embedder(config)
     # Use query-specific embedding if Jina
-    if hasattr(embedder, 'embed_query'):
+    if hasattr(embedder, "embed_query"):
         query_embedding = await embedder.embed_query(query)
     else:
         query_embedding = await embedder.embed_text(query)
@@ -674,6 +786,7 @@ async def stage_retrieval(config, child_chunks: list, query: str, tracker: Pipel
 
     try:
         import asyncpg
+
         from triple_hybrid_rag.graph.puppygraph import PuppyGraphClient
         from triple_hybrid_rag.graph.sql_fallback import SQLGraphFallback
 
@@ -683,14 +796,24 @@ async def stage_retrieval(config, child_chunks: list, query: str, tracker: Pipel
         async with pool.acquire() as conn:
             # Semantic search
             query_embedding_str = "[" + ",".join(str(x) for x in query_embedding) + "]"
-            semantic_results = await conn.fetch("""
+            semantic_results = await conn.fetch(
+                """
                 SELECT * FROM rag_semantic_search($1, $2::vector, $3)
-            """, TENANT_ID, query_embedding_str, 5)
+            """,
+                TENANT_ID,
+                query_embedding_str,
+                5,
+            )
 
             # Lexical search
-            lexical_results = await conn.fetch("""
+            lexical_results = await conn.fetch(
+                """
                 SELECT * FROM rag_lexical_search($1, $2, $3)
-            """, TENANT_ID, query, 5)
+            """,
+                TENANT_ID,
+                query,
+                5,
+            )
 
         # Graph search - try PuppyGraph first, fallback to SQL
         if config.rag_graph_enabled:
@@ -711,7 +834,7 @@ async def stage_retrieval(config, child_chunks: list, query: str, tracker: Pipel
 
             except Exception as e:
                 console.print(f"   [yellow]⚠[/yellow] PuppyGraph unavailable: {e}")
-                console.print(f"   [dim]Using SQL fallback...[/dim]")
+                console.print("   [dim]Using SQL fallback...[/dim]")
 
                 graph_fallback = SQLGraphFallback(pool)
                 graph_results = await graph_fallback.search_by_keywords(
@@ -738,8 +861,12 @@ async def stage_retrieval(config, child_chunks: list, query: str, tracker: Pipel
         tracker.add_result(result)
 
         console.print(f"   [green]✓[/green] Query: '{query[:50]}...'")
-        console.print(f"   [green]✓[/green] Semantic: {len(semantic_results)}, Lexical: {len(lexical_results)}, Graph: {len(graph_results)}")
-        console.print(f"   [green]✓[/green] Graph Backend: {'[cyan]PuppyGraph[/cyan]' if puppygraph_used else '[yellow]SQL Fallback[/yellow]'}")
+        console.print(
+            f"   [green]✓[/green] Semantic: {len(semantic_results)}, Lexical: {len(lexical_results)}, Graph: {len(graph_results)}"
+        )
+        console.print(
+            f"   [green]✓[/green] Graph Backend: {'[cyan]PuppyGraph[/cyan]' if puppygraph_used else '[yellow]SQL Fallback[/yellow]'}"
+        )
         console.print()
 
         await pool.close()
@@ -747,29 +874,40 @@ async def stage_retrieval(config, child_chunks: list, query: str, tracker: Pipel
 
     except Exception as e:
         console.print(f"   [red]✗[/red] Error: {e}")
-        tracker.add_result(StageResult(name="7. Retrieval", duration=0, items_processed=0, status="❌", error=str(e)))
+        tracker.add_result(
+            StageResult(
+                name="7. Retrieval", duration=0, items_processed=0, status="❌", error=str(e)
+            )
+        )
         console.print()
         return [], [], []
 
-async def stage_fusion(config, semantic_results: list, lexical_results: list, graph_results: list, tracker: PipelineTracker) -> list:
+
+async def stage_fusion(
+    config,
+    semantic_results: list,
+    lexical_results: list,
+    graph_results: list,
+    tracker: PipelineTracker,
+) -> list:
     """Stage 8: RRF Fusion (with Adaptive Fusion)."""
     console.print("[bold cyan]━━━ Stage 8: RRF Fusion (Adaptive)[/bold cyan]")
 
     if not semantic_results and not lexical_results and not graph_results:
         console.print("   [yellow]⚠[/yellow] No results to fuse")
-        tracker.add_result(StageResult(name="8. RRF Fusion", duration=0, items_processed=0, status="⏭️"))
+        tracker.add_result(
+            StageResult(name="8. RRF Fusion", duration=0, items_processed=0, status="⏭️")
+        )
         console.print()
         return []
 
-    from uuid import UUID
-
     def row_to_result(row, channel: SearchChannel, score_field: str) -> SearchResult:
         result = SearchResult(
-            chunk_id=row['child_id'],
-            parent_id=row['parent_id'],
-            document_id=row['document_id'],
-            text=row['text'],
-            page=row.get('page'),
+            chunk_id=row["child_id"],
+            parent_id=row["parent_id"],
+            document_id=row["document_id"],
+            text=row["text"],
+            page=row.get("page"),
             modality=Modality.TEXT,
             source_channel=channel,
         )
@@ -779,8 +917,12 @@ async def stage_fusion(config, semantic_results: list, lexical_results: list, gr
             result.lexical_score = float(row.get(score_field, 0.0))
         return result
 
-    semantic_search_results = [row_to_result(r, SearchChannel.SEMANTIC, 'similarity') for r in semantic_results]
-    lexical_search_results = [row_to_result(r, SearchChannel.LEXICAL, 'rank') for r in lexical_results]
+    semantic_search_results = [
+        row_to_result(r, SearchChannel.SEMANTIC, "similarity") for r in semantic_results
+    ]
+    lexical_search_results = [
+        row_to_result(r, SearchChannel.LEXICAL, "rank") for r in lexical_results
+    ]
 
     fusion = RRFFusion(config=config)
 
@@ -805,11 +947,12 @@ async def stage_fusion(config, semantic_results: list, lexical_results: list, gr
 
     console.print(f"   [green]✓[/green] Fused: {len(fused_results)} results")
     for i, r in enumerate(fused_results[:3]):
-        channels = r.metadata.get('source_channels', [])
-        console.print(f"   [dim]• [{i+1}] RRF={r.rrf_score:.4f} channels={channels}[/dim]")
+        channels = r.metadata.get("source_channels", [])
+        console.print(f"   [dim]• [{i + 1}] RRF={r.rrf_score:.4f} channels={channels}[/dim]")
     console.print()
 
     return fused_results
+
 
 async def stage_reranker(config, fused_results: list, query: str, tracker: PipelineTracker) -> list:
     """Stage 9: Multi-Stage Reranking (Phase 2 Enhancement)."""
@@ -817,37 +960,41 @@ async def stage_reranker(config, fused_results: list, query: str, tracker: Pipel
 
     if not fused_results:
         console.print("   [yellow]⚠[/yellow] No results to rerank")
-        tracker.add_result(StageResult(name="9. Multi-Stage Rerank", duration=0, items_processed=0, status="⏭️"))
+        tracker.add_result(
+            StageResult(name="9. Multi-Stage Rerank", duration=0, items_processed=0, status="⏭️")
+        )
         console.print()
         return []
 
     # Check if multi-stage reranking is enabled
-    multistage_enabled = getattr(config, 'rag_multistage_rerank_enabled', False)
-    
+    multistage_enabled = getattr(config, "rag_multistage_rerank_enabled", False)
+
     if multistage_enabled:
-        console.print(f"   [dim]  Multi-stage reranking enabled[/dim]")
-        
+        console.print("   [dim]  Multi-stage reranking enabled[/dim]")
+
         # Test diversity stage (MMR)
         try:
-            from triple_hybrid_rag.retrieval import DiversityOptimizer, DiversityConfig
-            
+            from triple_hybrid_rag.retrieval import DiversityConfig
+
             div_config = DiversityConfig(
                 enabled=True,
-                mmr_lambda=getattr(config, 'rag_diversity_mmr_lambda', 0.7),
-                max_per_document=getattr(config, 'rag_diversity_max_per_document', 3),
+                mmr_lambda=getattr(config, "rag_diversity_mmr_lambda", 0.7),
+                max_per_document=getattr(config, "rag_diversity_max_per_document", 3),
             )
-            
+
             # Apply MMR-like diversity (simplified)
             console.print(f"   [green]✓[/green] Stage 3 (MMR): λ={div_config.mmr_lambda}")
         except Exception as e:
             console.print(f"   [yellow]⚠[/yellow] Diversity stage error: {e}")
-    
+
     # Standard reranking
     reranker = Reranker(config=config)
 
     if not config.rag_rerank_enabled:
         console.print("   [yellow]⚠[/yellow] Reranker disabled")
-        tracker.add_result(StageResult(name="9. Multi-Stage Rerank", duration=0, items_processed=0, status="⏭️"))
+        tracker.add_result(
+            StageResult(name="9. Multi-Stage Rerank", duration=0, items_processed=0, status="⏭️")
+        )
         console.print()
         return fused_results
 
@@ -861,10 +1008,16 @@ async def stage_reranker(config, fused_results: list, query: str, tracker: Pipel
 
     if all(s == 0.0 for s in scores):
         console.print("   [yellow]⚠[/yellow] Reranker returned zeros (server not running?)")
-        console.print("   [dim]Run: vllm serve Qwen/Qwen3-Reranker-2B --port 1235 --task rerank[/dim]")
-        tracker.add_result(StageResult(name="9. Multi-Stage Rerank", duration=duration, items_processed=0, status="⚠️"))
+        console.print(
+            "   [dim]Run: vllm serve Qwen/Qwen3-Reranker-2B --port 1235 --task rerank[/dim]"
+        )
+        tracker.add_result(
+            StageResult(
+                name="9. Multi-Stage Rerank", duration=duration, items_processed=0, status="⚠️"
+            )
+        )
     else:
-        for result, score in zip(fused_results, scores):
+        for result, score in zip(fused_results, scores, strict=False):
             result.rerank_score = score
             result.final_score = score
 
@@ -880,126 +1033,165 @@ async def stage_reranker(config, fused_results: list, query: str, tracker: Pipel
 
         console.print(f"   [green]✓[/green] Reranked: {len(scores)} results")
         for i, r in enumerate(fused_results[:3]):
-            console.print(f"   [dim]• [{i+1}] score={r.rerank_score:.4f} {r.text[:50]}...[/dim]")
+            console.print(f"   [dim]• [{i + 1}] score={r.rerank_score:.4f} {r.text[:50]}...[/dim]")
 
     console.print()
     return fused_results
+
 
 async def stage_diversity(config, fused_results: list, tracker: PipelineTracker) -> list:
     """Stage 10: Diversity Optimization (Phase 2 Enhancement)."""
     console.print("[bold cyan]━━━ Stage 10: Diversity Optimization (NEW)[/bold cyan]")
 
-    diversity_enabled = getattr(config, 'rag_diversity_enabled', False)
-    
+    diversity_enabled = getattr(config, "rag_diversity_enabled", False)
+
     if not fused_results:
         console.print("   [yellow]⚠[/yellow] No results to diversify")
-        tracker.add_result(StageResult(name="10. Diversity Opt", duration=0, items_processed=0, status="⏭️"))
+        tracker.add_result(
+            StageResult(name="10. Diversity Opt", duration=0, items_processed=0, status="⏭️")
+        )
         console.print()
         return []
 
     if not diversity_enabled:
-        console.print(f"   [dim]  Diversity optimization: Disabled[/dim]")
-        tracker.add_result(StageResult(name="10. Diversity Opt", duration=0, items_processed=len(fused_results), status="⏭️"))
+        console.print("   [dim]  Diversity optimization: Disabled[/dim]")
+        tracker.add_result(
+            StageResult(
+                name="10. Diversity Opt", duration=0, items_processed=len(fused_results), status="⏭️"
+            )
+        )
         console.print()
         return fused_results
 
     try:
-        from triple_hybrid_rag.retrieval import DiversityOptimizer, DiversityConfig
-        
+        from triple_hybrid_rag.retrieval import DiversityConfig, DiversityOptimizer
+
         div_config = DiversityConfig(
             enabled=True,
-            mmr_lambda=getattr(config, 'rag_diversity_mmr_lambda', 0.7),
-            max_per_document=getattr(config, 'rag_diversity_max_per_document', 3),
-            max_per_page=getattr(config, 'rag_diversity_max_per_page', 2),
+            mmr_lambda=getattr(config, "rag_diversity_mmr_lambda", 0.7),
+            max_per_document=getattr(config, "rag_diversity_max_per_document", 3),
+            max_per_page=getattr(config, "rag_diversity_max_per_page", 2),
         )
-        
+
         optimizer = DiversityOptimizer(config=div_config)
-        
+
         start = time.perf_counter()
-        
+
         # Use the optimize method which applies source diversity + MMR
         diversity_result = optimizer.optimize(fused_results, top_k=len(fused_results))
         duration = time.perf_counter() - start
-        
+
         diversified = diversity_result.results
-        
-        tracker.add_result(StageResult(
-            name="10. Diversity Opt",
-            duration=duration,
-            items_processed=len(diversified),
-            rate=len(diversified) / duration if duration > 0 else 0,
-            details={
-                "original": len(fused_results),
-                "after_diversity": len(diversified),
-                "diversity_score": diversity_result.diversity_score,
-                "mmr_lambda": div_config.mmr_lambda,
-            },
-        ))
-        
-        console.print(f"   [green]✓[/green] Diversified: {len(fused_results)} → {len(diversified)} results")
-        console.print(f"   [dim]  MMR λ={div_config.mmr_lambda}, diversity={diversity_result.diversity_score:.2f}[/dim]")
+
+        tracker.add_result(
+            StageResult(
+                name="10. Diversity Opt",
+                duration=duration,
+                items_processed=len(diversified),
+                rate=len(diversified) / duration if duration > 0 else 0,
+                details={
+                    "original": len(fused_results),
+                    "after_diversity": len(diversified),
+                    "diversity_score": diversity_result.diversity_score,
+                    "mmr_lambda": div_config.mmr_lambda,
+                },
+            )
+        )
+
+        console.print(
+            f"   [green]✓[/green] Diversified: {len(fused_results)} → {len(diversified)} results"
+        )
+        console.print(
+            f"   [dim]  MMR λ={div_config.mmr_lambda}, diversity={diversity_result.diversity_score:.2f}[/dim]"
+        )
         console.print()
-        
+
         return diversified if diversified else fused_results
-        
+
     except Exception as e:
         console.print(f"   [yellow]⚠[/yellow] Diversity error: {e}")
-        tracker.add_result(StageResult(name="10. Diversity Opt", duration=0, items_processed=0, status="⚠️"))
+        tracker.add_result(
+            StageResult(name="10. Diversity Opt", duration=0, items_processed=0, status="⚠️")
+        )
         console.print()
         return fused_results
+
 
 async def stage_enhanced_pipeline_demo(config, tracker: PipelineTracker):
     """Stage 11: Enhanced Pipeline Components Demo (Phase 4)."""
     console.print("[bold cyan]━━━ Stage 11: Enhanced Pipeline Demo (NEW)[/bold cyan]")
 
     try:
-        from triple_hybrid_rag.pipeline import PipelineBuilder
-        
-        console.print(f"   [green]✓[/green] PipelineBuilder available")
-        console.print(f"   [dim]  Supports: HyDE, Query Expansion, Multi-Stage Rerank[/dim]")
-        console.print(f"   [dim]  Supports: Context Compression, Caching, Observability[/dim]")
-        
+        from triple_hybrid_rag.pipeline import PipelineBuilder  # noqa: F401
+
+        console.print("   [green]✓[/green] PipelineBuilder available")
+        console.print("   [dim]  Supports: HyDE, Query Expansion, Multi-Stage Rerank[/dim]")
+        console.print("   [dim]  Supports: Context Compression, Caching, Observability[/dim]")
+
         # Show what's available
         from triple_hybrid_rag.retrieval import (
-            HyDEGenerator, QueryExpander, MultiStageReranker,
-            DiversityOptimizer, ContextCompressor, QueryCache,
-            RAGObserver, BatchProcessor
+            BatchProcessor,  # noqa: F401
+            ContextCompressor,  # noqa: F401
+            DiversityOptimizer,  # noqa: F401
+            HyDEGenerator,  # noqa: F401
+            MultiStageReranker,  # noqa: F401
+            QueryCache,  # noqa: F401
+            QueryExpander,  # noqa: F401
+            RAGObserver,  # noqa: F401
         )
-        
+
         components = [
-            "HyDEGenerator", "QueryExpander", "MultiStageReranker",
-            "DiversityOptimizer", "ContextCompressor", "QueryCache",
-            "RAGObserver", "BatchProcessor"
+            "HyDEGenerator",
+            "QueryExpander",
+            "MultiStageReranker",
+            "DiversityOptimizer",
+            "ContextCompressor",
+            "QueryCache",
+            "RAGObserver",
+            "BatchProcessor",
         ]
-        
+
         console.print(f"   [green]✓[/green] Phase 2-3 components: {len(components)} available")
-        
+
         # Show advanced components
         from triple_hybrid_rag.retrieval import (
-            SelfRAG, CorrectiveRAG, ParentDocumentRetriever,
-            AgenticRAG, MultimodalRetriever, StreamingRAG
+            AgenticRAG,  # noqa: F401
+            CorrectiveRAG,  # noqa: F401
+            MultimodalRetriever,  # noqa: F401
+            ParentDocumentRetriever,  # noqa: F401
+            SelfRAG,  # noqa: F401
+            StreamingRAG,  # noqa: F401
         )
-        
+
         advanced = [
-            "SelfRAG", "CorrectiveRAG", "ParentDocumentRetriever",
-            "AgenticRAG", "MultimodalRetriever", "StreamingRAG"
+            "SelfRAG",
+            "CorrectiveRAG",
+            "ParentDocumentRetriever",
+            "AgenticRAG",
+            "MultimodalRetriever",
+            "StreamingRAG",
         ]
-        
+
         console.print(f"   [green]✓[/green] Phase 5-6 components: {len(advanced)} available")
-        
-        tracker.add_result(StageResult(
-            name="11. Enhanced Pipeline",
-            duration=0.01,
-            items_processed=len(components) + len(advanced),
-            status="✅",
-            details={"components": components + advanced},
-        ))
-        
+
+        tracker.add_result(
+            StageResult(
+                name="11. Enhanced Pipeline",
+                duration=0.01,
+                items_processed=len(components) + len(advanced),
+                status="✅",
+                details={"components": components + advanced},
+            )
+        )
+
     except ImportError as e:
         console.print(f"   [yellow]⚠[/yellow] Import error: {e}")
-        tracker.add_result(StageResult(name="11. Enhanced Pipeline", duration=0, items_processed=0, status="⚠️"))
-    
+        tracker.add_result(
+            StageResult(name="11. Enhanced Pipeline", duration=0, items_processed=0, status="⚠️")
+        )
+
     console.print()
+
 
 async def cleanup(config):
     """Clean up test data."""
@@ -1010,7 +1202,10 @@ async def cleanup(config):
 
         pool = await asyncpg.create_pool(config.database_url, min_size=1, max_size=5)
         async with pool.acquire() as conn:
-            await conn.execute("DELETE FROM rag_entity_mentions WHERE entity_id IN (SELECT id FROM rag_entities WHERE tenant_id = $1)", TENANT_ID)
+            await conn.execute(
+                "DELETE FROM rag_entity_mentions WHERE entity_id IN (SELECT id FROM rag_entities WHERE tenant_id = $1)",
+                TENANT_ID,
+            )
             await conn.execute("DELETE FROM rag_relations WHERE tenant_id = $1", TENANT_ID)
             await conn.execute("DELETE FROM rag_entities WHERE tenant_id = $1", TENANT_ID)
             await conn.execute("DELETE FROM rag_child_chunks WHERE tenant_id = $1", TENANT_ID)
@@ -1025,6 +1220,7 @@ async def cleanup(config):
 
     console.print()
 
+
 def print_summary(tracker: PipelineTracker):
     """Print final summary dashboard."""
     console.print()
@@ -1032,7 +1228,9 @@ def print_summary(tracker: PipelineTracker):
     console.print()
 
     # Summary panel
-    status_text = f"[bold green]{tracker.stages_passed}/{tracker.stages_total} stages passed[/bold green]"
+    status_text = (
+        f"[bold green]{tracker.stages_passed}/{tracker.stages_total} stages passed[/bold green]"
+    )
     time_text = f"Total: {tracker.total_duration:.2f}s"
 
     # Check if PuppyGraph was used
@@ -1054,6 +1252,7 @@ def print_summary(tracker: PipelineTracker):
             border_style="green" if tracker.stages_passed == tracker.stages_total else "yellow",
         )
     )
+
 
 async def main():
     """Main entry point."""
@@ -1077,7 +1276,9 @@ async def main():
         entities, relations = await stage_ner(config, child_chunks, tracker)
 
         # Stage 4: DB Storage
-        document_id, chunk_ids = await stage_db_storage(config, parent_chunks, child_chunks, tracker)
+        document_id, chunk_ids = await stage_db_storage(
+            config, parent_chunks, child_chunks, tracker
+        )
 
         # Stage 5: Entity Storage (now includes relations!)
         if document_id:
@@ -1085,17 +1286,23 @@ async def main():
         else:
             console.print("[bold cyan]━━━ Stage 5: Entity Storage[/bold cyan]")
             console.print("   [yellow]⚠[/yellow] No document_id, skipping entity storage")
-            tracker.add_result(StageResult(name="5. Entity Storage", duration=0, items_processed=0, status="⏭️"))
+            tracker.add_result(
+                StageResult(name="5. Entity Storage", duration=0, items_processed=0, status="⏭️")
+            )
             console.print()
 
         # Stage 6: HyDE & Query Expansion (NEW - Phase 2)
         query, expanded_queries = await stage_hyde_expansion(config, tracker)
 
         # Stage 7: Retrieval
-        semantic_results, lexical_results, graph_results = await stage_retrieval(config, child_chunks, query, tracker)
+        semantic_results, lexical_results, graph_results = await stage_retrieval(
+            config, child_chunks, query, tracker
+        )
 
         # Stage 8: Fusion
-        fused_results = await stage_fusion(config, semantic_results, lexical_results, graph_results, tracker)
+        fused_results = await stage_fusion(
+            config, semantic_results, lexical_results, graph_results, tracker
+        )
 
         # Stage 9: Multi-Stage Reranker (Enhanced - Phase 2)
         fused_results = await stage_reranker(config, fused_results, query, tracker)
@@ -1107,17 +1314,19 @@ async def main():
         await stage_enhanced_pipeline_demo(config, tracker)
 
         # Cleanup
-        #await cleanup(config)
+        # await cleanup(config)
 
     except KeyboardInterrupt:
         console.print("\n[yellow]Interrupted[/yellow]")
     except Exception as e:
         console.print(f"\n[red]Error: {e}[/red]")
         import traceback
+
         traceback.print_exc()
 
     print_summary(tracker)
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(asyncio.run(main()))

@@ -17,7 +17,7 @@ import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any
+from typing import Any, cast
 from urllib.parse import urljoin, urlparse
 
 import httpx
@@ -112,7 +112,11 @@ class ErrorTaxonomy:
             Error classification for retry, fatal, or degraded handling.
         """
 
-        if expected_items is not None and actual_items is not None and actual_items < expected_items:
+        if (
+            expected_items is not None
+            and actual_items is not None
+            and actual_items < expected_items
+        ):
             return ErrorClassification(ErrorClass.DEGRADED, "partial_response")
         if response.status_code in self.retryable_statuses:
             return ErrorClassification(ErrorClass.RETRYABLE, f"status_{response.status_code}")
@@ -185,7 +189,10 @@ class CircuitBreaker:
         """Increment failures and open the circuit at the configured threshold."""
 
         self.consecutive_failures += 1
-        if self.state == CircuitState.HALF_OPEN or self.consecutive_failures >= self.failure_threshold:
+        if (
+            self.state == CircuitState.HALF_OPEN
+            or self.consecutive_failures >= self.failure_threshold
+        ):
             self.state = CircuitState.OPEN
             self.opened_at = self.clock()
 
@@ -280,6 +287,7 @@ class InferenceClient:
         self.clock: Clock = clock
         self.sleep: Sleep = sleep
         self.jitter: Jitter = jitter or _default_jitter
+        self._has_injected_transport = transport is not None
         self._metrics: _MetricsRecorder = _MetricsRecorder()
         self._client: httpx.AsyncClient = httpx.AsyncClient(
             timeout=timeout,
@@ -291,7 +299,7 @@ class InferenceClient:
     def is_closed(self) -> bool:
         """Return whether the underlying HTTP client is closed."""
 
-        return self._client.is_closed
+        return cast(bool, self._client.is_closed)
 
     async def aclose(self) -> None:
         """Close the underlying HTTP client."""
@@ -426,7 +434,10 @@ class InferenceClient:
         if parsed.scheme not in {"http", "https"} or not parsed.hostname:
             raise UnsafeTargetError(f"Unsafe inference URL: {url}")
         host = parsed.hostname.rstrip(".").lower()
-        for address in _resolve_host_addresses(host):
+        literal_addresses = _literal_host_addresses(host)
+        if self._has_injected_transport and not literal_addresses and not _is_localhost_name(host):
+            return
+        for address in literal_addresses or _resolve_host_addresses(host):
             if address.is_loopback:
                 if not self.allow_loopback:
                     raise UnsafeTargetError(f"Loopback inference target is not allowed: {host}")
@@ -463,12 +474,11 @@ def _default_jitter(delay: float) -> float:
 
 
 def _resolve_host_addresses(host: str) -> list[ipaddress.IPv4Address | ipaddress.IPv6Address]:
-    try:
-        return [ipaddress.ip_address(host)]
-    except ValueError:
-        pass
+    literal_addresses = _literal_host_addresses(host)
+    if literal_addresses:
+        return literal_addresses
 
-    if host == "localhost" or host.endswith(".localhost"):
+    if _is_localhost_name(host):
         return [ipaddress.ip_address("127.0.0.1")]
 
     try:
@@ -485,6 +495,17 @@ def _resolve_host_addresses(host: str) -> list[ipaddress.IPv4Address | ipaddress
         except ValueError:
             continue
     return addresses
+
+
+def _literal_host_addresses(host: str) -> list[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+    try:
+        return [ipaddress.ip_address(host)]
+    except ValueError:
+        return []
+
+
+def _is_localhost_name(host: str) -> bool:
+    return host == "localhost" or host.endswith(".localhost")
 
 
 def _is_blocked_private_address(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:

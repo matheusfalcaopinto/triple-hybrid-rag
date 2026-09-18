@@ -10,6 +10,10 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import os
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, cast
@@ -40,8 +44,9 @@ class S3ClientProtocol(Protocol):
 class LocalFileObjectStorage:
     """Tenant-scoped content-addressed object storage on the local filesystem."""
 
-    def __init__(self, root: str | Path) -> None:
+    def __init__(self, root: str | Path, *, tenant_id: str | None = None) -> None:
         self.root = Path(root).expanduser().resolve()
+        self.tenant_id = tenant_id
         self.capabilities = ProviderCapabilities(
             provider_name="local-filesystem",
             provider_kind=ProviderKind.STORE,
@@ -59,19 +64,13 @@ class LocalFileObjectStorage:
     async def put_object_with_result(
         self, content: bytes, *, tenant_id: str, name: str
     ) -> ObjectPutResult:
+        _validate_bound_tenant(self.tenant_id, tenant_id)
         checksum = hashlib.sha256(content).hexdigest()
-        safe_tenant = _safe_segment(tenant_id)
+        safe_tenant = _tenant_segment(tenant_id)
         safe_name = _safe_segment(name or "object.bin")
         relative_path = Path(safe_tenant) / checksum[:2] / checksum / safe_name
         object_path = self.root / relative_path
-        existed = object_path.exists()
-
-        if existed:
-            existing = await asyncio.to_thread(object_path.read_bytes)
-            if hashlib.sha256(existing).hexdigest() != checksum:
-                raise FileExistsError(f"object ref collision for {object_path}")
-        else:
-            await asyncio.to_thread(_write_new_object, object_path, content)
+        existed = await asyncio.to_thread(_write_new_object, self.root, relative_path, content)
 
         return ObjectPutResult(
             ref=_local_ref(relative_path),
@@ -86,10 +85,10 @@ class LocalFileObjectStorage:
         if parsed.scheme != "object" or parsed.netloc != "local":
             raise ValueError(f"Unsupported local object ref: {ref}")
         relative_path = Path(unquote(parsed.path.lstrip("/")))
-        object_path = (self.root / relative_path).resolve()
-        if not object_path.is_relative_to(self.root):
+        if relative_path.is_absolute() or not relative_path.parts or ".." in relative_path.parts:
             raise ValueError("Object ref escapes storage root")
-        return await asyncio.to_thread(object_path.read_bytes)
+        _validate_bound_ref_tenant(self.tenant_id, relative_path.parts[0])
+        return await asyncio.to_thread(_read_object, self.root, relative_path)
 
     async def close(self) -> None:
         return None
@@ -105,11 +104,13 @@ class S3CompatibleObjectStorage:
         prefix: str = "",
         endpoint_url: str | None = None,
         client_factory: Any | None = None,
+        tenant_id: str | None = None,
     ) -> None:
         self.bucket = bucket
         self.prefix = prefix.strip("/")
         self.endpoint_url = endpoint_url
         self._client_factory = client_factory
+        self.tenant_id = tenant_id
         self._client: Any | None = None
         self.capabilities = ProviderCapabilities(
             provider_name="s3-compatible",
@@ -122,10 +123,11 @@ class S3CompatibleObjectStorage:
         )
 
     async def put_object(self, content: bytes, *, tenant_id: str, name: str) -> str:
+        _validate_bound_tenant(self.tenant_id, tenant_id)
         checksum = hashlib.sha256(content).hexdigest()
         key = "/".join(
             part
-            for part in (self.prefix, _safe_segment(tenant_id), checksum, _safe_segment(name))
+            for part in (self.prefix, _tenant_segment(tenant_id), checksum, _safe_segment(name))
             if part
         )
         client = self._get_client()
@@ -137,6 +139,7 @@ class S3CompatibleObjectStorage:
         if parsed.scheme != "s3" or parsed.netloc != self.bucket:
             raise ValueError(f"Unsupported S3 object ref: {ref}")
         key = unquote(parsed.path.lstrip("/"))
+        _validate_s3_bound_ref_tenant(self.prefix, self.tenant_id, key)
         response = await _maybe_await(self._get_client().get_object(Bucket=self.bucket, Key=key))
         body = response["Body"]
         data = body.read()
@@ -157,9 +160,67 @@ class S3CompatibleObjectStorage:
         return self._client
 
 
-def _write_new_object(path: Path, content: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(content)
+@contextmanager
+def _object_directory(root: Path, relative: Path, *, create: bool) -> Iterator[int]:
+    """Pin each directory while traversing; never follow tenant-controlled symlinks."""
+    if create:
+        root.mkdir(parents=True, exist_ok=True)
+    descriptor = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        for part in relative.parent.parts:
+            if part in {".", "..", ""}:
+                raise ValueError("Invalid object directory")
+            if create:
+                try:
+                    os.mkdir(part, mode=0o700, dir_fd=descriptor)
+                except FileExistsError:
+                    pass
+            next_descriptor = os.open(
+                part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=descriptor
+            )
+            os.close(descriptor)
+            descriptor = next_descriptor
+        yield descriptor
+    finally:
+        os.close(descriptor)
+
+
+def _read_from_directory(descriptor: int, name: str) -> bytes:
+    file_descriptor = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=descriptor)
+    with os.fdopen(file_descriptor, "rb") as source:
+        return source.read()
+
+
+def _read_object(root: Path, relative: Path) -> bytes:
+    with _object_directory(root, relative, create=False) as descriptor:
+        return _read_from_directory(descriptor, relative.name)
+
+
+def _write_new_object(root: Path, relative: Path, content: bytes) -> bool:
+    """Publish a fully flushed file exclusively; an existing ref is immutable."""
+    with _object_directory(root, relative, create=True) as descriptor:
+        temporary = f".pending-{uuid.uuid4().hex}"
+        file_descriptor = os.open(
+            temporary,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+            mode=0o600,
+            dir_fd=descriptor,
+        )
+        try:
+            with os.fdopen(file_descriptor, "wb") as destination:
+                destination.write(content)
+                destination.flush()
+                os.fsync(destination.fileno())
+            try:
+                os.link(temporary, relative.name, src_dir_fd=descriptor, dst_dir_fd=descriptor)
+            except FileExistsError:
+                if _read_from_directory(descriptor, relative.name) != content:
+                    raise FileExistsError("Object ref collision") from None
+                return True
+            os.fsync(descriptor)
+            return False
+        finally:
+            os.unlink(temporary, dir_fd=descriptor)
 
 
 def _local_ref(relative_path: Path) -> str:
@@ -169,6 +230,40 @@ def _local_ref(relative_path: Path) -> str:
 def _safe_segment(value: str) -> str:
     cleaned = "".join(char if char.isalnum() or char in {"-", "_", "."} else "-" for char in value)
     return cleaned.strip(".-") or "object"
+
+
+def _tenant_segment(value: str) -> str:
+    """Encode rather than normalize identity; old safe tenant paths stay unchanged."""
+    if not value.strip():
+        raise ValueError("tenant_id must be non-empty")
+    if value in {".", ".."}:
+        return "%2E" * len(value)
+    return quote(value, safe="-_.")
+
+
+def _validate_bound_tenant(bound_tenant_id: str | None, tenant_id: str) -> None:
+    if bound_tenant_id is not None and tenant_id != bound_tenant_id:
+        raise PermissionError("object storage tenant mismatch")
+
+
+def _validate_bound_ref_tenant(bound_tenant_id: str | None, ref_tenant_segment: str) -> None:
+    if bound_tenant_id is not None and ref_tenant_segment != _tenant_segment(bound_tenant_id):
+        raise PermissionError("object storage tenant mismatch")
+
+
+def _validate_s3_bound_ref_tenant(prefix: str, bound_tenant_id: str | None, key: str) -> None:
+    if bound_tenant_id is None:
+        return
+    tenant_segment_start = 0
+    if prefix:
+        prefix_with_boundary = f"{prefix}/"
+        if not key.startswith(prefix_with_boundary):
+            raise PermissionError("object storage tenant mismatch")
+        tenant_segment_start = len(prefix_with_boundary)
+    tenant_segment_end = key.find("/", tenant_segment_start)
+    if tenant_segment_end == -1:
+        raise PermissionError("object storage tenant mismatch")
+    _validate_bound_ref_tenant(bound_tenant_id, key[tenant_segment_start:tenant_segment_end])
 
 
 async def _maybe_await(value: Any) -> Any:

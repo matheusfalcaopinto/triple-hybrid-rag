@@ -6,13 +6,15 @@ Shared data classes and types used throughout the library.
 
 from __future__ import annotations
 
+import hashlib
+import posixpath
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 from uuid import UUID, uuid4
-
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # ENUMS
@@ -93,6 +95,220 @@ class SearchChannel(Enum):
     GRAPH = "graph"
 
 
+class SourceKind(Enum):
+    """Canonical source kinds used by document identity contracts."""
+
+    URL = "url"
+    FILE = "file"
+    FEED = "feed"
+    TEXT = "text"
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# DOCUMENT IDENTITY TYPES
+# ═══════════════════════════════════════════════════════════════════════════════
+
+
+IDENTITY_CONTRACT_VERSION = "identity/v1"
+CHUNKER_CONTRACT_VERSION = "chunker/v1"
+_TRACKING_QUERY_PREFIXES = ("utm_",)
+_TRACKING_QUERY_KEYS = {"fbclid", "gclid", "dclid", "mc_cid", "mc_eid"}
+
+
+@dataclass(frozen=True)
+class StableId:
+    """UUID plus the canonical string/hash material that produced it."""
+
+    value: UUID
+    canonical: str
+    sha256_content_hash: str = ""
+
+    def __str__(self) -> str:
+        return str(self.value)
+
+
+@dataclass(frozen=True)
+class DocumentIdentity:
+    """Stable document/source identity pair for a tenant-scoped artifact."""
+
+    document_id: StableId
+    source_id: StableId
+    tenant_id: str
+    source_kind: SourceKind
+    sha256_content_hash: str
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class IdentityConflict:
+    """Same document content observed through two different canonical sources."""
+
+    document_id: StableId
+    existing_source_id: StableId
+    incoming_source_id: StableId
+
+
+def resolve_identity(
+    source: str | Any,
+    *,
+    sha256_content_hash: str,
+    tenant_id: str = "default",
+    source_kind: SourceKind | str = SourceKind.TEXT,
+    feed_guid: str | None = None,
+    feed_url: str | None = None,
+    feed_title: str | None = None,
+) -> DocumentIdentity:
+    """Resolve stable tenant-scoped document and source IDs."""
+
+    kind = _coerce_source_kind(source_kind)
+    canonical_source = _canonicalize_source(
+        source,
+        kind,
+        feed_guid=feed_guid,
+        feed_url=feed_url,
+        feed_title=feed_title,
+    )
+    document_key = f"{tenant_id}:{sha256_content_hash}"
+    source_key = f"{tenant_id}:{kind.value}:{canonical_source}"
+    return DocumentIdentity(
+        document_id=StableId(_uuid_from_key(document_key), document_key, sha256_content_hash),
+        source_id=StableId(_uuid_from_key(source_key), canonical_source),
+        tenant_id=tenant_id,
+        source_kind=kind,
+        sha256_content_hash=sha256_content_hash,
+        metadata={
+            "identity_contract": IDENTITY_CONTRACT_VERSION,
+            "canonical_source": canonical_source,
+            "source_kind": kind.value,
+        },
+    )
+
+
+def identity_conflict(
+    existing: DocumentIdentity, incoming: DocumentIdentity
+) -> IdentityConflict | None:
+    """Return a conflict when same content has different canonical sources."""
+
+    if existing.document_id != incoming.document_id:
+        return None
+    if existing.source_id == incoming.source_id:
+        return None
+    return IdentityConflict(
+        document_id=existing.document_id,
+        existing_source_id=existing.source_id,
+        incoming_source_id=incoming.source_id,
+    )
+
+
+def resolve_chunk_id(
+    *,
+    document_id: UUID,
+    index_in_document: int,
+    text: str,
+    parent_index: int | None = None,
+    index_in_parent: int | None = None,
+    content_hash: str | None = None,
+) -> StableId:
+    """Resolve a stable chunk UUID from document, position, and content."""
+
+    content_hash = content_hash or hashlib.sha256(text.encode("utf-8")).hexdigest()
+    parts = [str(document_id), str(index_in_document), content_hash]
+    if parent_index is not None:
+        parts.append(str(parent_index))
+    if index_in_parent is not None:
+        parts.append(str(index_in_parent))
+    canonical = ":".join(parts)
+    return StableId(_uuid_from_key(canonical), canonical, content_hash)
+
+
+def resolve_chunk_occurrence_id(
+    *,
+    document_id: UUID,
+    chunk_id: UUID,
+    index_in_document: int,
+    text: str,
+    parent_id: UUID | None = None,
+    index_in_parent: int | None = None,
+    chunker_version: str = CHUNKER_CONTRACT_VERSION,
+) -> StableId:
+    """Resolve a stable occurrence UUID without changing shared content identity."""
+
+    content_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    parts = [str(document_id), str(index_in_document), content_hash, chunker_version]
+    if parent_id is not None:
+        parts.append(str(parent_id))
+    if index_in_parent is not None:
+        parts.append(str(index_in_parent))
+    parts.append(str(chunk_id))
+    canonical = ":".join(parts)
+    return StableId(_uuid_from_key(canonical), canonical, content_hash)
+
+
+def _coerce_source_kind(source_kind: SourceKind | str) -> SourceKind:
+    if isinstance(source_kind, SourceKind):
+        return source_kind
+    return SourceKind(str(source_kind).lower())
+
+
+def _canonicalize_source(
+    source: str | Any,
+    kind: SourceKind,
+    *,
+    feed_guid: str | None,
+    feed_url: str | None,
+    feed_title: str | None,
+) -> str:
+    source_text = str(source)
+    if kind == SourceKind.URL:
+        return _canonicalize_url(source_text)
+    if kind == SourceKind.FILE:
+        resolver = getattr(source, "resolve", None)
+        if callable(resolver):
+            return str(resolver())
+
+        from pathlib import Path
+
+        return str(Path(source_text).resolve())
+    if kind == SourceKind.FEED:
+        feed_name = source_text.strip()
+        if feed_guid and feed_guid.strip():
+            return f"feed:{feed_name}:guid:{feed_guid.strip()}"
+        if feed_url and feed_url.strip():
+            return f"feed:{feed_name}:url:{_canonicalize_url(feed_url)}"
+        if feed_title and feed_title.strip():
+            return f"feed:{feed_name}:title:{feed_title.strip()}"
+        return f"feed:{feed_name}"
+    return source_text.strip()
+
+
+def _canonicalize_url(url: str) -> str:
+    split = urlsplit(url.strip())
+    scheme = (split.scheme or "https").lower()
+    host = (split.hostname or "").lower()
+    port = split.port
+    netloc = host
+    if port and not ((scheme == "https" and port == 443) or (scheme == "http" and port == 80)):
+        netloc = f"{host}:{port}"
+    raw_path = unquote(split.path or "/")
+    normalized_path = posixpath.normpath(raw_path)
+    if normalized_path == ".":
+        normalized_path = "/"
+    path = quote(normalized_path, safe="/:@")
+    query_items = [
+        (key, value)
+        for key, value in parse_qsl(split.query, keep_blank_values=True)
+        if key.lower() not in _TRACKING_QUERY_KEYS
+        and not key.lower().startswith(_TRACKING_QUERY_PREFIXES)
+    ]
+    query = urlencode(sorted(query_items), doseq=True)
+    return urlunsplit((scheme, netloc, path, query, ""))
+
+
+def _uuid_from_key(key: str) -> UUID:
+    digest = hashlib.sha256(key.encode("utf-8")).digest()
+    return UUID(bytes=digest[:16], version=5)
+
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # DOCUMENT TYPES
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -114,13 +330,13 @@ class Document:
     file_type: FileType = FileType.UNKNOWN
     mime_type: str = ""
     collection: str = "general"
-    title: Optional[str] = None
-    tags: List[str] = field(default_factory=list)
+    title: str | None = None
+    tags: list[str] = field(default_factory=list)
     ingestion_status: IngestionStatus = IngestionStatus.PENDING
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
     created_at: datetime = field(default_factory=datetime.utcnow)
     updated_at: datetime = field(default_factory=datetime.utcnow)
-    error_message: Optional[str] = None
+    error_message: str | None = None
 
 
 @dataclass
@@ -130,11 +346,11 @@ class PageContent:
     page_number: int
     text: str
     has_images: bool = False
-    image_data: Optional[bytes] = None  # Raw image bytes for OCR/embedding
-    tables: List[str] = field(default_factory=list)  # Markdown tables
+    image_data: bytes | None = None  # Raw image bytes for OCR/embedding
+    tables: list[str] = field(default_factory=list)  # Markdown tables
     is_scanned: bool = False  # True if page appears to be scanned/image-only
-    ocr_confidence: Optional[float] = None
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    ocr_confidence: float | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -144,9 +360,9 @@ class LoadedDocument:
     file_path: str
     file_type: FileType
     file_hash: str
-    pages: List[PageContent]
-    metadata: Dict[str, Any] = field(default_factory=dict)
-    error: Optional[str] = None
+    pages: list[PageContent]
+    metadata: dict[str, Any] = field(default_factory=dict)
+    error: str | None = None
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -170,15 +386,15 @@ class ParentChunk:
     index_in_document: int = 0
     text: str = ""
     token_count: int = 0
-    page_start: Optional[int] = None
-    page_end: Optional[int] = None
-    section_heading: Optional[str] = None
-    ocr_confidence: Optional[float] = None
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    page_start: int | None = None
+    page_end: int | None = None
+    section_heading: str | None = None
+    ocr_confidence: float | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
     created_at: datetime = field(default_factory=datetime.utcnow)
 
     # Child chunks (populated during retrieval)
-    children: List["ChildChunk"] = field(default_factory=list)
+    children: list[ChildChunk] = field(default_factory=list)
 
 
 @dataclass
@@ -192,29 +408,30 @@ class ChildChunk:
     """
 
     id: UUID = field(default_factory=uuid4)
+    occurrence_id: UUID | None = None
     parent_id: UUID = field(default_factory=uuid4)
     document_id: UUID = field(default_factory=uuid4)
     tenant_id: str = ""
     index_in_parent: int = 0
     text: str = ""
     token_count: int = 0
-    start_char_offset: Optional[int] = None
-    end_char_offset: Optional[int] = None
-    page: Optional[int] = None
+    start_char_offset: int | None = None
+    end_char_offset: int | None = None
+    page: int | None = None
     modality: Modality = Modality.TEXT
     content_hash: str = ""  # For deduplication
 
     # Embeddings
-    embedding: Optional[List[float]] = None  # Text embedding (1024d)
-    image_embedding: Optional[List[float]] = None  # Image embedding (1024d)
-    image_data: Optional[bytes] = None  # Raw image for multimodal
+    embedding: list[float] | None = None  # Text embedding (1024d)
+    image_embedding: list[float] | None = None  # Image embedding (1024d)
+    image_data: bytes | None = None  # Raw image for multimodal
 
     # Metadata
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
     created_at: datetime = field(default_factory=datetime.utcnow)
 
     # Parent reference (populated during retrieval)
-    parent: Optional[ParentChunk] = None
+    parent: ParentChunk | None = None
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -232,16 +449,16 @@ class Entity:
 
     id: UUID = field(default_factory=uuid4)
     tenant_id: str = ""
-    document_id: Optional[UUID] = None
+    document_id: UUID | None = None
     entity_type: EntityType = EntityType.CONCEPT
     name: str = ""
     canonical_name: str = ""  # Normalized name for deduplication
-    description: Optional[str] = None
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    description: str | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
     created_at: datetime = field(default_factory=datetime.utcnow)
 
     # Mentions (populated during retrieval)
-    mentions: List["EntityMention"] = field(default_factory=list)
+    mentions: list[EntityMention] = field(default_factory=list)
 
 
 @dataclass
@@ -253,14 +470,15 @@ class EntityMention:
     """
 
     id: UUID = field(default_factory=uuid4)
+    tenant_id: str = ""
     entity_id: UUID = field(default_factory=uuid4)
-    parent_chunk_id: Optional[UUID] = None
-    child_chunk_id: Optional[UUID] = None
-    document_id: Optional[UUID] = None
+    parent_chunk_id: UUID | None = None
+    child_chunk_id: UUID | None = None
+    document_id: UUID | None = None
     mention_text: str = ""
     confidence: float = 1.0
-    char_start: Optional[int] = None
-    char_end: Optional[int] = None
+    char_start: int | None = None
+    char_end: int | None = None
     created_at: datetime = field(default_factory=datetime.utcnow)
 
 
@@ -274,23 +492,26 @@ class Relation:
 
     id: UUID = field(default_factory=uuid4)
     tenant_id: str = ""
-    document_id: Optional[UUID] = None
+    document_id: UUID | None = None
     relation_type: RelationType = RelationType.RELATED_TO
     subject_entity_id: UUID = field(default_factory=uuid4)
     object_entity_id: UUID = field(default_factory=uuid4)
     confidence: float = 1.0
-    source_parent_id: Optional[UUID] = None  # Parent chunk where relation was found
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    source_parent_id: UUID | None = None  # Parent chunk where relation was found
+    metadata: dict[str, Any] = field(default_factory=dict)
     created_at: datetime = field(default_factory=datetime.utcnow)
 
     # Populated during retrieval
-    subject_entity: Optional[Entity] = None
-    object_entity: Optional[Entity] = None
+    subject_entity: Entity | None = None
+    object_entity: Entity | None = None
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # SEARCH & RETRIEVAL TYPES
 # ═══════════════════════════════════════════════════════════════════════════════
+
+
+_SEARCH_RESULT_PARENT_ID_OMITTED = UUID("00000000-0000-4000-8000-000000000518")
 
 
 @dataclass
@@ -302,10 +523,11 @@ class SearchResult:
     """
 
     chunk_id: UUID = field(default_factory=uuid4)
-    parent_id: UUID = field(default_factory=uuid4)
+    occurrence_id: UUID | None = None
+    parent_id: UUID = field(default_factory=lambda: _SEARCH_RESULT_PARENT_ID_OMITTED)
     document_id: UUID = field(default_factory=uuid4)
     text: str = ""
-    page: Optional[int] = None
+    page: int | None = None
     modality: Modality = Modality.TEXT
 
     # Scores from different channels
@@ -315,25 +537,35 @@ class SearchResult:
 
     # Combined scores
     rrf_score: float = 0.0
-    rerank_score: Optional[float] = None
+    rerank_score: float | None = None
     final_score: float = 0.0
 
     # Source channel
     source_channel: SearchChannel = SearchChannel.SEMANTIC
 
     # Additional context
-    title: Optional[str] = None
-    collection: Optional[str] = None
+    title: str | None = None
+    collection: str | None = None
     is_table: bool = False
-    table_context: Optional[str] = None
-    alt_text: Optional[str] = None
-    image_data: Optional[bytes] = None
+    table_context: str | None = None
+    alt_text: str | None = None
+    image_data: bytes | None = None
 
     # Metadata
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     # Parent chunk for context expansion
-    parent_chunk: Optional[ParentChunk] = None
+    parent_chunk: ParentChunk | None = None
+
+    def __post_init__(self) -> None:
+        parent_id_was_omitted = self.parent_id is _SEARCH_RESULT_PARENT_ID_OMITTED
+        object.__setattr__(self, "_parent_id_explicit", not parent_id_was_omitted)
+        if parent_id_was_omitted:
+            generated_parent_id = uuid4()
+            object.__setattr__(self, "parent_id", generated_parent_id)
+            object.__setattr__(self, "_parent_id_generated_default", generated_parent_id)
+        else:
+            object.__setattr__(self, "_parent_id_generated_default", None)
 
 
 @dataclass
@@ -347,7 +579,7 @@ class QueryPlan:
     original_query: str = ""
 
     # Lexical channel
-    keywords: List[str] = field(default_factory=list)
+    keywords: list[str] = field(default_factory=list)
     lexical_top_k: int = 50
 
     # Semantic channel
@@ -355,12 +587,12 @@ class QueryPlan:
     semantic_top_k: int = 100
 
     # Graph channel
-    cypher_query: Optional[str] = None
+    cypher_query: str | None = None
     graph_top_k: int = 50
     requires_graph: bool = False
 
     # Channel weights (can override defaults)
-    weights: Dict[str, float] = field(
+    weights: dict[str, float] = field(
         default_factory=lambda: {
             "lexical": 0.7,
             "semantic": 0.8,
@@ -381,13 +613,13 @@ class RetrievalResult:
     """
 
     query: str = ""
-    query_plan: Optional[QueryPlan] = None
-    results: List[SearchResult] = field(default_factory=list)
+    query_plan: QueryPlan | None = None
+    results: list[SearchResult] = field(default_factory=list)
 
     # Channel-specific results (before fusion)
-    lexical_results: List[SearchResult] = field(default_factory=list)
-    semantic_results: List[SearchResult] = field(default_factory=list)
-    graph_results: List[SearchResult] = field(default_factory=list)
+    lexical_results: list[SearchResult] = field(default_factory=list)
+    semantic_results: list[SearchResult] = field(default_factory=list)
+    graph_results: list[SearchResult] = field(default_factory=list)
 
     # Timing information
     total_duration_ms: float = 0.0
@@ -398,10 +630,10 @@ class RetrievalResult:
     rerank_duration_ms: float = 0.0
 
     # Metadata
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     @property
-    def top_result(self) -> Optional[SearchResult]:
+    def top_result(self) -> SearchResult | None:
         """Get the top result."""
         return self.results[0] if self.results else None
 
@@ -423,16 +655,16 @@ class OCRResult:
     text: str = ""
     confidence: float = 0.0
     has_tables: bool = False
-    tables: List[str] = field(default_factory=list)
+    tables: list[str] = field(default_factory=list)
     mode_used: str = ""
-    error: Optional[str] = None
+    error: str | None = None
     retry_count: int = 0
 
     # Gundam Tiling metadata
     tiles_processed: int = 0
-    tile_confidences: List[float] = field(default_factory=list)
+    tile_confidences: list[float] = field(default_factory=list)
 
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -451,8 +683,8 @@ class IngestionResult:
     entities_extracted: int = 0
     relations_extracted: int = 0
     duration_ms: float = 0.0
-    error: Optional[str] = None
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    error: str | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -469,10 +701,11 @@ class TripleProvenance:
     extraction_method: str = ""
     document_id: str = ""
     chunk_id: str = ""
+    occurrence_id: str = ""
     extractor_id: str = ""
     model_id: str = ""
     provider: str = ""
-    evidence_ids: tuple[str, ...] = field(default_factory=tuple)
+    evidence_ids: list[str] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
@@ -488,10 +721,11 @@ class TripleProvenance:
             extraction_method=str(metadata.get("extraction_method", "")),
             document_id=str(metadata.get("document_id", "")),
             chunk_id=str(metadata.get("chunk_id", "")),
+            occurrence_id=str(metadata.get("occurrence_id", "")),
             extractor_id=str(metadata.get("extractor_id", "")),
             model_id=str(metadata.get("model_id", "")),
             provider=str(metadata.get("provider", "")),
-            evidence_ids=tuple(metadata.get("evidence_ids", []) or []),
+            evidence_ids=list(metadata.get("evidence_ids", []) or []),
             metadata=dict(metadata.get("metadata", {}) or {}),
         )
 
@@ -503,6 +737,7 @@ class TripleProvenance:
             "extraction_method": self.extraction_method,
             "document_id": self.document_id,
             "chunk_id": self.chunk_id,
+            "occurrence_id": self.occurrence_id,
             "extractor_id": self.extractor_id,
             "model_id": self.model_id,
             "provider": self.provider,
@@ -514,8 +749,8 @@ class TripleProvenance:
 class ExtractionResult:
     """Result of entity extraction."""
 
-    entities: List[Entity] = field(default_factory=list)
-    relations: List[Relation] = field(default_factory=list)
-    mentions: List[EntityMention] = field(default_factory=list)
+    entities: list[Entity] = field(default_factory=list)
+    relations: list[Relation] = field(default_factory=list)
+    mentions: list[EntityMention] = field(default_factory=list)
     duration_ms: float = 0.0
-    error: Optional[str] = None
+    error: str | None = None

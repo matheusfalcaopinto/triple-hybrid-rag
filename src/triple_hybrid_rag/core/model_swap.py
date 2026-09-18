@@ -124,7 +124,9 @@ class ModelSwapManager:
     ) -> None:
         self.config: RAGConfig = config or get_settings()
         self.backend: ModelDownloadBackend | None = backend
-        initial_model = active_model or self.config.rag_active_model_variant or self.config.openai_model
+        initial_model = (
+            active_model or self.config.rag_active_model_variant or self.config.openai_model
+        )
         self.state: ModelSwapState = ModelSwapState(
             active_model=initial_model,
             downloaded_models={initial_model},

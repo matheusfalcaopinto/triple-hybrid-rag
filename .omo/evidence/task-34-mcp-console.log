@@ -1,4 +1,0 @@
-Total messages: 2 (Errors: 2, Warnings: 0)
-
-[ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ https://127.0.0.1:8009/api/metrics:0
-[ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ https://127.0.0.1:8009/api/tenants:0

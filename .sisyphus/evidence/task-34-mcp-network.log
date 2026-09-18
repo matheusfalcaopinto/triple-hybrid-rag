@@ -1,4 +1,0 @@
-[GET] https://127.0.0.1:8009/api/metrics => [FAILED] net::ERR_CONNECTION_REFUSED
-[GET] https://127.0.0.1:8009/api/tenants => [FAILED] net::ERR_CONNECTION_REFUSED
-[GET] https://127.0.0.1:8009/api/metrics => [FAILED] net::ERR_CONNECTION_REFUSED
-[GET] https://127.0.0.1:8009/api/tenants => [FAILED] net::ERR_CONNECTION_REFUSED

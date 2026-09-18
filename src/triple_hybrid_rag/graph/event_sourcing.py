@@ -7,11 +7,13 @@ so fact lifecycle changes never require deleting historical graph facts.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import Enum
 from types import MappingProxyType
+from typing import Any, cast
 from uuid import NAMESPACE_URL, uuid5
 
 
@@ -522,7 +524,9 @@ def _resolve_event_type(event_type: GraphEventType | str) -> GraphEventType:
         return GraphEventType(str(event_type))
     except ValueError as exc:
         supported = ", ".join(item.value for item in GraphEventType)
-        raise ValueError(f"unsupported graph event type: {event_type!r}; expected {supported}") from exc
+        raise ValueError(
+            f"unsupported graph event type: {event_type!r}; expected {supported}"
+        ) from exc
 
 
 def _resolve_fact_state(state: GraphFactState | str) -> GraphFactState:
@@ -543,3 +547,255 @@ def _validate_required_text(value: object, field_name: str) -> None:
 def _validate_unit_interval(value: float, field_name: str) -> None:
     if value < 0.0 or value > 1.0:
         raise ValueError(f"{field_name} must be between 0.0 and 1.0")
+
+
+class AuditEventGraphEventStore:
+    """Durable graph-event adapter backed by tenant-scoped audit events.
+
+    The adapter reuses ``rag_audit_events`` instead of introducing a parallel
+    graph-event table. Events remain append-only at the graph contract level:
+    callers append deterministic event ids and replay projections from the
+    stored audit payload after process restart.
+    """
+
+    action = "graph.fact_event.appended"
+
+    def __init__(self, pool: Any) -> None:
+        self.pool = pool
+
+    def bind_connection(self, connection: Any) -> AuditEventGraphEventStore:
+        """Return a store that writes through an already tenant-bound connection."""
+
+        return type(self)(connection)
+
+    async def append_event(self, event: GraphFactEvent) -> GraphFactProjection | None:
+        await _append_graph_audit_event_once(self.pool, action=self.action, event=event)
+        return InMemoryEventSourcedGraph(
+            await self.events_for_topic(event.tenant_id, event.topic_id)
+        ).projection_for_fact(
+            tenant_id=event.tenant_id, topic_id=event.topic_id, fact_id=event.fact_id
+        )
+
+    async def events_for_topic(self, tenant_id: str, topic_id: str) -> tuple[GraphFactEvent, ...]:
+        rows = await _fetch_tenant_rows(
+            self.pool,
+            tenant_id,
+            """
+            SELECT metadata
+            FROM rag_audit_events
+            WHERE tenant_id = $1
+              AND action = $2
+              AND metadata->'graph_event'->>'topic_id' = $3
+            ORDER BY created_at ASC, event_id ASC
+            """,
+            tenant_id,
+            self.action,
+            topic_id,
+        )
+        return tuple(
+            sorted(
+                (
+                    graph_event_from_record(_metadata_payload(row).get("graph_event"))
+                    for row in rows
+                ),
+                key=lambda event: event.replay_key,
+            )
+        )
+
+    async def replay_events(
+        self, *, tenant_id: str, topic_id: str
+    ) -> tuple[GraphFactProjection, ...]:
+        return replay_events(await self.events_for_topic(tenant_id, topic_id), topic_id, tenant_id)
+
+
+async def _append_graph_audit_event_once(pool: Any, *, action: str, event: GraphFactEvent) -> None:
+    from triple_hybrid_rag.contracts import ArtifactKind
+    from triple_hybrid_rag.provenance import (
+        AuditEvent,
+        _acquire_connection,
+        _audit_event_payload,
+        _maybe_transaction,
+    )
+
+    audit_event = AuditEvent(
+        event_id=event.event_id,
+        tenant_id=event.tenant_id,
+        actor=event.actor,
+        action=action,
+        resource_type=ArtifactKind.RELATION,
+        resource_id=event.fact_id,
+        outcome="recorded",
+        created_at=event.occurred_at,
+        metadata={
+            "capability_id": "event_sourced_graph",
+            "graph_event": graph_event_to_record(event),
+        },
+    )
+    stored_metadata = {
+        "payload": _audit_event_payload(audit_event),
+        **dict(audit_event.metadata),
+    }
+    metadata_json = json.dumps(stored_metadata)
+    scoped_pool = _audit_repository_pool(pool, event.tenant_id)
+    async with _acquire_connection(scoped_pool) as conn:
+        async with _maybe_transaction(conn):
+            inserted = await conn.fetchrow(
+                """
+                INSERT INTO rag_audit_events (
+                    event_id, tenant_id, actor, action, resource_type, resource_id, outcome,
+                    metadata, created_at
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9)
+                ON CONFLICT (tenant_id, event_id) DO NOTHING
+                RETURNING metadata
+                """,
+                audit_event.event_id,
+                audit_event.tenant_id,
+                audit_event.actor,
+                audit_event.action,
+                audit_event.resource_type.value,
+                audit_event.resource_id,
+                audit_event.outcome,
+                metadata_json,
+                audit_event.created_at,
+            )
+            if inserted is not None:
+                return
+            existing = await conn.fetchrow(
+                """
+                SELECT actor, action, resource_type, resource_id, outcome, metadata, created_at
+                FROM rag_audit_events
+                WHERE tenant_id = $1 AND event_id = $2
+                FOR UPDATE
+                """,
+                audit_event.tenant_id,
+                audit_event.event_id,
+            )
+            if not _same_graph_audit_event(existing, audit_event, stored_metadata):
+                raise ValueError("graph event already appended with different payload")
+
+
+def _same_graph_audit_event(
+    row: object, expected: Any, expected_metadata: Mapping[str, object]
+) -> bool:
+    values = _row_values(row)
+    if values is None:
+        return False
+    existing_metadata = _metadata_payload(values)
+    return (
+        str(values.get("actor") or "") == str(expected.actor)
+        and str(values.get("action") or "") == str(expected.action)
+        and str(values.get("resource_type") or "") == str(expected.resource_type.value)
+        and str(values.get("resource_id") or "") == str(expected.resource_id)
+        and str(values.get("outcome") or "") == str(expected.outcome)
+        and _canonical_json(existing_metadata) == _canonical_json(expected_metadata)
+    )
+
+
+def _row_values(row: object) -> Mapping[str, object] | None:
+    if isinstance(row, Mapping):
+        return row
+    try:
+        # asyncpg.Record supports dict(record) but does not register as a Mapping.
+        return dict[str, object](cast(Any, row))
+    except (TypeError, ValueError):
+        return None
+
+
+def _canonical_json(value: object) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"))
+
+
+def _audit_repository_pool(pool: Any, tenant_id: str) -> Any:
+    from triple_hybrid_rag.tenant import TenantScopedPool
+
+    if hasattr(pool, "acquire"):
+        return TenantScopedPool(pool, tenant_id)
+    return pool
+
+
+async def _fetch_tenant_rows(pool: Any, tenant_id: str, query: str, *args: object) -> Any:
+    from triple_hybrid_rag.tenant import TenantScopedPool
+
+    if hasattr(pool, "acquire"):
+        return await TenantScopedPool(pool, tenant_id).fetch(query, *args)
+    return await pool.fetch(query, *args)
+
+
+def graph_event_to_record(event: GraphFactEvent) -> dict[str, object]:
+    """Return a JSON-friendly durable representation of one graph event."""
+
+    return {
+        "event_id": event.event_id,
+        "tenant_id": event.tenant_id,
+        "topic_id": event.topic_id,
+        "fact_id": event.fact_id,
+        "event_type": event.event_type.value,
+        "occurred_at": event.occurred_at.isoformat(),
+        "actor": event.actor,
+        "source_id": event.source_id,
+        "confidence": event.confidence,
+        "payload": _jsonable(event.payload),
+        "metadata": _jsonable(event.metadata),
+        "sequence": event.sequence,
+    }
+
+
+def graph_event_from_record(record: object) -> GraphFactEvent:
+    """Restore a graph event from ``graph_event_to_record`` output."""
+
+    if not isinstance(record, Mapping):
+        raise ValueError("graph event audit payload is missing")
+    data = dict(record)
+    payload_obj = data.get("payload")
+    metadata_obj = data.get("metadata")
+    payload = (
+        {str(key): item for key, item in payload_obj.items()}
+        if isinstance(payload_obj, Mapping)
+        else {}
+    )
+    metadata = (
+        {str(key): item for key, item in metadata_obj.items()}
+        if isinstance(metadata_obj, Mapping)
+        else {}
+    )
+    return GraphFactEvent(
+        event_id=str(data.get("event_id") or ""),
+        tenant_id=str(data.get("tenant_id") or ""),
+        topic_id=str(data.get("topic_id") or ""),
+        fact_id=str(data.get("fact_id") or ""),
+        event_type=GraphEventType(str(data.get("event_type") or "")),
+        occurred_at=_payload_datetime(data.get("occurred_at"), default=datetime.utcnow()),
+        actor=str(data.get("actor") or ""),
+        source_id=str(data.get("source_id") or ""),
+        confidence=float(data.get("confidence") or 0.0),
+        payload=payload,
+        metadata=metadata,
+        sequence=int(data.get("sequence") or 0),
+    )
+
+
+def _metadata_payload(row: object) -> Mapping[str, object]:
+    if isinstance(row, Mapping):
+        raw = row.get("metadata")
+    else:
+        try:
+            raw = row["metadata"]  # type: ignore[index]
+        except (KeyError, TypeError, IndexError):
+            raw = getattr(row, "metadata", None)
+    if isinstance(raw, str):
+        try:
+            decoded = json.loads(raw)
+        except json.JSONDecodeError:
+            return {}
+        return decoded if isinstance(decoded, Mapping) else {}
+    return raw if isinstance(raw, Mapping) else {}
+
+
+def _jsonable(value: object) -> object:
+    if isinstance(value, Mapping):
+        return {str(key): _jsonable(item) for key, item in value.items()}
+    if isinstance(value, tuple | list):
+        return [_jsonable(item) for item in value]
+    if isinstance(value, datetime):
+        return value.isoformat()
+    return value

@@ -14,147 +14,172 @@ import sys
 import types
 from pathlib import Path
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
 
 # ── Fixture Jetstream JSON messages ──────────────────────────────────────────
 
-JETSTREAM_COMMIT_CREATE_POST = json.dumps({
-    "kind": "commit",
-    "commit": {
+JETSTREAM_COMMIT_CREATE_POST = json.dumps(
+    {
+        "kind": "commit",
+        "commit": {
+            "did": "did:plc:abc123",
+            "operation": "create",
+            "collection": "app.bsky.feed.post",
+            "record": {
+                "text": "Just deployed a new RAG system with vector embeddings!",
+                "createdAt": "2026-05-15T10:00:00Z",
+                "langs": ["en"],
+            },
+        },
+    }
+)
+
+JETSTREAM_COMMIT_CREATE_POST_TOPIC_MATCH = json.dumps(
+    {
+        "kind": "commit",
+        "commit": {
+            "did": "did:plc:def456",
+            "operation": "create",
+            "collection": "app.bsky.feed.post",
+            "record": {
+                "text": "Looking for the best embeddings model for my RAG pipeline",
+                "createdAt": "2026-05-15T11:00:00Z",
+                "langs": ["en"],
+            },
+        },
+    }
+)
+
+JETSTREAM_COMMIT_CREATE_POST_NO_MATCH = json.dumps(
+    {
+        "kind": "commit",
+        "commit": {
+            "did": "did:plc:ghi789",
+            "operation": "create",
+            "collection": "app.bsky.feed.post",
+            "record": {
+                "text": "Beautiful sunset at the beach today",
+                "createdAt": "2026-05-15T12:00:00Z",
+                "langs": ["en"],
+            },
+        },
+    }
+)
+
+JETSTREAM_COMMIT_UPDATE_POST = json.dumps(
+    {
+        "kind": "commit",
+        "commit": {
+            "did": "did:plc:jkl012",
+            "operation": "update",
+            "collection": "app.bsky.feed.post",
+            "record": {
+                "text": "Updated: my RAG pipeline now uses HyDE too",
+                "createdAt": "2026-05-15T13:00:00Z",
+                "langs": ["en"],
+            },
+        },
+    }
+)
+
+JETSTREAM_COMMIT_DELETE_POST = json.dumps(
+    {
+        "kind": "commit",
+        "commit": {
+            "did": "did:plc:mno345",
+            "operation": "delete",
+            "collection": "app.bsky.feed.post",
+            "record": {
+                "text": "This will be deleted",
+                "createdAt": "2026-05-15T14:00:00Z",
+            },
+        },
+    }
+)
+
+JETSTREAM_COMMIT_NON_POST = json.dumps(
+    {
+        "kind": "commit",
+        "commit": {
+            "did": "did:plc:pqr678",
+            "operation": "create",
+            "collection": "app.bsky.feed.like",
+            "record": {
+                "subject": {"uri": "at://did:plc:abc123/..."},
+                "createdAt": "2026-05-15T15:00:00Z",
+            },
+        },
+    }
+)
+
+JETSTREAM_COMMIT_EMPTY_TEXT = json.dumps(
+    {
+        "kind": "commit",
+        "commit": {
+            "did": "did:plc:stu901",
+            "operation": "create",
+            "collection": "app.bsky.feed.post",
+            "record": {
+                "text": "   ",
+                "createdAt": "2026-05-15T16:00:00Z",
+            },
+        },
+    }
+)
+
+JETSTREAM_COMMIT_NO_RECORD = json.dumps(
+    {
+        "kind": "commit",
+        "commit": {
+            "did": "did:plc:vwx234",
+            "operation": "create",
+            "collection": "app.bsky.feed.post",
+        },
+    }
+)
+
+JETSTREAM_IDENTITY_EVENT = json.dumps(
+    {
+        "kind": "identity",
         "did": "did:plc:abc123",
-        "operation": "create",
-        "collection": "app.bsky.feed.post",
-        "record": {
-            "text": "Just deployed a new RAG system with vector embeddings!",
-            "createdAt": "2026-05-15T10:00:00Z",
-            "langs": ["en"],
-        },
-    },
-})
+        "handle": "user.bsky.social",
+    }
+)
 
-JETSTREAM_COMMIT_CREATE_POST_TOPIC_MATCH = json.dumps({
-    "kind": "commit",
-    "commit": {
-        "did": "did:plc:def456",
-        "operation": "create",
-        "collection": "app.bsky.feed.post",
-        "record": {
-            "text": "Looking for the best embeddings model for my RAG pipeline",
-            "createdAt": "2026-05-15T11:00:00Z",
-            "langs": ["en"],
-        },
-    },
-})
-
-JETSTREAM_COMMIT_CREATE_POST_NO_MATCH = json.dumps({
-    "kind": "commit",
-    "commit": {
-        "did": "did:plc:ghi789",
-        "operation": "create",
-        "collection": "app.bsky.feed.post",
-        "record": {
-            "text": "Beautiful sunset at the beach today",
-            "createdAt": "2026-05-15T12:00:00Z",
-            "langs": ["en"],
-        },
-    },
-})
-
-JETSTREAM_COMMIT_UPDATE_POST = json.dumps({
-    "kind": "commit",
-    "commit": {
-        "did": "did:plc:jkl012",
-        "operation": "update",
-        "collection": "app.bsky.feed.post",
-        "record": {
-            "text": "Updated: my RAG pipeline now uses HyDE too",
-            "createdAt": "2026-05-15T13:00:00Z",
-            "langs": ["en"],
-        },
-    },
-})
-
-JETSTREAM_COMMIT_DELETE_POST = json.dumps({
-    "kind": "commit",
-    "commit": {
-        "did": "did:plc:mno345",
-        "operation": "delete",
-        "collection": "app.bsky.feed.post",
-        "record": {
-            "text": "This will be deleted",
-            "createdAt": "2026-05-15T14:00:00Z",
-        },
-    },
-})
-
-JETSTREAM_COMMIT_NON_POST = json.dumps({
-    "kind": "commit",
-    "commit": {
-        "did": "did:plc:pqr678",
-        "operation": "create",
-        "collection": "app.bsky.feed.like",
-        "record": {
-            "subject": {"uri": "at://did:plc:abc123/..."},
-            "createdAt": "2026-05-15T15:00:00Z",
-        },
-    },
-})
-
-JETSTREAM_COMMIT_EMPTY_TEXT = json.dumps({
-    "kind": "commit",
-    "commit": {
-        "did": "did:plc:stu901",
-        "operation": "create",
-        "collection": "app.bsky.feed.post",
-        "record": {
-            "text": "   ",
-            "createdAt": "2026-05-15T16:00:00Z",
-        },
-    },
-})
-
-JETSTREAM_COMMIT_NO_RECORD = json.dumps({
-    "kind": "commit",
-    "commit": {
-        "did": "did:plc:vwx234",
-        "operation": "create",
-        "collection": "app.bsky.feed.post",
-    },
-})
-
-JETSTREAM_IDENTITY_EVENT = json.dumps({
-    "kind": "identity",
-    "did": "did:plc:abc123",
-    "handle": "user.bsky.social",
-})
-
-JETSTREAM_ACCOUNT_EVENT = json.dumps({
-    "kind": "account",
-    "did": "did:plc:abc123",
-    "active": True,
-})
+JETSTREAM_ACCOUNT_EVENT = json.dumps(
+    {
+        "kind": "account",
+        "did": "did:plc:abc123",
+        "active": True,
+    }
+)
 
 JETSTREAM_MALFORMED_JSON = "this is not valid json {{{"
 
-JETSTREAM_COMMIT_NO_COMMIT_FIELD = json.dumps({
-    "kind": "commit",
-    "time_us": 1700000000000,
-})
+JETSTREAM_COMMIT_NO_COMMIT_FIELD = json.dumps(
+    {
+        "kind": "commit",
+        "time_us": 1700000000000,
+    }
+)
 
-JETSTREAM_POST_WITH_HASHTAGS = json.dumps({
-    "kind": "commit",
-    "commit": {
-        "did": "did:plc:tag001",
-        "operation": "create",
-        "collection": "app.bsky.feed.post",
-        "record": {
-            "text": "#RAG #vector #embeddings check out my new pipeline with @someuser",
-            "createdAt": "2026-05-15T17:00:00Z",
-            "langs": ["en"],
+JETSTREAM_POST_WITH_HASHTAGS = json.dumps(
+    {
+        "kind": "commit",
+        "commit": {
+            "did": "did:plc:tag001",
+            "operation": "create",
+            "collection": "app.bsky.feed.post",
+            "record": {
+                "text": "#RAG #vector #embeddings check out my new pipeline with @someuser",
+                "createdAt": "2026-05-15T17:00:00Z",
+                "langs": ["en"],
+            },
         },
-    },
-})
+    }
+)
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -163,10 +188,14 @@ JETSTREAM_POST_WITH_HASHTAGS = json.dumps({
 def _load_module() -> Any:
     module_path = (
         Path(__file__).resolve().parent.parent
-        / "src" / "triple_hybrid_rag" / "web" / "bluesky_jetstream.py"
+        / "src"
+        / "triple_hybrid_rag"
+        / "web"
+        / "bluesky_jetstream.py"
     )
     spec = importlib.util.spec_from_file_location(
-        "triple_hybrid_rag.web.bluesky_jetstream", str(module_path),
+        "triple_hybrid_rag.web.bluesky_jetstream",
+        str(module_path),
     )
     mod = importlib.util.module_from_spec(spec)
     sys.modules[mod.__name__] = mod
@@ -306,11 +335,13 @@ def test_extract_entities_empty_text(_install_bluesky_module: Any) -> None:
 
 def test_jetstream_record_from_payload(_install_bluesky_module: Any) -> None:
     mod = _install_bluesky_module
-    record = mod.JetstreamRecord.from_payload({
-        "text": "Hello world",
-        "createdAt": "2026-05-15T10:00:00Z",
-        "langs": ["en"],
-    })
+    record = mod.JetstreamRecord.from_payload(
+        {
+            "text": "Hello world",
+            "createdAt": "2026-05-15T10:00:00Z",
+            "langs": ["en"],
+        }
+    )
     assert record.text == "Hello world"
     assert record.created_at == "2026-05-15T10:00:00Z"
     assert record.langs == ("en",)
@@ -335,12 +366,14 @@ def test_jetstream_record_from_payload_no_langs(_install_bluesky_module: Any) ->
 
 def test_jetstream_commit_from_payload(_install_bluesky_module: Any) -> None:
     mod = _install_bluesky_module
-    commit = mod.JetstreamCommit.from_payload({
-        "did": "did:plc:abc123",
-        "operation": "create",
-        "collection": "app.bsky.feed.post",
-        "record": {"text": "Hello world"},
-    })
+    commit = mod.JetstreamCommit.from_payload(
+        {
+            "did": "did:plc:abc123",
+            "operation": "create",
+            "collection": "app.bsky.feed.post",
+            "record": {"text": "Hello world"},
+        }
+    )
     assert commit is not None
     assert commit.operation == "create"
     assert commit.collection == "app.bsky.feed.post"
@@ -356,11 +389,13 @@ def test_jetstream_commit_from_payload_none_on_non_dict(_install_bluesky_module:
 
 def test_jetstream_commit_from_payload_no_record(_install_bluesky_module: Any) -> None:
     mod = _install_bluesky_module
-    commit = mod.JetstreamCommit.from_payload({
-        "did": "did:plc:abc123",
-        "operation": "create",
-        "collection": "app.bsky.feed.post",
-    })
+    commit = mod.JetstreamCommit.from_payload(
+        {
+            "did": "did:plc:abc123",
+            "operation": "create",
+            "collection": "app.bsky.feed.post",
+        }
+    )
     assert commit is not None
     assert commit.record is None
 
@@ -474,12 +509,14 @@ async def test_consumer_consume_yields_matching_posts(_install_bluesky_module: A
     mod = _install_bluesky_module
 
     async def _fake_ws_factory(endpoint: str) -> Any:
-        return mod.FakeWebSocket([
-            JETSTREAM_COMMIT_CREATE_POST,
-            JETSTREAM_COMMIT_CREATE_POST_TOPIC_MATCH,
-            JETSTREAM_COMMIT_CREATE_POST_NO_MATCH,
-            JETSTREAM_IDENTITY_EVENT,
-        ])
+        return mod.FakeWebSocket(
+            [
+                JETSTREAM_COMMIT_CREATE_POST,
+                JETSTREAM_COMMIT_CREATE_POST_TOPIC_MATCH,
+                JETSTREAM_COMMIT_CREATE_POST_NO_MATCH,
+                JETSTREAM_IDENTITY_EVENT,
+            ]
+        )
 
     consumer = mod.BlueskyJetstreamConsumer(
         topics=("rag", "embeddings"),
@@ -501,11 +538,13 @@ async def test_consumer_consume_no_topics_yields_all_posts(_install_bluesky_modu
     mod = _install_bluesky_module
 
     async def _fake_ws_factory(endpoint: str) -> Any:
-        return mod.FakeWebSocket([
-            JETSTREAM_COMMIT_CREATE_POST,
-            JETSTREAM_COMMIT_CREATE_POST_TOPIC_MATCH,
-            JETSTREAM_COMMIT_CREATE_POST_NO_MATCH,
-        ])
+        return mod.FakeWebSocket(
+            [
+                JETSTREAM_COMMIT_CREATE_POST,
+                JETSTREAM_COMMIT_CREATE_POST_TOPIC_MATCH,
+                JETSTREAM_COMMIT_CREATE_POST_NO_MATCH,
+            ]
+        )
 
     consumer = mod.BlueskyJetstreamConsumer(ws_factory=_fake_ws_factory)
     await consumer.connect()
@@ -663,13 +702,15 @@ async def test_consumer_audit_counts_posts(_install_bluesky_module: Any) -> None
     mod = _install_bluesky_module
 
     async def _fake_ws_factory(endpoint: str) -> Any:
-        return mod.FakeWebSocket([
-            JETSTREAM_COMMIT_CREATE_POST,
-            JETSTREAM_COMMIT_CREATE_POST_TOPIC_MATCH,
-            JETSTREAM_COMMIT_CREATE_POST_NO_MATCH,
-            JETSTREAM_IDENTITY_EVENT,
-            JETSTREAM_MALFORMED_JSON,
-        ])
+        return mod.FakeWebSocket(
+            [
+                JETSTREAM_COMMIT_CREATE_POST,
+                JETSTREAM_COMMIT_CREATE_POST_TOPIC_MATCH,
+                JETSTREAM_COMMIT_CREATE_POST_NO_MATCH,
+                JETSTREAM_IDENTITY_EVENT,
+                JETSTREAM_MALFORMED_JSON,
+            ]
+        )
 
     consumer = mod.BlueskyJetstreamConsumer(
         topics=("rag", "embeddings"),
@@ -856,3 +897,91 @@ def test_config_rag_bluesky_jetstream_enabled_override() -> None:
     assert config.rag_bluesky_jetstream_enabled is True
     assert config.rag_bluesky_topics == ["rag", "vector"]
     assert config.rag_bluesky_jetstream_endpoint == "wss://custom.example.com/sub"
+
+
+def test_subscription_endpoint_adds_official_filters_and_cursor(
+    _install_bluesky_module: Any,
+) -> None:
+    mod = _install_bluesky_module
+    endpoint = mod._subscription_endpoint(
+        "wss://jetstream.us-east.bsky.network/xrpc/network.bsky.jetstream.subscribeEvents",
+        collections=("app.bsky.feed.post",),
+        kinds=("commit",),
+        cursor="12345",
+    )
+    assert "collections=app.bsky.feed.post" in endpoint
+    assert "kinds=commit" in endpoint
+    assert "cursor=12345" in endpoint
+
+
+@pytest.mark.asyncio
+async def test_consumer_connect_blocks_disabled_config_before_ws_factory(
+    _install_bluesky_module: Any,
+) -> None:
+    mod = _install_bluesky_module
+    from triple_hybrid_rag.config import RAGConfig
+
+    ws_factory = AsyncMock(return_value=mod.FakeWebSocket([]))
+    consumer = mod.BlueskyJetstreamConsumer(
+        config=RAGConfig(_env_file=None, rag_bluesky_jetstream_enabled=False),
+        ws_factory=ws_factory,
+    )
+
+    with pytest.raises(RuntimeError, match="disabled by configuration"):
+        await consumer.connect()
+    ws_factory.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_consumer_parses_official_v2_payload_uri_revision_and_cursor(
+    _install_bluesky_module: Any,
+) -> None:
+    mod = _install_bluesky_module
+    from triple_hybrid_rag.config import RAGConfig
+
+    message = json.dumps(
+        {
+            "$type": "message",
+            "cursor": "24664288881",
+            "payload": {
+                "$type": "network.bsky.jetstream.subscribeEvents#commit",
+                "did": "did:plc:7e6kocyzb77xkncplrkoojej",
+                "seq": 24664288881,
+                "time": "2026-08-13T06:47:43.959305Z",
+                "operation": "create",
+                "collection": "app.bsky.feed.post",
+                "rkey": "3msx2efqdxs27",
+                "rev": "3msx2efqjtc27",
+                "cid": "bafyreigwnxqttkhzha2ig4io6wwht3qiugtor4ruglceyfdbnyq53a55fe",
+                "record": {
+                    "$type": "app.bsky.feed.post",
+                    "text": "RAG embeddings over Jetstream",
+                    "createdAt": "2026-08-13T06:47:44.859Z",
+                    "langs": ["en"],
+                },
+            },
+        }
+    )
+
+    async def _fake_ws_factory(endpoint: str) -> Any:
+        assert "collections=app.bsky.feed.post" in endpoint
+        assert "kinds=commit" in endpoint
+        assert "cursor=24664288880" in endpoint
+        return mod.FakeWebSocket([message])
+
+    consumer = mod.BlueskyJetstreamConsumer(
+        topics=("rag",),
+        config=RAGConfig(_env_file=None, rag_bluesky_jetstream_enabled=True),
+        ws_factory=_fake_ws_factory,
+        cursor="24664288880",
+    )
+    await consumer.connect()
+    posts = [post async for post in consumer.consume()]
+
+    assert len(posts) == 1
+    assert posts[0].external_id == (
+        "at://did:plc:7e6kocyzb77xkncplrkoojej/app.bsky.feed.post/3msx2efqdxs27"
+    )
+    assert posts[0].source_uri == posts[0].external_id
+    assert posts[0].content_revision == "3msx2efqjtc27"
+    assert posts[0].cursor == "24664288881"

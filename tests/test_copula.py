@@ -17,6 +17,11 @@ from triple_hybrid_rag.analytics import (
     fit_copula,
     run_copula_analysis,
 )
+from triple_hybrid_rag.analytics.copula import (
+    _copula_cdf,
+    _frank_kendall_tau,
+    _frank_theta_from_kendall_tau,
+)
 
 
 class _FakeEncoding:
@@ -152,16 +157,118 @@ def test_all_requested_families_emit_family_specific_records() -> None:
 
     records = [
         run_copula_analysis(left, right, family=family, quantile=0.75).to_record()
-        for family in ["clayton", "gumbel", "student-t"]
+        for family in ["gaussian", "clayton", "gumbel", "frank"]
     ]
 
-    assert [record["family"] for record in records] == ["clayton", "gumbel", "student_t"]
-    clayton_fit = cast(dict[str, Any], records[0]["fit"])
-    gumbel_fit = cast(dict[str, Any], records[1]["fit"])
-    student_fit = cast(dict[str, Any], records[2]["fit"])
+    assert [record["family"] for record in records] == [
+        "gaussian",
+        "clayton",
+        "gumbel",
+        "frank",
+    ]
+    gaussian_fit = cast(dict[str, Any], records[0]["fit"])
+    clayton_fit = cast(dict[str, Any], records[1]["fit"])
+    gumbel_fit = cast(dict[str, Any], records[2]["fit"])
+    frank_fit = cast(dict[str, Any], records[3]["fit"])
+    assert -1.0 < cast(float, gaussian_fit["parameter"]) < 1.0
     assert clayton_fit["parameter"] > 0.0
     assert gumbel_fit["parameter"] >= 1.0
-    assert "degrees_of_freedom" in student_fit
+    assert abs(cast(float, frank_fit["parameter"])) > 0.0
+
+
+def test_gaussian_and_frank_copulas_are_not_silent_approximations() -> None:
+    left, right = _paired_tail_samples()
+
+    gaussian = run_copula_analysis(left, right, family="gaussian", quantile=0.8).to_record()
+    frank = run_copula_analysis(left, right, family="frank", quantile=0.8).to_record()
+
+    assert gaussian["family"] == "gaussian"
+    assert frank["family"] == "frank"
+    assert 0.0 <= cast(float, gaussian["joint_tail_probability"]) <= 1.0
+    assert 0.0 <= cast(float, frank["joint_tail_probability"]) <= 1.0
+    assert cast(dict[str, Any], gaussian["fit"])["method"] == "empirical_ranks_method_of_moments"
+    assert cast(dict[str, Any], frank["fit"])["method"] == "empirical_ranks_method_of_moments"
+
+
+def test_student_t_copula_requires_optional_scipy_without_silent_fallback() -> None:
+    left, right = _paired_tail_samples()
+    try:
+        import scipy  # noqa: F401
+    except ImportError:
+        with pytest.raises(ImportError, match="scipy is required"):
+            run_copula_analysis(left, right, family="student_t", quantile=0.8)
+    else:
+        result = run_copula_analysis(left, right, family="student_t", quantile=0.8)
+        assert result.fit.family == "student_t"
+
+
+def test_frank_copula_supports_negative_dependence_without_clayton_fallback() -> None:
+    left = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    right = list(reversed(left))
+
+    result = run_copula_analysis(left, right, family="frank", quantile=0.75)
+    record = result.to_record()
+    fit = cast(dict[str, Any], record["fit"])
+
+    assert record["family"] == "frank"
+    assert fit["kendall_tau"] < 0.0
+    assert fit["parameter"] < 0.0
+    assert 0.0 <= cast(float, record["joint_tail_probability"]) <= 1.0
+
+
+def test_frank_theta_inversion_reaches_high_positive_and_negative_dependence() -> None:
+    positive_theta = _frank_theta_from_kendall_tau(0.95)
+    negative_theta = _frank_theta_from_kendall_tau(-0.95)
+
+    assert positive_theta > 50.0
+    assert negative_theta < -50.0
+    assert _frank_kendall_tau(positive_theta) == pytest.approx(0.95, abs=1.0e-5)
+    assert _frank_kendall_tau(negative_theta) == pytest.approx(-0.95, abs=1.0e-5)
+
+
+def test_frank_copula_cdf_handles_extreme_open_unit_inputs() -> None:
+    fit = fit_copula([0.05, 0.2, 0.4, 0.7, 0.95], [0.06, 0.22, 0.41, 0.72, 0.96], "frank")
+
+    low = _copula_cdf(fit, 1.0e-10, 1.0e-10)
+    high = _copula_cdf(fit, 1.0 - 1.0e-10, 1.0 - 1.0e-10)
+
+    assert 0.0 <= low <= 1.0e-6
+    assert 1.0 - 1.0e-6 <= high <= 1.0
+
+
+def test_gaussian_copula_matches_scipy_multivariate_normal_oracle() -> None:
+    scipy_stats = pytest.importorskip("scipy.stats")
+    left, right = _paired_tail_samples()
+    result = run_copula_analysis(left, right, family="gaussian", quantile=0.8)
+    rho = result.fit.parameter
+    cutoff = 0.8
+    x_value = scipy_stats.norm.ppf(cutoff)
+    y_value = scipy_stats.norm.ppf(cutoff)
+    oracle = scipy_stats.multivariate_normal(mean=[0.0, 0.0], cov=[[1.0, rho], [rho, 1.0]]).cdf(
+        [x_value, y_value]
+    )
+
+    assert _copula_cdf(result.fit, cutoff, cutoff) == pytest.approx(float(oracle), abs=1.0e-5)
+
+
+def test_student_t_copula_matches_scipy_multivariate_t_oracle() -> None:
+    scipy_stats = pytest.importorskip("scipy.stats")
+    left, right = _paired_tail_samples()
+    result = run_copula_analysis(left, right, family="student_t", quantile=0.8)
+    rho = result.fit.parameter
+    df = result.fit.degrees_of_freedom or 4.0
+    cutoff = 0.8
+    x_value = scipy_stats.t.ppf(cutoff, df)
+    y_value = scipy_stats.t.ppf(cutoff, df)
+    oracle = scipy_stats.multivariate_t.cdf(
+        [x_value, y_value],
+        loc=[0.0, 0.0],
+        shape=[[1.0, rho], [rho, 1.0]],
+        df=df,
+        random_state=42,
+    )
+
+    assert _copula_cdf(result.fit, cutoff, cutoff) == pytest.approx(float(oracle), abs=1.0e-5)
 
 
 def test_copula_analysis_is_deterministic_for_same_inputs() -> None:
@@ -211,7 +318,7 @@ def test_copula_rejects_invalid_inputs_deterministically() -> None:
         CopulaAnalysisConfig(left_samples=[1.0, float("nan"), 3.0], right_samples=[1.0, 2.0, 3.0])
 
     with pytest.raises(ValueError, match="family"):
-        run_copula_analysis(left, right, family="frank")
+        run_copula_analysis(left, right, family="joe")
 
     with pytest.raises(ValueError, match="tail"):
         run_copula_analysis(left, right, tail="middle")
@@ -303,6 +410,7 @@ def test_clayton_copula_parameter_increases_with_dependence() -> None:
 
 
 def test_dashboard_copula_endpoint_returns_v1_json_shape() -> None:
+    pytest.importorskip("scipy.stats")
     main = _load_dashboard_main()
     left, right = _paired_tail_samples()
     request = main.CopulaAnalyticsRequest(

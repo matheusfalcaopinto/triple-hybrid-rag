@@ -14,7 +14,6 @@ from triple_hybrid_rag.analytics.network_analytics import (
 )
 from triple_hybrid_rag.analytics.time_series import GrangerCausalityAnalyzer
 
-
 # ────────────────────────────────────────────────────────────────────────────
 # GrangerCausalityAnalyzer tests
 # ────────────────────────────────────────────────────────────────────────────
@@ -116,6 +115,9 @@ class TestCopulaModels:
 
     def test_fit_student_t_enabled(self) -> None:
         """Student-t copula fit returns valid analysis record."""
+        import pytest
+
+        pytest.importorskip("scipy.stats")
         rng = np.random.default_rng(23)
         x = rng.normal(0, 1, 50).tolist()
         y = 0.9 * np.array(x) + np.array(rng.normal(0, 0.3, 50)).tolist()

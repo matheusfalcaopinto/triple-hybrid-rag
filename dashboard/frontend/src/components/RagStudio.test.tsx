@@ -1,18 +1,21 @@
 /**
  * Unit tests for RagStudio — focuses on the answer section with citation
  * parsing, streaming answer display, and generation status rendering.
- * Mock fetch/EventSource at the global level; avoid live API calls.
+ * Mock fetch at the global level; avoid live API calls.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, cleanup } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, cleanup } from '@testing-library/react';
 import { RagStudio } from './RagStudio';
 
 afterEach(cleanup);
 
-// Mock the hooks/useApi module so useTenant is never called
+// Mock the hooks/useApi module so tests never call a live API.
 vi.mock('../hooks/useApi', () => ({
 	fetchApi: vi.fn(),
+	useFeedback: vi.fn(() => ({
+		submitFeedback: vi.fn(),
+	})),
 	useRetrieval: vi.fn(() => ({
 		data: null,
 		loading: false,
@@ -23,63 +26,23 @@ vi.mock('../hooks/useApi', () => ({
 
 // Mock the tenant context
 vi.mock('../context/useTenant', () => ({
-	useTenant: vi.fn(() => ({ tenantId: 'default' })),
+	useTenant: vi.fn(() => ({ tenantId: 'tenant-x' })),
 }));
 
-// Mock window.EventSource
-class MockEventSource {
-	url: string;
-	_listeners: Map<string, Array<(event: MessageEvent) => void>> = new Map();
-	_wasClosed: boolean = false;
-	readonly CONNECTING: number = 0;
-	readonly OPEN: number = 1;
-	readonly CLOSED: number = 2;
-	readyState: number = 0;
-
-	constructor(url: string) {
-		this.url = url;
-	}
-
-	addEventListener(type: string, listener: (event: MessageEvent) => void): void {
-		if (!this._listeners.has(type)) {
-			this._listeners.set(type, []);
-		}
-		this._listeners.get(type)!.push(listener);
-	}
-
-	dispatchEvent(_event: Event): boolean {
-		return true;
-	}
-
-	removeEventListener(_type: string, _listener: (event: MessageEvent) => void): void {
-		// no-op for mock
-	}
-
-	close(): void {
-		this._wasClosed = true;
-	}
-}
-
-let mockEventSourceInstance: MockEventSource | null = null;
-
 beforeEach(() => {
-	mockEventSourceInstance = null;
-	vi.stubGlobal('EventSource', vi.fn((url: string) => {
-		const instance = new MockEventSource(url);
-		mockEventSourceInstance = instance;
-		return instance as unknown as EventSource;
-	}));
+	mockUseTenant.mockReturnValue({ tenantId: 'tenant-x' } as ReturnType<typeof useTenant>);
 });
 
 afterEach(() => {
 	vi.unstubAllGlobals();
 	vi.clearAllMocks();
-	mockEventSourceInstance = null;
 });
 
 import { fetchApi, useRetrieval } from '../hooks/useApi';
+import { useTenant } from '../context/useTenant';
 const mockFetchApi = vi.mocked(fetchApi);
 const mockUseRetrieval = vi.mocked(useRetrieval);
+const mockUseTenant = vi.mocked(useTenant);
 
 describe('RagStudio — answer section with citation parsing', () => {
 	it('renders generated answer with citation segments as badges', async () => {
@@ -244,7 +207,249 @@ describe('RagStudio — answer section with citation parsing', () => {
 		render(<RagStudio />);
 
 		await waitFor(() => {
-			expect(screen.getByText(/Error: API connection failed/)).toBeTruthy();
+			expect(screen.getByText(/API connection failed/)).toBeTruthy();
 		});
+	});
+
+
+	it('keeps search controls enabled after tenant changes during an open stream', async () => {
+		mockFetchApi.mockResolvedValue({ config: {} });
+		mockUseRetrieval.mockReturnValue({
+			data: null,
+			loading: false,
+			error: null,
+			query: vi.fn(),
+		});
+		const encoder = new TextEncoder();
+		const streamControl: { close?: () => void } = {};
+		const fetchMock = vi.fn().mockResolvedValue({
+			ok: true,
+			body: new ReadableStream<Uint8Array>({
+				start(controller) {
+					controller.enqueue(encoder.encode('event: token\ndata: {"token":"partial"}\n\n'));
+					streamControl.close = () => controller.close();
+				},
+			}),
+		});
+		vi.stubGlobal('fetch', fetchMock);
+
+		const { rerender } = render(<RagStudio />);
+		fireEvent.change(screen.getByPlaceholderText('Enter your query...'), {
+			target: { value: 'switch tenant while streaming' },
+		});
+		fireEvent.click(screen.getByRole('button', { name: /search/i }));
+
+		await waitFor(() => {
+			expect((screen.getByRole('button', { name: /streaming/i }) as HTMLButtonElement).disabled).toBe(true);
+		});
+
+		mockUseTenant.mockReturnValue({ tenantId: 'tenant-y' } as ReturnType<typeof useTenant>);
+		rerender(<RagStudio />);
+		streamControl.close?.();
+
+		await waitFor(() => {
+			expect((screen.getByRole('button', { name: /search/i }) as HTMLButtonElement).disabled).toBe(false);
+		});
+	});
+
+	it('does not treat an absent graph flag as disabled', async () => {
+		mockFetchApi.mockResolvedValue({ config: {} });
+		mockUseRetrieval.mockReturnValue({
+			data: {
+				query: 'graph query',
+				results: [],
+				total_results: 0,
+				generation_status: 'not_run',
+				answer_status: 'retrieval_only',
+				graph_paths: [],
+			},
+			loading: false,
+			error: null,
+			query: vi.fn(),
+		});
+
+		render(<RagStudio />);
+
+		await waitFor(() => {
+			expect(screen.getByText('No graph paths traversed for this query.')).toBeTruthy();
+		});
+		expect(screen.queryByText(/Graph search is disabled/)).toBeNull();
+	});
+
+	it('shows graph disabled only when metadata explicitly disables graph search', async () => {
+		mockFetchApi.mockResolvedValue({ config: {} });
+		mockUseRetrieval.mockReturnValue({
+			data: {
+				query: 'graph query',
+				results: [],
+				total_results: 0,
+				generation_status: 'not_run',
+				answer_status: 'retrieval_only',
+				graph_paths: [],
+				metadata: { graph_enabled: false },
+			},
+			loading: false,
+			error: null,
+			query: vi.fn(),
+		});
+
+		render(<RagStudio />);
+
+		await waitFor(() => {
+			expect(screen.getByText('Graph search is disabled. Enable it in configuration to see traversal paths.')).toBeTruthy();
+		});
+	});
+
+
+	it('replaces provisional tokens with an empty verified final answer', async () => {
+		mockFetchApi.mockResolvedValue({ config: {} });
+		mockUseRetrieval.mockReturnValue({
+			data: null,
+			loading: false,
+			error: null,
+			query: vi.fn(),
+		});
+		const encoder = new TextEncoder();
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+			ok: true,
+			body: new ReadableStream<Uint8Array>({
+				start(controller) {
+					controller.enqueue(encoder.encode('event: token\ndata: {"token":"unsafe provisional"}\n\n'));
+					controller.enqueue(encoder.encode('event: complete\ndata: {"answer":"","results":[],"total_results":0,"stream_metadata":{"replace_provisional":true}}\n\n'));
+					controller.close();
+				},
+			}),
+		}));
+
+		render(<RagStudio />);
+		fireEvent.change(screen.getByPlaceholderText('Enter your query...'), {
+			target: { value: 'verified empty answer' },
+		});
+		fireEvent.click(screen.getByRole('button', { name: /search/i }));
+
+		await waitFor(() => {
+			expect((screen.getByRole('button', { name: /search/i }) as HTMLButtonElement).disabled).toBe(false);
+		});
+		expect(screen.queryByText('unsafe provisional')).toBeNull();
+	});
+
+	it('discards provisional tokens when a stream error requires discarding partial output', async () => {
+		mockFetchApi.mockResolvedValue({ config: {} });
+		mockUseRetrieval.mockReturnValue({
+			data: null,
+			loading: false,
+			error: null,
+			query: vi.fn(),
+		});
+		const encoder = new TextEncoder();
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+			ok: true,
+			body: new ReadableStream<Uint8Array>({
+				start(controller) {
+					controller.enqueue(encoder.encode('event: token\ndata: {"token":"unsafe partial"}\n\n'));
+					controller.enqueue(encoder.encode('event: error\ndata: {"reason":"filtered by verification","discard_partial":true}\n\n'));
+					controller.close();
+				},
+			}),
+		}));
+
+		render(<RagStudio />);
+		fireEvent.change(screen.getByPlaceholderText('Enter your query...'), {
+			target: { value: 'discard partial answer' },
+		});
+		fireEvent.click(screen.getByRole('button', { name: /search/i }));
+
+		await waitFor(() => expect(screen.getByText(/Streaming stopped: filtered by verification/)).toBeTruthy());
+		expect(screen.queryByText('unsafe partial')).toBeNull();
+	});
+
+	it('streams with fetch credentials and tenant header', async () => {
+		mockFetchApi.mockResolvedValue({ config: {} });
+		mockUseRetrieval.mockReturnValue({
+			data: null,
+			loading: false,
+			error: null,
+			query: vi.fn(),
+		});
+		const encoder = new TextEncoder();
+		const fetchMock = vi.fn().mockResolvedValue({
+			ok: true,
+			body: new ReadableStream<Uint8Array>({
+				start(controller) {
+					controller.enqueue(encoder.encode('event: token\ndata: {"token":"Hello"}\n\n'));
+					controller.enqueue(encoder.encode('event: complete\ndata: {"answer":"Hello","results":[],"total_results":0}\n\n'));
+					controller.close();
+				},
+			}),
+		});
+		vi.stubGlobal('fetch', fetchMock);
+
+		render(<RagStudio />);
+		fireEvent.change(screen.getByPlaceholderText('Enter your query...'), {
+			target: { value: 'tenant aware query' },
+		});
+		fireEvent.click(screen.getByRole('button', { name: /search/i }));
+
+		await waitFor(() => {
+			expect(screen.getByText('Hello')).toBeTruthy();
+		});
+
+		const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+		const headers = new Headers(init.headers);
+		expect(init.credentials).toBe('include');
+		expect(headers.get('x-tenant-id')).toBe('tenant-x');
+		expect(headers.get('accept')).toBe('text/event-stream');
+	});
+
+	it('normalizes nested query scores from streaming completion without losing zero or negative values', async () => {
+		mockFetchApi.mockResolvedValue({ config: {} });
+		mockUseRetrieval.mockReturnValue({
+			data: null,
+			loading: false,
+			error: null,
+			query: vi.fn(),
+		});
+		const encoder = new TextEncoder();
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+			ok: true,
+			body: new ReadableStream<Uint8Array>({
+				start(controller) {
+					controller.enqueue(encoder.encode(`event: complete\ndata: ${JSON.stringify({
+						answer: 'Done',
+						results: [{
+							chunk_id: 'chunk-score',
+							document_id: 'document-score',
+							parent_id: 'parent-score',
+							occurrence_id: 'occ-score',
+							source_channel: 'semantic',
+							text: 'scored evidence',
+							scores: {
+								final: -3.6126,
+								rrf: 0,
+								lexical: 0.1,
+								semantic: 0.0924,
+								graph: -0.5,
+								rerank: 0,
+							},
+						}],
+						total_results: 1,
+					})}\n\n`));
+					controller.close();
+				},
+			}),
+		}));
+
+		render(<RagStudio />);
+		fireEvent.change(screen.getByPlaceholderText('Enter your query...'), {
+			target: { value: 'score query' },
+		});
+		fireEvent.click(screen.getByRole('button', { name: /search/i }));
+
+		await waitFor(() => expect(screen.getByText('scored evidence')).toBeTruthy());
+		expect(screen.getByText('-3.6126')).toBeTruthy();
+		expect(screen.getAllByText('0.0000')).toHaveLength(2);
+		expect(screen.getByText('0.1000')).toBeTruthy();
+		expect(screen.getByText('0.0924')).toBeTruthy();
+		expect(screen.getByText('-0.5000')).toBeTruthy();
 	});
 });

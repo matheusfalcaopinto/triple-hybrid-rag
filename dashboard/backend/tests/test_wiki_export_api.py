@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
 import sys
 import zipfile
+from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from types import ModuleType
 from typing import Any, cast
@@ -67,6 +69,68 @@ def _load_dashboard_main() -> ModuleType:
     return module
 
 
+class FakeWorkflowConnection:
+    def __init__(self) -> None:
+        self.rows: dict[tuple[str, str], dict[str, Any]] = {}
+        self.execute_calls: list[tuple[Any, ...]] = []
+        self.fetchrow_calls: list[tuple[Any, ...]] = []
+
+    async def execute(self, *args: Any) -> str:
+        self.execute_calls.append(args)
+        (
+            _sql,
+            job_id,
+            tenant_id,
+            workflow_name,
+            status,
+            _active_step,
+            completed_steps,
+            payload,
+            metadata,
+            error,
+        ) = args
+        assert json.loads(completed_steps) == ["bundle"]
+        self.rows[(str(tenant_id), str(job_id))] = {
+            "job_id": job_id,
+            "tenant_id": tenant_id,
+            "workflow_name": workflow_name,
+            "status": status,
+            "payload": json.loads(payload) if isinstance(payload, str) else payload,
+            "metadata": json.loads(metadata) if isinstance(metadata, str) else metadata,
+            "error": error,
+            "created_at": None,
+            "updated_at": None,
+        }
+        return "INSERT 0 1"
+
+    async def fetchrow(self, *args: Any) -> dict[str, Any] | None:
+        self.fetchrow_calls.append(args)
+        _sql, tenant_id, job_id, workflow_name = args
+        row = self.rows.get((str(tenant_id), str(job_id)))
+        if row is None or row["workflow_name"] != workflow_name:
+            return None
+        return row
+
+
+class FakeWorkflowAcquire(AbstractAsyncContextManager[FakeWorkflowConnection]):
+    def __init__(self, connection: FakeWorkflowConnection) -> None:
+        self.connection = connection
+
+    async def __aenter__(self) -> FakeWorkflowConnection:
+        return self.connection
+
+    async def __aexit__(self, exc_type: object, exc: object, traceback: object) -> None:
+        return None
+
+
+class FakeWorkflowPool:
+    def __init__(self) -> None:
+        self.connection = FakeWorkflowConnection()
+
+    def acquire(self) -> FakeWorkflowAcquire:
+        return FakeWorkflowAcquire(self.connection)
+
+
 class FakeWikiExportService:
     def __init__(
         self, bundle: WikiExportBundle | None = None, error: Exception | None = None
@@ -95,6 +159,7 @@ def _configure_app(monkeypatch: Any, main_module: Any, service: FakeWikiExportSe
         config=config, tenant_configs={"default": {}, "tenant-a": {}, "tenant-b": {}}
     )
     main_module.wiki_export_jobs.clear()
+    main_module.app.state.allow_header_auth_fallback = True
     monkeypatch.setattr(main_module, "create_wiki_export_service", lambda: service)
 
 
@@ -102,6 +167,7 @@ def _clear_app(main_module: Any) -> None:
     main_module.app.dependency_overrides.clear()
     main_module.wiki_export_jobs.clear()
     cast(Any, main_module)._policy_service = None
+    main_module.app.state.allow_header_auth_fallback = False
 
 
 def _fixture_bundle() -> WikiExportBundle:
@@ -225,6 +291,33 @@ def test_wiki_export_status_and_download_do_not_expose_backend_paths(monkeypatch
     assert download.status_code == 200
     for value in forbidden:
         assert value not in exposed_text
+
+
+def test_wiki_export_status_and_download_survive_memory_cache_loss(monkeypatch: Any) -> None:
+    main = _load_dashboard_main()
+    service = FakeWikiExportService(bundle=_fixture_bundle())
+    pool = FakeWorkflowPool()
+    _configure_app(monkeypatch, main, service)
+    main.app.dependency_overrides[main.get_optional_db_pool] = lambda: pool
+    client = TestClient(main.app)
+
+    try:
+        created = client.post(
+            "/v1/exports/wiki", json={"collection": "general"}, headers=TENANT_A_HEADERS
+        )
+        job_id = created.json()["export"]["job_id"]
+        main.wiki_export_jobs.clear()
+        status = client.get(f"/v1/exports/wiki/{job_id}", headers=TENANT_A_HEADERS)
+        download = client.get(f"/v1/exports/wiki/{job_id}/download", headers=TENANT_A_HEADERS)
+    finally:
+        _clear_app(main)
+
+    assert created.status_code == 201
+    assert len(pool.connection.execute_calls) == 1
+    assert status.status_code == 200
+    assert status.json()["export"] == created.json()["export"]
+    assert download.status_code == 200
+    assert _zip_entries(download.content) == _fixture_bundle().logical_files
 
 
 def test_wiki_export_failure_status_uses_redacted_error(monkeypatch: Any) -> None:

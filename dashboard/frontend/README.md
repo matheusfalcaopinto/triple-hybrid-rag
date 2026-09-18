@@ -1,73 +1,53 @@
-# React + TypeScript + Vite
+# Dashboard Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This React + TypeScript + Vite app is the browser client for the Triple-Hybrid-RAG
+dashboard. It targets the FastAPI backend on port `8009` and should prefer
+canonical `/v1/*` routes for new work while preserving documented `/api/*`
+compatibility calls during migration.
 
-Currently, two official plugins are available:
+## API Contract
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Shared dashboard contracts live in `src/types/index.ts`. The hook layer imports and
+re-exports selected shared types from `../types`; local legacy hook interfaces remain
+only where the migration has not yet been completed.
 
-## React Compiler
+| Method | Path | Frontend use |
+|--------|------|--------------|
+| `POST` | `/v1/query` | RAG Studio retrieval. |
+| `GET` | `/v1/documents` | Database and document browser surfaces. |
+| `GET` | `/v1/graphs` | Graph viewer data. |
+| `GET` | `/v1/providers` | Provider inventory. |
+| `GET` | `/v1/providers/config` | Redacted provider config snapshot. |
+| `POST` | `/v1/providers/readiness` | Provider readiness check. |
+| `GET` | `/v1/traces` | Trace list. |
+| `GET` | `/v1/traces/{trace_id}` | Trace detail. |
+| `POST` | `/v1/feedback` | Feedback capture. |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Compatibility routes such as `/api/config`, `/api/info`, `/api/ingest/upload`, and
+`/api/tenants` are legacy dashboard support surfaces. They are not new-client
+contracts.
 
-## Expanding the ESLint configuration
+## Provider Readiness UI
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+The readiness panel displays backend conditions named `Configured`, `PolicyAllowed`,
+`EndpointSafe`, `Reachable`, `Authenticated`, `ModelCompatible`,
+`DimensionsCompatible`, and `Ready`. Missing keys or policy blocks should render as
+degraded/not-ready states, often with `connection_attempted: false`.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Fake and test-only providers must not appear as production-ready runtime options.
+Live provider tests are opt in, and readiness shape alone is not live provider
+evidence.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Local Commands
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Run these from `dashboard/frontend`:
+
+```bash
+npm run dev
+npm run lint
+npm run test
+npm run build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Do not run `npm install` during routine verification unless dependency scope is
+explicitly part of the task.

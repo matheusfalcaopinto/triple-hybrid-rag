@@ -7,12 +7,14 @@ updated, contested, or promoted.
 
 from __future__ import annotations
 
+import json
 from collections import deque
 from collections.abc import Mapping
-from dataclasses import dataclass, field
-from datetime import datetime
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 from enum import Enum
 from types import MappingProxyType
+from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
 from triple_hybrid_rag.graph.voting import FactVoteOutcome, VoteTallyResult
@@ -149,7 +151,9 @@ class InMemoryFactDependencyStore:
         self._dependencies[dependency.dependency_id] = dependency
         return dependency
 
-    def downstream_dependencies(self, *, tenant_id: str, upstream_fact_id: str) -> tuple[FactDependency, ...]:
+    def downstream_dependencies(
+        self, *, tenant_id: str, upstream_fact_id: str
+    ) -> tuple[FactDependency, ...]:
         """Return deterministic downstream dependencies for one upstream fact."""
 
         return tuple(
@@ -411,3 +415,263 @@ def _validate_unit_interval(value: float, field_name: str) -> None:
 
 def _clamp_confidence(value: float) -> float:
     return max(0.0, min(1.0, float(value)))
+
+
+class AuditCascadeReevaluationRepository:
+    """Durable dependency and cascade record repository backed by audit storage."""
+
+    action = "graph.cascade_reevaluation.created"
+    dependency_action = "graph.cascade_dependency.upserted"
+
+    def __init__(self, pool: Any) -> None:
+        self.pool = pool
+
+    def bind_connection(self, connection: Any) -> AuditCascadeReevaluationRepository:
+        """Return a repository that writes through an already tenant-bound connection."""
+
+        return type(self)(connection)
+
+    async def reevaluate(
+        self,
+        trigger: CascadeTrigger,
+        *,
+        dependencies: tuple[FactDependency, ...] = (),
+        config: CascadeReevalConfig | None = None,
+    ) -> tuple[CascadeReevaluationRecord, ...]:
+        """Load and update topology with its cascade records in one tenant transaction."""
+        from triple_hybrid_rag.tenant import ConnectionBoundPool, TenantScopedPool
+
+        if any(dependency.tenant_id != trigger.tenant_id for dependency in dependencies):
+            raise ValueError("cascade dependencies must belong to the trigger tenant")
+        pool = self.pool if hasattr(self.pool, "acquire") else ConnectionBoundPool(self.pool)
+        service = CascadeReevaluationService(config=config)
+        async with TenantScopedPool(pool, trigger.tenant_id).acquire() as connection:
+            await connection.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+                f"thr:cascade:{trigger.tenant_id}",
+            )
+            repository = self.bind_connection(connection)
+            for dependency in await repository.dependencies_for_tenant(trigger.tenant_id):
+                service.add_dependency(dependency)
+            for dependency in dependencies:
+                persisted_dependency = replace(
+                    dependency,
+                    created_at=dependency.created_at or trigger.occurred_at,
+                    metadata={**dict(dependency.metadata), "source_event_id": trigger.event_id},
+                )
+                service.add_dependency(persisted_dependency)
+                await repository.put_dependency(persisted_dependency)
+            records = service.reevaluate(trigger)
+            await repository.put_records(records)
+        return records
+
+    async def put_dependency(self, dependency: FactDependency) -> None:
+        """Persist the current explicit dependency, retaining its source metadata."""
+        from triple_hybrid_rag.contracts import ArtifactKind
+        from triple_hybrid_rag.provenance import AsyncDBProvenanceRepository, AuditEvent
+
+        repository = AsyncDBProvenanceRepository(
+            _audit_repository_pool(self.pool, dependency.tenant_id)
+        )
+        await repository.put_audit_event(
+            AuditEvent(
+                event_id=dependency.dependency_id,
+                tenant_id=dependency.tenant_id,
+                actor="cascade-reevaluation",
+                action=self.dependency_action,
+                resource_type=ArtifactKind.RELATION,
+                resource_id=dependency.downstream_fact_id,
+                outcome="active",
+                created_at=dependency.created_at or datetime.now(UTC),
+                metadata={
+                    "capability_id": "cascade_re_evaluation",
+                    "cascade_dependency": {
+                        "tenant_id": dependency.tenant_id,
+                        "upstream_fact_id": dependency.upstream_fact_id,
+                        "downstream_fact_id": dependency.downstream_fact_id,
+                        "dependency_type": dependency.dependency_type,
+                        "confidence": dependency.confidence,
+                        "created_at": (
+                            dependency.created_at.isoformat() if dependency.created_at else None
+                        ),
+                        "metadata": _jsonable(dependency.metadata),
+                    },
+                },
+            )
+        )
+
+    async def dependencies_for_tenant(self, tenant_id: str) -> tuple[FactDependency, ...]:
+        """Load only explicitly persisted edges; old cascade paths are not backfilled."""
+        rows = await _fetch_tenant_rows(
+            self.pool,
+            tenant_id,
+            """
+            SELECT metadata FROM rag_audit_events
+            WHERE tenant_id = $1 AND action = $2 AND outcome = 'active'
+            ORDER BY event_id
+            """,
+            tenant_id,
+            self.dependency_action,
+        )
+        dependencies = []
+        for row in rows:
+            data = _metadata_payload(row).get("cascade_dependency")
+            if not isinstance(data, Mapping) or data.get("tenant_id") != tenant_id:
+                raise ValueError("cascade dependency payload must belong to the requested tenant")
+            created_at = data.get("created_at")
+            metadata = data.get("metadata")
+            dependencies.append(
+                FactDependency(
+                    tenant_id=tenant_id,
+                    upstream_fact_id=str(data["upstream_fact_id"]),
+                    downstream_fact_id=str(data["downstream_fact_id"]),
+                    dependency_type=str(data["dependency_type"]),
+                    confidence=float(data["confidence"]),
+                    created_at=datetime.fromisoformat(str(created_at)) if created_at else None,
+                    metadata=dict(metadata) if isinstance(metadata, Mapping) else {},
+                )
+            )
+        return tuple(dependencies)
+
+    async def put_record(self, record: CascadeReevaluationRecord) -> None:
+        from triple_hybrid_rag.contracts import ArtifactKind
+        from triple_hybrid_rag.provenance import AsyncDBProvenanceRepository, AuditEvent
+
+        repository = AsyncDBProvenanceRepository(
+            _audit_repository_pool(self.pool, record.tenant_id)
+        )
+        await repository.put_audit_event(
+            AuditEvent(
+                event_id=record.record_id,
+                tenant_id=record.tenant_id,
+                actor="cascade-reevaluation",
+                action=self.action,
+                resource_type=ArtifactKind.RELATION,
+                resource_id=record.fact_id,
+                outcome="queued",
+                created_at=record.created_at,
+                metadata={
+                    "capability_id": "cascade_re_evaluation",
+                    "cascade_reevaluation": cascade_record_to_record(record),
+                },
+            )
+        )
+
+    async def put_records(self, records: tuple[CascadeReevaluationRecord, ...]) -> None:
+        for record in records:
+            await self.put_record(record)
+
+    async def records_for_trigger(
+        self, *, tenant_id: str, trigger_event_id: str
+    ) -> tuple[CascadeReevaluationRecord, ...]:
+        rows = await _fetch_tenant_rows(
+            self.pool,
+            tenant_id,
+            """
+            SELECT metadata
+            FROM rag_audit_events
+            WHERE tenant_id = $1
+              AND action = $2
+              AND metadata->'cascade_reevaluation'->>'trigger_event_id' = $3
+            ORDER BY created_at ASC, event_id ASC
+            """,
+            tenant_id,
+            self.action,
+            trigger_event_id,
+        )
+        return tuple(
+            cascade_record_from_record(_metadata_payload(row).get("cascade_reevaluation"))
+            for row in rows
+        )
+
+
+def _audit_repository_pool(pool: Any, tenant_id: str) -> Any:
+    from triple_hybrid_rag.tenant import TenantScopedPool
+
+    if hasattr(pool, "acquire"):
+        return TenantScopedPool(pool, tenant_id)
+    return pool
+
+
+async def _fetch_tenant_rows(pool: Any, tenant_id: str, query: str, *args: object) -> Any:
+    from triple_hybrid_rag.tenant import TenantScopedPool
+
+    if hasattr(pool, "acquire"):
+        return await TenantScopedPool(pool, tenant_id).fetch(query, *args)
+    return await pool.fetch(query, *args)
+
+
+def cascade_record_to_record(record: CascadeReevaluationRecord) -> dict[str, object]:
+    return {
+        "record_id": record.record_id,
+        "tenant_id": record.tenant_id,
+        "root_fact_id": record.root_fact_id,
+        "fact_id": record.fact_id,
+        "trigger_type": record.trigger_type.value,
+        "trigger_event_id": record.trigger_event_id,
+        "dependency_path": list(record.dependency_path),
+        "dependency_types": list(record.dependency_types),
+        "depth": record.depth,
+        "base_confidence": record.base_confidence,
+        "dependency_confidence": record.dependency_confidence,
+        "reevaluation_confidence": record.reevaluation_confidence,
+        "reason": record.reason,
+        "created_at": record.created_at.isoformat(),
+        "metadata": _jsonable(record.metadata),
+    }
+
+
+def cascade_record_from_record(record: object) -> CascadeReevaluationRecord:
+    if not isinstance(record, Mapping):
+        raise ValueError("cascade reevaluation audit payload is missing")
+    data = dict(record)
+    metadata_obj = data.get("metadata")
+    metadata = (
+        {str(key): item for key, item in metadata_obj.items()}
+        if isinstance(metadata_obj, Mapping)
+        else {}
+    )
+    return CascadeReevaluationRecord(
+        record_id=str(data.get("record_id") or ""),
+        tenant_id=str(data.get("tenant_id") or ""),
+        root_fact_id=str(data.get("root_fact_id") or ""),
+        fact_id=str(data.get("fact_id") or ""),
+        trigger_type=CascadeTriggerType(str(data.get("trigger_type") or "")),
+        trigger_event_id=str(data.get("trigger_event_id") or ""),
+        dependency_path=tuple(str(item) for item in data.get("dependency_path", ()) or ()),
+        dependency_types=tuple(str(item) for item in data.get("dependency_types", ()) or ()),
+        depth=int(data.get("depth") or 0),
+        base_confidence=float(data.get("base_confidence") or 0.0),
+        dependency_confidence=float(data.get("dependency_confidence") or 0.0),
+        reevaluation_confidence=float(data.get("reevaluation_confidence") or 0.0),
+        reason=str(data.get("reason") or ""),
+        created_at=datetime.fromisoformat(str(data.get("created_at"))),
+        metadata=metadata,
+    )
+
+
+def _metadata_payload(row: object) -> Mapping[str, object]:
+    if isinstance(row, Mapping):
+        raw = row.get("metadata")
+    else:
+        try:
+            raw = row["metadata"]  # type: ignore[index]
+        except (KeyError, TypeError, IndexError):
+            raw = getattr(row, "metadata", None)
+    if isinstance(raw, str):
+        try:
+            decoded = json.loads(raw)
+        except json.JSONDecodeError:
+            return {}
+        return decoded if isinstance(decoded, Mapping) else {}
+    return raw if isinstance(raw, Mapping) else {}
+
+
+def _jsonable(value: object) -> object:
+    if isinstance(value, Mapping):
+        return {str(key): _jsonable(item) for key, item in value.items()}
+    if isinstance(value, tuple | list):
+        return [_jsonable(item) for item in value]
+    if isinstance(value, datetime):
+        return value.isoformat()
+    return value

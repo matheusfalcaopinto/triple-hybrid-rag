@@ -36,12 +36,14 @@ def pytest_expression_for_group(group: str) -> str:
         return GROUP_EXPRESSIONS[group]
     except KeyError as error:
         available_groups = ", ".join(sorted(GROUP_EXPRESSIONS))
-        raise ValueError(f"Unknown test group: {group}. Available groups: {available_groups}") from error
+        raise ValueError(
+            f"Unknown test group: {group}. Available groups: {available_groups}"
+        ) from error
 
 
-def build_pytest_command(group: str) -> list[str]:
+def build_pytest_command(group: str, *, block_network: bool = False) -> list[str]:
     test_paths = GROUP_PATHS[group]
-    return [
+    command = [
         sys.executable,
         "-m",
         "pytest",
@@ -49,6 +51,9 @@ def build_pytest_command(group: str) -> list[str]:
         pytest_expression_for_group(group),
         *[str(path) for path in test_paths],
     ]
+    if block_network:
+        command.append("--block-network")
+    return command
 
 
 def main() -> int:
@@ -59,10 +64,20 @@ def main() -> int:
         choices=sorted(GROUP_EXPRESSIONS),
         help="Test group to run",
     )
+    _ = parser.add_argument(
+        "--block-network",
+        action="store_true",
+        help="Block socket and DNS access while running the selected group",
+    )
     args = parser.parse_args()
     group = cast(str, args.group)
+    block_network = cast(bool, args.block_network)
 
-    completed = subprocess.run(build_pytest_command(group), cwd=REPO_ROOT, check=False)
+    completed = subprocess.run(
+        build_pytest_command(group, block_network=block_network),
+        cwd=REPO_ROOT,
+        check=False,
+    )
     return completed.returncode
 
 

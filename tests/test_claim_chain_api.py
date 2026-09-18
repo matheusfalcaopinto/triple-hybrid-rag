@@ -51,6 +51,7 @@ def _load_dashboard_main() -> ModuleType:
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
+    module.app.state.allow_header_auth_fallback = True
     return module
 
 

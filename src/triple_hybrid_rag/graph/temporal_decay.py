@@ -220,7 +220,9 @@ def _resolve_information_type(information_type: InformationType | str) -> Inform
         return InformationType(str(information_type))
     except ValueError as exc:
         supported = ", ".join(item.value for item in InformationType)
-        raise ValueError(f"unsupported information_type: {information_type!r}; expected {supported}") from exc
+        raise ValueError(
+            f"unsupported information_type: {information_type!r}; expected {supported}"
+        ) from exc
 
 
 def _resolve_decay_function(decay_function: DecayFunction | str) -> DecayFunction:
@@ -230,7 +232,9 @@ def _resolve_decay_function(decay_function: DecayFunction | str) -> DecayFunctio
         return DecayFunction(str(decay_function))
     except ValueError as exc:
         supported = ", ".join(item.value for item in DecayFunction)
-        raise ValueError(f"unsupported decay_function: {decay_function!r}; expected {supported}") from exc
+        raise ValueError(
+            f"unsupported decay_function: {decay_function!r}; expected {supported}"
+        ) from exc
 
 
 def _validate_confidence(confidence: float) -> None:

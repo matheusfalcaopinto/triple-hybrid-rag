@@ -128,7 +128,9 @@ def run_doctor(
         if resolved_options.probe:
             probe_dependencies = _run_endpoint_probes(config)
             dependencies.extend(probe_dependencies)
-            probe_failures = sum(1 for probe in probe_dependencies if probe.get("available") is False)
+            probe_failures = sum(
+                1 for probe in probe_dependencies if probe.get("available") is False
+            )
             dependency_failures += probe_failures
             for probe_dependency in probe_dependencies:
                 if probe_dependency.get("available") is False:

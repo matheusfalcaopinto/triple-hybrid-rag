@@ -11,8 +11,14 @@ import pytest
 
 from triple_hybrid_rag.capabilities import CAPABILITY_REGISTRY, CapabilityLifecycle
 from triple_hybrid_rag.config import RAGConfig
-from triple_hybrid_rag.evaluation.harness import latest_gate_status, published_eval_gates, run_feature_eval
-from triple_hybrid_rag.retrieval.diversity import DiversityConfig, DiversityOptimizer, DiversityResult
+from triple_hybrid_rag.evaluation.harness import (
+    run_feature_eval,
+)
+from triple_hybrid_rag.retrieval.diversity import (
+    DiversityConfig,
+    DiversityOptimizer,
+    DiversityResult,
+)
 from triple_hybrid_rag.types import Modality, QueryPlan, SearchChannel, SearchResult
 
 
@@ -177,19 +183,20 @@ def test_config_and_capability_metadata_promote_diversity_optimization() -> None
     assert capability.rollback_state == CapabilityLifecycle.IMPLEMENTED_DISABLED
     assert capability.metadata is not None
     assert capability.metadata["ledger_feature_id"] == "16"
-    assert capability.metadata["safe_default"] == "enabled_local_deterministic_mmr"
+    assert capability.metadata["safe_default"] == "disabled_until_explicit_eval_gated_enablement"
     assert capability.metadata["eval_gate_evidence_status"] == "passing"
-    assert capability.metadata["evidence_file"] == ".sisyphus/evidence/task-7.9-diversity-optimization.txt"
-
-
-def test_run_feature_eval_publishes_diversity_gate() -> None:
-    metrics = run_feature_eval(
-        "diversity_optimization",
-        {"rag_diversity_enabled": True, "rag_diversity_method": "mmr"},
+    assert (
+        capability.metadata["evidence_file"]
+        == ".sisyphus/evidence/task-7.9-diversity-optimization.txt"
     )
 
-    assert metrics["pass"] is True
-    assert latest_gate_status(published_eval_gates())["eval.diversity_optimization.retrieval_quality"] == "passing"
+
+def test_run_feature_eval_requires_explicit_diversity_runtime_context() -> None:
+    with pytest.raises(ValueError, match="explicit runtime_context"):
+        run_feature_eval(
+            "diversity_optimization",
+            {"rag_diversity_enabled": True, "rag_diversity_method": "mmr"},
+        )
 
 
 class _Planner:
@@ -214,7 +221,9 @@ class _Planner:
 
 
 class _Fusion:
-    def fuse(self, *, semantic_results: list[SearchResult], top_k: int, **_kwargs: Any) -> list[SearchResult]:
+    def fuse(
+        self, *, semantic_results: list[SearchResult], top_k: int, **_kwargs: Any
+    ) -> list[SearchResult]:
         return semantic_results[:top_k]
 
 

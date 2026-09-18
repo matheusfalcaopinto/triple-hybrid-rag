@@ -25,6 +25,8 @@ def _load_module(module_name: str, relative_path: str) -> ModuleType:
 
 
 def _load_jina_module() -> ModuleType:
+    module_key = "triple_hybrid_rag.core.rate_limiter"
+    previous_rate_limiter_module = sys.modules.get(module_key)
     rate_limiter_module = ModuleType("triple_hybrid_rag.core.rate_limiter")
 
     class RateLimiter:
@@ -37,11 +39,17 @@ def _load_jina_module() -> ModuleType:
             self.tokens = tokens
 
     rate_limiter_module.__dict__["RateLimiter"] = RateLimiter
-    sys.modules["triple_hybrid_rag.core.rate_limiter"] = rate_limiter_module
-    return _load_module(
-        "test_batch_jina_embedder_module",
-        "src/triple_hybrid_rag/core/jina_embedder.py",
-    )
+    sys.modules[module_key] = rate_limiter_module
+    try:
+        return _load_module(
+            "test_batch_jina_embedder_module",
+            "src/triple_hybrid_rag/core/jina_embedder.py",
+        )
+    finally:
+        if previous_rate_limiter_module is None:
+            sys.modules.pop(module_key, None)
+        else:
+            sys.modules[module_key] = previous_rate_limiter_module
 
 
 embedder_module = _load_module(
@@ -215,7 +223,7 @@ async def test_jina_embedder_uses_rag_batch_size_for_batch_endpoint() -> None:
 
     result = await embedder.embed_texts(["alpha", "beta"], normalize=False)
 
-    assert client.calls[0]["url"] == "https://api.jina.ai/v1/embeddings/batch"
+    assert client.calls[0]["url"] == "https://api.jina.ai/v1/embeddings"
     assert client.calls[0]["json"]["input"] == [{"text": "alpha"}, {"text": "beta"}]
     assert result == [[1.0, 0.0, 0.0, 0.0], [2.0, 0.0, 0.0, 0.0]]
 
@@ -241,17 +249,21 @@ async def test_jina_embedder_uses_single_endpoint_when_rag_batch_size_lte_one() 
     result = await embedder.embed_texts(["alpha"], normalize=False)
 
     assert client.calls[0]["url"] == "https://api.jina.ai/v1/embeddings"
-    assert client.calls[0]["json"]["input"] == {"text": "alpha"}
+    assert client.calls[0]["json"]["input"] == [{"text": "alpha"}]
     assert result == [[1.0, 0.0, 0.0, 0.0]]
 
 
 @pytest.mark.asyncio
-async def test_local_vrag_embedder_switches_between_batch_and_single_endpoints() -> None:
+async def test_local_vrag_embedder_uses_json_embeddings_endpoint_for_batch_and_single() -> None:
     batch_embedder = LocalVisualRAGEmbedder(
         RAGConfig(
             _env_file=None,
+            rag_config_toml_path="",
             local_vrag_api_base="https://localhost:9443",
+            rag_embed_api_base="https://localhost:9443",
+            rag_embed_model="legacy-local-embed",
             rag_embed_batch_size=2,
+            rag_embed_dim_model=4,
             rag_embed_dim_store=4,
         )
     )
@@ -277,14 +289,16 @@ async def test_local_vrag_embedder_switches_between_batch_and_single_endpoints()
     single_embedder = LocalVisualRAGEmbedder(
         RAGConfig(
             _env_file=None,
+            rag_config_toml_path="",
             local_vrag_api_base="https://localhost:9443",
+            rag_embed_api_base="https://localhost:9443",
+            rag_embed_model="legacy-local-embed",
             rag_embed_batch_size=1,
+            rag_embed_dim_model=4,
             rag_embed_dim_store=4,
         )
     )
-    single_session = FakeAioHTTPSession(
-        [FakeAioHTTPResponse({"embedding": [3.0, 0.0, 0.0, 0.0]})]
-    )
+    single_session = FakeAioHTTPSession([FakeAioHTTPResponse({"embedding": [3.0, 0.0, 0.0, 0.0]})])
 
     async def get_single_session() -> FakeAioHTTPSession:
         return single_session
@@ -292,9 +306,11 @@ async def test_local_vrag_embedder_switches_between_batch_and_single_endpoints()
     single_embedder._get_session = get_single_session
     single_result = await single_embedder.embed_texts(["gamma"], normalize=False)
 
-    assert batch_session.calls[0]["url"] == "https://localhost:9443/v1/embeddings/batch"
+    assert batch_session.calls[0]["url"] == "https://localhost:9443/v1/embeddings"
+    assert batch_session.calls[0]["json"]["input"] == ["alpha", "beta"]
     assert batch_result == [[1.0, 0.0, 0.0, 0.0], [2.0, 0.0, 0.0, 0.0]]
     assert single_session.calls[0]["url"] == "https://localhost:9443/v1/embeddings"
+    assert single_session.calls[0]["json"]["input"] == ["gamma"]
     assert single_result == [[3.0, 0.0, 0.0, 0.0]]
 
 
@@ -304,7 +320,15 @@ async def test_empty_input_returns_empty_for_all_text_embedders() -> None:
     jina_embedder = JinaEmbedder(
         RAGConfig(_env_file=None, jina_api_key="test-key", jina_embed_dimensions=4)
     )
-    local_vrag_embedder = LocalVisualRAGEmbedder(RAGConfig(_env_file=None, rag_embed_dim_store=4))
+    local_vrag_embedder = LocalVisualRAGEmbedder(
+        RAGConfig(
+            _env_file=None,
+            rag_config_toml_path="",
+            rag_embed_model="legacy-local-embed",
+            rag_embed_dim_model=4,
+            rag_embed_dim_store=4,
+        )
+    )
 
     assert await core_embedder.embed_texts([]) == []
     assert await jina_embedder.embed_texts([]) == []

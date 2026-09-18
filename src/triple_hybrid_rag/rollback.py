@@ -15,10 +15,11 @@ from triple_hybrid_rag.capabilities import (
     CAPABILITY_REGISTRY,
     CapabilityKind,
     CapabilityLifecycle,
-    GateStatus,
+    GateEvidenceValue,
     resolve_capability,
 )
 from triple_hybrid_rag.config import RAGConfig, get_feature_flag_report, get_settings
+from triple_hybrid_rag.evaluation.gate_binding import EvalGateBinding
 
 REQUIRED_BASELINE_FEATURES: frozenset[str] = frozenset(
     {
@@ -117,7 +118,8 @@ class RollbackManager:
         self,
         config: RAGConfig | None = None,
         *,
-        eval_gate_status: dict[str, GateStatus | str] | None = None,
+        eval_gate_status: Mapping[str, GateEvidenceValue] | None = None,
+        eval_gate_binding: EvalGateBinding | None = None,
     ) -> None:
         """Create a manager using local config and optional eval evidence.
 
@@ -127,13 +129,18 @@ class RollbackManager:
         """
 
         self.config: RAGConfig = config or get_settings()
-        self.eval_gate_status: dict[str, GateStatus | str] = eval_gate_status or {}
+        self.eval_gate_status: dict[str, GateEvidenceValue] = dict(eval_gate_status or {})
+        self.eval_gate_binding = eval_gate_binding
         self._rolled_back: dict[str, RollbackResult] = {}
 
     def snapshot(self) -> dict[str, FeatureRollbackSnapshot]:
         """Snapshot current registry-backed feature states."""
 
-        report = get_feature_flag_report(self.config, eval_gate_status=self.eval_gate_status)
+        report = get_feature_flag_report(
+            self.config,
+            eval_gate_status=self.eval_gate_status,
+            eval_gate_binding=self.eval_gate_binding,
+        )
         capabilities = cast(Mapping[str, Mapping[str, object]], report["capabilities"])
         features: dict[str, FeatureRollbackSnapshot] = {}
         for feature_id, feature in capabilities.items():
@@ -158,7 +165,9 @@ class RollbackManager:
         """Verify rollback did not disable required local retrieval channels."""
 
         settings = config or self.config
-        enabled_flags = tuple(flag for flag in BASELINE_RETRIEVAL_FLAGS if bool(getattr(settings, flag)))
+        enabled_flags = tuple(
+            flag for flag in BASELINE_RETRIEVAL_FLAGS if bool(getattr(settings, flag))
+        )
         disabled_flags = tuple(
             flag for flag in BASELINE_RETRIEVAL_FLAGS if not bool(getattr(settings, flag))
         )
@@ -176,7 +185,9 @@ class RollbackManager:
         if capability is None:
             raise RollbackRejectedError(f"unknown feature cannot be rolled back: {feature_id}")
         if capability.kind != CapabilityKind.FEATURE:
-            raise RollbackRejectedError(f"only feature capabilities can be rolled back: {feature_id}")
+            raise RollbackRejectedError(
+                f"only feature capabilities can be rolled back: {feature_id}"
+            )
         if capability.config_flag is None or not hasattr(self.config, capability.config_flag):
             raise RollbackRejectedError(f"feature has no local boolean config flag: {feature_id}")
         if not isinstance(getattr(self.config, capability.config_flag), bool):
@@ -203,7 +214,9 @@ class RollbackManager:
         if capability is None:
             raise RollbackRejectedError(f"unknown feature cannot be rolled back: {feature_id}")
         if capability.kind != CapabilityKind.FEATURE:
-            raise RollbackRejectedError(f"only feature capabilities can be rolled back: {feature_id}")
+            raise RollbackRejectedError(
+                f"only feature capabilities can be rolled back: {feature_id}"
+            )
         if capability.rollback_state != CapabilityLifecycle.IMPLEMENTED_DISABLED:
             raise RollbackRejectedError(
                 f"feature does not declare an implemented_disabled rollback state: {feature_id}"
@@ -218,12 +231,15 @@ class RollbackManager:
         baseline_safety = self.verify_baseline_retrieval(rollback_config)
         if not baseline_safety.safe:
             disabled = ", ".join(baseline_safety.disabled_flags)
-            raise RollbackRejectedError(f"rollback would leave baseline retrieval unsafe: {disabled}")
+            raise RollbackRejectedError(
+                f"rollback would leave baseline retrieval unsafe: {disabled}"
+            )
 
         resolution = resolve_capability(
             feature_id,
             config=rollback_config,
             eval_gate_status=self.eval_gate_status,
+            eval_gate_binding=self.eval_gate_binding,
         )
         after = FeatureRollbackSnapshot(
             feature_id=feature_id,
@@ -260,4 +276,6 @@ class RollbackManager:
     def _reject_required_feature(feature_id: str) -> None:
         normalized = feature_id.strip().lower()
         if normalized in REQUIRED_BASELINE_FEATURES:
-            raise RollbackRejectedError(f"required baseline feature cannot be rolled back: {feature_id}")
+            raise RollbackRejectedError(
+                f"required baseline feature cannot be rolled back: {feature_id}"
+            )

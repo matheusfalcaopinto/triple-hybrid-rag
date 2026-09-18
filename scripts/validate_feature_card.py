@@ -66,7 +66,9 @@ def _validate_feature_card(path: Path) -> list[str]:
     headings = _extract_headings(text)
     normalized_headings = {_normalize_title(title) for title in headings}
 
-    missing_fields = [field for field in REQUIRED_FIELDS if _normalize_title(field) not in normalized_headings]
+    missing_fields = [
+        field for field in REQUIRED_FIELDS if _normalize_title(field) not in normalized_headings
+    ]
     if missing_fields:
         errors.append("Missing required fields:")
         errors.extend(f"- {field}" for field in missing_fields)

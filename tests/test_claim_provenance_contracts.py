@@ -77,6 +77,7 @@ def test_claim_to_dict_from_dict_round_trip_preserves_required_fields() -> None:
         "source_document_id": "11111111-4141-4000-8000-000000000001",
         "source_chunk_id": "11111111-4141-4000-8000-000000000002",
         "source_span_id": "span-7:120-169",
+        "occurrence_id": None,
         "evidence_ids": ["evidence-1", "evidence-2"],
         "source_checksum": "sha256:source-doc",
         "extractor_id": "claim-extractor",
@@ -103,6 +104,18 @@ def test_claim_json_round_trip_preserves_review_status_enum() -> None:
 
     assert restored == claim
     assert restored.review_status is ClaimReviewStatus.REVIEW_REQUIRED
+
+
+def test_claim_occurrence_round_trip_keeps_legacy_identity_and_reads_old_payload() -> None:
+    from dataclasses import replace
+
+    legacy = _claim()
+    current = replace(legacy, occurrence_id="11111111-4141-4000-8000-000000000003")
+    assert Claim.from_json(current.to_json()) == current
+    assert current.claim_id == legacy.claim_id
+    old_payload = legacy.to_dict()
+    old_payload.pop("occurrence_id")
+    assert Claim.from_dict(old_payload) == legacy
 
 
 def test_stable_claim_id_is_stable_for_identical_inputs() -> None:

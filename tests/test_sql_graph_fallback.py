@@ -1,13 +1,14 @@
 """Tests for SQLGraphFallback module."""
+
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from typing import Any, List
+from typing import Any
 from uuid import uuid4
 
 import pytest
 
-from triple_hybrid_rag.graph.sql_fallback import SQLGraphFallback
+from triple_hybrid_rag.graph.sql_fallback import SQLGraphFallback, SQLGraphFallbackError
 from triple_hybrid_rag.types import SearchChannel
 
 
@@ -19,12 +20,14 @@ class FakeRow(dict):
 class FakeConn:
     """Fake async connection returning stubbed rows."""
 
-    def __init__(self, entities: List[dict], chunks: List[dict], relations: List[dict] | None = None) -> None:
+    def __init__(
+        self, entities: list[dict], chunks: list[dict], relations: list[dict] | None = None
+    ) -> None:
         self._entities = entities
         self._chunks = chunks
         self._relations = relations or []
 
-    async def fetch(self, query: str, *args: Any) -> List[FakeRow]:
+    async def fetch(self, query: str, *args: Any) -> list[FakeRow]:
         if "rag_entities" in query:
             return [FakeRow(row) for row in self._entities]
         if "rag_relations" in query:
@@ -41,6 +44,20 @@ class FakePool:
     @asynccontextmanager
     async def acquire(self):
         yield self._conn
+
+
+class FailingConn:
+    async def fetch(self, query: str, *args: Any) -> list[FakeRow]:
+        raise RuntimeError("database boom")
+
+
+@pytest.mark.asyncio
+async def test_find_related_chunks_propagates_sql_errors() -> None:
+    pool = FakePool(FailingConn())
+    fallback = SQLGraphFallback(pool)
+
+    with pytest.raises(SQLGraphFallbackError, match="entity lookup failed"):
+        await fallback.find_related_chunks(["Alpha"], tenant_id="t1", limit=10)
 
 
 @pytest.mark.asyncio

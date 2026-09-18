@@ -152,14 +152,18 @@ def test_monthly_evolution_report_is_deterministic() -> None:
 
 
 def test_contrarian_challenge_is_deterministic() -> None:
-    challenge = ContrarianAgent(weight=0.1).challenge("ship the plan", context="rollback is unclear")
+    challenge = ContrarianAgent(weight=0.1).challenge(
+        "ship the plan", context="rollback is unclear"
+    )
 
     assert "Contrarian challenge" in challenge
     assert "ship the plan" in challenge
     assert "rollback is unclear" in challenge
 
 
-def test_agent_report_cli_outputs_json(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_agent_report_cli_outputs_json(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     monkeypatch.setattr(sys, "argv", ["thr", "agent-report", CONTRARIAN_AGENT_ID, "--json"])
 
     main()

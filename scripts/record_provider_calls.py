@@ -18,7 +18,9 @@ from typing import Protocol, cast
 
 DEFAULT_TEST_TARGETS: tuple[str, ...] = ("tests/test_vcr*.py", "tests/cassettes")
 RECORD_MODES: tuple[str, ...] = ("none", "once", "rewrite")
-CHECK_SUCCESS_MESSAGE = "VCR cassette policy check passed: local config is loadable and redactions are wired."
+CHECK_SUCCESS_MESSAGE = (
+    "VCR cassette policy check passed: local config is loadable and redactions are wired."
+)
 
 
 class _CassettePolicyModule(Protocol):
@@ -104,7 +106,9 @@ def _normalize_extra_args(pytest_args: Sequence[str]) -> list[str]:
 
 def _load_cassette_policy() -> _CassettePolicyModule:
     module_path = Path(__file__).resolve().parents[1] / "tests" / "cassettes" / "cassette_policy.py"
-    spec = importlib.util.spec_from_file_location("record_provider_calls_cassette_policy", module_path)
+    spec = importlib.util.spec_from_file_location(
+        "record_provider_calls_cassette_policy", module_path
+    )
     if spec is None or spec.loader is None:
         raise RuntimeError(f"Unable to load cassette policy from {module_path}")
 
@@ -118,7 +122,10 @@ def _validate_cassette_policy() -> list[str]:
     config = policy.build_vcr_config()
 
     problems: list[str] = []
-    if policy.DEFAULT_CASSETTE_DIR.name != "cassettes" or policy.DEFAULT_CASSETTE_DIR.parent.name != "tests":
+    if (
+        policy.DEFAULT_CASSETTE_DIR.name != "cassettes"
+        or policy.DEFAULT_CASSETTE_DIR.parent.name != "tests"
+    ):
         problems.append(f"cassette directory is not repo-local: {policy.DEFAULT_CASSETTE_DIR}")
 
     expected_filters = {
@@ -177,9 +184,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if parsed.record_mode in {"once", "rewrite"} and not parsed.allow_live_network:
         print(shlex.join(command))
-        print(
-            "Live recording requires --allow-live-network and intentional API credentials."
-        )
+        print("Live recording requires --allow-live-network and intentional API credentials.")
         print("Use --record-mode=none --block-network for safe replay runs.")
         return 0
 

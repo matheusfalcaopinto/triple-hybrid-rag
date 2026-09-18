@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import socket
+import sys
 from pathlib import Path
 from typing import Protocol
 
@@ -90,6 +91,40 @@ def _block_network_if_requested(  # pyright: ignore[reportUnusedFunction]
     _install_no_network_guard(monkeypatch)
 
 
+@pytest.fixture
+def local_tiktoken_encoding(monkeypatch: pytest.MonkeyPatch):
+    """Use a local byte-level tiktoken Encoding for offline tokenizer tests.
+
+    This is intentionally not the production cl100k_base vocabulary. Tests opt
+    into it when they need deterministic encode/decode behavior without relying
+    on a host cache or tiktoken's network-backed BPE download path.
+    """
+
+    import tiktoken
+
+    encoding = tiktoken.Encoding(
+        name="test_local_bytes",
+        pat_str=r"(?s).",
+        mergeable_ranks={bytes([index]): index for index in range(256)},
+        special_tokens={},
+    )
+
+    def get_encoding(_encoding_name: str):
+        return encoding
+
+    def encoding_for_model(_model_name: str):
+        return encoding
+
+    monkeypatch.setattr(tiktoken, "get_encoding", get_encoding)
+    monkeypatch.setattr(tiktoken, "encoding_for_model", encoding_for_model)
+
+    chunker_module = sys.modules.get("triple_hybrid_rag.core.chunker")
+    if chunker_module is not None:
+        monkeypatch.setattr(chunker_module.tiktoken, "get_encoding", get_encoding)
+
+    return encoding
+
+
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Attach stable markers based on file path and test name."""
 
@@ -99,7 +134,9 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
         stem = Path(str(item.path)).stem
         test_name = item.name
 
-        if ("contracts" in parts or stem.endswith("_contract") or stem.endswith("_contracts")) and item.get_closest_marker("slow") is None:
+        if (
+            "contracts" in parts or stem.endswith("_contract") or stem.endswith("_contracts")
+        ) and item.get_closest_marker("slow") is None:
             _add_marker(item, "contract")
         if "mcp" in parts and path_name == "test_mcp_smoke.py":
             _add_marker(item, "slow")

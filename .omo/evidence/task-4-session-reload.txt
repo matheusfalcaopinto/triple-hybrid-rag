@@ -1,5 +1,0 @@
-Task 4 browser-equivalent reload evidence
-Surface: HTTP session API used by TenantContext with HttpOnly thr_session_id cookie.
-Result: live curl evidence created two tenant sessions, rejected cross-tenant patch with status=404, and preserved tenant-a state on owner read.
-Degraded persistence indicator: memory fallback session metadata includes persistence=memory and persistence_degraded=true for frontend display.
-See task-4-session-isolation.log for request/response evidence.

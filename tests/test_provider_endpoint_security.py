@@ -85,6 +85,13 @@ def test_provider_endpoint_allows_public_https_without_connecting() -> None:
     assert normalized == "https://api.jina.ai/v1"
 
 
+def test_provider_endpoint_rejects_url_credentials() -> None:
+    main = _load_dashboard_main()
+
+    with pytest.raises(ValueError, match="credentials"):
+        main.validate_provider_endpoint_url("https://user:pass@api.jina.ai/v1/")
+
+
 @pytest.mark.parametrize(
     "url, expected",
     [

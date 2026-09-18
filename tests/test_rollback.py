@@ -9,13 +9,60 @@ import pytest
 from triple_hybrid_rag import cli
 from triple_hybrid_rag.capabilities import GateStatus
 from triple_hybrid_rag.config import RAGConfig
+from triple_hybrid_rag.evaluation.gate_binding import EvalGateBinding
 from triple_hybrid_rag.rollback import RollbackManager, RollbackRejectedError
+
+
+def _gate_binding() -> EvalGateBinding:
+    return EvalGateBinding(
+        tenant_id="default",
+        config_fingerprint="config:test",
+        model_fingerprint="model:test",
+        corpus_fingerprint="corpus:test",
+        schema_revision="schema:test",
+        code_revision="code:test",
+    )
+
+
+def _passing_hyde_gate() -> dict[str, dict[str, object]]:
+    return {
+        "eval.hyde.retrieval_quality": {
+            "status": GateStatus.PASSING.value,
+            "metrics": {
+                "ndcg@5": 1.0,
+                "mrr": 1.0,
+                "recall@10": 1.0,
+                "p95_latency_ms": 1.0,
+                "provider_calls": 0,
+                "pass": True,
+            },
+            "metadata": {
+                "tenant_id": "default",
+                "capability_id": "hyde",
+                "config_fingerprint": "config:test",
+                "model_fingerprint": "model:test",
+                "corpus_fingerprint": "corpus:test",
+                "schema_revision": "schema:test",
+                "code_revision": "code:test",
+                "required_metrics": ["ndcg", "mrr", "recall"],
+                "threshold_version": "retrieval_quality.v1",
+                "metric_thresholds": {"min_ndcg": 1.0, "min_mrr": 1.0, "min_recall": 1.0},
+                "pass_explicit": True,
+                "validation_tier": "candidate_runtime_real_provider",
+                "real_provider_validation": True,
+                "promotion_eligible": True,
+                "controlled_degradation_detected": True,
+                "feature_exercised": True,
+            },
+        }
+    }
 
 
 def test_snapshot_captures_feature_state_and_lifecycle() -> None:
     manager = RollbackManager(
         RAGConfig(rag_hyde_enabled=True),
-        eval_gate_status={"eval.hyde.retrieval_quality": GateStatus.PASSING},
+        eval_gate_status=_passing_hyde_gate(),
+        eval_gate_binding=_gate_binding(),
     )
 
     snapshot = manager.get_rollback_snapshot()
@@ -31,7 +78,8 @@ def test_snapshot_captures_feature_state_and_lifecycle() -> None:
 def test_rollback_disables_hyde_and_tracks_implemented_disabled_state() -> None:
     manager = RollbackManager(
         RAGConfig(rag_hyde_enabled=True),
-        eval_gate_status={"eval.hyde.retrieval_quality": "passing"},
+        eval_gate_status=_passing_hyde_gate(),
+        eval_gate_binding=_gate_binding(),
     )
 
     result = manager.rollback_feature("hyde")
@@ -76,7 +124,8 @@ def test_required_postgres_vector_rollback_is_rejected() -> None:
 def test_rollback_rejects_when_baseline_retrieval_is_unsafe() -> None:
     manager = RollbackManager(
         RAGConfig(rag_hyde_enabled=True, rag_graph_enabled=False),
-        eval_gate_status={"eval.hyde.retrieval_quality": "passing"},
+        eval_gate_status=_passing_hyde_gate(),
+        eval_gate_binding=_gate_binding(),
     )
 
     with pytest.raises(RollbackRejectedError, match="baseline retrieval unsafe"):

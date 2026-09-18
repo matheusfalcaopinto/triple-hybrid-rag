@@ -296,7 +296,9 @@ async def test_graph_search_helpers_preserve_tenant_isolation(
     assert path[0].metadata["tenant_id"] == "tenant-a"
     assert keyword[0].metadata["tenant_id"] == "tenant-a"
     assert scoped_plan[0].metadata["tenant_id"] == "tenant-a"
-    tenant_scoped_queries = [query for query, params in fake_session.calls if params.get("tenant_id") == "tenant-a"]
+    tenant_scoped_queries = [
+        query for query, params in fake_session.calls if params.get("tenant_id") == "tenant-a"
+    ]
     assert tenant_scoped_queries
     assert all("$tenant_id" in query for query in tenant_scoped_queries)
     assert any("MENTIONED_IN {tenant_id: $tenant_id}" in query for query in tenant_scoped_queries)
@@ -353,7 +355,9 @@ async def test_disabled_missing_dependency_and_unscoped_query_plan_are_safe(
     monkeypatch.setattr(importlib, "import_module", fake_import_module)
 
     connected = await disabled.connect()
-    results = await scoped.execute_query_plan_cypher("MATCH (c:Chunk) RETURN c.id AS chunk_id", "tenant-a")
+    results = await scoped.execute_query_plan_cypher(
+        "MATCH (c:Chunk) RETURN c.id AS chunk_id", "tenant-a"
+    )
 
     with pytest.raises(Neo4jAdapterError, match="neo4j Python driver is not installed"):
         missing_dependency._create_driver()
@@ -375,14 +379,14 @@ async def test_close_is_idempotent_for_injected_driver(fake_session: FakeSession
     assert adapter.is_connected is False
 
 
-def test_neo4j_adapter_capability_is_optional_and_default_backend_stays_postgres() -> None:
+def test_neo4j_adapter_capability_tracks_scaffold_and_default_backend_stays_postgres() -> None:
     capability = CAPABILITY_REGISTRY["neo4j_adapter"]
     config = RAGConfig(_env_file=None)
 
     assert config.rag_graph_store_provider == "postgres"
-    assert capability.lifecycle_state == CapabilityLifecycle.PRODUCTION_READY
+    assert capability.lifecycle_state == CapabilityLifecycle.SCAFFOLD_ONLY
     assert capability.default_enabled is False
-    assert capability.requires_eval_gate is False
+    assert capability.requires_eval_gate is True
     assert capability.metadata is not None
     assert capability.metadata["safe_default"] == "optional_not_default_graph_backend"
     assert capability.metadata["eval_gate_evidence_source"] == "tests/test_neo4j_adapter.py"

@@ -1,3 +1,0 @@
-2026-05-08T17:32:02-03:00
-uv run python scripts/export_openapi.py --check
-OpenAPI v1 contract check passed

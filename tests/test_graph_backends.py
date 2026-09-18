@@ -252,4 +252,4 @@ class TestGraphDBRouter:
 
     def test_config_default_backend_value(self) -> None:
         config = RAGConfig(_env_file=None)
-        assert config.rag_graph_backend == "puppygraph"
+        assert config.rag_graph_backend == "sql_fallback"

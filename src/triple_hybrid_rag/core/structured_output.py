@@ -18,7 +18,7 @@ import inspect
 import json
 import logging
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 from importlib import import_module
 from typing import Any, cast
 
@@ -26,8 +26,50 @@ from pydantic import BaseModel, ValidationError
 
 logger = logging.getLogger(__name__)
 
+
 class StructuredOutputError(ValueError):
     """Raised when structured output cannot be validated after retries."""
+
+
+MAX_JSON_SCHEMA_BYTES = 64 * 1024
+MAX_JSON_SCHEMA_DEPTH = 16
+_LOCAL_REF_PREFIX = "#/"
+_ALLOWED_JSON_SCHEMA_KEYWORDS = frozenset(
+    {
+        "$defs",
+        "$schema",
+        "$ref",
+        "additionalProperties",
+        "allOf",
+        "anyOf",
+        "const",
+        "default",
+        "description",
+        "enum",
+        "examples",
+        "exclusiveMaximum",
+        "exclusiveMinimum",
+        "format",
+        "items",
+        "maxItems",
+        "maxLength",
+        "maxProperties",
+        "maximum",
+        "minItems",
+        "minLength",
+        "minProperties",
+        "minimum",
+        "multipleOf",
+        "not",
+        "oneOf",
+        "prefixItems",
+        "properties",
+        "required",
+        "title",
+        "type",
+        "uniqueItems",
+    }
+)
 
 
 class StructuredOutputMixin:
@@ -71,7 +113,9 @@ class StructuredOutputMixin:
         last_error: Exception | None = None
         validation_feedback: str | None = None
         for attempt in range(1, max_retries + 1):
-            output_prompt = _build_retry_prompt(prompt, response_model, validation_feedback, attempt)
+            output_prompt = _build_retry_prompt(
+                prompt, response_model, validation_feedback, attempt
+            )
             try:
                 content = await self._call_structured_output_llm(
                     output_prompt,
@@ -116,7 +160,9 @@ class StructuredOutputMixin:
 
         yielded_payloads: set[str] = set()
         buffer = ""
-        async for chunk in self._stream_structured_output_llm(prompt, response_model=response_model):
+        async for chunk in self._stream_structured_output_llm(
+            prompt, response_model=response_model
+        ):
             buffer += chunk
             parsed = _try_validate_structured_output(buffer, response_model)
             if parsed is None:
@@ -174,7 +220,9 @@ class StructuredOutputMixin:
         request_kwargs: dict[str, Any] = {
             "model": model,
             "messages": _structured_messages(prompt, response_model),
-            "response_format": {"type": "json_object"},
+            "response_format": openai_json_schema_response_format(
+                response_model.model_json_schema(), name=response_model.__name__
+            ),
         }
         if attempt > 1 and previous_error:
             request_kwargs["metadata"] = {"structured_output_retry": str(attempt)}
@@ -197,6 +245,75 @@ class StructuredOutputMixin:
             previous_error=None,
         )
         yield content
+
+
+def validate_json_schema(schema: Mapping[str, Any]) -> dict[str, Any]:
+    """Validate and normalize a bounded object JSON Schema for LLM responses.
+
+    The helper intentionally rejects remote references and unknown keywords so
+    API callers do not believe a schema is grammar-constrained when this runtime
+    cannot prove it will be enforced locally.
+    """
+
+    if not isinstance(schema, Mapping):
+        raise StructuredOutputError("json_schema must be an object")
+    normalized = json.loads(json.dumps(dict(schema), ensure_ascii=False))
+    if not isinstance(normalized, dict):
+        raise StructuredOutputError("json_schema must be an object")
+    encoded = json.dumps(normalized, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    if len(encoded.encode("utf-8")) > MAX_JSON_SCHEMA_BYTES:
+        raise StructuredOutputError("json_schema must not exceed 64 KiB")
+    _validate_schema_shape(normalized, depth=0, path="schema")
+    if normalized.get("type") != "object":
+        raise StructuredOutputError("json_schema root type must be object")
+    validator_cls = _jsonschema_validator()
+    try:
+        validator_cls.check_schema(normalized)
+    except Exception as exc:
+        message = getattr(exc, "message", str(exc))
+        raise StructuredOutputError(f"json_schema is invalid: {message}") from exc
+    return normalized
+
+
+def validate_json_schema_output(text: str, schema: Mapping[str, Any]) -> dict[str, Any]:
+    """Parse and validate provider text against a bounded object JSON Schema."""
+
+    normalized_schema = validate_json_schema(schema)
+    if not isinstance(text, str):
+        raise StructuredOutputError("structured output text must be a string")
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError as exc:
+        try:
+            parsed = json.loads(repair_json_output(text))
+        except StructuredOutputError:
+            raise StructuredOutputError(f"structured output was not valid JSON: {exc.msg}") from exc
+    if not isinstance(parsed, dict):
+        raise StructuredOutputError("structured output must be a JSON object")
+    validator_cls = _jsonschema_validator()
+    try:
+        validator_cls(normalized_schema).validate(parsed)
+    except Exception as exc:
+        message = getattr(exc, "message", str(exc))
+        raise StructuredOutputError(
+            f"structured output did not match json_schema: {message}"
+        ) from exc
+    return parsed
+
+
+def openai_json_schema_response_format(
+    schema: Mapping[str, Any], *, name: str = "structured_output"
+) -> dict[str, Any]:
+    """Build OpenAI-compatible strict JSON Schema response_format payload."""
+
+    return {
+        "type": "json_schema",
+        "json_schema": {
+            "name": _safe_schema_name(name),
+            "strict": True,
+            "schema": validate_json_schema(schema),
+        },
+    }
 
 
 def validate_structured_output[ResponseModelT: BaseModel](
@@ -240,13 +357,84 @@ def repair_json_output(content: str) -> str:
 
     candidates = _json_candidates(content)
     for candidate in candidates:
-        for repaired in _repair_candidates(candidate):
+        for repaired in _repair_candidates(candidate) + _repair_missing_commas(candidate):
             try:
                 parsed = json.loads(repaired)
             except json.JSONDecodeError:
                 continue
             return json.dumps(parsed, ensure_ascii=False)
     raise StructuredOutputError("LLM output did not contain repairable JSON")
+
+
+def _repair_missing_commas(content: str, *, max_repairs: int = 5) -> list[str]:
+    """Insert commas a model omitted between members, guided by parse errors."""
+
+    repaired: list[str] = []
+    candidate = content
+    for _ in range(max_repairs):
+        try:
+            json.loads(candidate)
+        except json.JSONDecodeError as exc:
+            if "Expecting ',' delimiter" not in exc.msg:
+                break
+            before = candidate[: exc.pos].rstrip()
+            after = candidate[exc.pos :].lstrip()
+            if not before or not after:
+                break
+            if after[0] not in '"{[tfn-0123456789':
+                break
+            if before[-1] not in '"}]0123456789el':
+                break
+            candidate = f"{before},\n{after}"
+            repaired.append(candidate)
+            continue
+        except Exception:
+            break
+        break
+    return repaired
+
+
+def _jsonschema_validator() -> Any:
+    try:
+        module = import_module("jsonschema")
+    except ImportError as exc:
+        raise ImportError(
+            "Install triple-hybrid-rag[structured] to use JSON Schema structured output validation"
+        ) from exc
+    validator = getattr(module, "Draft202012Validator", None)
+    if validator is None:
+        raise StructuredOutputError(
+            "jsonschema Draft202012Validator is required for JSON Schema structured output validation"
+        )
+    return validator
+
+
+def _validate_schema_shape(value: Any, *, depth: int, path: str) -> None:
+    if depth > MAX_JSON_SCHEMA_DEPTH:
+        raise StructuredOutputError("json_schema nesting depth must not exceed 16")
+    if isinstance(value, Mapping):
+        for raw_key, item in value.items():
+            if not isinstance(raw_key, str):
+                raise StructuredOutputError(f"json_schema key at {path} must be text")
+            if raw_key == "$ref":
+                if not isinstance(item, str) or not item.startswith(_LOCAL_REF_PREFIX):
+                    raise StructuredOutputError("json_schema $ref values must be local references")
+            elif raw_key.startswith("$") and raw_key not in {"$defs", "$schema"}:
+                raise StructuredOutputError(f"json_schema unsupported keyword {raw_key}")
+            elif path.endswith(".properties") or path.endswith(".$defs"):
+                pass
+            elif raw_key not in _ALLOWED_JSON_SCHEMA_KEYWORDS:
+                raise StructuredOutputError(f"json_schema unsupported keyword {raw_key}")
+            _validate_schema_shape(item, depth=depth + 1, path=f"{path}.{raw_key}")
+        return
+    if isinstance(value, list):
+        for index, item in enumerate(value):
+            _validate_schema_shape(item, depth=depth + 1, path=f"{path}[{index}]")
+
+
+def _safe_schema_name(name: str) -> str:
+    candidate = re.sub(r"[^A-Za-z0-9_-]+", "_", str(name).strip())[:64].strip("_")
+    return candidate or "structured_output"
 
 
 def _try_validate_structured_output[ResponseModelT: BaseModel](
@@ -267,9 +455,7 @@ def _build_retry_prompt(
 ) -> str:
     schema_json = json.dumps(response_model.model_json_schema(), ensure_ascii=False)
     if attempt == 1 or validation_feedback is None:
-        return (
-            f"{prompt}\n\nReturn only valid JSON that conforms to this schema:\n{schema_json}"
-        )
+        return f"{prompt}\n\nReturn only valid JSON that conforms to this schema:\n{schema_json}"
     return (
         f"{prompt}\n\nYour previous response failed validation: {validation_feedback}\n"
         f"Return only corrected JSON that conforms to this schema:\n{schema_json}"
@@ -299,8 +485,41 @@ def _json_candidates(content: str) -> list[str]:
     object_match = re.search(r"\{.*\}", stripped, re.DOTALL)
     if object_match:
         candidates.append(object_match.group(0).strip())
+    balanced_match = _first_balanced_object(stripped)
+    if balanced_match:
+        candidates.append(balanced_match)
     candidates.append(stripped)
     return list(dict.fromkeys(candidate for candidate in candidates if candidate))
+
+
+def _first_balanced_object(content: str) -> str | None:
+    """Return the first balanced ``{...}`` object, ignoring trailing data."""
+
+    start = content.find("{")
+    if start == -1:
+        return None
+    depth = 0
+    in_string = False
+    escaped = False
+    for index in range(start, len(content)):
+        character = content[index]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif character == "\\":
+                escaped = True
+            elif character == '"':
+                in_string = False
+            continue
+        if character == '"':
+            in_string = True
+        elif character == "{":
+            depth += 1
+        elif character == "}":
+            depth -= 1
+            if depth == 0:
+                return content[start : index + 1]
+    return None
 
 
 def _repair_candidates(candidate: str) -> list[str]:

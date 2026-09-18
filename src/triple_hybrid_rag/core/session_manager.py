@@ -235,7 +235,7 @@ class SessionManager:
                     new_expiry,
                     session_token,
                 )
-            updated = result != "UPDATE 0"
+            updated = str(result) != "UPDATE 0"
             if updated:
                 logger.debug("SessionManager: refreshed DB session token=%s...", session_token[:12])
             return updated
@@ -274,7 +274,7 @@ class SessionManager:
                     """,
                     session_token,
                 )
-            updated = result != "UPDATE 0"
+            updated = str(result) != "UPDATE 0"
             if updated:
                 logger.debug(
                     "SessionManager: invalidated DB session token=%s...", session_token[:12]

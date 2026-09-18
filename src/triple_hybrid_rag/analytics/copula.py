@@ -1,8 +1,8 @@
 """Dependency-light copula joint-tail-risk analytics for paired numeric samples.
 
-Fits Clayton, Gumbel, and Student-t copulas to bivariate data and computes
-joint tail probabilities. Uses scipy.stats for parameter estimation when
-available, falling back to manual computation otherwise.
+Fits Gaussian, Clayton, Gumbel, Frank, and Student-t copulas to bivariate
+data and computes joint tail probabilities. Uses scipy.stats for distribution
+CDFs when available, falling back to deterministic local numerical methods.
 """
 
 from __future__ import annotations
@@ -10,16 +10,23 @@ from __future__ import annotations
 import importlib
 from collections.abc import Sequence
 from dataclasses import dataclass
-from math import exp, isfinite, log, pi, sin, sqrt
+from math import erf, exp, expm1, isfinite, log, pi, sin, sqrt
+from statistics import NormalDist
 from typing import Any, Literal, cast
 
 import numpy as np
 import numpy.typing as npt
 
-CopulaFamily = Literal["clayton", "gumbel", "student_t"]
+CopulaFamily = Literal["gaussian", "clayton", "gumbel", "frank", "student_t"]
 TailSide = Literal["lower", "upper"]
 
-SUPPORTED_COPULA_FAMILIES: tuple[CopulaFamily, ...] = ("clayton", "gumbel", "student_t")
+SUPPORTED_COPULA_FAMILIES: tuple[CopulaFamily, ...] = (
+    "gaussian",
+    "clayton",
+    "gumbel",
+    "frank",
+    "student_t",
+)
 DEFAULT_COPULA_FAMILY: CopulaFamily = "clayton"
 DEFAULT_TAIL_SIDE: TailSide = "upper"
 DEFAULT_TAIL_QUANTILE = 0.9
@@ -48,11 +55,32 @@ def _kendall_tau_scipy(x: npt.NDArray[np.float64], y: npt.NDArray[np.float64]) -
     return float(result.correlation)
 
 
-def _student_t_bivariate_cdf_scipy(u: float, v: float, rho: float, df: float) -> float:
+def _gaussian_bivariate_cdf_scipy(x_value: float, y_value: float, rho: float) -> float:
     stats = _get_scipy_stats()
     cov: npt.NDArray[np.float64] = np.array([[1.0, rho], [rho, 1.0]], dtype=np.float64)
-    mvt = stats.multivariate_t(loc=np.zeros(2), shape=cov, df=df)
-    return float(mvt.cdf(np.array([u, v])))
+    try:
+        return float(
+            stats.multivariate_normal.cdf(
+                np.array([x_value, y_value]), mean=np.zeros(2), cov=cov, rng=42
+            )
+        )
+    except TypeError:
+        mvn = stats.multivariate_normal(mean=np.zeros(2), cov=cov)
+        return float(mvn.cdf(np.array([x_value, y_value])))
+
+
+def _student_t_bivariate_cdf_scipy(x_value: float, y_value: float, rho: float, df: float) -> float:
+    stats = _get_scipy_stats()
+    cov: npt.NDArray[np.float64] = np.array([[1.0, rho], [rho, 1.0]], dtype=np.float64)
+    return float(
+        stats.multivariate_t.cdf(
+            np.array([x_value, y_value]),
+            loc=np.zeros(2),
+            shape=cov,
+            df=df,
+            random_state=42,
+        )
+    )
 
 
 @dataclass(frozen=True)
@@ -62,7 +90,8 @@ class CopulaAnalysisConfig:
     Args:
         left_samples: First aligned numeric sample sequence.
         right_samples: Second aligned numeric sample sequence.
-        family: Copula family name: ``clayton``, ``gumbel``, or ``student_t``.
+        family: Copula family name: ``gaussian``, ``clayton``, ``gumbel``,
+            ``frank``, or ``student_t``.
         tail: Tail side used for joint probability, either ``lower`` or ``upper``.
         quantile: Marginal tail cutoff. Upper tail uses values above this quantile;
             lower tail uses values below ``1 - quantile``.
@@ -258,8 +287,12 @@ def fit_copula(
     normalized_family = _normalize_family(family)
     tau = kendall_tau(left, right)
     correlation = pearson_correlation(left, right)
+    signed_tau = max(-0.95, min(0.95, tau))
     positive_tau = min(0.95, max(0.0, tau))
-    if normalized_family == "clayton":
+    if normalized_family == "gaussian":
+        parameter = sin(pi * signed_tau / 2.0)
+        degrees_of_freedom = None
+    elif normalized_family == "clayton":
         parameter = 2.0 * positive_tau / max(1.0 - positive_tau, DEPENDENCE_EPSILON)
         parameter = max(parameter, DEPENDENCE_EPSILON)
         degrees_of_freedom = None
@@ -267,8 +300,11 @@ def fit_copula(
         parameter = 1.0 / max(1.0 - positive_tau, DEPENDENCE_EPSILON)
         parameter = max(1.0, parameter)
         degrees_of_freedom = None
+    elif normalized_family == "frank":
+        parameter = _frank_theta_from_kendall_tau(signed_tau)
+        degrees_of_freedom = None
     else:
-        parameter = sin(pi * positive_tau / 2.0)
+        parameter = sin(pi * signed_tau / 2.0)
         degrees_of_freedom = STUDENT_T_DEFAULT_DF
     return CopulaFit(
         family=normalized_family,
@@ -434,6 +470,8 @@ def pearson_correlation(
 def _copula_cdf(fit: CopulaFit, u_value: float, v_value: float) -> float:
     u = _clamp_open_unit(u_value)
     v = _clamp_open_unit(v_value)
+    if fit.family == "gaussian":
+        return _gaussian_copula_cdf(u, v, fit.parameter)
     if fit.family == "clayton":
         theta = max(fit.parameter, DEPENDENCE_EPSILON)
         return float((u ** (-theta) + v ** (-theta) - 1.0) ** (-1.0 / theta))
@@ -442,26 +480,131 @@ def _copula_cdf(fit: CopulaFit, u_value: float, v_value: float) -> float:
         left = (-log(u)) ** theta
         right = (-log(v)) ** theta
         return exp(-((left + right) ** (1.0 / theta)))
+    if fit.family == "frank":
+        return _frank_copula_cdf(u, v, fit.parameter)
     return _student_t_style_cdf(fit, u, v)
 
 
-def _student_t_style_cdf(fit: CopulaFit, u_value: float, v_value: float) -> float:
-    rho = max(-0.99, min(0.99, fit.parameter))
-    df = float(fit.degrees_of_freedom or STUDENT_T_DEFAULT_DF)
-    # Map uniform marginals to t-quantiles for proper copula CDF
+def _gaussian_copula_cdf(u_value: float, v_value: float, rho_value: float) -> float:
+    rho = max(-0.999, min(0.999, rho_value))
+    if abs(rho) <= DEPENDENCE_EPSILON:
+        return u_value * v_value
+    x_value = _normal_quantile(u_value)
+    y_value = _normal_quantile(v_value)
     try:
-        stats = _get_scipy_stats()
-        t_quant_u = float(stats.t.ppf(u_value, df))
-        t_quant_v = float(stats.t.ppf(v_value, df))
-        return _student_t_bivariate_cdf_scipy(t_quant_u, t_quant_v, rho, df)
+        return _clamp_probability(_gaussian_bivariate_cdf_scipy(x_value, y_value, rho))
     except ImportError:
-        pass
-    # Fallback: deterministic approximation via independence + dependence weight
-    independence = u_value * v_value
-    shared_tail = min(u_value, v_value) - independence
-    tail_weight = 1.0 / sqrt(df)
-    dependence = rho
-    return _clamp_probability(independence + dependence * (1.0 + tail_weight) * shared_tail)
+        return _clamp_probability(_bivariate_normal_cdf_quadrature(x_value, y_value, rho))
+
+
+def _frank_copula_cdf(u_value: float, v_value: float, theta_value: float) -> float:
+    if u_value <= 1.0e-9 or v_value <= 1.0e-9:
+        return 0.0
+    if u_value >= 1.0 - 1.0e-9:
+        return v_value
+    if v_value >= 1.0 - 1.0e-9:
+        return u_value
+    theta = float(theta_value)
+    if abs(theta) <= 1.0e-7:
+        return u_value * v_value
+    denominator = expm1(-theta)
+    if abs(denominator) <= DEPENDENCE_EPSILON:
+        return u_value * v_value
+    inner = 1.0 + (expm1(-theta * u_value) * expm1(-theta * v_value)) / denominator
+    return _clamp_probability(-log(max(inner, DEPENDENCE_EPSILON)) / theta)
+
+
+def _student_t_style_cdf(fit: CopulaFit, u_value: float, v_value: float) -> float:
+    rho = max(-0.999, min(0.999, fit.parameter))
+    df = float(fit.degrees_of_freedom or STUDENT_T_DEFAULT_DF)
+    stats = _get_scipy_stats()
+    t_quant_u = float(stats.t.ppf(u_value, df))
+    t_quant_v = float(stats.t.ppf(v_value, df))
+    return _clamp_probability(_student_t_bivariate_cdf_scipy(t_quant_u, t_quant_v, rho, df))
+
+
+def _frank_theta_from_kendall_tau(tau: float) -> float:
+    target = max(-0.95, min(0.95, float(tau)))
+    if abs(target) <= 1.0e-7:
+        return 0.0
+    if target > 0.0:
+        low = 1.0e-6
+        high = 50.0
+        while _frank_kendall_tau(high) < target and high < 1_000.0:
+            high *= 2.0
+        for _ in range(100):
+            mid = (low + high) / 2.0
+            if _frank_kendall_tau(mid) < target:
+                low = mid
+            else:
+                high = mid
+        return (low + high) / 2.0
+    low = -50.0
+    high = -1.0e-6
+    while _frank_kendall_tau(low) > target and abs(low) < 1_000.0:
+        low *= 2.0
+    for _ in range(100):
+        mid = (low + high) / 2.0
+        if _frank_kendall_tau(mid) < target:
+            low = mid
+        else:
+            high = mid
+    return (low + high) / 2.0
+
+
+def _frank_kendall_tau(theta: float) -> float:
+    if abs(theta) <= 1.0e-7:
+        return 0.0
+    return 1.0 - (4.0 / theta) + (4.0 * _debye_1(theta) / theta)
+
+
+def _debye_1(theta: float) -> float:
+    if abs(theta) <= 1.0e-7:
+        return 1.0
+    nodes, weights = np.polynomial.legendre.leggauss(64)
+    midpoint = theta / 2.0
+    half_width = theta / 2.0
+    total = 0.0
+    for node, weight in zip(nodes, weights, strict=True):
+        value = midpoint + half_width * float(node)
+        if abs(value) <= 1.0e-8:
+            integrand = 1.0
+        else:
+            integrand = value / expm1(value)
+        total += float(weight) * integrand
+    integral = half_width * total
+    return float(integral / theta)
+
+
+def _normal_quantile(value: float) -> float:
+    return NormalDist().inv_cdf(_clamp_open_unit(value))
+
+
+def _normal_cdf(value: float) -> float:
+    return 0.5 * (1.0 + erf(value / sqrt(2.0)))
+
+
+def _normal_pdf(value: float) -> float:
+    return exp(-0.5 * value * value) / sqrt(2.0 * pi)
+
+
+def _bivariate_normal_cdf_quadrature(x_value: float, y_value: float, rho: float) -> float:
+    if x_value <= -10.0:
+        return 0.0
+    lower = -10.0
+    upper = min(10.0, x_value)
+    if upper <= lower:
+        return 0.0
+    nodes, weights = np.polynomial.legendre.leggauss(80)
+    midpoint = (upper + lower) / 2.0
+    half_width = (upper - lower) / 2.0
+    conditional_scale = sqrt(max(DEPENDENCE_EPSILON, 1.0 - rho * rho))
+    total = 0.0
+    for node, weight in zip(nodes, weights, strict=True):
+        x_node = midpoint + half_width * float(node)
+        conditional = (y_value - rho * x_node) / conditional_scale
+        total += float(weight) * _normal_pdf(x_node) * _normal_cdf(conditional)
+    return half_width * total
 
 
 def _as_float_array(
@@ -516,3 +659,92 @@ def _sign(value: float) -> int:
 
 def _rounded(value: float, digits: int = 6) -> float:
     return round(float(value), digits)
+
+
+class CopulaModels:
+    """Compatibility facade for deterministic copula analytics."""
+
+    def __init__(
+        self,
+        left_samples: Sequence[float],
+        right_samples: Sequence[float],
+        *,
+        enabled: bool = True,
+    ) -> None:
+        self.left_samples = tuple(left_samples)
+        self.right_samples = tuple(right_samples)
+        self.enabled = enabled
+
+    def fit_gaussian(self, *, tail: TailSide = DEFAULT_TAIL_SIDE) -> dict[str, object]:
+        return self._fit("gaussian", tail=tail)
+
+    def fit_clayton(self, *, tail: TailSide = DEFAULT_TAIL_SIDE) -> dict[str, object]:
+        return self._fit("clayton", tail=tail)
+
+    def fit_gumbel(self, *, tail: TailSide = DEFAULT_TAIL_SIDE) -> dict[str, object]:
+        return self._fit("gumbel", tail=tail)
+
+    def fit_frank(self, *, tail: TailSide = DEFAULT_TAIL_SIDE) -> dict[str, object]:
+        return self._fit("frank", tail=tail)
+
+    def fit_student_t(self, *, tail: TailSide = DEFAULT_TAIL_SIDE) -> dict[str, object]:
+        return self._fit("student_t", tail=tail)
+
+    def joint_tail_probability(
+        self,
+        *,
+        family: CopulaFamily = DEFAULT_COPULA_FAMILY,
+        tail: TailSide = DEFAULT_TAIL_SIDE,
+        quantile: float = DEFAULT_TAIL_QUANTILE,
+    ) -> dict[str, object]:
+        if not self.enabled:
+            return self._degraded()
+        result = run_copula_analysis(
+            self.left_samples,
+            self.right_samples,
+            family=family,
+            tail=tail,
+            quantile=quantile,
+        )
+        return {
+            "model": "copula_joint_tail_probability",
+            "family": result.fit.family,
+            "tail": result.config.tail,
+            "quantile": _rounded(result.config.quantile),
+            "model_probability": _rounded(result.model_joint_tail_probability),
+            "empirical_probability": _rounded(result.empirical_joint_tail_probability),
+            "external_services_used": False,
+        }
+
+    def time_varying_dependence(self, *, window: int = DEFAULT_ROLLING_WINDOW) -> dict[str, object]:
+        if not self.enabled:
+            return self._degraded()
+        result = run_copula_analysis(
+            self.left_samples,
+            self.right_samples,
+            rolling_window=window,
+        )
+        return {
+            "model": "time_varying_dependence",
+            "rolling_dependence": [record.to_record() for record in result.rolling_dependence],
+            "global_kendall_tau": _rounded(result.fit.kendall_tau),
+            "global_pearson_correlation": _rounded(result.fit.pearson_correlation),
+            "external_services_used": False,
+        }
+
+    def _fit(self, family: CopulaFamily, *, tail: TailSide) -> dict[str, object]:
+        if not self.enabled:
+            return self._degraded()
+        result = run_copula_analysis(
+            self.left_samples,
+            self.right_samples,
+            family=family,
+            tail=tail,
+        )
+        record = result.to_record()
+        record["joint_tail_probability"] = _rounded(result.joint_tail_probability)
+        return record
+
+    @staticmethod
+    def _degraded() -> dict[str, object]:
+        return {"status": "degraded", "empty": True, "external_services_used": False}

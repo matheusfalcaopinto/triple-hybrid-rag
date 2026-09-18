@@ -110,7 +110,9 @@ def _install_optional_dependency_stubs() -> None:
 def _load_dashboard_main() -> ModuleType:
     _install_optional_dependency_stubs()
     module_path = Path(__file__).resolve().parents[1] / "dashboard" / "backend" / "main.py"
-    spec = importlib.util.spec_from_file_location("dashboard_information_theory_under_test", module_path)
+    spec = importlib.util.spec_from_file_location(
+        "dashboard_information_theory_under_test", module_path
+    )
     if spec is None or spec.loader is None:
         raise RuntimeError("Could not load dashboard backend main module")
     module = importlib.util.module_from_spec(spec)

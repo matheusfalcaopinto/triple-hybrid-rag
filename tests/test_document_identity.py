@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import sys
 import types
 from contextlib import asynccontextmanager
@@ -14,7 +15,16 @@ from typing import Any, cast
 import pytest
 
 openai_stub = types.ModuleType("openai")
-openai_stub.APIStatusError = type("APIStatusError", (Exception,), {})
+
+
+class _OpenAIAPIStatusError(Exception):
+    def __init__(self, message: str, *args: object, **kwargs: object) -> None:
+        super().__init__(message, *args)
+        self.response = kwargs.get("response")
+        self.body = kwargs.get("body")
+
+
+openai_stub.APIStatusError = _OpenAIAPIStatusError
 openai_stub.AsyncOpenAI = object
 sys.modules.setdefault("openai", openai_stub)
 
@@ -187,7 +197,9 @@ def test_feed_identity_uses_guid_and_url_title_fallback() -> None:
 
     assert guid_first.source_id == guid_second.source_id
     assert guid_first.source_id != fallback.source_id
-    assert fallback.source_id.canonical.startswith("feed:engineering-feed:url:https://example.com/item")
+    assert fallback.source_id.canonical.startswith(
+        "feed:engineering-feed:url:https://example.com/item"
+    )
 
 
 def test_stable_chunk_id_generation_uses_document_position_and_content() -> None:
@@ -208,6 +220,53 @@ def test_stable_chunk_id_generation_uses_document_position_and_content() -> None
     assert first == second
     assert first.value != different_position.value
     assert first.sha256_content_hash == _sha256("chunk text")
+
+
+def test_stable_chunk_id_can_use_precomputed_content_hash() -> None:
+    document_id = resolve_identity(
+        "https://example.com/chunks",
+        sha256_content_hash=_sha256("full document"),
+        source_kind=SourceKind.URL,
+    ).document_id.value
+    red_hash = hashlib.sha256(b"same-header" * 20 + b"red").hexdigest()
+    blue_hash = hashlib.sha256(b"same-header" * 20 + b"blue").hexdigest()
+
+    red = resolve_chunk_id(
+        document_id=document_id,
+        index_in_document=0,
+        text="[Image]",
+        parent_index=0,
+        index_in_parent=1,
+        content_hash=red_hash,
+    )
+    red_again = resolve_chunk_id(
+        document_id=document_id,
+        index_in_document=0,
+        text="[Image]",
+        parent_index=0,
+        index_in_parent=1,
+        content_hash=red_hash,
+    )
+    blue = resolve_chunk_id(
+        document_id=document_id,
+        index_in_document=0,
+        text="[Image]",
+        parent_index=0,
+        index_in_parent=1,
+        content_hash=blue_hash,
+    )
+    legacy = resolve_chunk_id(
+        document_id=document_id,
+        index_in_document=0,
+        text="[Image]",
+        parent_index=0,
+        index_in_parent=1,
+    )
+
+    assert red == red_again
+    assert red.sha256_content_hash == red_hash
+    assert red.value != blue.value
+    assert red.value != legacy.value
 
 
 class FakeChunker:
@@ -233,8 +292,12 @@ class FakeChunker:
 
 
 class FakeEmbedder:
-    async def embed_texts(self, texts: list[str], raise_on_error: bool = False) -> list[list[float]]:
-        return [[0.1, 0.2, 0.3] for _ in texts]
+    storage_dimensions = 1024
+
+    async def embed_texts(
+        self, texts: list[str], raise_on_error: bool = False
+    ) -> list[list[float]]:
+        return [[0.1] * self.storage_dimensions for _ in texts]
 
 
 class FakeTransaction:
@@ -248,6 +311,7 @@ class FakeTransaction:
 class FakeIdentityConn:
     def __init__(self) -> None:
         self.fetchrow_calls: list[tuple[str, tuple[Any, ...]]] = []
+        self.execute_calls: list[tuple[str, tuple[Any, ...]]] = []
 
     def transaction(self) -> FakeTransaction:
         return FakeTransaction()
@@ -256,8 +320,20 @@ class FakeIdentityConn:
         self.fetchrow_calls.append((sql, args))
         return {"id": args[0]}
 
-    async def execute(self, *_args: Any, **_kwargs: Any) -> str:
+    async def execute(self, sql: str, *args: Any, **_kwargs: Any) -> str:
+        self.execute_calls.append((sql, args))
         return "UPDATE 1"
+
+
+class _UndefinedTableError(Exception):
+    sqlstate = "42P01"
+
+
+class MissingRequiredSourceTableConn(FakeIdentityConn):
+    async def execute(self, sql: str, *args: Any, **kwargs: Any) -> str:
+        if "INSERT INTO rag_document_sources" in sql:
+            raise _UndefinedTableError("relation rag_document_sources does not exist")
+        return await super().execute(sql, *args, **kwargs)
 
 
 class FakeIdentityPool:
@@ -296,7 +372,9 @@ async def test_ingest_text_emits_stable_identity_metadata() -> None:
 
     ingestor._store_chunks = cast(Any, fake_store_chunks)
 
-    result = await ingestor.ingest_text("hello world", title="Greeting", source_document="inline-note")
+    result = await ingestor.ingest_text(
+        "hello world", title="Greeting", source_document="inline-note"
+    )
 
     expected_identity = resolve_identity(
         "inline-note",
@@ -310,13 +388,16 @@ async def test_ingest_text_emits_stable_identity_metadata() -> None:
     assert captured["document_id"] == expected_identity.document_id.value
     assert result.metadata["document_id"] == str(expected_identity.document_id)
     assert result.metadata["source_id"] == str(expected_identity.source_id)
-    assert child.id == resolve_chunk_id(
-        document_id=expected_identity.document_id.value,
-        index_in_document=0,
-        text="hello world",
-        parent_index=0,
-        index_in_parent=0,
-    ).value
+    assert (
+        child.id
+        == resolve_chunk_id(
+            document_id=expected_identity.document_id.value,
+            index_in_document=0,
+            text="hello world",
+            parent_index=0,
+            index_in_parent=0,
+        ).value
+    )
     assert child.metadata["canonical_source"] == "inline-note"
 
 
@@ -329,7 +410,9 @@ async def test_ingest_text_persists_identity_columns_to_document_row() -> None:
         pool=FakeIdentityPool(conn),
     )
 
-    result = await ingestor.ingest_text("hello world", title="Greeting", source_document="inline-note")
+    result = await ingestor.ingest_text(
+        "hello world", title="Greeting", source_document="inline-note"
+    )
 
     expected_identity = resolve_identity(
         "inline-note",
@@ -350,3 +433,61 @@ async def test_ingest_text_persists_identity_columns_to_document_row() -> None:
     assert document_args[5] == "inline-note"
     assert document_args[6] == "identity/v1"
     assert document_args[7] == "inline-note"
+    assert document_args[10] == "Greeting"
+
+
+@pytest.mark.asyncio
+async def test_ingest_text_fails_when_required_provenance_tables_are_missing() -> None:
+    conn = MissingRequiredSourceTableConn()
+    ingestor = Ingestor(
+        chunker=cast(Any, FakeChunker()),
+        embedder=cast(Any, FakeEmbedder()),
+        pool=FakeIdentityPool(conn),
+    )
+
+    result = await ingestor.ingest_text(
+        "hello world", title="Greeting", source_document="inline-note"
+    )
+
+    assert result.success is False
+    assert result.error is not None
+    assert "required ingestion provenance schema is missing" in result.error
+
+
+@pytest.mark.asyncio
+async def test_occurrence_upsert_preserves_primary_source_and_merges_aliases() -> None:
+    conn = FakeIdentityConn()
+    ingestor = Ingestor(
+        chunker=cast(Any, FakeChunker()),
+        embedder=cast(Any, FakeEmbedder()),
+        pool=FakeIdentityPool(conn),
+    )
+
+    result = await ingestor.ingest_text(
+        "hello world", title="Greeting", source_document="inline-note"
+    )
+
+    occurrence_sql = next(
+        sql for sql, _args in conn.execute_calls if "INSERT INTO rag_chunk_occurrences" in sql
+    )
+    occurrence_args = next(
+        args for sql, args in conn.execute_calls if "INSERT INTO rag_chunk_occurrences" in sql
+    )
+    assert result.success is True
+    assert "EXCLUDED.metadata - 'source_id' - 'source_ids'" in occurrence_sql
+    assert "rag_chunk_occurrences.metadata->'source_id'" in occurrence_sql
+    assert "jsonb_array_elements_text" in occurrence_sql
+    assert json.loads(occurrence_args[12][0])["source_ids"] == [result.metadata["source_id"]]
+
+
+@pytest.mark.asyncio
+async def test_chunk_dedup_preserves_repeated_occurrences() -> None:
+    ingestor = Ingestor(chunker=cast(Any, FakeChunker()), embedder=cast(Any, FakeEmbedder()))
+    first = ChildChunk(text="repeat me")
+    second = ChildChunk(text="repeat me")
+
+    chunks, duplicate_count = await ingestor._deduplicate_chunks([first, second])
+
+    assert chunks == [first, second]
+    assert duplicate_count == 1
+    assert second.metadata["duplicate_content_of"] == str(first.id)

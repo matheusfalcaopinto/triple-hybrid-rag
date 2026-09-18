@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Any
+from typing import Any, cast
 
 # ── Metric types ───────────────────────────────────────────────────────────────
 
@@ -293,14 +293,19 @@ TRIPLE_HYBRID_RAG_CIRCUIT_BREAKER_STATE = gauge(
 # ── FastAPI integration ────────────────────────────────────────────────────────
 
 
-def register_metrics(app: Any) -> None:
+def register_metrics(app: Any, *, enabled: bool = True) -> None:
     """Register /metrics endpoint and request-counting middleware on a FastAPI app.
 
-    Adds:
+    Adds when *enabled* is true:
     - A ``/metrics`` GET route returning Prometheus text exposition format.
     - A middleware that increments ``triple_hybrid_rag_requests_total`` on every
-      request and observes retrieval latency on ``/api/retrieve``.
+      request and observes completed request latency on ``/api/retrieve`` and
+      ``/v1/query``. Streaming responses are excluded because receiving response
+      headers does not mean generation has finished.
     """
+    if not enabled:
+        return
+
     import time
 
     from fastapi import Request, Response
@@ -308,14 +313,14 @@ def register_metrics(app: Any) -> None:
     @app.middleware("http")
     async def _count_requests(request: Request, call_next: Any) -> Response:
         start = time.perf_counter()
-        response = await call_next(request)
+        response = cast(Response, await call_next(request))
         TRIPLE_HYBRID_RAG_REQUESTS_TOTAL.inc()
-        if "/api/retrieve" in request.url.path:
+        if request.url.path in {"/api/retrieve", "/v1/query"}:
             TRIPLE_HYBRID_RAG_RETRIEVAL_LATENCY.observe(time.perf_counter() - start)
         return response
 
-    @app.get("/metrics")
-    async def _metrics() -> Response:
+    @app.get("/metrics", response_class=Response)
+    async def _metrics():
         return Response(
             content=generate_latest(),
             media_type="text/plain; version=0.0.4; charset=utf-8",

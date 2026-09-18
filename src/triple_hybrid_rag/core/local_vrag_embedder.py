@@ -11,8 +11,9 @@ Uses aiohttp for async HTTP requests (httpx has issues with form data).
 """
 
 import asyncio
+import base64
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any, cast
 
 import aiohttp
@@ -24,9 +25,34 @@ from triple_hybrid_rag.config import (
     normalize_local_vrag_api_base,
     should_verify_tls_for_url,
 )
+from triple_hybrid_rag.core.embedding_validation import (
+    validate_embedding_batch,
+    validate_query_embedding,
+)
 from triple_hybrid_rag.types import ChildChunk
 
 logger = logging.getLogger(__name__)
+AI_LOCAL_MAX_DATA_URL_BYTES = 10 * 1024 * 1024
+AI_LOCAL_MAX_RETRIEVAL_BATCH_SIZE = 32
+NEMOTRON_EMBED_EXACT_MODEL = "nvidia/llama-nemotron-embed-vl-1b-v2"
+
+
+def _explicit_config_value(config: RAGConfig, field_name: str) -> str | None:
+    fields_set: set[str] = set(getattr(config, "model_fields_set", set()))
+    if field_name not in fields_set:
+        return None
+    value = getattr(config, field_name, None)
+    if value is None:
+        return None
+    value_text = str(value).strip()
+    return value_text or None
+
+
+def _local_vrag_service_base(value: str) -> str:
+    base = normalize_local_vrag_api_base(value).rstrip("/")
+    while base.endswith("/v1"):
+        base = base.removesuffix("/v1").rstrip("/")
+    return base
 
 
 class LocalVisualRAGEmbedder:
@@ -38,7 +64,7 @@ class LocalVisualRAGEmbedder:
     - Image embeddings (multimodal support)
     - Mixed text+image embeddings
 
-    API uses multipart/form-data format.
+    API uses ai-local JSON embedding requests.
     """
 
     def __init__(self, config: RAGConfig | None = None):
@@ -46,14 +72,17 @@ class LocalVisualRAGEmbedder:
         self.config = config or get_settings()
 
         # Local Visual RAG API settings
-        self.api_base = normalize_local_vrag_api_base(
-            getattr(self.config, "local_vrag_api_base", "https://localhost:9443")
-        )
+        fallback_base = getattr(self.config, "local_vrag_api_base", "https://localhost:9443")
+        api_base = _explicit_config_value(self.config, "rag_embed_api_base")
+        if api_base is None:
+            api_base = str(fallback_base or "https://localhost:9443")
+        self.api_base = _local_vrag_service_base(api_base)
         self.verify_tls = should_verify_tls_for_url(self.api_base)
+        self.model = self.config.rag_embed_model
 
-        # Native dimension is 2048, storage dimension from config
-        self.native_dimensions = 2048
-        self.storage_dimensions = self.config.rag_embed_dim_store  # Usually 1024
+        self.storage_dimensions = self.config.rag_embed_dim_store
+        self.native_dimensions = self._expected_native_dimensions()
+        self._validate_dimension_config()
 
         # Batch settings
         self.batch_size = self.config.rag_embed_batch_size
@@ -76,62 +105,221 @@ class LocalVisualRAGEmbedder:
             await self._session.close()
             self._session = None
 
-    def _text_embeddings_endpoint(self) -> str:
-        endpoint = "embeddings/batch" if self.batch_size > 1 else "embeddings"
-        return f"{self.api_base}/v1/{endpoint}"
+    def _embeddings_endpoint(self) -> str:
+        return f"{self.api_base}/v1/embeddings"
+
+    def _models_endpoint(self) -> str:
+        return f"{self.api_base}/v1/models"
+
+    def _embedding_index_mode(self) -> str:
+        return (
+            str(getattr(self.config, "rag_embedding_index_mode", "legacy") or "legacy")
+            .strip()
+            .lower()
+        )
+
+    def _requires_loaded_revision_validation(self) -> bool:
+        return self._embedding_index_mode() == "artifacts"
+
+    def _expected_model_revision(self) -> str:
+        return str(getattr(self.config, "rag_embed_model_revision", "") or "").strip()
 
     def _effective_batch_size(self) -> int:
-        return max(1, self.batch_size)
+        return min(max(1, int(self.batch_size or 1)), AI_LOCAL_MAX_RETRIEVAL_BATCH_SIZE)
 
-    def _build_text_form(self, batch: list[str], is_query: bool) -> aiohttp.FormData:
-        form = aiohttp.FormData()
-        form.add_field("is_query", str(is_query).lower())
-        if self.batch_size > 1:
-            for text in batch:
-                form.add_field("texts", text)
-        else:
-            form.add_field("text", batch[0])
-        return form
+    def _expected_native_dimensions(self) -> int:
+        if self.model == NEMOTRON_EMBED_EXACT_MODEL:
+            return 2048
+        explicit_model_dimension = _explicit_config_value(self.config, "rag_embed_dim_model")
+        if explicit_model_dimension is not None:
+            return int(explicit_model_dimension)
+        return int(self.storage_dimensions)
+
+    def _validate_dimension_config(self) -> None:
+        if self.storage_dimensions != self.native_dimensions:
+            raise ValueError(
+                "Local Visual RAG embedding dimension configuration is incompatible for "
+                f"model {self.model!r}: model dimension {self.native_dimensions}, "
+                f"storage dimension {self.storage_dimensions}"
+            )
+
+    def _build_text_payload(self, batch: list[str], is_query: bool) -> dict[str, Any]:
+        return {
+            "model": self.model,
+            "input": batch,
+            "task": "retrieval.query" if is_query else "retrieval.passage",
+            "encoding_format": "float",
+        }
+
+    def _build_image_payload(self, image: bytes, text: str | None) -> dict[str, Any]:
+        item: dict[str, str] = {"image": _image_data_url(image)}
+        if text:
+            item["text"] = text
+        return {
+            "model": self.model,
+            "input": [item],
+            "task": "retrieval.passage",
+            "encoding_format": "float",
+        }
+
+    def _validate_response_model(self, result: dict[Any, Any]) -> None:
+        if self.model == NEMOTRON_EMBED_EXACT_MODEL and result.get("model") != self.model:
+            raise ValueError("Local Visual RAG embedding response model does not match request")
+
+    def _catalog_entry_matches_model(self, entry: Mapping[str, Any]) -> bool:
+        if entry.get("id") == self.model or entry.get("model") == self.model:
+            return True
+        aliases = entry.get("aliases")
+        return isinstance(aliases, list) and self.model in aliases
+
+    def _extract_loaded_revision(self, catalog: Mapping[str, Any]) -> str | None:
+        raw_items = catalog.get("data")
+        if raw_items is None:
+            raw_items = catalog.get("models")
+        if not isinstance(raw_items, list):
+            raise ValueError("Local Visual RAG model catalog response missing data list")
+
+        for raw_item in raw_items:
+            if not isinstance(raw_item, dict):
+                continue
+            if not self._catalog_entry_matches_model(raw_item):
+                continue
+            loaded_revision = raw_item.get("loaded_revision")
+            if loaded_revision is None:
+                metadata = raw_item.get("metadata")
+                if isinstance(metadata, dict):
+                    loaded_revision = metadata.get("loaded_revision")
+            if loaded_revision is None:
+                return None
+            loaded_revision_text = str(loaded_revision).strip()
+            return loaded_revision_text or None
+        return None
+
+    async def _validate_loaded_revision(self, session: aiohttp.ClientSession) -> None:
+        if not self._requires_loaded_revision_validation():
+            return
+
+        expected_revision = self._expected_model_revision()
+        if not expected_revision:
+            raise ValueError(
+                "Local Visual RAG embedding artifacts mode requires "
+                f"rag_embed_model_revision for model {self.model!r}"
+            )
+
+        async with session.get(self._models_endpoint()) as response:
+            if response.status != 200:
+                raise RuntimeError(
+                    "Local Visual RAG model catalog request failed while validating "
+                    f"model {self.model!r}: HTTP {response.status}"
+                )
+            catalog = await response.json()
+
+        if not isinstance(catalog, dict):
+            raise ValueError("Local Visual RAG model catalog response is malformed")
+        loaded_revision = self._extract_loaded_revision(catalog)
+        if loaded_revision is None:
+            raise ValueError(
+                f"Local Visual RAG model catalog missing loaded_revision for model {self.model!r}"
+            )
+        if loaded_revision != expected_revision:
+            raise ValueError(
+                "Local Visual RAG model revision mismatch for "
+                f"model {self.model!r}: expected {expected_revision!r}, "
+                f"loaded {loaded_revision!r}"
+            )
+
+    def _validate_embedding_dimensions(self, vectors: list[list[float]]) -> None:
+        for vector in vectors:
+            if len(vector) != self.native_dimensions:
+                raise ValueError(
+                    "Local Visual RAG embedding response returned "
+                    f"{len(vector)} dimensions; expected {self.native_dimensions}"
+                )
 
     def _extract_text_embeddings(
         self,
         result: dict[Any, Any],
         expected_count: int,
     ) -> list[list[float]]:
-        if self.batch_size <= 1:
+        raw_items = result.get("data")
+        if isinstance(raw_items, list):
+            if len(raw_items) != expected_count:
+                raise ValueError(
+                    "Local Visual RAG embedding response returned "
+                    f"{len(raw_items)} vectors for {expected_count} inputs"
+                )
+            indexed: dict[int, list[float]] = {}
+            for item in raw_items:
+                if not isinstance(item, dict):
+                    raise ValueError("Local Visual RAG embedding response item is malformed")
+                index = item.get("index")
+                if (
+                    isinstance(index, bool)
+                    or not isinstance(index, int)
+                    or not 0 <= index < expected_count
+                ):
+                    raise ValueError("Local Visual RAG embedding response returned invalid index")
+                if index in indexed:
+                    raise ValueError("Local Visual RAG embedding response returned duplicate index")
+                embedding = item.get("embedding")
+                if not isinstance(embedding, list):
+                    raise ValueError("Local Visual RAG embedding response item missing embedding")
+                indexed[index] = embedding
+            return [indexed[index] for index in range(expected_count)]
+
+        if expected_count == 1:
             embedding = result.get("embedding")
             if not isinstance(embedding, list):
                 raise ValueError("Local Visual RAG single embedding response missing embedding")
             return [embedding]
 
-        raw_items = result.get("data")
-        if not isinstance(raw_items, list):
-            raise ValueError("Local Visual RAG batch embedding response missing data list")
-        items = sorted(
-            raw_items,
-            key=lambda item: item.get("index", raw_items.index(item))
-            if isinstance(item, dict)
-            else raw_items.index(item),
-        )
-        embeddings = [item["embedding"] for item in items if isinstance(item, dict)]
-        if len(embeddings) != expected_count:
-            raise ValueError(
-                "Local Visual RAG embedding response returned "
-                f"{len(embeddings)} vectors for {expected_count} inputs"
-            )
-        return embeddings
+        raise ValueError("Local Visual RAG batch embedding response missing data list")
 
     async def health_check(self) -> dict[Any, Any]:
-        """Check server health status."""
+        """Check server health and verify text embedding inference works."""
+        health: dict[Any, Any] = {}
         try:
             session = await self._get_session()
             async with session.get(f"{self.api_base}/health") as response:
-                if response.status == 200:
-                    return cast(dict[Any, Any], await response.json())
-                return {"status": "unhealthy", "error": f"HTTP {response.status}"}
+                if response.status != 200:
+                    return {
+                        "status": "unhealthy",
+                        "ready": False,
+                        "error": f"HTTP {response.status}",
+                        "inference": {"ok": False, "reason": "health_endpoint_failed"},
+                    }
+                health = cast(dict[Any, Any], await response.json())
+
+            embeddings = await self.embed_texts(
+                ["triple hybrid rag embedding readiness probe"],
+                is_query=True,
+                normalize=False,
+                raise_on_error=True,
+            )
+            vector = embeddings[0] if embeddings else []
+            if not vector or all(float(value) == 0.0 for value in vector):
+                raise RuntimeError("embedding probe returned an empty or zero vector")
+            health.update(
+                {
+                    "status": "ready",
+                    "ready": True,
+                    "inference": {
+                        "ok": True,
+                        "operation": "embed_query",
+                        "dimensions": len(vector),
+                    },
+                }
+            )
+            return health
         except Exception as e:
             logger.error(f"Health check failed: {e}")
-            return {"status": "unhealthy", "error": str(e)}
+            return {
+                "status": "unhealthy",
+                "ready": False,
+                "error": str(e),
+                "health": health,
+                "inference": {"ok": False, "operation": "embed_query"},
+            }
 
     async def embed_texts(
         self,
@@ -150,7 +338,7 @@ class LocalVisualRAGEmbedder:
             raise_on_error: Raise exception on API error
 
         Returns:
-            List of embedding vectors (truncated to storage_dimensions)
+            List of native-dimension embedding vectors
         """
         if not texts:
             return []
@@ -164,38 +352,49 @@ class LocalVisualRAGEmbedder:
             batch = texts[i : i + effective_batch_size]
 
             try:
-                form = self._build_text_form(batch, is_query)
+                payload = self._build_text_payload(batch, is_query)
 
                 async with session.post(
-                    self._text_embeddings_endpoint(),
-                    data=form,
+                    self._embeddings_endpoint(),
+                    json=payload,
                 ) as response:
                     if response.status != 200:
-                        error_text = await response.text()
-                        logger.error(f"Embedding API error: {response.status} - {error_text}")
-                        if raise_on_error:
-                            raise RuntimeError(f"Embedding API error: {response.status}")
-                        all_embeddings.extend([[0.0] * self.storage_dimensions] * len(batch))
-                        continue
+                        logger.error(
+                            "Embedding API error for model %r: HTTP %s",
+                            self.model,
+                            response.status,
+                        )
+                        raise RuntimeError(
+                            "Local Visual RAG embedding request failed for "
+                            f"model {self.model!r}: HTTP {response.status}"
+                        )
 
                     result = await response.json()
 
+                self._validate_response_model(result)
                 batch_embeddings = self._extract_text_embeddings(result, len(batch))
 
-                # Normalize and truncate
+                validate_embedding_batch(batch_embeddings, len(batch))
+                self._validate_embedding_dimensions(batch_embeddings)
+                await self._validate_loaded_revision(session)
+
                 for emb in batch_embeddings:
                     if normalize:
                         emb = self._normalize(emb)
-                    # Truncate to storage dimensions
-                    emb = emb[: self.storage_dimensions]
+                    validate_embedding_batch([emb], 1)
+                    self._validate_embedding_dimensions([emb])
                     all_embeddings.append(emb)
 
-            except (aiohttp.ClientError, TimeoutError, KeyError, TypeError, ValueError) as e:
-                logger.error(f"Local Visual RAG Embedding API error: {e}")
-                if raise_on_error:
-                    raise
-                # Return zero embeddings for failed batch
-                all_embeddings.extend([[0.0] * self.storage_dimensions] * len(batch))
+            except (
+                aiohttp.ClientError,
+                TimeoutError,
+                KeyError,
+                TypeError,
+                ValueError,
+                RuntimeError,
+            ) as e:
+                logger.error("Local Visual RAG Embedding API error: %s", e)
+                raise
 
         return all_embeddings
 
@@ -215,7 +414,11 @@ class LocalVisualRAGEmbedder:
 
         Uses is_query=true for optimal query embeddings.
         """
-        return await self.embed_text(query, is_query=True, normalize=normalize)
+        vectors = await self.embed_texts(
+            [query], is_query=True, normalize=normalize, raise_on_error=True
+        )
+        validate_query_embedding(vectors)
+        return vectors[0]
 
     async def embed_image(
         self,
@@ -232,40 +435,53 @@ class LocalVisualRAGEmbedder:
             normalize: Whether to L2 normalize embedding
 
         Returns:
-            Embedding vector (truncated to storage_dimensions)
+            Native-dimension embedding vector
         """
         try:
             session = await self._get_session()
 
-            # Build multipart form data
-            form = aiohttp.FormData()
-            form.add_field("is_query", "false")
-            form.add_field("file", image, filename="image.png", content_type="image/png")
-            if text:
-                form.add_field("text", text)
+            payload = self._build_image_payload(image, text)
 
             async with session.post(
-                f"{self.api_base}/v1/embeddings",
-                data=form,
+                self._embeddings_endpoint(),
+                json=payload,
             ) as response:
                 if response.status != 200:
-                    error_text = await response.text()
-                    logger.error(f"Image embedding API error: {response.status} - {error_text}")
-                    return [0.0] * self.storage_dimensions
+                    logger.error(
+                        "Image embedding API error for model %r: HTTP %s",
+                        self.model,
+                        response.status,
+                    )
+                    raise RuntimeError(
+                        "Local Visual RAG image embedding request failed for "
+                        f"model {self.model!r}: HTTP {response.status}"
+                    )
 
                 result = await response.json()
 
-            embedding = result["embedding"]
+            self._validate_response_model(result)
+            embedding = self._extract_text_embeddings(result, 1)[0]
+            validate_embedding_batch([embedding], 1)
+            self._validate_embedding_dimensions([embedding])
+            await self._validate_loaded_revision(session)
 
             if normalize:
                 embedding = self._normalize(embedding)
+                validate_embedding_batch([embedding], 1)
+                self._validate_embedding_dimensions([embedding])
 
-            # Truncate to storage dimensions
-            return cast(list[float], embedding[: self.storage_dimensions])
+            return cast(list[float], embedding)
 
-        except (aiohttp.ClientError, TimeoutError) as e:
-            logger.error(f"Local Visual RAG Image Embedding API error: {e}")
-            return [0.0] * self.storage_dimensions
+        except (
+            aiohttp.ClientError,
+            TimeoutError,
+            KeyError,
+            TypeError,
+            ValueError,
+            RuntimeError,
+        ) as e:
+            logger.error("Local Visual RAG Image Embedding API error: %s", e)
+            raise
 
     async def embed_images(
         self,
@@ -434,3 +650,25 @@ class LocalVisualRAGEmbedder:
             return 0.0
 
         return float(np.dot(arr1, arr2) / (norm1 * norm2))
+
+
+def _image_data_url(image: bytes) -> str:
+    media_type = _image_media_type(image)
+    data_url = f"data:{media_type};base64,{base64.b64encode(image).decode('ascii')}"
+    if len(data_url.encode("utf-8")) > AI_LOCAL_MAX_DATA_URL_BYTES:
+        raise ValueError("Local Visual RAG image payload exceeds ai-local data URL limit")
+    return data_url
+
+
+def _image_media_type(image: bytes) -> str:
+    if image.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if image.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if image.startswith(b"RIFF") and image[8:12] == b"WEBP":
+        return "image/webp"
+    if image.startswith((b"II*\x00", b"MM\x00*")):
+        return "image/tiff"
+    if image.startswith(b"BM"):
+        return "image/bmp"
+    return "image/png"

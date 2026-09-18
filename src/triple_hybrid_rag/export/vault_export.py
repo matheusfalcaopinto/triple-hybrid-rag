@@ -21,6 +21,23 @@ if TYPE_CHECKING:
 
 _SAFE_SEGMENT_RE = re.compile(r"[^\w-]+", re.UNICODE)
 _FRONTMATTER_BOUNDARY = re.compile(r"^---\s*$", re.MULTILINE)
+_GENERATED_START = "<!-- thr:generated:start -->"
+_GENERATED_END = "<!-- thr:generated:end -->"
+
+
+def safe_vault_path(root: Path, *parts: str) -> Path:
+    """Keep note writes inside the chosen directory, including existing links."""
+    if any(not part or part in {".", ".."} or "/" in part or "\\" in part for part in parts):
+        raise ValueError("Vault path segments must not traverse directories")
+    target = root.expanduser().absolute()
+    for path in [target, *target.parents]:
+        if path.is_symlink():
+            raise ValueError("Vault paths must not contain symbolic links")
+    for part in parts:
+        target /= part
+        if target.is_symlink():
+            raise ValueError("Vault paths must not contain symbolic links")
+    return target
 
 
 def _slugify_title(title: str, *, fallback: str = "untitled", max_length: int = 72) -> str:
@@ -55,18 +72,50 @@ def _parse_frontmatter(markdown_text: str) -> tuple[dict[str, Any], str]:
     if end_idx is None:
         return {}, markdown_text
 
-    raw_yaml = "\n".join(lines[1:end_idx])
     body = "\n".join(lines[end_idx + 1 :])
 
     parsed: dict[str, Any] = {}
-    for line in raw_yaml.split("\n"):
+    current_key: str | None = None
+    literal_key: str | None = None
+    literal_lines: list[str] = []
+    raw_lines = lines[1:end_idx]
+
+    def flush_literal() -> None:
+        nonlocal literal_key, literal_lines
+        if literal_key is not None:
+            parsed[literal_key] = "\n".join(literal_lines).rstrip("\n")
+            literal_key = None
+            literal_lines = []
+
+    for line in raw_lines:
+        if literal_key is not None:
+            if line.startswith((" ", "\t")) or not line.strip():
+                literal_lines.append(line[2:] if line.startswith("  ") else line.strip())
+                continue
+            flush_literal()
+
         stripped_line = line.strip()
-        if not stripped_line or ":" not in stripped_line:
+        if not stripped_line:
             continue
+        if current_key and line.startswith((" ", "\t")) and stripped_line.startswith("-"):
+            value = stripped_line[1:].strip().strip("\"'")
+            existing = parsed.get(current_key)
+            if isinstance(existing, list) and value:
+                existing.append(value)
+            continue
+        if ":" not in line:
+            continue
+
         key, _, value = stripped_line.partition(":")
         key = key.strip()
         value = value.strip()
-        if value.startswith("[") and value.endswith("]"):
+        current_key = key
+        if value in {"|", ">"}:
+            literal_key = key
+            literal_lines = []
+        elif not value:
+            parsed[key] = []
+        elif value.startswith("[") and value.endswith("]"):
             inner = value[1:-1].strip()
             if inner:
                 parsed[key] = [item.strip().strip("\"'") for item in inner.split(",")]
@@ -84,8 +133,14 @@ def _parse_frontmatter(markdown_text: str) -> tuple[dict[str, Any], str]:
                     parsed[key] = float(value)
                 except ValueError:
                     parsed[key] = value
+    flush_literal()
 
     return parsed, body
+
+
+def _quote_yaml_scalar(value: str) -> str:
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
 
 
 def _serialize_frontmatter(frontmatter: dict[str, Any]) -> str:
@@ -95,9 +150,17 @@ def _serialize_frontmatter(frontmatter: dict[str, Any]) -> str:
         if isinstance(value, list):
             items = ", ".join(repr(item) if isinstance(item, str) else str(item) for item in value)
             lines.append(f"{key}: [{items}]")
-        elif isinstance(value, str) and ("'" in value or '"' in value or ":" in value):
-            escaped = value.replace("\\", "\\\\").replace('"', '\\"')
-            lines.append(f'{key}: "{escaped}"')
+        elif isinstance(value, str) and "\n" in value:
+            lines.append(f"{key}: |")
+            lines.extend(f"  {line}" for line in value.splitlines())
+        elif isinstance(value, str) and (
+            "'" in value
+            or '"' in value
+            or ":" in value
+            or value.startswith(("[", "{", "-", "#", "!", "&", "*", "@"))
+            or value.strip() != value
+        ):
+            lines.append(f"{key}: {_quote_yaml_scalar(value)}")
         elif isinstance(value, str):
             lines.append(f"{key}: {value}")
         elif isinstance(value, datetime):
@@ -106,6 +169,22 @@ def _serialize_frontmatter(frontmatter: dict[str, Any]) -> str:
             lines.append(f"{key}: {value}")
     lines.append("---\n\n")
     return "\n".join(lines)
+
+
+def _merge_frontmatter(
+    existing: dict[str, Any],
+    generated: dict[str, Any],
+    *,
+    generated_keys: set[str] | None = None,
+) -> dict[str, Any]:
+    """Return generated frontmatter while preserving unrelated human fields."""
+
+    merged = dict(existing)
+    for key, value in generated.items():
+        if generated_keys is not None and key not in generated_keys and key in merged:
+            continue
+        merged[key] = value
+    return merged
 
 
 def _extract_tags(doc: Document) -> list[str]:
@@ -129,11 +208,17 @@ def _extract_tags(doc: Document) -> list[str]:
 
 
 def _build_title_map(docs: list[Document]) -> dict[str, str]:
-    """Build a lookup from document display title to vault filename slug.
+    """Build a lookup from unambiguous document display titles to vault slugs.
 
-    When multiple documents share the same title, slugs are disambiguated
-    with a numeric suffix (``-2``, ``-3``, etc).
+    File slugs are still disambiguated with numeric suffixes. Duplicate
+    display titles are omitted from the link map because a plain title mention
+    does not prove which duplicate document should be linked.
     """
+    title_counts: dict[str, int] = {}
+    for doc in docs:
+        title = (doc.title or doc.file_name or str(doc.id)).strip()
+        title_counts[title] = title_counts.get(title, 0) + 1
+
     used: dict[str, int] = {}
     title_map: dict[str, str] = {}
 
@@ -143,7 +228,8 @@ def _build_title_map(docs: list[Document]) -> dict[str, str]:
         count = used.get(base, 0) + 1
         used[base] = count
         slug = base if count == 1 else f"{base}-{count}"
-        title_map[title] = slug
+        if title_counts[title] == 1:
+            title_map[title] = slug
 
     return title_map
 
@@ -225,7 +311,12 @@ class VaultExporter:
             "title": (doc.title or doc.file_name or str(doc.id)),
             "created": created.isoformat(),
             "source": source,
+            "document_id": str(doc.id),
+            "tenant_id": doc.tenant_id,
         }
+        for key in ("source_ids", "source_uris", "occurrence_ids", "evidence_ids", "claim_ids"):
+            if doc.metadata and key in doc.metadata:
+                frontmatter[key] = doc.metadata[key]
         if tags:
             frontmatter["tags"] = tags
         if aliases:
@@ -270,20 +361,52 @@ class VaultExporter:
             slug_counters[base] = slug_counters.get(base, 0) + 1
             count = slug_counters[base]
             slug = base if count == 1 else f"{base}-{count}"
-            file_path = target / tenant / f"{slug}.md"
+            file_path = safe_vault_path(target, tenant, f"{slug}.md")
 
             existing_body: str | None = None
+            existing_frontmatter: dict[str, Any] = {}
             if file_path.exists():
                 try:
                     existing_frontmatter, existing_body = _parse_frontmatter(
                         file_path.read_text(encoding="utf-8")
                     )
-                    if existing_body:
-                        _ = existing_frontmatter  # frontmatter is regenerated
-                except (OSError, UnicodeDecodeError):
-                    existing_body = None
+                    previous_id = existing_frontmatter.get("document_id")
+                    if previous_id and str(previous_id) != str(doc.id):
+                        raise ValueError("Vault note belongs to a different document")
+                    if (
+                        existing_body
+                        and _GENERATED_START in existing_body
+                        and _GENERATED_END in existing_body
+                    ):
+                        start = existing_body.index(_GENERATED_START)
+                        end = existing_body.index(_GENERATED_END, start) + len(_GENERATED_END)
+                        existing_body = existing_body[:start] + existing_body[end:]
+                except (OSError, UnicodeDecodeError) as exc:
+                    raise ValueError("Existing vault note could not be read safely") from exc
 
             markdown = await self.export_document(doc, title_map=title_map)
+            frontmatter, generated_body = _parse_frontmatter(markdown)
+            frontmatter = _merge_frontmatter(
+                existing_frontmatter,
+                frontmatter,
+                generated_keys={
+                    "title",
+                    "created",
+                    "source",
+                    "document_id",
+                    "tenant_id",
+                    "source_ids",
+                    "source_uris",
+                    "occurrence_ids",
+                    "evidence_ids",
+                    "claim_ids",
+                    "tags",
+                    "aliases",
+                },
+            )
+            markdown = _serialize_frontmatter(frontmatter) + (
+                f"{_GENERATED_START}\n{generated_body.strip()}\n{_GENERATED_END}\n"
+            )
             if existing_body and existing_body.strip():
                 markdown = markdown.rstrip("\n") + "\n\n" + existing_body.strip() + "\n"
 
@@ -291,7 +414,31 @@ class VaultExporter:
             file_path.write_text(markdown, encoding="utf-8")
             file_count += 1
 
+        await self.materialize_governance_contract(
+            target, sorted({doc.tenant_id or "default" for doc in docs})
+        )
+
         return file_count
+
+    async def materialize_governance_contract(
+        self,
+        output_dir: str | Path,
+        tenants: list[str],
+    ) -> dict[str, Any]:
+        """Create the tenant-local AGENT_SCHEMA.md policy once per exported vault."""
+
+        if not self._config.rag_vault_governance_enabled:
+            return {"enabled": False, "files": []}
+        from triple_hybrid_rag.export.vault_governance import VaultGovernance
+
+        governance = VaultGovernance(self._config)
+        files: list[dict[str, Any]] = []
+        target = Path(output_dir)
+        for tenant in tenants:
+            tenant_dir = safe_vault_path(target, tenant)
+            tenant_dir.mkdir(parents=True, exist_ok=True)
+            files.append(governance.materialize_agent_schema(tenant_dir, tenant_id=tenant))
+        return {"enabled": True, "files": files}
 
     async def export_answer(
         self,
@@ -351,18 +498,17 @@ class VaultExporter:
         ]
 
         if sources:
-            source_lines = "\n".join(
-                f"- [[{_slugify_title(s)}|{s}]]" for s in sources
-            )
+            source_lines = "\n".join(f"- [[{_slugify_title(s)}|{s}]]" for s in sources)
             body_parts.append(f"## Sources\n\n{source_lines}\n")
 
         body = "\n".join(body_parts)
 
         markdown = _serialize_frontmatter(frontmatter) + body
 
-        answers_dir = target / "answers"
+        answers_dir = safe_vault_path(target, "answers")
         answers_dir.mkdir(parents=True, exist_ok=True)
-        file_path = answers_dir / f"{slug}.md"
-        file_path.write_text(markdown, encoding="utf-8")
+        file_path = safe_vault_path(target, "answers", f"{slug}.md")
+        with file_path.open("x", encoding="utf-8") as output:
+            output.write(markdown)
 
         return str(file_path.resolve())

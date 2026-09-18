@@ -231,7 +231,7 @@ def test_config_validation_rejects_unsafe_thresholds_and_weights() -> None:
         BlindVotingConfig(evidence_half_life=timedelta(seconds=0))
 
 
-def test_schema_adds_idempotent_tenant_scoped_blind_voting_tables() -> None:
+def test_blind_voting_persistence_tables_are_deferred_from_beta_schema() -> None:
     schema = SCHEMA_PATH.read_text(encoding="utf-8")
 
     for table_name in (
@@ -239,17 +239,12 @@ def test_schema_adds_idempotent_tenant_scoped_blind_voting_tables() -> None:
         "rag_blind_vote_tallies",
         "rag_blind_vote_audit_events",
     ):
-        assert f"CREATE TABLE IF NOT EXISTS {table_name}" in schema
-        assert f"ALTER TABLE {table_name} ENABLE ROW LEVEL SECURITY;" in schema
-        assert f"ALTER TABLE {table_name} FORCE ROW LEVEL SECURITY;" in schema
-        assert f"{table_name}_tenant_isolation" in schema
-        assert _table_definition(schema, table_name).count("tenant_id TEXT NOT NULL") == 1
+        assert f"CREATE TABLE IF NOT EXISTS {table_name}" not in schema
 
-    assert "CREATE INDEX IF NOT EXISTS rag_blind_vote_ballots_fact_idx" in schema
-    assert "CREATE INDEX IF NOT EXISTS rag_blind_vote_tallies_fact_idx" in schema
-    assert "CREATE INDEX IF NOT EXISTS rag_blind_vote_audit_fact_idx" in schema
-    assert "claim_chain_metadata JSONB" in schema
-    assert "CREATE POLICY rag_blind_vote_ballots_tenant_isolation" in schema
+    assert "rag_blind_vote_ballots_fact_idx" not in schema
+    assert "rag_blind_vote_tallies_fact_idx" not in schema
+    assert "rag_blind_vote_audit_fact_idx" not in schema
+    assert "claim_chain_metadata JSONB" not in schema
 
 
 def _table_definition(schema: str, table_name: str) -> str:

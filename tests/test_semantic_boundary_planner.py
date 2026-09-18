@@ -11,6 +11,8 @@ from uuid import uuid4
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures("local_tiktoken_encoding")
+
 
 class _FakeEncoding:
     def encode(self, text: str) -> list[str]:
@@ -120,13 +122,15 @@ from triple_hybrid_rag.types import ChildChunk, ParentChunk  # noqa: E402
 
 
 class FakeEmbedder:
+    storage_dimensions = 3
+
     async def embed_texts(
         self,
         texts: list[str],
         raise_on_error: bool = False,
     ) -> list[list[float]]:
         _ = raise_on_error
-        return [[0.0, 0.0, 0.0] for _ in texts]
+        return [[0.1, 0.2, 0.3] for _ in texts]
 
     async def close(self) -> None:
         pass
@@ -204,7 +208,9 @@ def _quality(chunks: Sequence[str], queries: Sequence[tuple[str, str]]) -> float
         query_terms = {term.lower() for term in query.split()}
         best = max(
             chunks,
-            key=lambda chunk: len(query_terms.intersection(chunk.lower().replace("|", " ").split())),
+            key=lambda chunk: len(
+                query_terms.intersection(chunk.lower().replace("|", " ").split())
+            ),
         )
         if expected_phrase.lower() in best.lower():
             hits += 1
@@ -213,33 +219,40 @@ def _quality(chunks: Sequence[str], queries: Sequence[tuple[str, str]]) -> float
 
 def _fixed_token_windows(text: str, window_tokens: int) -> list[str]:
     words = text.split()
-    return [" ".join(words[index : index + window_tokens]) for index in range(0, len(words), window_tokens)]
+    return [
+        " ".join(words[index : index + window_tokens])
+        for index in range(0, len(words), window_tokens)
+    ]
 
 
-def test_config_defaults_semantic_boundary_planning_on_with_flag_rollback() -> None:
+def test_config_defaults_semantic_boundary_planning_off_with_explicit_opt_in() -> None:
     default_config = RAGConfig(_env_file=None)
-    rollback_config = RAGConfig(_env_file=None, rag_semantic_chunking_enabled=False)
+    enabled_config = RAGConfig(_env_file=None, rag_semantic_chunking_enabled=True)
 
-    assert default_config.rag_semantic_chunking_enabled is True
-    assert rollback_config.rag_semantic_chunking_enabled is False
+    assert default_config.rag_semantic_chunking_enabled is False
+    assert enabled_config.rag_semantic_chunking_enabled is True
 
 
 @pytest.mark.asyncio
-async def test_ingestion_uses_semantic_planning_by_default_and_fixed_rollback() -> None:
+async def test_ingestion_uses_fixed_planning_by_default_and_semantic_opt_in() -> None:
     text = "# Revenue\n\nAlpha revenue improved in Q1. Beta margin improved in Q2."
 
     default_captured = await _ingest_and_capture(RAGConfig(_env_file=None), text)
-    rollback_captured = await _ingest_and_capture(_config(enabled=False), text)
+    semantic_captured = await _ingest_and_capture(_config(enabled=True), text)
 
-    semantic_parents = default_captured["parents"]
-    semantic_children = default_captured["children"]
-    rollback_parents = rollback_captured["parents"]
-    rollback_children = rollback_captured["children"]
+    semantic_parents = semantic_captured["parents"]
+    semantic_children = semantic_captured["children"]
+    default_parents = default_captured["parents"]
+    default_children = default_captured["children"]
 
-    assert all(parent.metadata["chunking_strategy"] == "boundary_planner" for parent in semantic_parents)
-    assert all(child.metadata["chunking_strategy"] == "boundary_planner" for child in semantic_children)
-    assert all("chunking_strategy" not in parent.metadata for parent in rollback_parents)
-    assert all("chunking_strategy" not in child.metadata for child in rollback_children)
+    assert all(
+        parent.metadata["chunking_strategy"] == "boundary_planner" for parent in semantic_parents
+    )
+    assert all(
+        child.metadata["chunking_strategy"] == "boundary_planner" for child in semantic_children
+    )
+    assert all("chunking_strategy" not in parent.metadata for parent in default_parents)
+    assert all("chunking_strategy" not in child.metadata for child in default_children)
 
 
 def test_semantic_chunks_respect_token_caps_and_preserve_boundary_metadata() -> None:
@@ -303,13 +316,15 @@ def test_deterministic_eval_semantic_boundary_planning_beats_fixed_windows() -> 
     assert fixed_quality < semantic_quality
 
 
-def test_capability_metadata_records_production_readiness_and_evidence() -> None:
+def test_capability_metadata_records_gated_readiness_and_evidence() -> None:
     capability = CAPABILITY_REGISTRY["semantic_boundary_planning"]
     metadata = dict(capability.metadata or {})
 
-    assert capability.lifecycle_state == CapabilityLifecycle.PRODUCTION_READY
+    assert capability.lifecycle_state == CapabilityLifecycle.IMPLEMENTED_GATED
     assert capability.config_flag == "rag_semantic_chunking_enabled"
     assert capability.rollback_state == CapabilityLifecycle.IMPLEMENTED_DISABLED
     assert metadata["eval_gate_evidence_status"] == GateStatus.PASSING.value
-    assert metadata["evidence_file"] == ".sisyphus/evidence/task-7.13-semantic-boundary-planning.txt"
+    assert (
+        metadata["evidence_file"] == ".sisyphus/evidence/task-7.13-semantic-boundary-planning.txt"
+    )
     assert "rag_semantic_chunking_enabled=false" in metadata["rollback_path"]

@@ -74,6 +74,30 @@ Optional deployments carry `triple-hybrid-rag.io/optional: "true"` labels. Requi
 | `RAG_GRAPH_STORE_PROVIDER` | `postgres` | Set to `neo4j` only when Neo4j is deployed and evaluated. |
 | `LANGFUSE_HOST` | unset | Set when Langfuse is deployed and approved. |
 
+## Operational Topics
+
+Provider Matrix: PostgreSQL/pgvector and SQL graph are the required baseline.
+Qdrant, Weaviate, Neo4j, Graphiti, Mem0, Brave, Exa, Temporal, and Langfuse are
+external providers: optional, scaffold-only, or deployment-optional unless
+configured and eval gates are passing. PuppyGraph is not the active default.
+
+Security Model: tenant isolation, provenance, citation evidence, secret redaction,
+sensitive collections, and no-network local defaults are release constraints.
+User intervention is required for license or provenance risk, external provider use for sensitive data, destructive migrations, any tenant or provenance failure, and latency, cost, or security conflicts.
+
+Runtime Budgets: live provider calls, OCR, reranking, analytics, and background
+jobs must respect configured runtime budget limits before they are enabled outside
+targeted validation.
+
+Eval Gate: advanced features such as HyDE, query expansion, SPLADE, multi-stage
+rerank, Self-RAG, Corrective RAG, Agentic RAG, web search, temporal memory, and
+multimodal retrieval are disabled by default or gated. Importable code does not
+mean enabled production behavior.
+
+Migration, Backup Runbook, Restore Runbook, Reindex Runbook, Reembed Runbook,
+User-Decision Triggers, and Troubleshooting are documented below for Beta
+operation.
+
 ## Backup Runbook
 
 1. Pause ingestion workers or drain queues so receipts, chunks, embeddings, and object artifacts are stable.
@@ -144,6 +168,18 @@ uv run thr export-wiki --json --tenant default --format json
 These commands require no OpenAI, Jina, Brave, Exa, LLM, reranker, OCR, or other live external provider key by default. DB-backed commands need PostgreSQL and return exit code `3` when it is unavailable. `thr export-wiki --json` without `--output` is a dry-run stdout report; add `--output <path>` only when CI intentionally wants deterministic export artifacts, and ensure the target doesn't already exist.
 
 Governance exit codes are `0` pass, `1` findings at or above threshold, `2` invalid CLI usage/config, `3` dependency unavailable, and `4` unexpected internal error.
+
+Governance commands are a read-only reporting surface. They run without live
+external API keys, OpenAI/Jina credentials, or provider reachability probes
+unless an operator selects an explicit live profile. DB-backed checks use
+tenant-scoped read-only transactions, set tenant context, redact secrets and raw
+absolute paths, and don't fix issues. The mutation backlog remains deferred: gc,
+repair, reindex, push, sync, auto-fix, provider config mutation, ingestion
+mutation, graph mutation, and review queue mutation.
+
+`thr export-wiki` is the controlled export exception for deterministic release
+artifacts. Without `--output`, it prints a dry-run summary to stdout. With
+`--output`, Feature D `WikiExportService` refuses existing targets.
 
 ## Verification
 

@@ -96,10 +96,6 @@ def test_existing_rag_tables_migrate_to_provenance_schema() -> None:
     child = next(chunk for chunk in migrated.chunk_artifacts if chunk.family == ChunkFamily.CHILD)
 
     assert "CREATE TABLE IF NOT EXISTS rag_documents" in schema
-    assert "CREATE TABLE IF NOT EXISTS rag_document_receipts" in schema
-    assert "CREATE TABLE IF NOT EXISTS rag_page_artifacts" in schema
-    assert "CREATE TABLE IF NOT EXISTS rag_chunk_artifacts" in schema
-    assert "CREATE TABLE IF NOT EXISTS rag_embedding_artifacts" in schema
     assert "CREATE TABLE IF NOT EXISTS rag_evidence_links" in schema
     assert "CREATE TABLE IF NOT EXISTS rag_candidate_facts" in schema
     assert "CREATE TABLE IF NOT EXISTS rag_claims" in schema
@@ -108,18 +104,20 @@ def test_existing_rag_tables_migrate_to_provenance_schema() -> None:
     assert "CREATE TABLE IF NOT EXISTS rag_query_traces" in schema
     assert "CREATE TABLE IF NOT EXISTS rag_answer_citations" in schema
     assert "CREATE TABLE IF NOT EXISTS rag_audit_events" in schema
+    assert "CREATE TABLE IF NOT EXISTS rag_document_receipts" in schema
+    assert "CREATE TABLE IF NOT EXISTS rag_page_artifacts" in schema
+    assert "CREATE TABLE IF NOT EXISTS rag_chunk_artifacts" in schema
+    assert "CREATE TABLE IF NOT EXISTS rag_embedding_artifacts" in schema
     assert "CREATE TABLE IF NOT EXISTS rag_provider_readiness_snapshots" in schema
     assert "CREATE TABLE IF NOT EXISTS rag_eval_runs" in schema
     assert "CREATE TABLE IF NOT EXISTS rag_eval_gates" in schema
-    assert "CREATE TABLE IF NOT EXISTS runtime_config_overrides" in schema
-    assert "CREATE TABLE IF NOT EXISTS config_audit_log" in schema
-    assert "CREATE OR REPLACE FUNCTION rag_migrate_existing_to_provenance" in schema
-    assert "CREATE OR REPLACE FUNCTION rag_assert_embedding_dimensions" in schema
+    assert "CREATE OR REPLACE FUNCTION rag_migrate_existing_to_provenance" not in schema
+    assert "CREATE OR REPLACE FUNCTION rag_assert_embedding_dimensions" not in schema
     assert "DROP TABLE rag_documents" not in schema
     assert "DROP TABLE rag_parent_chunks" not in schema
     assert "DROP TABLE rag_child_chunks" not in schema
-    assert "vector_values DOUBLE PRECISION[]" in schema
-    assert "dimensions INT NOT NULL CHECK (dimensions > 0)" in schema
+    assert "embedding_1024 VECTOR(1024)" in schema
+    assert "image_embedding_1024 VECTOR(1024)" in schema
 
     assert receipt.document_id == "doc-1"
     assert receipt.tenant_id == "tenant-a"
@@ -147,15 +145,13 @@ def test_existing_rag_tables_migrate_to_provenance_schema() -> None:
     assert all(embedding.vector_ref for embedding in migrated.embedding_artifacts)
 
 
-def test_schema_documents_compatibility_migration_helpers() -> None:
+def test_schema_defers_materialized_provenance_helpers_to_future_migrations() -> None:
     schema = SCHEMA_PATH.read_text(encoding="utf-8")
 
-    assert "Compatibility view for existing rag_documents rows" in schema
-    assert "CREATE OR REPLACE VIEW rag_provenance_document_receipts" in schema
-    assert "Idempotently materialize existing rag_* data into provenance-first tables" in schema
-    assert "RETURNS TABLE (" in schema
-    assert "document_receipts_inserted INT" in schema
-    assert "embedding_artifacts_inserted INT" in schema
+    assert "CREATE OR REPLACE VIEW rag_provenance_document_receipts" not in schema
+    assert "CREATE OR REPLACE FUNCTION rag_migrate_existing_to_provenance" not in schema
+    assert "document_receipts_inserted INT" not in schema
+    assert "embedding_artifacts_inserted INT" not in schema
 
 
 def test_migration_docs_use_versioned_filename_convention() -> None:
@@ -167,18 +163,17 @@ def test_migration_docs_use_versioned_filename_convention() -> None:
     assert "sequential, deterministic filenames" in docs
 
 
-def test_schema_defines_task4_dashboard_durable_state_tables() -> None:
+def test_schema_provisions_dashboard_durable_state_tables() -> None:
     schema = SCHEMA_PATH.read_text(encoding="utf-8")
 
+    assert "CREATE TABLE IF NOT EXISTS rag_provider_readiness_snapshots" in schema
+    assert "CREATE TABLE IF NOT EXISTS rag_eval_runs" in schema
+    assert "CREATE TABLE IF NOT EXISTS rag_eval_gates" in schema
     assert "rag_provider_readiness_latest_idx" in schema
     assert "rag_eval_runs_tenant_suite_idx" in schema
-    assert "rag_eval_gates_tenant_name_uq" in schema
-    assert "runtime_config_overrides_updated_idx" in schema
-    assert "runtime_config_overrides_active_key_uq" in schema
-    assert "config_audit_log_tenant_set_at_idx" in schema
-    assert "config_value JSONB NOT NULL" in schema
-    assert "previous_value JSONB" in schema
-    assert "secret-like keys continue to be rejected before this table is written" in schema
+    assert "UNIQUE(tenant_id,name)" in schema
+    assert "CREATE TABLE IF NOT EXISTS runtime_config_overrides" not in schema
+    assert "CREATE TABLE IF NOT EXISTS config_audit_log" not in schema
 
 
 def test_schema_defines_claim_level_provenance_tables_and_columns() -> None:
@@ -187,62 +182,41 @@ def test_schema_defines_claim_level_provenance_tables_and_columns() -> None:
     assert "CREATE TABLE IF NOT EXISTS rag_claims" in schema
     assert "CREATE TABLE IF NOT EXISTS rag_claim_links" in schema
     for column in [
-        "claim_id TEXT PRIMARY KEY",
+        "id UUID PRIMARY KEY DEFAULT uuid_generate_v4()",
         "tenant_id TEXT NOT NULL",
-        "claim_text TEXT NOT NULL",
-        "normalized_claim_text TEXT NOT NULL",
-        "source_document_id UUID NOT NULL REFERENCES rag_documents(id) ON DELETE CASCADE",
-        "source_chunk_id UUID NOT NULL REFERENCES rag_child_chunks(id) ON DELETE CASCADE",
-        "source_span_id TEXT NOT NULL",
-        "evidence_ids TEXT[] DEFAULT '{}'::TEXT[]",
-        "source_checksum TEXT NOT NULL",
-        "extractor_id TEXT NOT NULL",
-        "extractor_version TEXT NOT NULL",
-        "compiler_model TEXT NOT NULL",
-        "model_id TEXT NOT NULL",
-        "provider TEXT NOT NULL",
-        "provider_version TEXT NOT NULL",
-        "extraction_strategy TEXT NOT NULL",
-        "confidence REAL NOT NULL DEFAULT 0.0 CHECK",
-        "review_status TEXT NOT NULL DEFAULT 'pending_review'",
-        "supersedes_claim_id TEXT",
-        "contradicts_claim_id TEXT",
-        "metadata JSONB DEFAULT '{}'::JSONB",
-        "created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL",
-        "updated_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL",
+        "claim_text TEXT",
+        "status TEXT DEFAULT 'pending'",
+        "confidence FLOAT",
+        "subject TEXT",
+        "predicate TEXT",
+        "object_value TEXT",
+        "canonical_subject TEXT",
+        "canonical_predicate TEXT",
+        "canonical_object TEXT",
+        "lifecycle_status TEXT DEFAULT 'active'",
+        "created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL",
+        "updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL",
     ]:
         assert column in schema
-    assert "FOREIGN KEY (tenant_id, supersedes_claim_id) REFERENCES rag_claims" in schema
-    assert "FOREIGN KEY (tenant_id, contradicts_claim_id) REFERENCES rag_claims" in schema
-    assert "'pending_review', 'review_required', 'approved', 'rejected'" in schema
-    assert (
-        "CREATE TABLE IF NOT EXISTS rag_claim_links (\n"
-        "    link_id TEXT PRIMARY KEY,\n"
-        "    tenant_id TEXT NOT NULL,\n"
-        "    owner_type TEXT NOT NULL CHECK (owner_type IN (\n"
-        "        'document', 'page', 'chunk', 'embedding', 'entity', 'relation', 'answer', 'memory',\n"
-        "        'candidate_fact', 'citation', 'trace', 'wiki_export', 'export'\n"
-        "    )),"
-    ) in schema
+    for column in [
+        "claim_id UUID REFERENCES rag_claims(id) ON DELETE CASCADE",
+        "evidence_id UUID REFERENCES rag_evidence_links(id) ON DELETE CASCADE",
+        "candidate_fact_id UUID",
+    ]:
+        assert column in schema
 
 
-def test_schema_defines_claim_level_provenance_indexes_and_rls() -> None:
+def test_schema_defines_claim_level_provenance_indexes() -> None:
     schema = SCHEMA_PATH.read_text(encoding="utf-8")
 
-    assert "rag_claims_review_status_idx" in schema
-    assert "ON rag_claims (tenant_id, review_status, created_at DESC)" in schema
-    assert "rag_claims_source_chunk_idx" in schema
-    assert "ON rag_claims (tenant_id, source_document_id, source_chunk_id)" in schema
-    assert "rag_claims_normalized_text_idx" in schema
-    assert "ON rag_claims (tenant_id, normalized_claim_text)" in schema
-    assert "rag_claim_links_owner_idx" in schema
-    assert "ON rag_claim_links (tenant_id, owner_type, owner_id)" in schema
+    assert "rag_claims_status_idx" in schema
+    assert "ON rag_claims (tenant_id, status)" in schema
+    assert "rag_claims_lifecycle_idx" in schema
+    assert "ON rag_claims (tenant_id, lifecycle_status)" in schema
     assert "rag_claim_links_claim_idx" in schema
-    assert "ON rag_claim_links (tenant_id, claim_id)" in schema
-    for table_name in ["rag_claims", "rag_claim_links"]:
-        assert f"ALTER TABLE {table_name} ENABLE ROW LEVEL SECURITY;" in schema
-        assert f"ALTER TABLE {table_name} FORCE ROW LEVEL SECURITY;" in schema
-        assert f"CREATE POLICY {table_name}_tenant_isolation ON {table_name}" in schema
+    assert "ON rag_claim_links (claim_id)" in schema
+    assert "rag_claim_links_evidence_idx" in schema
+    assert "ON rag_claim_links (evidence_id)" in schema
 
 
 def test_claim_chain_schema_exists() -> None:
@@ -250,34 +224,20 @@ def test_claim_chain_schema_exists() -> None:
 
     assert "CREATE TABLE IF NOT EXISTS rag_claim_chains" in schema
     for column in [
+        "id UUID PRIMARY KEY DEFAULT uuid_generate_v4()",
         "tenant_id TEXT NOT NULL",
-        "chain_id TEXT PRIMARY KEY",
-        "source_claim_id TEXT NOT NULL",
-        "target_claim_id TEXT NOT NULL",
-        "link_type TEXT NOT NULL CHECK (link_type IN ('supersedes', 'contradicts', 'invalidates'))",
-        "status_effect TEXT NOT NULL CHECK (status_effect IN (",
-        "source_type TEXT NOT NULL CHECK (source_type IN (",
-        "source_event_id TEXT NOT NULL",
-        "reviewer_subject_id TEXT",
-        "confidence REAL CHECK (confidence IS NULL OR (confidence >= 0.0 AND confidence <= 1.0))",
-        "metadata JSONB DEFAULT '{}'::JSONB",
-        "canonical_payload_hash TEXT NOT NULL",
+        "claim_id UUID REFERENCES rag_claims(id) ON DELETE CASCADE",
+        "related_claim_id UUID",
+        "link_type TEXT",
+        "confidence FLOAT",
+        "created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL",
     ]:
         assert column in schema
     for value in [
-        "'active', 'disputed', 'superseded', 'invalidated', 'deleted'",
-        "'review_action', 'promotion_conflict', 'manual_import_metadata', 'invalidation_event'",
-        "FOREIGN KEY (tenant_id, source_claim_id) REFERENCES rag_claims(tenant_id, claim_id)",
-        "FOREIGN KEY (tenant_id, target_claim_id) REFERENCES rag_claims(tenant_id, claim_id)",
-        "CHECK (source_claim_id <> target_claim_id)",
-        "rag_claim_chains_source_event_uq",
-        "rag_claim_chains_active_link_uq",
-        "rag_claim_chains_supersedes_target_uq",
-        "rag_claim_chains_contradiction_pair_uq",
-        "rag_claim_chains_traversal_idx",
-        "rag_claim_chain_prevent_supersession_cycle",
-        "ALTER TABLE rag_claim_chains ENABLE ROW LEVEL SECURITY;",
-        "CREATE POLICY rag_claim_chains_tenant_isolation ON rag_claim_chains",
+        "rag_claim_chains_claim_idx",
+        "ON rag_claim_chains (claim_id)",
+        "rag_claim_chains_related_idx",
+        "ON rag_claim_chains (related_claim_id)",
     ]:
         assert value in schema
 
@@ -345,3 +305,25 @@ def test_db_migrate_check_reports_missing_table_drift(
         and finding["resource_id"] == "rag_claim_chains"
         for finding in findings
     )
+
+
+def test_schema_timestamp_defaults_are_current_timestamptz_final_state() -> None:
+    schema = SCHEMA_PATH.read_text(encoding="utf-8")
+
+    assert "TIMEZONE('utc', NOW())" not in schema
+    assert "NEW.updated_at = CURRENT_TIMESTAMP;" in schema
+    assert "V016__timestamp_defaults_use_timestamptz.sql" in schema
+    assert schema.count("TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP NOT NULL") == 19
+    assert "rag_document_receipts" in schema
+    assert "created_at TIMESTAMP NOT NULL DEFAULT now()" in schema
+
+
+def test_fresh_schema_records_exact_migration_history() -> None:
+    from triple_hybrid_rag.migrations import (
+        baseline_history_sql,
+        database_resources,
+        discover_migrations,
+    )
+
+    schema = database_resources().joinpath("schema.sql").read_text()
+    assert schema.endswith(baseline_history_sql(discover_migrations()))

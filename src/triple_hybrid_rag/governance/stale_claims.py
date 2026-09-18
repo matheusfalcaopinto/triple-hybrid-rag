@@ -14,7 +14,7 @@ from triple_hybrid_rag.governance.read_only_db import (
     run_async_check,
     run_read_only_transaction,
 )
-from triple_hybrid_rag.governance.schema import GovernanceFinding, GovernanceReport
+from triple_hybrid_rag.governance.schema import FindingSeverity, GovernanceFinding, GovernanceReport
 
 
 def run_stale_claims(*, tenant: str, collection: str | None) -> GovernanceReport:
@@ -302,7 +302,7 @@ async def _claim_chain_findings(
     for row in rows:
         link_type = str(row_value(row, "link_type", ""))
         lifecycle_status = _lifecycle_for_chain_row(row)
-        severity = "error" if lifecycle_status == "invalidated" else "warning"
+        severity: FindingSeverity = "error" if lifecycle_status == "invalidated" else "warning"
         findings.append(
             GovernanceFinding(
                 id=f"stale_claim.chain.{row_value(row, 'chain_id', 'unknown')}.{link_type}",

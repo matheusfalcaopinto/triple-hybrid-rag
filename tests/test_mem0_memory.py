@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import importlib
+import sys
 from dataclasses import replace
 from datetime import datetime, timedelta
+from types import ModuleType
 from typing import Any
 
 import pytest
@@ -203,7 +205,9 @@ async def test_mem0_temporal_queries_are_deterministic() -> None:
     store = Mem0MemoryStore(client=client)
     old = _memory("old", "tenant-a", "user-1", "project alpha", created_at=NOW - timedelta(days=2))
     current = _memory("current", "tenant-a", "user-1", "project alpha", created_at=NOW)
-    future = _memory("future", "tenant-a", "user-1", "project alpha", created_at=NOW + timedelta(days=2))
+    future = _memory(
+        "future", "tenant-a", "user-1", "project alpha", created_at=NOW + timedelta(days=2)
+    )
 
     await store.put_memory(old)
     await store.put_memory(current)
@@ -226,6 +230,148 @@ async def test_mem0_temporal_queries_are_deterministic() -> None:
 
     assert [record.memory_id for record in since_results] == ["current", "future"]
     assert [record.memory_id for record in as_of_results] == ["old", "current"]
+
+
+@pytest.mark.asyncio
+async def test_mem0_can_build_explicit_sdk_client_without_network(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sdk_module = ModuleType("mem0")
+
+    class FakeMem0SDKClient:
+        def __init__(self) -> None:
+            self.records: dict[str, dict[str, Any]] = {}
+            self.calls: list[tuple[str, dict[str, Any]]] = []
+
+        def add(
+            self,
+            messages: list[dict[str, str]],
+            *,
+            user_id: str,
+            metadata: dict[str, Any],
+            expiration_date: datetime | None,
+            infer: bool,
+        ) -> dict[str, list[dict[str, Any]]]:
+            payload = {
+                "messages": messages,
+                "user_id": user_id,
+                "metadata": metadata,
+                "expiration_date": expiration_date,
+                "infer": infer,
+            }
+            self.calls.append(("add", payload))
+            raw = {
+                "id": metadata["memory_id"],
+                "user_id": user_id,
+                "memory": messages[0]["content"],
+                "metadata": metadata,
+            }
+            self.records[metadata["memory_id"]] = raw
+            return {"results": [raw]}
+
+        def search(
+            self,
+            query: str,
+            *,
+            top_k: int,
+            filters: dict[str, Any],
+            show_expired: bool,
+        ) -> dict[str, list[dict[str, Any]]]:
+            payload = {
+                "query": query,
+                "top_k": top_k,
+                "filters": filters,
+                "show_expired": show_expired,
+            }
+            self.calls.append(("search", payload))
+            return {"results": list(self.records.values())[:top_k]}
+
+    created_clients: list[FakeMem0SDKClient] = []
+
+    class FakeMemory:
+        @staticmethod
+        def from_config(config: dict[str, Any]) -> FakeMem0SDKClient:
+            client = FakeMem0SDKClient()
+            client.calls.append(("from_config", config))
+            created_clients.append(client)
+            return client
+
+    sdk_module.Memory = FakeMemory  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "mem0", sdk_module)
+
+    sdk_config = {
+        "llm": {
+            "provider": "ollama",
+            "config": {"model": "llama-local", "ollama_base_url": "http://127.0.0.1:11434"},
+        },
+        "embedder": {
+            "provider": "openai",
+            "config": {"model": "embed-local", "openai_base_url": "http://127.0.0.1:11434/v1"},
+        },
+        "vector_store": {
+            "provider": "qdrant",
+            "config": {"host": "127.0.0.1", "port": 6333, "collection_name": "mem0"},
+        },
+    }
+    store = Mem0MemoryStore(
+        use_sdk=True,
+        sdk_config=sdk_config,
+    )
+    created = await store.put_memory(
+        _memory("sdk-mem", "tenant-a", "user-1", "sdk backed memory", created_at=NOW)
+    )
+    results = await store.search_memory(
+        "sdk",
+        tenant_id="tenant-a",
+        subject_id="user-1",
+        top_k=5,
+    )
+
+    assert created.memory_id == "sdk-mem"
+    assert isinstance(store.client, FakeMem0SDKClient)
+    assert created_clients[0].calls[0] == ("from_config", sdk_config)
+    assert store.client.calls[1][0] == "add"
+    assert store.client.calls[1][1]["messages"] == [
+        {"role": "user", "content": "sdk backed memory"}
+    ]
+    assert store.client.calls[1][1]["user_id"] == "user-1"
+    assert store.client.calls[1][1]["metadata"]["tenant_id"] == "tenant-a"
+    assert store.client.calls[2] == (
+        "search",
+        {
+            "query": "sdk",
+            "top_k": 5,
+            "filters": {
+                "tenant_id": "tenant-a",
+                "subject_id": "user-1",
+                "user_id": "user-1",
+                "corpus_graph_backend": "none",
+                "memory_provider": "mem0",
+            },
+            "show_expired": False,
+        },
+    )
+    assert [record.memory_id for record in results] == ["sdk-mem"]
+
+
+def test_mem0_sdk_rejects_cloud_default_config_without_explicit_override(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sdk_module = ModuleType("mem0")
+    sdk_module.Memory = object  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "mem0", sdk_module)
+
+    store = Mem0MemoryStore(
+        use_sdk=True,
+        sdk_config={
+            "llm": {"provider": "openai", "config": {"model": "gpt-5-mini"}},
+            "embedder": {"provider": "openai", "config": {"model": "text-embedding-3-small"}},
+            "vector_store": {"provider": "qdrant", "config": {"path": "/tmp/qdrant"}},
+        },
+    )
+
+    with pytest.raises(MemoryStoreError, match="rejects llm provider 'openai'"):
+        store._client()  # noqa: SLF001
 
 
 @pytest.mark.asyncio
@@ -257,18 +403,194 @@ def test_mem0_provider_factory_uses_production_adapter_without_network() -> None
     assert isinstance(store, Mem0MemoryStore)
 
 
+def test_mem0_provider_factory_wires_sdk_config_without_network() -> None:
+    settings_kwargs: dict[str, Any] = {"_env_file": None}
+    sdk_config = {
+        "llm": {
+            "provider": "ollama",
+            "config": {"model": "local-chat", "ollama_base_url": "http://127.0.0.1:11434"},
+        },
+        "embedder": {
+            "provider": "ollama",
+            "config": {"model": "local-embed", "ollama_base_url": "http://127.0.0.1:11434"},
+        },
+        "vector_store": {"provider": "qdrant", "config": {"host": "127.0.0.1"}},
+    }
+    store = create_memory_store(
+        provider_name="mem0",
+        registry=build_default_provider_registry(),
+        config=RAGConfig(
+            mem0_use_sdk=True,
+            mem0_sdk_config=sdk_config,
+            **settings_kwargs,
+        ),
+        no_network=False,
+    )
+
+    assert isinstance(store, Mem0MemoryStore)
+    assert store.use_sdk is True
+    assert store.sdk_config == sdk_config
+    assert store.allow_cloud_sdk is False
+
+
 def test_mem0_provider_is_not_default_memory_backend() -> None:
-    config = RAGConfig(_env_file=None)
+    settings_kwargs: dict[str, Any] = {"_env_file": None}
+    config = RAGConfig(**settings_kwargs)
 
     assert config.rag_memory_store_provider == "postgres"
 
 
-def test_mem0_memory_capability_is_production_ready_but_disabled_by_default() -> None:
+@pytest.mark.asyncio
+async def test_native_mutations_verify_ownership_before_any_write() -> None:
+    foreign = _memory_to_mem0_raw(
+        _memory("foreign-id", "tenant-b", "user-1", "private", created_at=NOW)
+    )
+
+    class NativeClient:
+        def __init__(self) -> None:
+            self.mutations: list[str] = []
+
+        def get_all(self, **kwargs: Any) -> dict[str, Any]:
+            # Even a buggy/misconfigured SDK filter may return a foreign row.
+            return {"results": [foreign]}
+
+        def delete(self, memory_id: str) -> None:
+            self.mutations.append(memory_id)
+
+        def update(self, memory_id: str, **kwargs: Any) -> None:
+            self.mutations.append(memory_id)
+
+    client = NativeClient()
+    store = Mem0MemoryStore(client=client)
+    assert (
+        await store.update_memory(
+            tenant_id="tenant-a",
+            subject_id="user-1",
+            memory_id="foreign-id",
+            updates={"text": "overwrite"},
+        )
+        is None
+    )
+    assert (
+        await store.delete_memory(
+            tenant_id="tenant-a", subject_id="user-1", memory_ids=["foreign-id"]
+        )
+        == 0
+    )
+    assert client.mutations == []
+
+
+@pytest.mark.parametrize("provider,key", [("openai", "base_url"), ("ollama", "ollama_base_url")])
+def test_local_sdk_rejects_ignored_or_remote_endpoint(provider: str, key: str) -> None:
+    endpoint = "http://127.0.0.1:9999" if provider == "openai" else "https://remote.example.invalid"
+    store = Mem0MemoryStore(
+        use_sdk=True,
+        sdk_config={
+            "llm": {"provider": provider, "config": {key: endpoint}},
+            "embedder": {"provider": "ollama", "config": {"model": "local"}},
+            "vector_store": {"provider": "qdrant", "config": {"path": "/tmp/synthetic"}},
+        },
+    )
+    with pytest.raises(MemoryStoreError, match="rejects"):
+        store._client()
+
+
+def test_local_sdk_disallows_telemetry_before_constructor(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MEM0_TELEMETRY", "true")
+    store = Mem0MemoryStore(
+        use_sdk=True,
+        sdk_config={
+            "llm": {"provider": "ollama", "config": {"ollama_base_url": "http://127.0.0.1:11434"}},
+            "embedder": {
+                "provider": "ollama",
+                "config": {"ollama_base_url": "http://127.0.0.1:11434"},
+            },
+            "vector_store": {"provider": "qdrant", "config": {"path": "/tmp/synthetic"}},
+        },
+    )
+    with pytest.raises(MemoryStoreError, match="MEM0_TELEMETRY=false"):
+        store._client()
+
+
+def test_local_ollama_embedding_avoids_sdk_constructor_model_pull(monkeypatch):
+    configs = []
+    sdk_module = ModuleType("mem0")
+
+    class Memory:
+        @staticmethod
+        def from_config(config):
+            configs.append(config)
+            return object()
+
+    sdk_module.Memory = Memory
+    monkeypatch.setitem(sys.modules, "mem0", sdk_module)
+    monkeypatch.setenv("MEM0_TELEMETRY", "false")
+    original = {
+        "llm": {
+            "provider": "ollama",
+            "config": {"model": "synthetic-chat", "ollama_base_url": "http://127.0.0.1:11434"},
+        },
+        "embedder": {
+            "provider": "ollama",
+            "config": {
+                "model": "synthetic-embed",
+                "ollama_base_url": "http://127.0.0.1:11434",
+                "embedding_dims": 8,
+            },
+        },
+        "vector_store": {"provider": "qdrant", "config": {"path": "/tmp/synthetic"}},
+    }
+    Mem0MemoryStore(use_sdk=True, sdk_config=original)._client()
+    assert configs[0]["embedder"] == {
+        "provider": "openai",
+        "config": {
+            "model": "synthetic-embed",
+            "embedding_dims": 8,
+            "openai_base_url": "http://127.0.0.1:11434/v1",
+            "api_key": "ollama-local",
+        },
+    }
+    assert original["embedder"]["provider"] == "ollama"
+
+
+def test_local_huggingface_requires_offline_loading():
+    store = Mem0MemoryStore(
+        use_sdk=True,
+        sdk_config={
+            "llm": {
+                "provider": "openai",
+                "config": {"openai_base_url": "http://127.0.0.1:9999/v1"},
+            },
+            "embedder": {"provider": "huggingface", "config": {"model": "not-downloaded"}},
+            "vector_store": {"provider": "qdrant", "config": {"path": "/tmp/synthetic"}},
+        },
+    )
+    with pytest.raises(MemoryStoreError, match="local_files_only"):
+        store._client()
+
+
+def test_local_ollama_requires_actual_endpoint_key():
+    store = Mem0MemoryStore(
+        use_sdk=True,
+        sdk_config={
+            "llm": {"provider": "ollama", "config": {"host": "127.0.0.1"}},
+            "embedder": {
+                "provider": "openai",
+                "config": {"openai_base_url": "http://127.0.0.1:9999/v1"},
+            },
+            "vector_store": {"provider": "qdrant", "config": {"path": "/tmp/synthetic"}},
+        },
+    )
+    with pytest.raises(MemoryStoreError, match="llm.ollama_base_url"):
+        store._client()
+
+
+def test_mem0_memory_capability_remains_scaffold_until_live_gate_passes() -> None:
     definition = CAPABILITY_REGISTRY["mem0_memory"]
 
-    assert definition.lifecycle_state == CapabilityLifecycle.PRODUCTION_READY
+    assert definition.lifecycle_state == CapabilityLifecycle.SCAFFOLD_ONLY
     assert definition.default_enabled is False
-    assert definition.requires_eval_gate is False
+    assert definition.requires_eval_gate is True
     assert definition.metadata is not None
     assert definition.metadata["safe_default"] == "optional_not_default_memory_backend"
     assert definition.metadata["eval_gate_evidence_source"] == "tests/test_mem0_memory.py"

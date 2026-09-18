@@ -272,3 +272,38 @@ export const PRESETS: Record<string, GraphPreset> = {
 
 /** Default preset identifier used on initial load. */
 export const DEFAULT_PRESET = 'forceDirected'
+
+export interface GraphNode {
+	id: string
+	name: string
+	type: string
+	mentions: number
+	x?: number
+	y?: number
+}
+
+export interface GraphEdge {
+	id: string
+	source: string
+	target: string
+	type: string
+	confidence: number | null
+}
+
+export interface GraphRendererProps {
+	nodes: GraphNode[]
+	edges: GraphEdge[]
+	config: GraphConfig
+	width: number
+	height: number
+	selectedNodeId: string | null
+	hoveredNodeId: string | null
+	onNodeClick: (node: GraphNode) => void
+	onNodeHover: (node: GraphNode | null) => void
+	onEngineStop: () => void
+}
+
+export interface GraphRenderer {
+	name: string
+	render: (container: HTMLElement, props: GraphRendererProps) => () => void
+}

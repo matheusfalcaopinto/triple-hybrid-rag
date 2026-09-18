@@ -43,9 +43,7 @@ def test_single_hop_confidence_multiplies_hop_by_decay() -> None:
         tenant_id="tenant-a",
         root_id="claim-root",
         target_id="claim-target",
-        hops=(
-            _hop("claim-root", "claim-target", confidence=0.8, evidence_id="source-doc-1"),
-        ),
+        hops=(_hop("claim-root", "claim-target", confidence=0.8, evidence_id="source-doc-1"),),
     )
 
     result = compute_evidence_chain_confidence(chain, EvidenceChainConfig(per_hop_decay=0.9))
@@ -100,7 +98,9 @@ def test_zero_and_low_confidence_hops_reduce_final_confidence() -> None:
     )
 
     zero_result = compute_evidence_chain_confidence(zero_chain)
-    low_result = compute_evidence_chain_confidence(low_chain, EvidenceChainConfig(per_hop_decay=0.5))
+    low_result = compute_evidence_chain_confidence(
+        low_chain, EvidenceChainConfig(per_hop_decay=0.5)
+    )
 
     assert zero_result.final_confidence == 0.0
     assert zero_result.is_valid is True
@@ -219,9 +219,7 @@ def test_result_shape_is_downstream_audit_compatible() -> None:
         tenant_id="tenant-a",
         root_id="root",
         target_id="leaf",
-        hops=(
-            _hop("root", "leaf", confidence=0.75, relation_type="derived_from"),
-        ),
+        hops=(_hop("root", "leaf", confidence=0.75, relation_type="derived_from"),),
         metadata={"source": "unit-test"},
     )
 

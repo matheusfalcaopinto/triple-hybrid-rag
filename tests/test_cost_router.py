@@ -60,9 +60,7 @@ def test_default_operations_route_to_expected_cost_tiers() -> None:
 
 
 def test_operation_tier_can_be_overridden_from_config_json() -> None:
-    router = CostRouter(
-        _config(rag_llm_cost_route_overrides='{"classification": "expensive"}')
-    )
+    router = CostRouter(_config(rag_llm_cost_route_overrides='{"classification": "expensive"}'))
 
     route = router.route("classification")
 

@@ -17,7 +17,9 @@ def _load_credibility_module() -> ModuleType:
         / "graph"
         / "credibility.py"
     )
-    spec = importlib.util.spec_from_file_location("triple_hybrid_rag.graph.credibility", module_path)
+    spec = importlib.util.spec_from_file_location(
+        "triple_hybrid_rag.graph.credibility", module_path
+    )
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -79,7 +81,9 @@ def test_no_infra_store_falls_back_to_global_and_overrides_by_topic() -> None:
     store = InMemorySourceCredibilityStore(
         [
             _record(source_id="source-a", tier="academic"),
-            _record(source_id="source-a", tier="academic", topic_id="sports", topic_adjustment=-0.2),
+            _record(
+                source_id="source-a", tier="academic", topic_id="sports", topic_adjustment=-0.2
+            ),
             _record(source_id="source-b", tier="wire_services"),
         ]
     )
@@ -108,7 +112,9 @@ def test_store_ranking_and_ids_are_deterministic() -> None:
     assert [score.source_id for score in ranked] == ["source-a", "source-c", "source-b"]
     assert first.record_id == stable_source_credibility_id("tenant-a", "source-b")
     assert _record(source_id="source-b", tier="unverified").record_id == first.record_id
-    assert ranked[0].to_record()["record_id"] == stable_source_credibility_id("tenant-a", "source-a")
+    assert ranked[0].to_record()["record_id"] == stable_source_credibility_id(
+        "tenant-a", "source-a"
+    )
 
 
 def test_invalid_inputs_raise_clear_validation_errors() -> None:
@@ -136,7 +142,9 @@ def test_invalid_inputs_raise_clear_validation_errors() -> None:
 
 
 def test_scores_are_numeric_inputs_for_texxr_and_blind_voting() -> None:
-    record = _record(source_id="source-a", tier="academic", topic_id="medicine", topic_adjustment=0.1)
+    record = _record(
+        source_id="source-a", tier="academic", topic_id="medicine", topic_adjustment=0.1
+    )
     score = score_source_credibility(record)
 
     texxr_fact_payload = {

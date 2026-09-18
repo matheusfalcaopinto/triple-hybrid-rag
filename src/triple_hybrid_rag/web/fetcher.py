@@ -10,78 +10,67 @@ when the optional packages are not installed.
 from __future__ import annotations
 
 import importlib.util
-import ipaddress
 import logging
+import os
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
-from urllib.parse import urlparse, urlunparse
 
 if TYPE_CHECKING:
     from triple_hybrid_rag.config import RAGConfig
+
+from triple_hybrid_rag.web.safe_http import (
+    DEFAULT_MAX_RESPONSE_BYTES,
+    SafeHttpResponse,
+)
+from triple_hybrid_rag.web.safe_http import (
+    fetch_url as _safe_fetch_url,
+)
+from triple_hybrid_rag.web.safe_http import (
+    normalize_fetch_url as _normalize_fetch_url,
+)
+from triple_hybrid_rag.web.safe_http import (
+    validate_fetch_dns as _validate_safe_fetch_dns,
+)
 
 logger = logging.getLogger(__name__)
 
 # ── SSRF-safe URL validation ─────────────────────────────────────────────────
 
-UNSAFE_HOSTNAMES: frozenset[str] = frozenset(
-    {
-        "localhost",
-        "metadata",
-        "metadata.google.internal",
-        "169.254.169.254",
-        "instance-data",
-    }
-)
+
+def _validate_fetch_url(url: str, *, allowed_netlocs: tuple[str, ...] = ()) -> str:
+    """Validate and normalize a URL for safe fetching."""
+
+    return _normalize_fetch_url(url, allowed_netlocs=allowed_netlocs)
 
 
-def _is_unsafe_ip(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    return (
-        address.is_loopback
-        or address.is_private
-        or address.is_link_local
-        or address.is_multicast
-        or address.is_reserved
-        or address.is_unspecified
-    )
+async def _validate_fetch_dns(url: str, *, allowed_netlocs: tuple[str, ...] = ()) -> None:
+    """Resolve and validate the target host before a browser route observes it."""
+
+    await _validate_safe_fetch_dns(url, allowed_netlocs=allowed_netlocs)
 
 
-def _validate_fetch_url(url: str) -> str:
-    """Validate and normalize a URL for safe fetching.
-
-    Args:
-        url: The URL to validate.
-
-    Returns:
-        Normalized URL string.
-
-    Raises:
-        ValueError: If the URL fails SSRF safety checks.
-    """
-    parsed = urlparse(url.strip())
-    if parsed.scheme not in {"https", "http"}:
-        raise ValueError(f"Web fetch requires http or https, got: {parsed.scheme!r}")
-
-    host = parsed.hostname
-    if not host:
-        raise ValueError("Web fetch URL must include a hostname")
-
-    host = host.rstrip(".").lower()
-
-    if host in UNSAFE_HOSTNAMES or host.endswith(".localhost"):
-        raise ValueError(f"Web fetch host is blocked by SSRF policy: {host!r}")
-
-    try:
-        address = ipaddress.ip_address(host)
-    except ValueError:
-        pass
-    else:
-        if _is_unsafe_ip(address):
-            raise ValueError(f"Web fetch host resolves to a blocked address range: {host!r}")
-
-    return urlunparse(
-        (parsed.scheme, parsed.netloc, parsed.path or "/", "", parsed.query, "")
-    )
+def _cached_chromium_executable(default_path: object) -> Path | None:
+    candidates: list[Path] = []
+    raw_default = str(default_path or "")
+    if raw_default:
+        candidates.append(Path(raw_default))
+    browsers_path = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
+    if browsers_path:
+        root = Path(browsers_path)
+        candidates.extend(
+            sorted(
+                root.glob(
+                    "chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell"
+                )
+            )
+        )
+        candidates.extend(sorted(root.glob("chromium-*/chrome-linux64/chrome")))
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 # ── Optional dependency detection ────────────────────────────────────────────
@@ -96,7 +85,7 @@ def _check_package_available(package_name: str) -> bool:
 
 
 _PLAYWRIGHT_AVAILABLE = _check_package_available("playwright")
-_READABILITY_AVAILABLE = _check_package_available("readability_lxml")
+_READABILITY_AVAILABLE = _check_package_available("readability")
 _TRAFILATURA_AVAILABLE = _check_package_available("trafilatura")
 
 
@@ -158,6 +147,7 @@ class WebPageFetcher:
         *,
         enabled: bool | None = None,
         timeout_ms: int | None = None,
+        allowed_netlocs: tuple[str, ...] = (),
     ) -> None:
         if config is not None:
             self.enabled = config.rag_web_fetch_enabled
@@ -165,6 +155,8 @@ class WebPageFetcher:
         else:
             self.enabled = enabled if enabled is not None else False
             self._timeout_ms = timeout_ms if timeout_ms is not None else 30000
+        self._allowed_netlocs = tuple(allowed_netlocs)
+        self._max_response_bytes = DEFAULT_MAX_RESPONSE_BYTES
 
     async def fetch(self, url: str) -> WebPageResult:
         """Fetch and extract content from a web page.
@@ -182,23 +174,30 @@ class WebPageFetcher:
             )
 
         try:
-            safe_url = _validate_fetch_url(url)
+            safe_url = _validate_fetch_url(url, allowed_netlocs=self._allowed_netlocs)
         except ValueError as exc:
             return WebPageResult(url=url, fetch_error=str(exc))
 
-        html = await self._fetch_html(safe_url)
-        if html is None:
+        try:
+            fetched = await self._fetch_html(safe_url)
+        except ValueError as exc:
+            return WebPageResult(url=safe_url, fetch_error=str(exc))
+        if fetched is None:
             return WebPageResult(
                 url=safe_url,
                 fetch_error="Failed to fetch page HTML",
             )
 
-        return await self._extract_content(safe_url, html)
+        final_url, html = fetched
+        return await self._extract_content(final_url, html)
 
-    async def _fetch_html(self, url: str) -> str | None:
-        """Fetch raw HTML from a URL via Playwright.
+    async def _fetch_html(self, url: str) -> tuple[str, str] | None:
+        """Fetch raw HTML from a URL via Playwright with a pinned safe HTTP route.
 
-        Returns None if playwright is unavailable or fetching fails.
+        The browser never performs unrestricted network access: document
+        requests are fetched by ``web.safe_http`` with DNS validation, IP pinning,
+        manual redirect validation, and a decoded byte budget; non-document
+        resources are aborted.
         """
         if not _PLAYWRIGHT_AVAILABLE:
             logger.warning("Web fetch skipped: playwright is not installed")
@@ -212,17 +211,105 @@ class WebPageFetcher:
 
         try:
             async with async_playwright() as p:
-                browser = await p.chromium.launch()
                 try:
-                    page = await browser.new_page()
-                    await page.goto(url, timeout=self._timeout_ms)
-                    html = await page.content()
-                    return html
+                    browser = await p.chromium.launch()
+                except Exception:
+                    executable_path = _cached_chromium_executable(
+                        getattr(p.chromium, "executable_path", "")
+                    )
+                    if executable_path is None:
+                        raise
+                    browser = await p.chromium.launch(executable_path=str(executable_path))
+                context: Any | None = None
+                try:
+                    new_context = getattr(browser, "new_context", None)
+                    if callable(new_context):
+                        context = await new_context(service_workers="block")
+                        page = await context.new_page()
+                    else:
+                        page = await browser.new_page()
+                    blocked_error: ValueError | None = None
+                    final_document_url: str | None = None
+
+                    async def block_unsafe_request(route: Any) -> None:
+                        nonlocal blocked_error, final_document_url
+                        request = route.request
+                        request_url = str(request.url)
+                        request_kind = str(getattr(request, "resource_type", "") or "")
+                        if not request_kind and request_url == url:
+                            request_kind = "document"
+                        if request_url.startswith(("ws://", "wss://")) or request_kind in {
+                            "websocket",
+                            "eventsource",
+                        }:
+                            blocked_error = ValueError(
+                                "Web fetch blocked streaming browser request"
+                            )
+                            await route.abort()
+                            return
+                        if request_kind and request_kind != "document":
+                            await route.abort()
+                            return
+                        route_fulfill = getattr(route, "fulfill", None)
+                        if not callable(route_fulfill):
+                            blocked_error = ValueError(
+                                "Web fetch requires route.fulfill for bounded safe HTTP delivery"
+                            )
+                            await route.abort()
+                            return
+                        try:
+                            fetched_response = await self._fetch_document(request_url)
+                        except ValueError as exc:
+                            blocked_error = exc
+                            await route.abort()
+                            return
+                        final_document_url = fetched_response.url
+                        headers = _browser_response_headers(fetched_response.headers)
+                        await route_fulfill(
+                            status=fetched_response.status,
+                            headers=headers,
+                            body=fetched_response.body,
+                        )
+
+                    await page.route("**/*", block_unsafe_request)
+                    try:
+                        await page.goto(
+                            url, timeout=self._timeout_ms, wait_until="domcontentloaded"
+                        )
+                    except TypeError:
+                        await page.goto(url, timeout=self._timeout_ms)
+                    except Exception:
+                        if blocked_error is not None:
+                            raise blocked_error from None
+                        raise
+                    if blocked_error is not None:
+                        raise blocked_error
+                    final_url = _validate_fetch_url(
+                        final_document_url or str(getattr(page, "url", url)),
+                        allowed_netlocs=self._allowed_netlocs,
+                    )
+                    await _validate_fetch_dns(final_url, allowed_netlocs=self._allowed_netlocs)
+                    html = str(await page.content())
+                    if len(html.encode("utf-8")) > self._max_response_bytes:
+                        raise ValueError("Web fetch rendered HTML exceeds byte limit")
+                    return final_url, html
                 finally:
+                    if context is not None:
+                        await context.close()
                     await browser.close()
+        except ValueError:
+            raise
         except Exception as exc:
             logger.warning("Web fetch playwright error for %s: %s", url, exc.__class__.__name__)
             return None
+
+    async def _fetch_document(self, url: str) -> SafeHttpResponse:
+        return await _safe_fetch_url(
+            url,
+            allowed_netlocs=self._allowed_netlocs,
+            timeout_ms=self._timeout_ms,
+            max_bytes=self._max_response_bytes,
+        )
 
     async def _extract_content(self, url: str, html: str) -> WebPageResult:
         """Extract clean content from HTML using readability-lxml with trafilatura fallback.
@@ -262,7 +349,7 @@ class WebPageFetcher:
         )
 
     def _extract_with_readability(self, url: str, html: str) -> WebPageResult:
-        from readability_lxml import Document as ReadabilityDoc  # type: ignore[import-untyped]
+        from readability import Document as ReadabilityDoc  # type: ignore[import-untyped]
 
         doc = ReadabilityDoc(html)
         title = doc.title() or ""
@@ -299,7 +386,9 @@ class WebPageFetcher:
 
     def _extract_with_trafilatura(self, url: str, html: str) -> WebPageResult:
         from trafilatura import extract as trafilatura_extract  # type: ignore[import-untyped]
-        from trafilatura.metadata import extract_metadata as trafilatura_metadata  # type: ignore[import-untyped]
+        from trafilatura.metadata import (
+            extract_metadata as trafilatura_metadata,  # type: ignore[import-untyped]
+        )
 
         text = trafilatura_extract(
             html,
@@ -332,6 +421,25 @@ class WebPageFetcher:
 
 
 # ── HTML redaction helper ────────────────────────────────────────────────────
+
+
+def _browser_response_headers(headers: dict[str, str]) -> dict[str, str]:
+    blocked = {
+        "content-encoding",
+        "content-length",
+        "connection",
+        "keep-alive",
+        "proxy-authenticate",
+        "proxy-authorization",
+        "te",
+        "trailers",
+        "transfer-encoding",
+        "upgrade",
+    }
+    response_headers = {key: value for key, value in headers.items() if key.lower() not in blocked}
+    response_headers.setdefault("content-type", "text/html; charset=utf-8")
+    response_headers["x-triple-hybrid-rag-safe-fetch"] = "pinned"
+    return response_headers
 
 
 def _simple_html_strip(html: str) -> str:

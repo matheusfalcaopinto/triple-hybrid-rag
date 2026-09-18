@@ -110,7 +110,9 @@ class FakeTigerGraphHttpClient:
                                 "to_id": str(to_id),
                                 "attributes": attributes,
                             }
-        return FakeResponse(200, {"accepted_vertices": len(self.vertices), "accepted_edges": len(self.edges)})
+        return FakeResponse(
+            200, {"accepted_vertices": len(self.vertices), "accepted_edges": len(self.edges)}
+        )
 
     def _vertex_response(self, method: str, url: str) -> FakeResponse:
         vertex_type, vertex_id = url.rsplit("/vertices/", 1)[1].split("/", 1)
@@ -187,7 +189,12 @@ async def test_vertex_crud_is_tenant_scoped_and_preserves_layer_metadata(
     assert tenant_b_read is None
     assert deleted is True
     assert after_delete is None
-    assert fake_http_client.calls[0]["json"]["vertices"]["Entity"]["macro-rate"]["attributes"]["tenant_id"] == "tenant-a"
+    assert (
+        fake_http_client.calls[0]["json"]["vertices"]["Entity"]["macro-rate"]["attributes"][
+            "tenant_id"
+        ]
+        == "tenant-a"
+    )
 
 
 @pytest.mark.asyncio
@@ -337,10 +344,10 @@ async def test_disabled_default_postgres_backend_does_not_connect(
     assert fake_http_client.calls == []
 
 
-def test_tigergraph_capability_is_optional_and_five_layer_aware() -> None:
+def test_tigergraph_capability_tracks_absent_state_and_five_layer_contract() -> None:
     capability = CAPABILITY_REGISTRY["tigergraph_integration"]
 
-    assert capability.lifecycle_state == CapabilityLifecycle.PRODUCTION_READY
+    assert capability.lifecycle_state == CapabilityLifecycle.ABSENT
     assert capability.default_enabled is False
     assert capability.requires_eval_gate is False
     assert capability.metadata is not None

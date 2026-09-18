@@ -1,4 +1,5 @@
 """Tests for JinaReranker module."""
+
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -30,7 +31,7 @@ def reranker(jina_config):
 def test_reranker_initialization(jina_config):
     """Test that reranker initializes correctly with config."""
     reranker = JinaReranker(jina_config)
-    
+
     assert reranker.api_key == "test-api-key"
     assert reranker.model == "jina-reranker-v3"
     assert reranker.top_n == 20
@@ -45,9 +46,9 @@ def test_parse_rerank_scores_results_format():
             {"index": 2, "relevance_score": 0.5},
         ]
     }
-    
+
     scores = _parse_rerank_scores(payload, expected_len=3)
-    
+
     assert scores == [0.9, 0.7, 0.5]
 
 
@@ -60,9 +61,9 @@ def test_parse_rerank_scores_out_of_order():
             {"index": 1, "relevance_score": 0.6},
         ]
     }
-    
+
     scores = _parse_rerank_scores(payload, expected_len=3)
-    
+
     # Scores should be aligned to indices
     assert scores == [0.9, 0.6, 0.3]
 
@@ -75,9 +76,9 @@ def test_parse_rerank_scores_partial_results():
             {"index": 2, "relevance_score": 0.5},
         ]
     }
-    
+
     scores = _parse_rerank_scores(payload, expected_len=3)
-    
+
     # Missing index 1 should default to 0.0
     assert scores == [0.9, 0.0, 0.5]
 
@@ -86,7 +87,7 @@ def test_parse_rerank_scores_empty_payload():
     """Test parsing empty payload."""
     scores = _parse_rerank_scores({}, expected_len=3)
     assert scores == []
-    
+
     # Empty results list should return zeros
     scores = _parse_rerank_scores({"results": []}, expected_len=3)
     assert scores == []  # No results parsed from empty list
@@ -100,9 +101,9 @@ async def test_rerank_no_api_key():
         rag_rerank_enabled=True,
     )
     reranker = JinaReranker(config)
-    
+
     result = await reranker.rerank("query", ["doc1", "doc2"])
-    
+
     assert result == [0.0, 0.0]
 
 
@@ -114,9 +115,9 @@ async def test_rerank_disabled():
         rag_rerank_enabled=False,
     )
     reranker = JinaReranker(config)
-    
+
     result = await reranker.rerank("query", ["doc1", "doc2"])
-    
+
     assert result == [0.0, 0.0]
 
 
@@ -139,22 +140,22 @@ async def test_rerank_success(reranker):
             {"index": 2, "relevance_score": 0.55},
         ]
     }
-    
-    with patch.object(reranker, '_get_client') as mock_get_client:
+
+    with patch.object(reranker, "_get_client") as mock_get_client:
         mock_client = AsyncMock()
         mock_client.post = AsyncMock(return_value=mock_response)
         mock_get_client.return_value = mock_client
-        
+
         result = await reranker.rerank(
             query="search query",
             documents=["doc1", "doc2", "doc3"],
         )
-        
+
         assert result == [0.95, 0.75, 0.55]
-        
+
         # Verify API was called correctly
         call_args = mock_client.post.call_args
-        json_data = call_args.kwargs.get('json') or call_args[1].get('json')
+        json_data = call_args.kwargs.get("json") or call_args[1].get("json")
         assert json_data["model"] == "jina-reranker-v3"
         assert json_data["query"] == "search query"
         assert json_data["documents"] == ["doc1", "doc2", "doc3"]
@@ -170,21 +171,21 @@ async def test_rerank_with_top_n(reranker):
             {"index": 0, "relevance_score": 0.9},
         ]
     }
-    
-    with patch.object(reranker, '_get_client') as mock_get_client:
+
+    with patch.object(reranker, "_get_client") as mock_get_client:
         mock_client = AsyncMock()
         mock_client.post = AsyncMock(return_value=mock_response)
         mock_get_client.return_value = mock_client
-        
+
         await reranker.rerank(
             query="query",
             documents=["doc1", "doc2", "doc3"],
             top_n=1,
         )
-        
+
         # Verify top_n was passed
         call_args = mock_client.post.call_args
-        json_data = call_args.kwargs.get('json') or call_args[1].get('json')
+        json_data = call_args.kwargs.get("json") or call_args[1].get("json")
         assert json_data["top_n"] == 1
 
 
@@ -200,17 +201,17 @@ async def test_rerank_with_indices(reranker):
             {"index": 1, "relevance_score": 0.75},
         ]
     }
-    
-    with patch.object(reranker, '_get_client') as mock_get_client:
+
+    with patch.object(reranker, "_get_client") as mock_get_client:
         mock_client = AsyncMock()
         mock_client.post = AsyncMock(return_value=mock_response)
         mock_get_client.return_value = mock_client
-        
+
         result = await reranker.rerank_with_indices(
             query="query",
             documents=["doc1", "doc2", "doc3"],
         )
-        
+
         # Results should be sorted by score descending
         assert result[0] == (2, 0.95)
         assert result[1] == (0, 0.85)
@@ -220,23 +221,34 @@ async def test_rerank_with_indices(reranker):
 def test_factory_function_returns_jina():
     """Test that get_reranker returns JinaReranker when configured."""
     from triple_hybrid_rag.core.reranker import get_reranker
-    
+
     config = RAGConfig(
         rag_rerank_provider="jina",
         jina_api_key="test-key",
     )
-    
+
     reranker = get_reranker(config)
     assert isinstance(reranker, JinaReranker)
 
 
 def test_factory_function_returns_local():
     """Test that get_reranker returns Reranker when configured."""
-    from triple_hybrid_rag.core.reranker import get_reranker, Reranker
-    
+    from triple_hybrid_rag.core.reranker import Reranker, get_reranker
+
     config = RAGConfig(
         rag_rerank_provider="local",
     )
-    
+
     reranker = get_reranker(config)
     assert isinstance(reranker, Reranker)
+
+
+def test_factory_function_returns_local_vrag():
+    """Test that local_vrag selects the server-compatible multipart client."""
+    from triple_hybrid_rag.core.local_vrag_reranker import LocalVisualRAGReranker
+    from triple_hybrid_rag.core.reranker import get_reranker
+
+    config = RAGConfig(_env_file=None, rag_rerank_provider="local_vrag")
+
+    reranker = get_reranker(config)
+    assert isinstance(reranker, LocalVisualRAGReranker)

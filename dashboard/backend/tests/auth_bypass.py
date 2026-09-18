@@ -76,8 +76,14 @@ def install_test_auth_overrides(
         The mock :class:`AuthSession` that will be injected.
     """
     if not _is_test_mode():
-        return make_test_session(session_id=session_id, user_id=user_id, tenant_id=tenant_id,
-                                email=email, is_admin=is_admin, roles=roles)
+        return make_test_session(
+            session_id=session_id,
+            user_id=user_id,
+            tenant_id=tenant_id,
+            email=email,
+            is_admin=is_admin,
+            roles=roles,
+        )
 
     mock_session = make_test_session(
         session_id=session_id,
@@ -92,6 +98,8 @@ def install_test_auth_overrides(
 
     from dashboard.backend.auth_middleware import (
         deny_tenant_access as _deny_orig,
+    )
+    from dashboard.backend.auth_middleware import (
         get_current_user,
         verify_tenant_access,
         verify_tenant_owner,

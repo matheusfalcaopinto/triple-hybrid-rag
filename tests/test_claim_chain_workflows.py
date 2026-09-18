@@ -9,6 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from types import ModuleType
 from typing import Any, cast
+from unittest.mock import AsyncMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -25,6 +26,8 @@ from triple_hybrid_rag.graph.fact_promotion import (
     CanonicalGraphFact,
     GraphFactPromotionService,
     InMemoryGraphFactStore,
+    PromotionPolicy,
+    _canonical_claim_metadata,
 )
 from triple_hybrid_rag.provenance import (
     AsyncDBProvenanceRepository,
@@ -276,6 +279,148 @@ async def test_promotion_conflict_creates_same_tenant_contradiction_link() -> No
         "claim-target",
     }
     assert chains[0].source_type.value == "promotion_conflict"
+    assert chains[0].metadata["keep_both"] is True
+    assert chains[0].metadata["resolution"] == "both_preserved"
+
+
+def test_canonical_claim_metadata_preserves_only_explicit_ordered_claim_ids() -> None:
+    metadata = _canonical_claim_metadata(
+        [
+            CandidateFactRecord(
+                fact_id="candidate-multi",
+                tenant_id="tenant-a",
+                document_id="doc-a",
+                chunk_id="chunk-a",
+                subject="Acme",
+                predicate="LOCATED_IN",
+                object_value="Paris",
+                confidence=0.95,
+                evidence_links=[],
+                extractor_id="extractor",
+                extractor_version="v1",
+                model_id="model",
+                provider="local",
+                provider_version="v1",
+                metadata={
+                    "claim_id": "claim-current",
+                    "source_claim_id": "claim-source",
+                    "claim_ids": [
+                        "claim-extra",
+                        "claim-source",
+                        "",
+                        None,
+                        7,
+                    ],
+                    "target_claim_id": "claim-not-collected",
+                },
+            ),
+            CandidateFactRecord(
+                fact_id="candidate-missing",
+                tenant_id="tenant-a",
+                document_id="doc-b",
+                chunk_id="chunk-b",
+                subject="Acme",
+                predicate="LOCATED_IN",
+                object_value="Paris",
+                confidence=0.95,
+                evidence_links=[],
+                extractor_id="extractor",
+                extractor_version="v1",
+                model_id="model",
+                provider="local",
+                provider_version="v1",
+                metadata={"claim_ids": ["claim-extra-2", None], "claim_id": None},
+            ),
+        ],
+        existing_metadata={
+            "claim_id": "claim-existing",
+            "claim_ids": ["claim-existing-extra", "", object()],
+        },
+    )
+
+    assert metadata == {
+        "claim_id": "claim-existing",
+        "claim_ids": [
+            "claim-existing",
+            "claim-existing-extra",
+            "claim-current",
+            "claim-source",
+            "claim-extra",
+            "claim-extra-2",
+        ],
+    }
+
+
+@pytest.mark.asyncio
+async def test_promoted_canonical_metadata_keeps_claim_id_for_later_conflict_chain() -> None:
+    repository = ProvenanceRepository()
+    await _seed_claims(repository, "claim-source", "claim-target")
+    store = InMemoryGraphFactStore()
+    service = GraphFactPromotionService(store=store, provenance_repository=repository)
+    await service.submit_candidate(
+        CandidateFactRecord(
+            fact_id="candidate-target-a",
+            tenant_id="tenant-a",
+            document_id="doc-target-a",
+            chunk_id="chunk-target-a",
+            subject="Acme",
+            predicate="LOCATED_IN",
+            object_value="Paris",
+            confidence=0.95,
+            evidence_links=[
+                _evidence("ev-target-a", "chunk-target-a"),
+                _evidence("ev-target-b", "chunk-target-b"),
+            ],
+            extractor_id="extractor",
+            extractor_version="v1",
+            model_id="model",
+            provider="local",
+            provider_version="v1",
+            metadata={
+                "claim_id": "claim-target",
+                "claim_ids": ["claim-target", "claim-target-extra"],
+            },
+        )
+    )
+    first = await service.promote_candidate("candidate-target-a", manual_review_approved=True)
+    assert first.promoted_fact is not None
+    assert first.promoted_fact.metadata["claim_id"] == "claim-target"
+    assert first.promoted_fact.metadata["claim_ids"] == [
+        "claim-target",
+        "claim-target-extra",
+    ]
+
+    await service.submit_candidate(
+        CandidateFactRecord(
+            fact_id="candidate-conflict",
+            tenant_id="tenant-a",
+            document_id="doc-new",
+            chunk_id="chunk-new",
+            subject="Acme",
+            predicate="LOCATED_IN",
+            object_value="Berlin",
+            confidence=0.95,
+            evidence_links=[_evidence("ev-1", "chunk-1"), _evidence("ev-2", "chunk-2")],
+            extractor_id="extractor",
+            extractor_version="v1",
+            model_id="model",
+            provider="local",
+            provider_version="v1",
+            metadata={"claim_id": "claim-source"},
+        )
+    )
+
+    result = await service.promote_candidate("candidate-conflict", manual_review_approved=True)
+
+    chains = await repository.list_claim_chains("tenant-a", link_type="contradicts")
+    assert result.reason == "conflict_detected"
+    assert len(chains) == 1
+    assert {chains[0].source_claim_id, chains[0].target_claim_id} == {
+        "claim-source",
+        "claim-target",
+    }
+    assert chains[0].metadata["keep_both"] is True
+    assert chains[0].metadata["resolution"] == "both_preserved"
 
 
 @pytest.mark.asyncio
@@ -516,14 +661,30 @@ def _load_dashboard_main() -> ModuleType:
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
+    module.app.state.allow_header_auth_fallback = True
     return module
 
 
-def test_unauthorized_reviewer_session_attempt_is_rejected() -> None:
+@pytest.mark.parametrize(
+    ("identity_headers", "status_code", "reason"),
+    [
+        ({}, 403, "admin_or_owner_role_required"),
+        ({"X-Subject-ID": "alice"}, 403, "admin_or_owner_role_required"),
+        ({"X-Subject-Roles": "owner"}, 401, "subject_required"),
+    ],
+)
+def test_unauthorized_reviewer_session_attempt_is_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+    identity_headers: dict[str, str],
+    status_code: int,
+    reason: str,
+) -> None:
     main = _load_dashboard_main()
     main.app.dependency_overrides[main.get_db_pool] = lambda: object()
     main.app.dependency_overrides[main.get_tenant_id] = lambda: "tenant-a"
     client = TestClient(main.app)
+    transition = AsyncMock()
+    monkeypatch.setattr(main, "_review_transition", transition)
 
     response = client.post(
         f"/v1/ingestion/review/candidate-facts/{uuid.uuid4()}/supersede",
@@ -534,8 +695,97 @@ def test_unauthorized_reviewer_session_attempt_is_rejected() -> None:
             "claim_chain_link_type": "supersedes",
             "claim_chain_source_event_id": "review-event-70-unauthorized",
         },
-        headers={"X-Tenant-ID": "tenant-a", "X-Subject-Tenants": "tenant-a"},
+        headers={
+            "X-Tenant-ID": "tenant-a",
+            "X-Subject-Tenants": "tenant-a",
+            **identity_headers,
+        },
     )
 
     main.app.dependency_overrides.clear()
-    assert response.status_code == 401
+    client.close()
+    assert response.status_code == status_code
+    assert response.json()["detail"]["reason"] == reason
+    transition.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_same_signature_promotions_preserve_claim_ids_for_later_conflict_chain() -> None:
+    repository = ProvenanceRepository()
+    await _seed_claims(repository, "claim-a", "claim-b", "claim-c")
+    store = InMemoryGraphFactStore()
+    service = GraphFactPromotionService(
+        store,
+        PromotionPolicy(min_confidence=0.8, min_independent_evidence=1),
+        provenance_repository=repository,
+    )
+
+    first = CandidateFactRecord(
+        fact_id="fact-a",
+        tenant_id="tenant-a",
+        document_id="doc-a",
+        chunk_id="chunk-a",
+        subject="Paris",
+        predicate="LOCATED_IN",
+        object_value="France",
+        confidence=0.95,
+        evidence_links=[_evidence("ev-a", "chunk-a")],
+        extractor_id="test-extractor",
+        extractor_version="v1",
+        model_id="test-model",
+        provider="local",
+        provider_version="v1",
+        metadata={"claim_id": "claim-a", "target_claim_id": "ignored-target"},
+    )
+    second = CandidateFactRecord(
+        fact_id="fact-b",
+        tenant_id="tenant-a",
+        document_id="doc-b",
+        chunk_id="chunk-b",
+        subject="Paris",
+        predicate="LOCATED_IN",
+        object_value="France",
+        confidence=0.94,
+        evidence_links=[_evidence("ev-b", "chunk-b")],
+        extractor_id="test-extractor",
+        extractor_version="v1",
+        model_id="test-model",
+        provider="local",
+        provider_version="v1",
+        metadata={"claim_id": "claim-b"},
+    )
+    conflict = CandidateFactRecord(
+        fact_id="fact-c",
+        tenant_id="tenant-a",
+        document_id="doc-c",
+        chunk_id="chunk-c",
+        subject="Paris",
+        predicate="LOCATED_IN",
+        object_value="Texas",
+        confidence=0.96,
+        evidence_links=[_evidence("ev-c", "chunk-c")],
+        extractor_id="test-extractor",
+        extractor_version="v1",
+        model_id="test-model",
+        provider="local",
+        provider_version="v1",
+        metadata={"claim_id": "claim-c"},
+    )
+
+    await store.save_candidate(first)
+    await service.promote_candidate("fact-a")
+    await store.save_candidate(second)
+    second_result = await service.promote_candidate("fact-b")
+
+    assert second_result.promoted_fact is not None
+    assert second_result.promoted_fact.metadata["claim_id"] == "claim-a"
+    assert second_result.promoted_fact.metadata["claim_ids"] == ["claim-a", "claim-b"]
+    assert "ignored-target" not in second_result.promoted_fact.metadata["claim_ids"]
+
+    await store.save_candidate(conflict)
+    conflict_result = await service.promote_candidate("fact-c")
+
+    assert conflict_result.reason == "conflict_detected"
+    chains = await repository.list_claim_chains("tenant-a")
+    assert len(chains) == 1
+    assert {chains[0].source_claim_id, chains[0].target_claim_id} == {"claim-a", "claim-c"}

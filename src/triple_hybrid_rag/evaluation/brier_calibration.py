@@ -16,8 +16,12 @@ Features:
 from __future__ import annotations
 
 import logging
+import math
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
+
+from triple_hybrid_rag.config import RAGConfig
 
 logger = logging.getLogger(__name__)
 
@@ -168,8 +172,8 @@ class BrierCalibration:
     Lower scores indicate better calibration. A score of 0.25 corresponds
     to a uniform 0.5 predictor.
 
-    Guardrails: agents whose score deviates more than ``threshold`` (default ±20%)
-    from the mean across agents are flagged for review.
+    Guardrails: agents whose score differs from the mean by more than ``threshold``
+    absolute score points (default 0.20) are flagged for review.
 
     Monthly evolution: tracks Brier scores over time windows and detects trends
     (improving, degrading, stable).
@@ -178,7 +182,7 @@ class BrierCalibration:
     return neutral / empty results.
 
     Args:
-        guardrail_threshold: Fractional threshold for flagging agents (default 0.20).
+        guardrail_threshold: Absolute score difference for flagging agents (default 0.20).
             Agents whose Brier score is > threshold away from the mean are flagged.
         neutral_score: Brier score returned for empty/no-data conditions. Default 0.25.
     """
@@ -187,9 +191,14 @@ class BrierCalibration:
         self,
         guardrail_threshold: float = 0.20,
         neutral_score: float = BRIER_NEUTRAL_REFERENCE,
+        *,
+        config: RAGConfig | None = None,
     ) -> None:
         if not 0.0 < guardrail_threshold <= 0.5:
             raise ValueError("guardrail_threshold must be between 0 and 0.5")
+        if not math.isfinite(neutral_score) or not 0.0 < neutral_score <= 1.0:
+            raise ValueError("neutral_score must be finite and between 0 and 1, exclusive of zero")
+        self._config = config
         self._guardrail_threshold: float = guardrail_threshold
         self._neutral_score: float = neutral_score
 
@@ -197,7 +206,7 @@ class BrierCalibration:
         """Check the feature flag without import-time side effects."""
         from triple_hybrid_rag.config import get_settings
 
-        return get_settings().rag_brier_calibration_enabled
+        return (self._config or get_settings()).rag_brier_calibration_enabled
 
     async def compute_brier_score(
         self,
@@ -233,33 +242,27 @@ class BrierCalibration:
             return {}
 
         if not outcomes:
-            logger.warning("No outcomes provided; returning neutral scores.")
-            return dict.fromkeys(agent_predictions, self._neutral_score)
+            raise ValueError("Outcomes are required to evaluate predictions")
+        if any(outcome not in (0, 1) for outcome in outcomes):
+            raise ValueError("Outcomes must be binary values, 0 or 1")
 
         n_outcomes = len(outcomes)
 
         results: dict[str, float] = {}
         for agent_id, predictions in agent_predictions.items():
             if not predictions:
-                logger.warning("Agent %s has no predictions; using neutral score.", agent_id)
-                results[agent_id] = self._neutral_score
-                continue
+                raise ValueError(f"Agent {agent_id}: predictions must not be empty")
 
             if len(predictions) != n_outcomes:
                 raise ValueError(
                     f"Agent {agent_id}: prediction count {len(predictions)} does not match outcome count {n_outcomes}"
                 )
 
-            try:
-                squared_errors = (
-                    (float(pred) - float(outcome)) ** 2
-                    for pred, outcome in zip(predictions, outcomes, strict=True)
-                )
-                brier = sum(squared_errors) / len(predictions)
-                results[agent_id] = _clamp_score(float(brier))
-            except Exception as exc:
-                logger.error("Failed to compute Brier score for agent %s: %s", agent_id, exc)
-                results[agent_id] = self._neutral_score
+            probabilities = [_validated_score(pred) for pred in predictions]
+            squared_errors = (
+                (pred - outcome) ** 2 for pred, outcome in zip(probabilities, outcomes, strict=True)
+            )
+            results[agent_id] = sum(squared_errors) / len(predictions)
 
         return results
 
@@ -293,6 +296,8 @@ class BrierCalibration:
             )
 
         resolved_threshold = threshold if threshold is not None else self._guardrail_threshold
+        if not math.isfinite(resolved_threshold) or not 0.0 < resolved_threshold <= 0.5:
+            raise ValueError("threshold must be finite and between 0 and 0.5")
 
         if not agent_scores:
             return GuardrailResult(
@@ -301,12 +306,12 @@ class BrierCalibration:
                 threshold=resolved_threshold,
             )
 
-        scores = list(agent_scores.values())
+        scores = [_validated_score(score) for score in agent_scores.values()]
         mean_score = sum(scores) / len(scores)
 
         flagged_agents: list[str] = []
         for agent_id, score in agent_scores.items():
-            deviation = abs(score - mean_score)
+            deviation = abs(float(score) - mean_score)
             if deviation > resolved_threshold:
                 flagged_agents.append(agent_id)
                 logger.info(
@@ -335,8 +340,8 @@ class BrierCalibration:
         Args:
             historical_data: Nested mapping of month_label -> agent_id -> predictions.
                 Month labels should be ISO format (e.g. '2025-06').
-            monthly_outcomes: Optional per-month outcomes. If not provided, the
-                first month's outcomes are reused (for testing with static outcomes).
+            monthly_outcomes: Observed outcomes for every supplied month. Missing
+                observations are an error and are never synthesized or reused.
 
         Returns:
             MonthlyEvolution with windows, trend detection, and per-agent trends.
@@ -369,6 +374,8 @@ class BrierCalibration:
         all_agents: set[str] = set()
 
         for month_label in sorted_months:
+            if datetime.strptime(month_label, "%Y-%m").strftime("%Y-%m") != month_label:
+                raise ValueError("Month labels must use YYYY-MM format")
             agent_preds = historical_data[month_label]
             all_agents.update(agent_preds.keys())
 
@@ -376,23 +383,8 @@ class BrierCalibration:
             if monthly_outcomes and month_label in monthly_outcomes:
                 outcomes = monthly_outcomes[month_label]
             else:
-                # Fallback: use first available outcome set
-                first_month = sorted_months[0]
-                if monthly_outcomes and first_month in monthly_outcomes:
-                    outcomes = monthly_outcomes[first_month]
-                else:
-                    # Synthesize neutral outcomes for testing
-                    max_len = max(
-                        (len(preds) for preds in agent_preds.values()),
-                        default=0,
-                    )
-                    outcomes = [0] * max_len
-
-            try:
-                agent_scores = await self.compute_brier_score(agent_preds, outcomes)
-            except Exception as exc:
-                logger.error("Failed to compute Brier for month %s: %s", month_label, exc)
-                continue
+                raise ValueError(f"Observed outcomes are required for month {month_label}")
+            agent_scores = await self.compute_brier_score(agent_preds, outcomes)
 
             window_mean = (
                 sum(agent_scores.values()) / len(agent_scores)
@@ -424,7 +416,7 @@ class BrierCalibration:
         # Per-agent trends
         agent_trends: dict[str, TrendDetection] = {}
         for agent_id in all_agents:
-            agent_series = [w.agent_scores.get(agent_id, self._neutral_score) for w in windows]
+            agent_series = [w.agent_scores[agent_id] for w in windows if agent_id in w.agent_scores]
             agent_trends[agent_id] = _detect_trend(agent_series)
 
         overall_mean = (
@@ -456,6 +448,12 @@ class BrierCalibration:
         """
         if not agent_scores:
             return {}
+
+        if not self._is_enabled():
+            return {
+                agent_id: PerAgentBrierResult(agent_id, self._neutral_score, 0, True, 1.0)
+                for agent_id in agent_scores
+            }
 
         guardrail_result = await self.check_guardrails(agent_scores)
 
@@ -526,9 +524,15 @@ def _detect_trend(values: list[float]) -> TrendDetection:
     return TrendDetection(direction=direction, slope=slope, strength=strength)
 
 
-def _clamp_score(value: float) -> float:
-    """Clamp a Brier score to [0, 1]."""
-    return max(0.0, min(1.0, float(value)))
+def _validated_score(value: float) -> float:
+    """Reject invalid probabilities instead of turning them into plausible scores."""
+    try:
+        score = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Probability and score values must be numeric") from exc
+    if not math.isfinite(score) or not 0.0 <= score <= 1.0:
+        raise ValueError("Probability and score values must be finite and within [0, 1]")
+    return score
 
 
 __all__ = [

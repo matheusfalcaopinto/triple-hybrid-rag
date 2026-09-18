@@ -28,10 +28,7 @@ class ParityDifference:
     message: str
 
     def format(self) -> str:
-        return (
-            f"{self.path}: {self.message} "
-            f"(old={self.old_value!r}, new={self.new_value!r})"
-        )
+        return f"{self.path}: {self.message} (old={self.old_value!r}, new={self.new_value!r})"
 
 
 @dataclass(frozen=True)
@@ -167,7 +164,9 @@ class SchemaMigrationTest:
         for table, before_rows in before.items():
             if table not in after:
                 differences.append(
-                    ParityDifference(f"$.{table}", before_rows, None, "table missing after migration")
+                    ParityDifference(
+                        f"$.{table}", before_rows, None, "table missing after migration"
+                    )
                 )
                 continue
 
@@ -414,4 +413,7 @@ def _is_sequence(value: object) -> bool:
 
 
 def _is_ignored(path: str, ignored_paths: Sequence[str]) -> bool:
-    return any(path == ignored_path or path.startswith(f"{ignored_path}.") for ignored_path in ignored_paths)
+    return any(
+        path == ignored_path or path.startswith(f"{ignored_path}.")
+        for ignored_path in ignored_paths
+    )

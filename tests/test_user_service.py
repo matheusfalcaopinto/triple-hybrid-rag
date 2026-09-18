@@ -98,9 +98,7 @@ class TestCreateUser:
         # The password argument to SQL should be the bcrypt hash, not plaintext
         call_args = pool.fetchrow.call_args[0][1:]
         # At least one arg should start with $2b$12$ (the bcrypt hash)
-        has_hash_arg = any(
-            isinstance(a, str) and a.startswith("$2b$12$") for a in call_args
-        )
+        has_hash_arg = any(isinstance(a, str) and a.startswith("$2b$12$") for a in call_args)
         assert has_hash_arg, "Password was not hashed before passing to SQL"
 
     async def test_create_user_with_weak_password_raises(self):
@@ -303,9 +301,7 @@ class TestChangePassword:
         assert "password_hash" in call_sql
         assert "password_changed_at" in call_sql
         # Verify the new password was hashed
-        has_hash_arg = any(
-            isinstance(a, str) and a.startswith("$2b$12$") for a in call_args
-        )
+        has_hash_arg = any(isinstance(a, str) and a.startswith("$2b$12$") for a in call_args)
         assert has_hash_arg, "Password was not hashed before passing to SQL"
 
     async def test_change_password_validates_strength(self):

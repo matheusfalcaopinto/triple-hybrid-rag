@@ -40,7 +40,9 @@ class _FailingTool(Tool):
     description = "Return a deterministic error"
 
     async def execute(self, input_text: str) -> ToolResult:
-        return ToolResult(tool_name=self.name, success=False, result=None, error=f"bad:{input_text}")
+        return ToolResult(
+            tool_name=self.name, success=False, result=None, error=f"bad:{input_text}"
+        )
 
 
 def _agent(llm: _ScriptedLLM, tools: list[Tool] | None = None) -> AgenticRAG:

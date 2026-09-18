@@ -10,7 +10,6 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from importlib import import_module
 from typing import Any, cast
 
 
@@ -93,6 +92,45 @@ class NetworkXCentralityScore:
     entity_id: str
     metric: str
     score: float
+
+
+class _InMemoryDiGraph:
+    """Small directed-graph seam used when no third-party graph runtime is installed."""
+
+    def __init__(self) -> None:
+        self.nodes: dict[str, dict[str, Any]] = {}
+        self.edges: dict[tuple[str, str], dict[str, Any]] = {}
+
+    def add_node(self, node_id: str, **metadata: Any) -> None:
+        self.nodes[node_id] = metadata
+
+    def add_edge(self, source_id: str, target_id: str, **metadata: Any) -> None:
+        self.nodes.setdefault(source_id, {})
+        self.nodes.setdefault(target_id, {})
+        self.edges[(source_id, target_id)] = metadata
+
+    def has_edge(self, source_id: str, target_id: str) -> bool:
+        return (source_id, target_id) in self.edges
+
+    def successors(self, node_id: str) -> tuple[str, ...]:
+        return tuple(target for source, target in self.edges if source == node_id)
+
+    def predecessors(self, node_id: str) -> tuple[str, ...]:
+        return tuple(source for source, target in self.edges if target == node_id)
+
+    def get_edge_data(
+        self,
+        source_id: str,
+        target_id: str,
+        default: Mapping[str, Any] | None = None,
+    ) -> Mapping[str, Any]:
+        return self.edges.get((source_id, target_id), default or {})
+
+    def number_of_nodes(self) -> int:
+        return len(self.nodes)
+
+    def __contains__(self, node_id: object) -> bool:
+        return node_id in self.nodes
 
 
 class NetworkXGraphTraversal:
@@ -200,7 +238,9 @@ class NetworkXGraphTraversal:
             return ()
         target_ids = tuple(dict.fromkeys(target_entity_ids or ()))
         if target_ids:
-            paths = self._targeted_simple_paths(graph, tenant_id, start_entity_ids, target_ids, max_depth)
+            paths = self._targeted_simple_paths(
+                graph, tenant_id, start_entity_ids, target_ids, max_depth
+            )
         else:
             paths = self._bounded_simple_paths(graph, tenant_id, start_entity_ids, max_depth)
         return tuple(sorted(paths, key=_path_sort_key)[:limit])
@@ -224,7 +264,9 @@ class NetworkXGraphTraversal:
             min_confidence=min_confidence,
         )
         start_ids = set(start_entity_ids)
-        related = sorted({path.node_ids[-1] for path in paths if path.node_ids[-1] not in start_ids})
+        related = sorted(
+            {path.node_ids[-1] for path in paths if path.node_ids[-1] not in start_ids}
+        )
         return tuple(related[:limit])
 
     def find_components(
@@ -244,12 +286,7 @@ class NetworkXGraphTraversal:
         graph = self._build_graph(tenant_id=tenant_id)
         if graph.number_of_nodes() == 0:
             return ()
-        nx = import_module("networkx")
-        component_sets = (
-            nx.weakly_connected_components(graph)
-            if normalized_type == "weak"
-            else nx.strongly_connected_components(graph)
-        )
+        component_sets = _component_sets(graph, normalized_type)
         components = [
             NetworkXComponent(
                 tenant_id=tenant_id,
@@ -258,7 +295,9 @@ class NetworkXGraphTraversal:
             )
             for component in component_sets
         ]
-        return tuple(sorted(components, key=lambda component: (-component.size, component.node_ids))[:limit])
+        return tuple(
+            sorted(components, key=lambda component: (-component.size, component.node_ids))[:limit]
+        )
 
     def compute_centrality(
         self,
@@ -275,19 +314,17 @@ class NetworkXGraphTraversal:
         graph = self._build_graph(tenant_id=tenant_id)
         if graph.number_of_nodes() == 0:
             return ()
-        nx = import_module("networkx")
-        if normalized_metric == "degree":
-            scores = nx.degree_centrality(graph)
-        elif normalized_metric == "in_degree":
-            scores = nx.in_degree_centrality(graph)
-        elif normalized_metric == "out_degree":
-            scores = nx.out_degree_centrality(graph)
-        elif normalized_metric == "betweenness":
-            scores = nx.betweenness_centrality(graph)
-        elif normalized_metric == "pagerank":
-            scores = nx.pagerank(graph)
-        else:
-            raise ValueError("metric must be degree, in_degree, out_degree, betweenness, or pagerank")
+        if normalized_metric not in {
+            "degree",
+            "in_degree",
+            "out_degree",
+            "betweenness",
+            "pagerank",
+        }:
+            raise ValueError(
+                "metric must be degree, in_degree, out_degree, betweenness, or pagerank"
+            )
+        scores = _centrality_scores(graph, normalized_metric)
         results = [
             NetworkXCentralityScore(
                 tenant_id=tenant_id,
@@ -302,8 +339,7 @@ class NetworkXGraphTraversal:
     def _build_graph(self, *, tenant_id: str, min_confidence: float | None = None) -> Any:
         if min_confidence is not None and (min_confidence < 0.0 or min_confidence > 1.0):
             raise ValueError("min_confidence must be between 0.0 and 1.0")
-        nx = import_module("networkx")
-        graph = nx.DiGraph()
+        graph = _InMemoryDiGraph()
         tenant_entities = [entity for entity in self._entities if entity.tenant_id == tenant_id]
         for entity in sorted(tenant_entities, key=lambda item: item.entity_id):
             graph.add_node(entity.entity_id, name=entity.name, metadata=dict(entity.metadata))
@@ -334,19 +370,16 @@ class NetworkXGraphTraversal:
         target_entity_ids: Sequence[str],
         max_depth: int,
     ) -> list[NetworkXTraversalPath]:
-        nx = import_module("networkx")
         paths: list[NetworkXTraversalPath] = []
+        targets = set(target_entity_ids)
         for start_id in sorted(dict.fromkeys(start_entity_ids)):
             if start_id not in graph:
                 continue
-            for target_id in sorted(dict.fromkeys(target_entity_ids)):
-                if target_id not in graph or target_id == start_id:
-                    continue
-                for node_path in nx.all_simple_paths(
-                    graph, source=start_id, target=target_id, cutoff=max_depth
-                ):
-                    if len(node_path) > 1:
-                        paths.append(_node_path_to_result(graph, tenant_id, node_path))
+            paths.extend(
+                path
+                for path in _walk_simple_paths(graph, tenant_id, (start_id,), max_depth)
+                if path.node_ids[-1] in targets
+            )
         return paths
 
     def _bounded_simple_paths(
@@ -362,6 +395,146 @@ class NetworkXGraphTraversal:
                 continue
             paths.extend(_walk_simple_paths(graph, tenant_id, (start_id,), max_depth))
         return paths
+
+
+def _graph_node_ids(graph: _InMemoryDiGraph) -> tuple[str, ...]:
+    return tuple(sorted(graph.nodes))
+
+
+def _component_sets(graph: _InMemoryDiGraph, component_type: str) -> list[set[str]]:
+    nodes = _graph_node_ids(graph)
+    if component_type == "weak":
+        remaining = set(nodes)
+        components: list[set[str]] = []
+        while remaining:
+            root = min(remaining)
+            component: set[str] = set()
+            pending = [root]
+            while pending:
+                node_id = pending.pop()
+                if node_id in component:
+                    continue
+                component.add(node_id)
+                neighbours = {*graph.successors(node_id), *graph.predecessors(node_id)}
+                pending.extend(sorted(neighbours - component, reverse=True))
+            remaining.difference_update(component)
+            components.append(component)
+        return components
+
+    order: list[str] = []
+    visited: set[str] = set()
+
+    def visit(node_id: str) -> None:
+        if node_id in visited:
+            return
+        visited.add(node_id)
+        for successor_id in sorted(graph.successors(node_id)):
+            visit(successor_id)
+        order.append(node_id)
+
+    for node_id in nodes:
+        visit(node_id)
+
+    components = []
+    visited.clear()
+    for root in reversed(order):
+        if root in visited:
+            continue
+        strong_component: set[str] = set()
+        pending = [root]
+        while pending:
+            node_id = pending.pop()
+            if node_id in visited:
+                continue
+            visited.add(node_id)
+            strong_component.add(node_id)
+            pending.extend(sorted(graph.predecessors(node_id), reverse=True))
+        components.append(strong_component)
+    return components
+
+
+def _centrality_scores(graph: _InMemoryDiGraph, metric: str) -> dict[str, float]:
+    nodes = _graph_node_ids(graph)
+    if not nodes:
+        return {}
+    denominator = max(len(nodes) - 1, 1)
+    if metric == "degree":
+        return {
+            node_id: (len(graph.predecessors(node_id)) + len(graph.successors(node_id)))
+            / denominator
+            for node_id in nodes
+        }
+    if metric == "in_degree":
+        return {node_id: len(graph.predecessors(node_id)) / denominator for node_id in nodes}
+    if metric == "out_degree":
+        return {node_id: len(graph.successors(node_id)) / denominator for node_id in nodes}
+    if metric == "pagerank":
+        return _pagerank_scores(graph, nodes)
+    return _betweenness_scores(graph, nodes)
+
+
+def _pagerank_scores(
+    graph: _InMemoryDiGraph,
+    nodes: tuple[str, ...],
+    *,
+    damping: float = 0.85,
+    iterations: int = 100,
+) -> dict[str, float]:
+    node_count = len(nodes)
+    scores = dict.fromkeys(nodes, 1.0 / node_count)
+    for _ in range(iterations):
+        dangling = sum(scores[node_id] for node_id in nodes if not graph.successors(node_id))
+        updated: dict[str, float] = {}
+        for node_id in nodes:
+            inbound = sum(
+                scores[source_id] / len(graph.successors(source_id))
+                for source_id in graph.predecessors(node_id)
+                if graph.successors(source_id)
+            )
+            updated[node_id] = (
+                (1.0 - damping) / node_count + damping * inbound + damping * dangling / node_count
+            )
+        scores = updated
+    return scores
+
+
+def _betweenness_scores(
+    graph: _InMemoryDiGraph,
+    nodes: tuple[str, ...],
+) -> dict[str, float]:
+    scores = dict.fromkeys(nodes, 0.0)
+    for source_id in nodes:
+        stack: list[str] = []
+        predecessors: dict[str, list[str]] = {node_id: [] for node_id in nodes}
+        path_counts = dict.fromkeys(nodes, 0.0)
+        distances = dict.fromkeys(nodes, -1)
+        path_counts[source_id] = 1.0
+        distances[source_id] = 0
+        queue = [source_id]
+        while queue:
+            node_id = queue.pop(0)
+            stack.append(node_id)
+            for successor_id in sorted(graph.successors(node_id)):
+                if distances[successor_id] < 0:
+                    queue.append(successor_id)
+                    distances[successor_id] = distances[node_id] + 1
+                if distances[successor_id] == distances[node_id] + 1:
+                    path_counts[successor_id] += path_counts[node_id]
+                    predecessors[successor_id].append(node_id)
+        dependencies = dict.fromkeys(nodes, 0.0)
+        while stack:
+            node_id = stack.pop()
+            for predecessor_id in predecessors[node_id]:
+                if path_counts[node_id]:
+                    dependencies[predecessor_id] += (
+                        path_counts[predecessor_id]
+                        / path_counts[node_id]
+                        * (1.0 + dependencies[node_id])
+                    )
+            if node_id != source_id:
+                scores[node_id] += dependencies[node_id]
+    scale = 1.0 / max((len(nodes) - 1) * (len(nodes) - 2), 1)
+    return {node_id: score * scale for node_id, score in scores.items()}
 
 
 def entity_record_from_mapping(record: Mapping[str, Any]) -> NetworkXEntityRecord:
@@ -427,7 +600,9 @@ def _walk_simple_paths(
     return paths
 
 
-def _node_path_to_result(graph: Any, tenant_id: str, node_path: Sequence[str]) -> NetworkXTraversalPath:
+def _node_path_to_result(
+    graph: Any, tenant_id: str, node_path: Sequence[str]
+) -> NetworkXTraversalPath:
     relation_ids = []
     for source_id, target_id in zip(node_path, node_path[1:], strict=False):
         edge_data = cast(Mapping[str, Any], graph.get_edge_data(source_id, target_id, default={}))

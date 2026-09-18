@@ -50,7 +50,9 @@ def test_doctor_probe_adds_endpoint_readiness_dependencies(
     )
 
     endpoint_dependencies = [
-        dependency for dependency in report.dependencies if dependency.get("type") == "endpoint_probe"
+        dependency
+        for dependency in report.dependencies
+        if dependency.get("type") == "endpoint_probe"
     ]
     assert report.status == "pass"
     assert report.metadata["probe_enabled"] is True
@@ -90,7 +92,9 @@ def test_doctor_probe_cli_json_no_db_is_deterministic(
 
     payload = json.loads(capsys.readouterr().out)
     endpoint_dependencies = [
-        dependency for dependency in payload["dependencies"] if dependency.get("type") == "endpoint_probe"
+        dependency
+        for dependency in payload["dependencies"]
+        if dependency.get("type") == "endpoint_probe"
     ]
     assert exc_info.value.code == 0
     assert payload["command"] == "doctor"
@@ -99,7 +103,9 @@ def test_doctor_probe_cli_json_no_db_is_deterministic(
     assert all(dependency["probe_status"] == "pass" for dependency in endpoint_dependencies)
 
 
-def test_probe_helper_posts_minimal_payload_without_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_probe_helper_posts_minimal_payload_without_secrets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     calls: list[dict[str, Any]] = []
 
     class FakeResponse:

@@ -93,7 +93,11 @@ def main() -> int:
         assert result["metrics"][metric_name] > threshold
         assert result["metrics"][metric_name] == baseline["metrics"][metric_name]
 
-    print(json.dumps({key: result[key] for key in ("document_count", "query_count", "metrics")}, indent=2))
+    print(
+        json.dumps(
+            {key: result[key] for key in ("document_count", "query_count", "metrics")}, indent=2
+        )
+    )
     return 0
 
 

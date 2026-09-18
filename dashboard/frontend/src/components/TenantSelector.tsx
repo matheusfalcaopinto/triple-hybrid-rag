@@ -1,7 +1,9 @@
 import { useTenant } from '../context/useTenant';
+import { useAuth } from '../context/AuthContext';
 
 export function TenantSelector() {
     const { tenantId, loading, error, setTenantId } = useTenant();
+    const { tenants } = useAuth();
 
     const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         const newTenantId = e.target.value;
@@ -23,11 +25,15 @@ export function TenantSelector() {
                 onChange={handleChange}
                 disabled={loading}
             >
-                <option value="default">Default Tenant</option>
-                <option value="rare-earth-markets">Rare Earth — Critical Minerals</option>
-                <option value="tenant-a">Tenant A — Research</option>
-                <option value="tenant-b">Tenant B — Legal</option>
-                <option value="tenant-c">Tenant C — Engineering</option>
+                {tenants.length === 0 ? (
+                    <option value={tenantId}>{tenantId}</option>
+                ) : (
+                    tenants.map((tenant) => (
+                        <option key={tenant.id} value={tenant.id}>
+                            {tenant.display_name} ({tenant.role})
+                        </option>
+                    ))
+                )}
             </select>
             {loading && <span className="tenant-selector-spinner" />}
         </div>

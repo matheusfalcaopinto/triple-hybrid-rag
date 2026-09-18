@@ -1,3 +1,0 @@
-Command: uv run pytest tests/test_claim_chain_export_governance.py::test_export_marks_superseded_non_authoritative_and_disputed_not_false_deterministically -v
-Exit status: 0
-Observed pass summary: 1 passed; repeated wiki exports kept identical non-manifest logical files/content hash, retained all chain-linked claims, marked superseded claims non_authoritative, and marked contradicted claims disputed/review_required without treating them as false.

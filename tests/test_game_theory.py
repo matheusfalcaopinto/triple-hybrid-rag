@@ -261,6 +261,29 @@ def test_rejects_empty_payoff_matrix() -> None:
         )
 
 
+@pytest.mark.parametrize(
+    ("row", "col"),
+    [
+        ([[float("nan")]], [[1.0]]),
+        ([[float("inf")]], [[1.0]]),
+        ([[1.0]], [[float("-inf")]]),
+    ],
+)
+def test_rejects_non_finite_payoff_values(row: list[list[float]], col: list[list[float]]) -> None:
+    with pytest.raises(ValueError, match="finite"):
+        run_game_theory(row, col)
+
+
+@pytest.mark.parametrize("atol", [float("nan"), float("inf"), float("-inf")])
+def test_rejects_non_finite_tolerance(atol: float) -> None:
+    with pytest.raises(ValueError, match="atol.*finite"):
+        GameTheoryConfig(
+            payoff_matrix_row=np.array([[1.0]]),
+            payoff_matrix_col=np.array([[1.0]]),
+            atol=atol,
+        )
+
+
 def test_rejects_invalid_pure_threshold() -> None:
     with pytest.raises(ValueError, match="max_pure_probability"):
         GameTheoryConfig(
@@ -405,8 +428,19 @@ def test_dashboard_game_theory_endpoint_rejects_invalid_input() -> None:
 
     try:
         asyncio.run(main.v1_game_theory(request))
-        pytest.fail("Expected 400 error")
+        pytest.fail("Expected 422 error")
     except HTTPException as exc:
-        assert exc.status_code == 400
+        assert exc.status_code == 422
         detail: dict = cast(dict, exc.detail)
-        assert detail.get("reason") == "invalid_game_theory_request"
+        assert detail.get("reason") == "invalid_game_theory_input"
+
+
+@pytest.mark.parametrize("matrix", ([[True]], [[1.0, False]]))
+def test_game_theory_rejects_boolean_payoff_values(matrix: list[list[object]]) -> None:
+    with pytest.raises(ValueError, match="boolean"):
+        run_game_theory(matrix, [[1.0 for _ in row] for row in matrix])
+    with pytest.raises(ValueError, match="boolean"):
+        GameTheoryConfig(
+            payoff_matrix_row=matrix,
+            payoff_matrix_col=[[1.0 for _ in row] for row in matrix],
+        )

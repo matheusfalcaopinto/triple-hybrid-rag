@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from triple_hybrid_rag.config import RAGConfig
 from triple_hybrid_rag.contracts import ArtifactKind, DocumentReceipt
 from triple_hybrid_rag.ingestion import service as ingestion_service
 from triple_hybrid_rag.ingestion.ingest import IngestResult, IngestStats
@@ -75,6 +76,9 @@ async def test_receipt_created_before_parse_step(tmp_path: Path) -> None:
         strategy=strategy,
         provenance=provenance,
         object_storage=storage,
+        config=RAGConfig(
+            _env_file=None, rag_config_toml_path="", rag_entity_extraction_enabled=False
+        ),
     )
 
     result = await service.ingest_file(
@@ -116,6 +120,9 @@ async def test_duplicate_checksum_reuses_or_versions_document(tmp_path: Path) ->
         strategy=strategy,
         provenance=provenance,
         object_storage=storage,
+        config=RAGConfig(
+            _env_file=None, rag_config_toml_path="", rag_entity_extraction_enabled=False
+        ),
     )
 
     first = await service.ingest_file(
@@ -145,12 +152,13 @@ async def test_duplicate_checksum_reuses_or_versions_document(tmp_path: Path) ->
     assert new_version.receipt is not None
     assert duplicate.receipt.document_id == first.receipt.document_id
     assert duplicate.receipt.version == "1"
-    assert duplicate.chunk_ids == []
-    assert new_version.receipt.document_id != first.receipt.document_id
+    assert duplicate.chunk_ids == ["chunk-1"]
+    assert duplicate.receipt.source_uri == str(duplicate_source)
+    assert new_version.receipt.document_id == first.receipt.document_id
     assert new_version.receipt.version == "2"
     assert await storage.get_object(first.receipt.object_ref or "") == b"same content"
     assert await storage.get_object(new_version.receipt.object_ref or "") == b"same content"
-    assert strategy.calls.count(ingestion_service.PARSING_STAGE) == 2
+    assert strategy.calls.count(ingestion_service.PARSING_STAGE) == 3
 
 
 @pytest.mark.asyncio
@@ -164,6 +172,9 @@ async def test_receipt_dedupe_is_tenant_scoped(tmp_path: Path) -> None:
         strategy=strategy,
         provenance=provenance,
         object_storage=storage,
+        config=RAGConfig(
+            _env_file=None, rag_config_toml_path="", rag_entity_extraction_enabled=False
+        ),
     )
 
     tenant_a = await service.ingest_file(
@@ -177,6 +188,8 @@ async def test_receipt_dedupe_is_tenant_scoped(tmp_path: Path) -> None:
         )
     )
 
+    assert tenant_a.success, tenant_a.error
+    assert tenant_b.success, tenant_b.error
     assert tenant_a.receipt is not None
     assert tenant_b.receipt is not None
     assert tenant_a.receipt.checksum == tenant_b.receipt.checksum
@@ -197,6 +210,9 @@ async def test_evidence_links_use_real_chunk_ids_and_available_spans(tmp_path: P
         strategy=strategy,
         provenance=provenance,
         object_storage=LocalFileObjectStorage(tmp_path / "objects"),
+        config=RAGConfig(
+            _env_file=None, rag_config_toml_path="", rag_entity_extraction_enabled=False
+        ),
     )
 
     result = await service.ingest_file(

@@ -1,3 +1,30 @@
 .env
 dashboard/backend/venv/
 data/
+.opencode/
+
+# Python build, test, and type-check artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# JavaScript build and test artifacts
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+.vite/
+*.tsbuildinfo
+*.timestamp-*
+
+# Browser-tool recordings (keep authored helper scripts/assets trackable)
+.playwright-mcp/console-*.log
+.playwright-mcp/page-*.yml
+.playwright-mcp/page-*.png

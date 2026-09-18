@@ -7,13 +7,17 @@ import pytest
 
 from triple_hybrid_rag.capabilities import CAPABILITY_REGISTRY, CapabilityLifecycle, GateStatus
 from triple_hybrid_rag.evaluation.harness import (
-    latest_gate_status,
-    published_eval_gates,
     run_feature_eval,
 )
-from triple_hybrid_rag.policy import ToolPolicy, ToolResourceLimits
+from triple_hybrid_rag.policy import (
+    ToolPolicy,
+    ToolPolicyContext,
+    ToolPolicyDecision,
+    ToolResourceLimits,
+)
 from triple_hybrid_rag.retrieval.agentic_rag import (
     AgenticRAG,
+    AgenticRAGConfig,
     CalculateTool,
     Tool,
     ToolResult,
@@ -57,6 +61,44 @@ class _LargeOutputTool(Tool):
 
     async def execute(self, input_text: str) -> ToolResult:
         return ToolResult(tool_name=self.name, success=True, result="x" * 100)
+
+
+class _SubjectDenyPolicy(ToolPolicy):
+    def evaluate(
+        self,
+        *,
+        tool_name: str,
+        context: ToolPolicyContext,
+        input_text: str,
+        prior_tool_calls: int = 0,
+    ) -> ToolPolicyDecision:
+        decision = super().evaluate(
+            tool_name=tool_name,
+            context=context,
+            input_text=input_text,
+            prior_tool_calls=prior_tool_calls,
+        )
+        if context.subject_id == "blocked-user":
+            return ToolPolicyDecision(
+                allowed=False,
+                reason="subject_tool_denied",
+                tool_name=decision.tool_name,
+                limits=decision.limits,
+                context=decision.context,
+            )
+        return decision
+
+
+class _CheckpointStore:
+    def __init__(self, state: dict[str, object]) -> None:
+        self.state = state
+        self.saved: list[dict[str, object]] = []
+
+    async def load(self, *args: object, **kwargs: object) -> dict[str, object]:
+        return self.state
+
+    async def save(self, *args: object, **kwargs: object) -> None:
+        self.saved.append(dict(kwargs))
 
 
 @pytest.mark.asyncio
@@ -146,6 +188,65 @@ async def test_output_size_cap_truncates_observation_and_records_metadata() -> N
 
 
 @pytest.mark.asyncio
+async def test_legacy_checkpoint_missing_subject_scope_is_rejected() -> None:
+    llm = _ScriptedLLM(["Thought: done\nAction: finish\nAction Input: should not run"])
+    checkpoint = _CheckpointStore(
+        {
+            "thread_id": "thread-1",
+            "tenant_id": "tenant-a",
+            "collection": "math",
+            "allowed_tools": ["calculate"],
+            "query": "Calculate",
+            "steps": [],
+        }
+    )
+    agent = AgenticRAG(
+        llm_fn=llm,
+        tools=[CalculateTool()],
+        config=AgenticRAGConfig(
+            allowed_tools=("calculate",),
+            langgraph_checkpointing_enabled=True,
+        ),
+        checkpoint_store=checkpoint,
+    )
+
+    result = await agent.run(
+        "Calculate",
+        tenant_id="tenant-a",
+        collection="math",
+        subject_id="subject-a",
+        thread_id="thread-1",
+    )
+
+    assert not result.success
+    assert result.metadata["error_code"] == "checkpoint_scope_mismatch"
+    assert checkpoint.saved == []
+
+
+@pytest.mark.asyncio
+async def test_subject_id_is_forwarded_to_tool_policy_and_audit() -> None:
+    llm = _ScriptedLLM(
+        [
+            "Thought: calculate\nAction: calculate\nAction Input: 4 + 4",
+            "Thought: done\nAction: finish\nAction Input: denied by subject",
+        ]
+    )
+    agent = AgenticRAG(
+        llm_fn=llm,
+        tools=[CalculateTool()],
+        tool_policy=_SubjectDenyPolicy(allowed_tools=("calculate",)),
+    )
+
+    result = await agent.run("Calculate", tenant_id="tenant-a", subject_id="blocked-user")
+
+    decision = result.tool_audit[0]["policy_decision"]
+    assert result.metadata["subject_id"] == "blocked-user"
+    assert result.steps[0].tool_result is not None
+    assert result.steps[0].tool_result.error == "subject_tool_denied"
+    assert decision["context"]["subject_id"] == "blocked-user"
+
+
+@pytest.mark.asyncio
 async def test_tenant_and_collection_policy_denial_is_observable() -> None:
     llm = _ScriptedLLM(
         [
@@ -205,8 +306,6 @@ def test_agentic_rag_capability_metadata_is_production_ready_and_safe() -> None:
     assert metadata["rollback_metadata"].startswith("disable rag_agentic_rag_enabled")
 
 
-def test_agentic_rag_deterministic_feature_eval_publishes_security_gate() -> None:
-    metrics = run_feature_eval("agentic_rag", {"rag_agentic_rag_enabled": "true"})
-
-    assert metrics["pass"] is True
-    assert latest_gate_status(published_eval_gates())["eval.agentic_rag.security_quality"] == "passing"
+def test_agentic_rag_feature_eval_requires_explicit_runtime_context() -> None:
+    with pytest.raises(ValueError, match="explicit runtime_context"):
+        run_feature_eval("agentic_rag", {"rag_agentic_rag_enabled": "true"})

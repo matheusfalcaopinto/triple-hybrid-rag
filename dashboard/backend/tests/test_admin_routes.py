@@ -12,7 +12,7 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from fastapi import Header
+from fastapi import Header, HTTPException
 from fastapi.testclient import TestClient
 
 from triple_hybrid_rag.auth.models import AuthSession
@@ -110,9 +110,10 @@ def _load_main() -> Any:
     original_va = auth_mod.verify_tenant_access
     original_vo = auth_mod.verify_tenant_owner
 
-    with patch.object(auth_mod, "verify_tenant_access", _patched_verify_tenant_access), \
-         patch.object(auth_mod, "verify_tenant_owner", _patched_verify_tenant_owner):
-
+    with (
+        patch.object(auth_mod, "verify_tenant_access", _patched_verify_tenant_access),
+        patch.object(auth_mod, "verify_tenant_owner", _patched_verify_tenant_owner),
+    ):
         module_path = Path(__file__).resolve().parents[1] / "main.py"
         name = f"dashboard_admin_test_{uuid.uuid4().hex}"
         spec = importlib.util.spec_from_file_location(name, module_path)
@@ -173,6 +174,25 @@ def test_list_users_requires_admin(main_module: Any, mock_pool: Any) -> None:
     response = client.get("/api/admin/users")
 
     assert response.status_code == 403
+
+
+def test_admin_identity_listing_does_not_require_content_tenant(
+    main_module: Any, mock_pool: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A global admin without a selected tenant can list identity records."""
+    _setup_auth(main_module, is_admin=True)
+    mock_pool.fetch.return_value = []
+    monkeypatch.setattr(main_module, "_db_pool", mock_pool)
+    content_authorization = AsyncMock(
+        side_effect=HTTPException(status_code=403, detail="Access denied to this tenant")
+    )
+    monkeypatch.setattr(main_module, "_authorized_route_tenant", content_authorization)
+
+    response = TestClient(main_module.app).get("/api/admin/users")
+
+    assert response.status_code == 200
+    assert response.json() == []
+    content_authorization.assert_not_awaited()
 
 
 def test_list_users_as_admin(main_module: Any, mock_pool: Any) -> None:
@@ -253,6 +273,65 @@ def test_admin_cannot_demote_self_if_last_admin(main_module: Any, mock_pool: Any
     response = client.put(f"/api/admin/users/{user_id}/demote")
 
     assert response.status_code == 409
+
+
+def test_reset_user_password_as_admin(main_module: Any, mock_pool: Any) -> None:
+    """Admin → POST /api/admin/users/{id}/reset-password → 200 and no password_hash."""
+    _setup_auth(main_module, is_admin=True)
+    _install_pool(main_module, mock_pool)
+
+    now = datetime(2026, 6, 10, tzinfo=UTC)
+    user_id = "99999999-8888-7777-6666-555555555555"
+    mock_pool.fetchrow.return_value = {
+        "id": user_id,
+        "email": "reset@example.com",
+        "password_hash": "$2b$12$old",
+        "display_name": "Reset User",
+        "is_admin": False,
+        "password_changed_at": now,
+        "created_at": now,
+        "updated_at": now,
+    }
+
+    client = TestClient(main_module.app)
+    response = client.post(
+        f"/api/admin/users/{user_id}/reset-password",
+        json={"password": "new-Secure123"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body == {"detail": "Password reset", "user_id": user_id}
+    assert "password_hash" not in body
+    assert mock_pool.execute.await_count == 1
+
+
+def test_reset_user_password_rejects_weak_password(main_module: Any, mock_pool: Any) -> None:
+    """Weak admin password reset returns validation error and does not update DB."""
+    _setup_auth(main_module, is_admin=True)
+    _install_pool(main_module, mock_pool)
+
+    now = datetime(2026, 6, 10, tzinfo=UTC)
+    user_id = "88888888-7777-6666-5555-444444444444"
+    mock_pool.fetchrow.return_value = {
+        "id": user_id,
+        "email": "weak@example.com",
+        "password_hash": "$2b$12$old",
+        "display_name": "Weak User",
+        "is_admin": False,
+        "password_changed_at": now,
+        "created_at": now,
+        "updated_at": now,
+    }
+
+    client = TestClient(main_module.app, raise_server_exceptions=False)
+    response = client.post(
+        f"/api/admin/users/{user_id}/reset-password",
+        json={"password": "short"},
+    )
+
+    assert response.status_code == 422
+    assert mock_pool.execute.await_count == 0
 
 
 def test_delete_user_cascades(main_module: Any, mock_pool: Any) -> None:

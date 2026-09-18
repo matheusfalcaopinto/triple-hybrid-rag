@@ -106,9 +106,7 @@ def test_enhanced_sim_all_distributions_run(distribution: str) -> None:
 
 def test_lognormal_produces_positive_values() -> None:
     """Lognormal innovations with standardised centering still yield >0 terminals."""
-    config = _make_config(
-        path_count=10_000, steps=24, distribution="lognormal", seed=1
-    )
+    config = _make_config(path_count=10_000, steps=24, distribution="lognormal", seed=1)
     result = run_monte_carlo_enhanced(config)
     assert np.all(result.terminal_values > 0.0)
 
@@ -130,9 +128,7 @@ def test_enhanced_sim_confidence_intervals_present() -> None:
 
 def test_enhanced_sim_ci_95_is_ordered() -> None:
     """95% CI lower <= median <= upper."""
-    result = run_monte_carlo_enhanced(
-        _make_config(path_count=10_000, steps=12, seed=42)
-    )
+    result = run_monte_carlo_enhanced(_make_config(path_count=10_000, steps=12, seed=42))
     ci_95 = result.confidence_intervals.intervals["ci_95"]
     lower = float(ci_95["lower"])
     upper = float(ci_95["upper"])
@@ -158,9 +154,7 @@ def test_enhanced_sim_convergence_diagnostics() -> None:
 
 def test_enhanced_sim_multi_chains_produce_diagnostics() -> None:
     """Multi-chain simulation yields valid convergence diagnostics."""
-    result = run_monte_carlo_enhanced(
-        _make_config(path_count=10_000, num_chains=2, seed=42)
-    )
+    result = run_monte_carlo_enhanced(_make_config(path_count=10_000, num_chains=2, seed=42))
     assert not np.isnan(result.convergence.r_hat)
 
 
@@ -171,9 +165,7 @@ def test_enhanced_sim_multi_chains_produce_diagnostics() -> None:
 
 def test_enhanced_sim_terminal_stats() -> None:
     result = run_monte_carlo_enhanced(
-        _make_config(
-            path_count=10_000, steps=16, seed=555, distribution="normal"
-        )
+        _make_config(path_count=10_000, steps=16, seed=555, distribution="normal")
     )
     record = result.to_record()
     terminal = record["terminal_distribution"]

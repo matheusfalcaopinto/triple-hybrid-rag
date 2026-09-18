@@ -106,7 +106,9 @@ def _redact_headers(headers: Mapping[str, object]) -> dict[str, object]:
         if _is_sensitive_name(name, SENSITIVE_HEADER_NAMES):
             if name.lower() in {"authorization", "proxy-authorization"} and isinstance(value, str):
                 redacted[name] = BEARER_PATTERN.sub("Bearer <redacted>", value)
-            elif name.lower() in {"authorization", "proxy-authorization"} and isinstance(value, list):
+            elif name.lower() in {"authorization", "proxy-authorization"} and isinstance(
+                value, list
+            ):
                 value_list = cast(list[object], value)
                 redacted_values: list[object] = []
                 for item in value_list:

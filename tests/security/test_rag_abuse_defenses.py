@@ -113,9 +113,7 @@ def _install_optional_dependency_stubs() -> None:
         fake_tiktoken_any.get_encoding = lambda _encoding: _FakeEncoding()
         sys.modules["tiktoken"] = fake_tiktoken
 
-    fake_python_multipart = sys.modules.get("python_multipart") or ModuleType(
-        "python_multipart"
-    )
+    fake_python_multipart = sys.modules.get("python_multipart") or ModuleType("python_multipart")
     fake_python_multipart_any = cast(Any, fake_python_multipart)
     fake_python_multipart_any.__version__ = "0.0.13"
     fake_python_multipart_any.__all__ = ["__version__"]

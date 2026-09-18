@@ -8,8 +8,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from triple_hybrid_rag.config import RAGConfig
-from triple_hybrid_rag.export.vault_governance import VaultGovernance
+from triple_hybrid_rag.export.vault_governance import (
+    AGENT_SCHEMA_END,
+    AGENT_SCHEMA_FILENAME,
+    AGENT_SCHEMA_START,
+    VaultGovernance,
+    load_agent_schema_policy,
+)
 
 FIXTURE_DIR = Path(__file__).parent / "fixtures" / "obsidian_vault"
 
@@ -76,9 +84,7 @@ def test_check_frontmatter_missing_frontmatter_files(tmp_path: Path) -> None:
 
 
 def test_check_frontmatter_missing_required_fields(tmp_path: Path) -> None:
-    (tmp_path / "partial.md").write_text(
-        "---\ntitle: Partial\n---\n# Content", encoding="utf-8"
-    )
+    (tmp_path / "partial.md").write_text("---\ntitle: Partial\n---\n# Content", encoding="utf-8")
 
     gov = VaultGovernance(RAGConfig())
     issues = gov.check_frontmatter(tmp_path, required_fields=["title", "created", "tags"])
@@ -108,9 +114,7 @@ def test_check_frontmatter_empty_vault_no_issues(tmp_path: Path) -> None:
 
 
 def test_check_frontmatter_custom_required_fields(tmp_path: Path) -> None:
-    (tmp_path / "note.md").write_text(
-        "---\ntitle: Note\n---\n# Content", encoding="utf-8"
-    )
+    (tmp_path / "note.md").write_text("---\ntitle: Note\n---\n# Content", encoding="utf-8")
 
     gov = VaultGovernance(RAGConfig())
     issues = gov.check_frontmatter(tmp_path, required_fields=["title", "author"])
@@ -206,20 +210,19 @@ def test_check_tags_empty_vault_no_issues(tmp_path: Path) -> None:
 
 
 def test_enforce_policy_disabled_returns_passed(tmp_path: Path) -> None:
-    """When rag_vault_governance_enabled is False, policy always passes."""
+    """When disabled, policy status is explicit instead of a false pass."""
     config = RAGConfig(rag_vault_governance_enabled=False)
     gov = VaultGovernance(config)
     report = gov.enforce_policy(tmp_path)
 
-    assert report["passed"] is True
+    assert report["passed"] is None
+    assert report["status"] == "disabled"
     assert report["rules_applied"] == []
     assert report["summary"]["total_issues"] == 0
 
 
 def test_enforce_policy_detects_violations(tmp_path: Path) -> None:
-    (tmp_path / "broken.md").write_text(
-        "---\ntitle: Broken\n---\n[[Ghost Note]]", encoding="utf-8"
-    )
+    (tmp_path / "broken.md").write_text("---\ntitle: Broken\n---\n[[Ghost Note]]", encoding="utf-8")
     (tmp_path / "target.md").write_text("# Target", encoding="utf-8")
 
     config = RAGConfig(rag_vault_governance_enabled=True)
@@ -241,6 +244,7 @@ def test_enforce_policy_clean_vault_passes(tmp_path: Path) -> None:
     )
 
     config = RAGConfig(rag_vault_governance_enabled=True)
+    VaultGovernance(config).materialize_agent_schema(tmp_path)
     gov = VaultGovernance(config)
     report = gov.enforce_policy(tmp_path)
 
@@ -255,6 +259,7 @@ def test_enforce_policy_rules_applied_listed(tmp_path: Path) -> None:
 
     assert "check_links" in report["rules_applied"]
     assert "check_frontmatter" not in report["rules_applied"]
+    assert "check_agent_schema" in report["rules_applied"]
 
 
 def test_enforce_policy_selective_rules(tmp_path: Path) -> None:
@@ -276,14 +281,13 @@ def test_enforce_policy_selective_rules(tmp_path: Path) -> None:
     )
 
     assert "check_tags" in report["rules_applied"]
-    assert report["summary"]["total_issues"] == 1
+    assert report["summary"]["total_issues"] == 2
     assert report["violations"]["check_tags"][0]["type"] == "forbidden_tag"
+    assert report["violations"]["check_agent_schema"][0]["type"] == "missing_agent_schema"
 
 
 def test_enforce_policy_summary_breakdown(tmp_path: Path) -> None:
-    (tmp_path / "file.md").write_text(
-        "---\n# No fields\n---\n[[Nowhere]] #draft", encoding="utf-8"
-    )
+    (tmp_path / "file.md").write_text("---\n# No fields\n---\n[[Nowhere]] #draft", encoding="utf-8")
 
     config = RAGConfig(rag_vault_governance_enabled=True)
     gov = VaultGovernance(config)
@@ -302,7 +306,85 @@ def test_enforce_policy_summary_breakdown(tmp_path: Path) -> None:
 def test_enforce_policy_empty_vault_passes(tmp_path: Path) -> None:
     config = RAGConfig(rag_vault_governance_enabled=True)
     gov = VaultGovernance(config)
+    gov.materialize_agent_schema(tmp_path)
     report = gov.enforce_policy(tmp_path)
 
     assert report["passed"] is True
     assert report["summary"]["total_issues"] == 0
+
+
+def test_enforce_policy_rejects_unsupported_rule_keys(tmp_path: Path) -> None:
+    config = RAGConfig(_env_file=None, rag_vault_governance_enabled=True)
+    with pytest.raises(ValueError, match="Unsupported vault governance rule"):
+        VaultGovernance(config).enforce_policy(tmp_path, rules={"check_agent_schema": False})
+
+
+def test_load_agent_schema_policy_from_package() -> None:
+    policy = load_agent_schema_policy()
+    assert "Triple-Hybrid RAG Vault Agent Schema" in policy
+    assert "Do not auto-resolve contradictory claims or relation disputes." in policy
+
+
+def test_materialize_agent_schema_creates_valid_contract(tmp_path: Path) -> None:
+    config = RAGConfig(_env_file=None, rag_vault_governance_enabled=True)
+    gov = VaultGovernance(config)
+    result = gov.materialize_agent_schema(tmp_path, tenant_id="tenant-a")
+
+    assert result["written"] is True
+    schema = tmp_path / AGENT_SCHEMA_FILENAME
+    text = schema.read_text(encoding="utf-8")
+    assert AGENT_SCHEMA_START in text
+    assert AGENT_SCHEMA_END in text
+    assert "tenant_id: tenant-a" in text
+    assert gov.check_agent_schema(tmp_path) == []
+
+
+def test_materialize_agent_schema_preserves_human_file_without_markers(tmp_path: Path) -> None:
+    schema = tmp_path / AGENT_SCHEMA_FILENAME
+    schema.write_text("# Human Contract\n\nDo not overwrite this.", encoding="utf-8")
+    config = RAGConfig(_env_file=None, rag_vault_governance_enabled=True)
+
+    result = VaultGovernance(config).materialize_agent_schema(tmp_path)
+
+    assert result["written"] is False
+    assert result["reason"] == "human_agent_schema_preserved"
+    assert schema.read_text(encoding="utf-8") == "# Human Contract\n\nDo not overwrite this."
+
+
+def test_materialize_agent_schema_updates_only_generated_block(tmp_path: Path) -> None:
+    schema = tmp_path / AGENT_SCHEMA_FILENAME
+    schema.write_text(
+        f"human before\n{AGENT_SCHEMA_START}\nold generated\n{AGENT_SCHEMA_END}\nhuman after\n",
+        encoding="utf-8",
+    )
+    config = RAGConfig(_env_file=None, rag_vault_governance_enabled=True)
+
+    VaultGovernance(config).materialize_agent_schema(tmp_path)
+    text = schema.read_text(encoding="utf-8")
+
+    assert text.startswith("human before\n")
+    assert text.endswith("\nhuman after\n")
+    assert "old generated" not in text
+    assert "Preserve human edits outside generated sections." in text
+
+
+def test_enforce_policy_reports_missing_agent_schema(tmp_path: Path) -> None:
+    (tmp_path / "clean.md").write_text(
+        "---\ntitle: Clean\ntags: [test]\ncreated: 2025-01-01\n---\n# Clean",
+        encoding="utf-8",
+    )
+    config = RAGConfig(_env_file=None, rag_vault_governance_enabled=True)
+
+    report = VaultGovernance(config).enforce_policy(tmp_path)
+
+    assert report["passed"] is False
+    assert report["violations"]["check_agent_schema"][0]["type"] == "missing_agent_schema"
+
+
+def test_governance_refuses_symlink_inside_vault(tmp_path: Path) -> None:
+    (tmp_path / "target.md").write_text("x", encoding="utf-8")
+    (tmp_path / "link.md").symlink_to(tmp_path / "target.md")
+    config = RAGConfig(_env_file=None, rag_vault_governance_enabled=True)
+
+    with pytest.raises(ValueError, match="symbolic links"):
+        VaultGovernance(config).enforce_policy(tmp_path)

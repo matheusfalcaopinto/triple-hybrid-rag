@@ -30,6 +30,11 @@ def _parse_note(text: str, *, known_note_paths: list[str] | None = None):
     )
 
 
+def _links_without_origin(value: object) -> list[dict[str, object]]:
+    links = cast(list[dict[str, object]], value)
+    return [{key: val for key, val in link.items() if key != "origin"} for link in links]
+
+
 def test_parse_obsidian_frontmatter_tags_aliases_links_and_metadata_contract() -> None:
     text = """---
 tags: [project, "quoted tag"]
@@ -64,7 +69,7 @@ See [[Missing Note#Next Steps|missing alias]] and [[Block Note^abc123]].
     assert obsidian["tags"] == ["inline/tag", "project", "quoted tag"]
     assert obsidian["aliases"] == ["Alpha", "Alpha Alias"]
     assert obsidian["headings"] == [{"level": 1, "text": "Overview", "slug": "overview", "line": 1}]
-    assert obsidian["wikilinks"] == [
+    assert _links_without_origin(obsidian["wikilinks"]) == [
         {
             "target": "Block Note",
             "alias": None,
@@ -94,7 +99,7 @@ See [[Missing Note#Next Steps|missing alias]] and [[Block Note^abc123]].
             "source": "body",
         },
     ]
-    assert obsidian["embeds"] == [
+    assert _links_without_origin(obsidian["embeds"]) == [
         {
             "target": "attachments/diagram.png",
             "alias": None,
@@ -136,7 +141,7 @@ def test_parse_obsidian_heading_links_and_fenced_code_false_positives() -> None:
     ]
     assert obsidian["tags"] == []
     assert obsidian["embeds"] == []
-    assert obsidian["wikilinks"] == [
+    assert _links_without_origin(obsidian["wikilinks"]) == [
         {
             "target": "Daily/Today",
             "alias": "today",
@@ -146,6 +151,57 @@ def test_parse_obsidian_heading_links_and_fenced_code_false_positives() -> None:
         }
     ]
     assert obsidian["unresolved_links"] == []
+
+
+def test_parse_obsidian_link_origins_use_body_text_offsets_and_preserve_repeats() -> None:
+    text = """---
+related: "[[Front Matter]]"
+---
+Intro [[Repeated]] then [[Repeated]].
+
+```markdown
+[[Ignored]]
+```
+
+![[Repeated]]
+"""
+
+    parsed = _parse_note(text, known_note_paths=[])
+    obsidian = _obsidian_metadata(parsed.metadata)
+    links = cast(list[dict[str, object]], obsidian["wikilinks"])
+    repeated = [link for link in links if link["target"] == "Repeated"]
+
+    assert len(repeated) == 2
+    assert "[[Ignored]]" not in str(links)
+    for link in repeated:
+        origin = cast(dict[str, object], link["origin"])
+        assert origin["schema_version"] == "obsidian-link-origin/v1"
+        assert origin["source_domain"] == "body"
+        assert origin["raw_text"] == "[[Repeated]]"
+        start = cast(int, origin["char_start"])
+        end = cast(int, origin["char_end"])
+        assert parsed.body_text[start:end] == "[[Repeated]]"
+
+    embed = cast(list[dict[str, object]], obsidian["embeds"])[0]
+    embed_origin = cast(dict[str, object], embed["origin"])
+    assert (
+        parsed.body_text[
+            cast(int, embed_origin["char_start"]) : cast(int, embed_origin["char_end"])
+        ]
+        == "![[Repeated]]"
+    )
+
+    frontmatter = next(link for link in links if link["target"] == "Front Matter")
+    frontmatter_origin = cast(dict[str, object], frontmatter["origin"])
+    assert frontmatter_origin == {
+        "schema_version": "obsidian-link-origin/v1",
+        "source_domain": "frontmatter",
+        "char_start": None,
+        "char_end": None,
+        "line_start": 1,
+        "line_end": 1,
+        "raw_text": "[[Front Matter]]",
+    }
 
 
 def test_parse_obsidian_malformed_yaml_is_recoverable() -> None:
@@ -164,7 +220,7 @@ this is not yaml
     assert parsed.body_text.startswith("# Body Survives")
     assert obsidian["frontmatter"] == {}
     assert obsidian["frontmatter_errors"] == ["line 2: expected key: value"]
-    assert obsidian["wikilinks"] == [
+    assert _links_without_origin(obsidian["wikilinks"]) == [
         {
             "target": "Missing",
             "alias": None,
@@ -196,7 +252,7 @@ def test_fixture_vault_covers_aliases_duplicates_embeds_unresolved_and_code_fenc
 
     assert obsidian["aliases"] == ["Project Codename"]
     assert obsidian["tags"] == ["alpha", "project"]
-    assert obsidian["embeds"] == [
+    assert _links_without_origin(obsidian["embeds"]) == [
         {
             "target": "Attachments/diagram.png",
             "alias": None,

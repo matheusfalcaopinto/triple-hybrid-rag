@@ -121,7 +121,13 @@ async def test_gap_detector_queues_follow_up_items_deterministically() -> None:
             "collect missing citation",
         )
 
-    loop = AutonomousOrchestrationLoop(queue=queue, gap_detector=gap_detector)
+    loop = AutonomousOrchestrationLoop(
+        queue=queue,
+        fetcher=lambda _item, _plan: {"source": "fixture"},
+        extractor=lambda _item, _plan, fetched: {"extracted": fetched},
+        writer=lambda _item, _plan, _extracted: OrchestrationWriteResult(record_id="root"),
+        gap_detector=gap_detector,
+    )
 
     result = await loop.run(max_iterations=1)
     queued = queue.snapshot()
@@ -233,7 +239,12 @@ async def test_loop_processes_leased_investigation_queue_work_item() -> None:
         now=now + timedelta(minutes=1),
         lease_owner="loop-test",
     )
-    loop = AutonomousOrchestrationLoop(queue=adapter, writer=writer)
+    loop = AutonomousOrchestrationLoop(
+        queue=adapter,
+        fetcher=lambda _item, _plan: {"source": "fixture"},
+        extractor=lambda _item, _plan, fetched: {"extracted": fetched},
+        writer=writer,
+    )
 
     result = await loop.run(max_iterations=1)
 
@@ -262,7 +273,9 @@ def test_public_exports_follow_wave_9_agents_package_pattern() -> None:
     assert ExportedLoop is AutonomousOrchestrationLoop
 
 
-def test_cli_loop_status_outputs_safe_json(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cli_loop_status_outputs_safe_json(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     monkeypatch.setattr(sys, "argv", ["thr", "loop", "status", "--json"])
 
     main()

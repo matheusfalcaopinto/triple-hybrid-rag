@@ -4,11 +4,11 @@
 
 from __future__ import annotations
 
-import builtins
 import importlib.util
 import sys
 from pathlib import Path
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
@@ -23,9 +23,56 @@ from triple_hybrid_rag.capabilities import (
 )
 from triple_hybrid_rag.code_blast_radius import CodeBlastRadiusTarget
 from triple_hybrid_rag.config import RAGConfig
+from triple_hybrid_rag.evaluation.gate_binding import EvalGateBinding
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CODE_AWARE_PATH = PROJECT_ROOT / "src" / "triple_hybrid_rag" / "ingestion" / "code_aware.py"
+
+
+def _gate_binding(capability_id: str = "default") -> EvalGateBinding:
+    _ = capability_id
+    return EvalGateBinding(
+        tenant_id="default",
+        config_fingerprint="config:test",
+        model_fingerprint="model:test",
+        corpus_fingerprint="corpus:test",
+        schema_revision="schema:test",
+        code_revision="code:test",
+    )
+
+
+def _passing_gate(capability_id: str, gate_id: str) -> dict[str, dict[str, object]]:
+    return {
+        gate_id: {
+            "status": GateStatus.PASSING.value,
+            "metrics": {
+                "ndcg@5": 1.0,
+                "mrr": 1.0,
+                "recall@10": 1.0,
+                "p95_latency_ms": 1.0,
+                "provider_calls": 0,
+                "pass": True,
+            },
+            "metadata": {
+                "tenant_id": "default",
+                "capability_id": capability_id,
+                "config_fingerprint": "config:test",
+                "model_fingerprint": "model:test",
+                "corpus_fingerprint": "corpus:test",
+                "schema_revision": "schema:test",
+                "code_revision": "code:test",
+                "required_metrics": ["ndcg", "mrr", "recall"],
+                "threshold_version": "retrieval_quality.v1",
+                "metric_thresholds": {"min_ndcg": 1.0, "min_mrr": 1.0, "min_recall": 1.0},
+                "pass_explicit": True,
+                "validation_tier": "candidate_runtime_real_provider",
+                "real_provider_validation": True,
+                "promotion_eligible": True,
+                "controlled_degradation_detected": True,
+                "feature_exercised": True,
+            },
+        }
+    }
 
 
 def _load_code_aware_module() -> Any:
@@ -54,7 +101,7 @@ def _config(root: Path, **overrides: object) -> RAGConfig:
         "rag_code_ignore_globs": ".git/**,node_modules/**,dist/**,build/**,.venv/**,venv/**,__pycache__/**",
     }
     values.update(overrides)
-    return RAGConfig(**values)
+    return RAGConfig(**cast(Any, values))
 
 
 def test_python_typescript_and_javascript_chunking_is_parsed() -> None:
@@ -156,6 +203,66 @@ async def test_code_aware_ingestor_builds_graph_and_blast_radius(tmp_path: Path)
     assert "does not claim runtime behavior" in report.to_markdown()
 
 
+@pytest.mark.asyncio
+async def test_code_aware_persist_result_writes_graph_and_searchable_content(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "app.py").write_text("def run() -> int:\n    return 1\n", encoding="utf-8")
+    ingestor = code_aware.CodeAwareIngestor(_config(tmp_path))
+    result = ingestor.ingest_local(
+        code_aware.CodeAwareIngestionRequest(
+            source_path=repo, tenant_id="tenant-a", source_root_id="repo-a"
+        )
+    )
+    persisted_records: dict[str, Any] = {}
+    canonical_calls: list[dict[str, Any]] = []
+
+    class Store:
+        async def persist(self, records: Any) -> None:
+            persisted_records["records"] = records
+
+    class CanonicalService:
+        def __init__(self, **kwargs: Any) -> None:
+            canonical_calls.append({"init": kwargs})
+
+        async def ingest_text(self, text: str, **kwargs: Any) -> Any:
+            canonical_calls.append({"text": text, **kwargs})
+            return SimpleNamespace(
+                success=True,
+                metadata={"document_id": "doc-code-app"},
+                stats=SimpleNamespace(
+                    documents_processed=1, parent_chunks=1, child_chunks=1, chunks_stored=1
+                ),
+            )
+
+        async def close(self) -> None:
+            canonical_calls.append({"closed": True})
+
+    persisted = await ingestor.persist_result(
+        result,
+        pool=object(),
+        tenant_id="tenant-a",
+        collection="code",
+        source_root_id="repo-a",
+        subject_id="alice",
+        job_id="job-1",
+        graph_store=Store(),
+        canonical_service_factory=CanonicalService,
+    )
+
+    assert persisted.graph_persisted is True
+    assert persisted.documents_processed == 1
+    assert persisted.documents[0]["source_uri"] == "code-archive://repo-a/app.py"
+    assert persisted_records["records"].files[0].tenant_id == "tenant-a"
+    ingest_call = next(call for call in canonical_calls if "source_uri" in call)
+    assert ingest_call["tenant_id"] == "tenant-a"
+    assert ingest_call["collection"] == "code"
+    assert ingest_call["source_metadata"]["relative_path"] == "app.py"
+    assert canonical_calls[-1] == {"closed": True}
+
+
 def test_code_aware_cli_and_config_gate_fail_closed(capsys: pytest.CaptureFixture[str]) -> None:
     disabled = RAGConfig(rag_code_ingestion_enabled=False, rag_code_ingestion_mode="disabled")
     wrong_mode = RAGConfig(rag_code_ingestion_enabled=True, rag_code_ingestion_mode="disabled")
@@ -199,25 +306,23 @@ async def test_code_aware_cli_enabled_routes_to_local_ingestor(
     monkeypatch.setenv("RAG_CODE_INGESTION_MODE", "code")
     monkeypatch.setenv("RAG_CODE_ALLOWED_ROOTS", str(tmp_path))
 
-    original_import = builtins.__import__
+    from unittest.mock import AsyncMock
 
-    def guarded_import(
-        name: str,
-        globals: dict[str, object] | None = None,
-        locals: dict[str, object] | None = None,
-        fromlist: tuple[str, ...] = (),
-        level: int = 0,
-    ) -> object:
-        blocked = {
-            "triple_hybrid_rag.ingestion",
-            "triple_hybrid_rag.ingestion.service",
-            "triple_hybrid_rag.ingestion.ingest",
-        }
-        if name in blocked or name.startswith("triple_hybrid_rag.ingestion.service"):
-            raise AssertionError(f"normal ingestion import was touched: {name}")
-        return original_import(name, globals, locals, fromlist, level)
+    import asyncpg
 
-    monkeypatch.setattr(builtins, "__import__", guarded_import)
+    from triple_hybrid_rag.ingestion.code_aware import CodeAwareIngestor
+    from triple_hybrid_rag.tenant import TenantScopedPool
+
+    pool = SimpleNamespace(close=AsyncMock())
+    monkeypatch.setattr(asyncpg, "create_pool", AsyncMock(return_value=pool))
+    persistence_calls = []
+
+    async def persist(self, result, **kwargs):
+        persistence_calls.append(kwargs)
+        assert len(result.parsed_paths) == 3
+        return code_aware.CodeAwarePersistenceResult(documents_processed=3, graph_persisted=True)
+
+    monkeypatch.setattr(CodeAwareIngestor, "persist_result", persist)
     args = cli._build_parser().parse_args(
         ["ingest", str(repo), "--code-aware", "--tenant", "tenant-a", "--collection", "repo-a"]
     )
@@ -226,6 +331,11 @@ async def test_code_aware_cli_enabled_routes_to_local_ingestor(
 
     captured = capsys.readouterr()
     assert captured.err == ""
+    assert persistence_calls[0]["tenant_id"] == "tenant-a"
+    assert isinstance(persistence_calls[0]["pool"], TenantScopedPool)
+    assert persistence_calls[0]["pool"].tenant_id == "tenant-a"
+    pool.close.assert_awaited_once()
+    assert '"documents_processed":3' in captured.out
     assert "Code-aware ingestion complete" in captured.out
     assert "tenant=tenant-a source_root_id=repo-a" in captured.out
     assert "rag_code_files" in captured.out
@@ -244,7 +354,10 @@ def test_code_aware_capability_lifecycle_is_promoted_with_evidence() -> None:
     assert capability.runtime_selectable is True
     assert metadata["contract_status"] == "implemented_gated_no_infra"
     assert metadata["lifecycle_evidence_source"] == "tests/test_code_ingestion.py"
-    assert metadata["graph_namespace"] == "rag_code_files,rag_code_modules,rag_code_symbols,rag_code_edges"
+    assert (
+        metadata["graph_namespace"]
+        == "rag_code_files,rag_code_modules,rag_code_symbols,rag_code_edges"
+    )
 
     gate_id = capability.eval_gate.gate_id if capability.eval_gate is not None else ""
     blocked = resolve_capability(
@@ -254,7 +367,8 @@ def test_code_aware_capability_lifecycle_is_promoted_with_evidence() -> None:
     enabled = resolve_capability(
         "code_aware_ingestion",
         config=RAGConfig(rag_code_ingestion_enabled=True, rag_code_ingestion_mode="code"),
-        eval_gate_status={gate_id: GateStatus.PASSING},
+        eval_gate_status=_passing_gate("code_aware_ingestion", gate_id),
+        eval_gate_binding=_gate_binding("code_aware_ingestion"),
     )
 
     assert blocked.enabled is False

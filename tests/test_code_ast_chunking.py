@@ -80,7 +80,7 @@ def test_malformed_python_returns_parse_error_without_symbols() -> None:
     assert result.metadata == {"reason": "python_syntax_error"}
 
 
-def test_ts_parser_missing_degrades_without_fake_symbols() -> None:
+def test_ts_dependency_light_scanner_emits_real_symbols() -> None:
     relative_path = "web/app.ts"
     source_file = _source_file(relative_path, language="typescript")
     content = (SAMPLE_CODEBASE / relative_path).read_text(encoding="utf-8")
@@ -88,11 +88,16 @@ def test_ts_parser_missing_degrades_without_fake_symbols() -> None:
     result = chunk_code_source_file(source_file, content)
     public = result.to_public_dict()
 
-    assert result.parse_status == "degraded"
-    assert result.chunks == []
-    assert result.symbols == []
-    assert public["symbols"] == []
-    assert result.metadata == {"reason": "parser_not_configured", "parser": None}
+    assert result.parse_status == "parsed"
+    assert [symbol.symbol_name for symbol in result.symbols] == ["greeting"]
+    assert [symbol.symbol_type for symbol in result.symbols] == ["constant"]
+    assert [chunk.chunk_type for chunk in result.chunks] == ["module_overview", "symbol"]
+    assert public["symbols"][0]["qualified_name"] == "web.app.greeting"
+    assert result.metadata == {
+        "module_name": "web.app",
+        "symbol_count": 1,
+        "parser": "dependency_light_scanner",
+    }
 
 
 def test_unsupported_file_emits_no_chunks_or_symbols() -> None:

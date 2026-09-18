@@ -5,6 +5,8 @@ import { defineConfig, devices } from '@playwright/test';
 // starts `npm run dev` automatically.
 
 const useExistingServer = process.env.THR_E2E_SKIP_WEBSERVER === '1';
+const chromiumExecutable = process.env.THR_E2E_CHROMIUM_EXECUTABLE;
+const baseURL = process.env.THR_E2E_BASE_URL ?? 'https://localhost:5173';
 
 export default defineConfig({
     testDir: './e2e',
@@ -18,21 +20,26 @@ export default defineConfig({
     use: {
         // The dashboard dev server serves HTTPS when certs are present.
         // We disable verification because the certs are self-signed.
-        baseURL: 'https://localhost:5173',
+        baseURL,
         ignoreHTTPSErrors: true,
         trace: 'on-first-retry',
     },
     projects: [
         {
             name: 'chromium',
-            use: { ...devices['Desktop Chrome'] },
+            use: {
+                ...devices['Desktop Chrome'],
+                launchOptions: chromiumExecutable
+                    ? { executablePath: chromiumExecutable, args: ['--no-sandbox'] }
+                    : undefined,
+            },
         },
     ],
     webServer: useExistingServer
         ? undefined
         : {
               command: 'npm run dev',
-              url: 'https://localhost:5173',
+              url: baseURL,
               reuseExistingServer: !process.env.CI,
               timeout: 60_000,
               ignoreHTTPSErrors: true,

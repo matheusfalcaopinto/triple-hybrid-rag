@@ -508,6 +508,7 @@ class EvidenceLink:
     provider: str
     provider_version: str
     citation_label: str
+    occurrence_id: str | None = None
     created_at: datetime = field(default_factory=_utc_now)
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -532,6 +533,7 @@ class EvidenceLink:
             owner_id=str(data["owner_id"]),
             document_id=str(data["document_id"]),
             chunk_id=str(data["chunk_id"]),
+            occurrence_id=str(data["occurrence_id"]) if data.get("occurrence_id") else None,
             span_offsets=SpanOffsets.from_dict(data["span_offsets"]),
             weight=float(data["weight"]),
             extractor_id=str(data["extractor_id"]),
@@ -564,6 +566,7 @@ class Citation:
     quoted_text: str
     title: str | None = None
     source_uri: str | None = None
+    occurrence_id: str | None = None
     created_at: datetime = field(default_factory=_utc_now)
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -588,6 +591,7 @@ class Citation:
             evidence_links=[EvidenceLink.from_dict(item) for item in data["evidence_links"]],
             document_id=str(data["document_id"]),
             chunk_id=str(data["chunk_id"]),
+            occurrence_id=str(data["occurrence_id"]) if data.get("occurrence_id") else None,
             page_range=PageRange.from_dict(data["page_range"]),
             quoted_text=str(data["quoted_text"]),
             title=data.get("title"),
@@ -630,6 +634,7 @@ class Claim:
     metadata: dict[str, Any] = field(default_factory=dict)
     created_at: datetime = field(default_factory=_utc_now)
     updated_at: datetime = field(default_factory=_utc_now)
+    occurrence_id: str | None = None
 
     def to_dict(self) -> dict[str, JsonValue]:
         """Return a JSON-compatible representation of this claim."""
@@ -653,6 +658,7 @@ class Claim:
             source_document_id=str(data["source_document_id"]),
             source_chunk_id=str(data["source_chunk_id"]),
             source_span_id=str(data["source_span_id"]),
+            occurrence_id=str(data["occurrence_id"]) if data.get("occurrence_id") else None,
             evidence_ids=[str(evidence_id) for evidence_id in data["evidence_ids"]],
             source_checksum=str(data["source_checksum"]),
             extractor_id=str(data["extractor_id"]),

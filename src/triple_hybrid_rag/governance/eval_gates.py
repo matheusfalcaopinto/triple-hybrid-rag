@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from triple_hybrid_rag.capabilities import CAPABILITY_REGISTRY
@@ -37,7 +38,6 @@ async def _run_eval_gates(*, tenant: str, collection: str | None) -> GovernanceR
     ) -> tuple[dict[str, int], list[dict[str, Any]], list[GovernanceFinding]]:
         counts = await _eval_counts(connection, tenant)
         gate_rows = await _eval_gate_rows(connection, tenant)
-        gate_rows = _with_capability_evidence_gate_rows(gate_rows)
         findings: list[GovernanceFinding] = []
         findings.extend(_gate_status_findings(gate_rows))
         findings.extend(_unknown_capability_gate_findings(gate_rows))
@@ -106,8 +106,9 @@ async def _eval_gate_rows(connection: Any, tenant: str) -> list[dict[str, Any]]:
         SELECT
           g.gate_id, g.name, g.status, g.required_for, g.latest_run_id,
           g.metrics, g.metadata, g.updated_at,
-          r.run_id, r.suite, r.status AS run_status, r.metrics AS run_metrics,
-          r.metadata AS run_metadata, r.started_at, r.completed_at
+          r.run_id, r.suite_name AS suite, r.status AS run_status,
+          r.metrics AS run_metrics, r.metadata AS run_metadata,
+          r.created_at AS started_at, r.created_at AS completed_at
         FROM rag_eval_gates g
         LEFT JOIN rag_eval_runs r ON r.run_id = g.latest_run_id AND r.tenant_id = g.tenant_id
         WHERE g.tenant_id = $1
@@ -125,46 +126,10 @@ def _gate_payload(row: Any) -> dict[str, Any]:
         "status": _normalized_status(row_value(row, "status", "unknown")),
         "required_for": list(row_value(row, "required_for", []) or []),
         "latest_run_id": row_value(row, "latest_run_id"),
-        "metrics": row_value(row, "metrics", {}) or {},
-        "metadata": row_value(row, "metadata", {}) or {},
+        "metrics": _json_mapping(row_value(row, "metrics", {})),
+        "metadata": _json_mapping(row_value(row, "metadata", {})),
         "updated_at": _string_time(row_value(row, "updated_at")),
         "last_run": _last_run_payload(row),
-    }
-
-
-def _with_capability_evidence_gate_rows(gates: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    existing_gate_ids = {str(gate["gate_id"]) for gate in gates}
-    evidence_gates = [
-        _capability_evidence_gate_payload(capability_id, capability)
-        for capability_id, capability in sorted(CAPABILITY_REGISTRY.items())
-        if capability.eval_gate is not None
-        and capability.eval_gate.gate_id not in existing_gate_ids
-        and capability.metadata is not None
-        and capability.metadata.get("eval_gate_evidence_status")
-    ]
-    if not evidence_gates:
-        return gates
-    return sorted([*gates, *evidence_gates], key=lambda gate: (gate["name"], gate["gate_id"]))
-
-
-def _capability_evidence_gate_payload(capability_id: str, capability: Any) -> dict[str, Any]:
-    metadata = dict(capability.metadata or {})
-    gate = capability.eval_gate
-    gate_id = gate.gate_id if gate is not None else "unknown"
-    return {
-        "gate_id": gate_id,
-        "name": gate_id.rsplit(".", 1)[-1],
-        "status": _normalized_status(metadata.get("eval_gate_evidence_status")),
-        "required_for": [capability_id],
-        "latest_run_id": None,
-        "metrics": {},
-        "metadata": {
-            "capability_id": capability_id,
-            "evidence_source": metadata.get("eval_gate_evidence_source", "capability_registry"),
-            "source": "capability_registry",
-        },
-        "updated_at": None,
-        "last_run": None,
     }
 
 
@@ -176,11 +141,24 @@ def _last_run_payload(row: Any) -> dict[str, Any] | None:
         "run_id": str(run_id),
         "suite": str(row_value(row, "suite", "")),
         "status": str(row_value(row, "run_status", "")),
-        "metrics": row_value(row, "run_metrics", {}) or {},
-        "metadata": row_value(row, "run_metadata", {}) or {},
+        "metrics": _json_mapping(row_value(row, "run_metrics", {})),
+        "metadata": _json_mapping(row_value(row, "run_metadata", {})),
         "started_at": _string_time(row_value(row, "started_at")),
         "completed_at": _string_time(row_value(row, "completed_at")),
     }
+
+
+def _json_mapping(value: Any) -> dict[str, Any]:
+    if isinstance(value, dict):
+        return dict(value)
+    if isinstance(value, str):
+        try:
+            decoded = json.loads(value)
+        except json.JSONDecodeError:
+            return {}
+        if isinstance(decoded, dict):
+            return decoded
+    return {}
 
 
 def _gate_status_findings(gates: list[dict[str, Any]]) -> list[GovernanceFinding]:

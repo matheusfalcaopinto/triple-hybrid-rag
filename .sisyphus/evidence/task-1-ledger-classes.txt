@@ -1,5 +1,0 @@
-Task 1 ledger verification (current)
-
-- Classification labels present: runtime fake, test fake, placeholder backend, placeholder frontend, scaffold provider, documentation drift, intentional compatibility shim.
-- Explicit findings matrix present for backend, provider, frontend, adjacent surfaces, Oracle, and Metis.
-- Test-only fake bundle remains under test fake, not runtime fake.

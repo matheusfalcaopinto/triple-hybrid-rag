@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import socket
 import sys
+from importlib.util import find_spec
 from types import ModuleType
 from typing import Any, Protocol, cast
 
@@ -78,7 +79,7 @@ def _install_no_network_guard(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _install_optional_dependency_stubs() -> None:
-    if "tiktoken" not in sys.modules:
+    if "tiktoken" not in sys.modules and find_spec("tiktoken") is None:
         fake_tiktoken = ModuleType("tiktoken")
         fake_tiktoken_any = cast(Any, fake_tiktoken)
         fake_tiktoken_any.encoding_for_model = lambda _model: None
@@ -86,22 +87,35 @@ def _install_optional_dependency_stubs() -> None:
         sys.modules["tiktoken"] = fake_tiktoken
 
     if "python_multipart" not in sys.modules:
-        fake_python_multipart = ModuleType("python_multipart")
-        cast(Any, fake_python_multipart).__version__ = "0.0.13"
-        sys.modules["python_multipart"] = fake_python_multipart
+        try:
+            import python_multipart  # noqa: F401, PLC0415
+        except ModuleNotFoundError:
+            fake_python_multipart = ModuleType("python_multipart")
+            cast(Any, fake_python_multipart).__version__ = "0.0.13"
+            sys.modules["python_multipart"] = fake_python_multipart
 
     if "python_multipart.multipart" not in sys.modules:
-        fake_multipart = ModuleType("python_multipart.multipart")
-        cast(Any, fake_multipart).parse_options_header = lambda value: (value, {})
-        sys.modules["python_multipart.multipart"] = fake_multipart
+        try:
+            import python_multipart.multipart  # noqa: F401, PLC0415
+        except ModuleNotFoundError:
+            fake_multipart = ModuleType("python_multipart.multipart")
 
-    if "openai" not in sys.modules:
+            def parse_options_header(value: str | bytes | None) -> tuple[bytes, dict[bytes, bytes]]:
+                if value is None:
+                    return b"", {}
+                raw = value if isinstance(value, bytes) else value.encode("latin-1")
+                return raw.split(b";", 1)[0].strip().lower(), {}
+
+            cast(Any, fake_multipart).parse_options_header = parse_options_header
+            sys.modules["python_multipart.multipart"] = fake_multipart
+
+    if "openai" not in sys.modules and find_spec("openai") is None:
         fake_openai = ModuleType("openai")
         cast(Any, fake_openai).AsyncOpenAI = object
         cast(Any, fake_openai).APIStatusError = Exception
         sys.modules["openai"] = fake_openai
 
-    if "tenacity" not in sys.modules:
+    if "tenacity" not in sys.modules and find_spec("tenacity") is None:
         fake_tenacity = ModuleType("tenacity")
         fake_tenacity_any = cast(Any, fake_tenacity)
         fake_tenacity_any.AsyncRetrying = object
@@ -121,7 +135,9 @@ def _dashboard_optional_dependency_stubs() -> None:
 
 
 @pytest.fixture(autouse=True)
-def _block_network_if_requested(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+def _block_network_if_requested(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
     if not request.config.getoption("block_network"):
         return
 

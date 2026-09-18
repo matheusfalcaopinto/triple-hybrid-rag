@@ -55,9 +55,19 @@ ProviderConfigurationError = _providers.ProviderConfigurationError
 ProviderFactoryRegistry = _providers.ProviderFactoryRegistry
 build_default_provider_registry = _providers.build_default_provider_registry
 build_test_provider_registry = _providers.build_test_provider_registry
+config_with_profile_overrides = _providers.config_with_profile_overrides
 create_embedding_provider = _providers.create_embedding_provider
 create_llm_provider = _providers.create_llm_provider
 create_provider = _providers.create_provider
+resolve_profile_uuid = _providers.resolve_profile_uuid
+
+
+def test_provider_import_does_not_mutate_rag_config_constructor() -> None:
+    assert "providers" not in getattr(RAGConfig.__init__, "__module__", "")
+    assert not hasattr(RAGConfig, "_provider_defaults_installed")
+    assert RAGConfig(rag_workflow_provider="temporal").rag_workflow_provider == "temporal"
+
+
 create_reranker_provider = _providers.create_reranker_provider
 create_vector_store = _providers.create_vector_store
 
@@ -142,6 +152,386 @@ def test_unknown_provider_error_is_actionable_and_contextual() -> None:
     assert "contract-test" in message
 
 
+def test_legacy_provider_profile_resolution_keeps_existing_config() -> None:
+    config = RAGConfig(rag_embed_provider="jina")
+
+    assert resolve_profile_uuid("jina", FACTORY_EMBEDDING, config) == {}
+
+
+def test_profile_uuid_resolution_requires_materialized_tenant_profile() -> None:
+    profile_id = "018f7e0d-a05f-7c6f-b9d4-b5b78f410001"
+    config = RAGConfig(rag_embed_provider=profile_id)
+
+    with pytest.raises(ProviderConfigurationError) as exc_info:
+        resolve_profile_uuid(profile_id, FACTORY_EMBEDDING, config)
+
+    assert exc_info.value.configured_value == profile_id
+    assert "no tenant-scoped profile override" in exc_info.value.reason
+
+
+def test_profile_uuid_resolution_rejects_wrong_provider_kind() -> None:
+    profile_id = "018f7e0d-a05f-7c6f-b9d4-b5b78f410002"
+    config = RAGConfig(rag_embed_provider=profile_id).model_copy(
+        update={
+            "provider_profile_overrides": {
+                profile_id: {
+                    "provider_kind": FACTORY_RERANKER,
+                    "provider_name": "jina",
+                }
+            }
+        }
+    )
+
+    with pytest.raises(ProviderConfigurationError) as exc_info:
+        resolve_profile_uuid(profile_id, FACTORY_EMBEDDING, config)
+
+    assert "belongs to kind 'reranker'" in exc_info.value.reason
+
+
+def test_profile_uuid_resolution_materializes_provider_config_overrides() -> None:
+    profile_id = "018f7e0d-a05f-7c6f-b9d4-b5b78f410003"
+    config = RAGConfig(rag_embed_provider=profile_id).model_copy(
+        update={
+            "provider_profile_overrides": {
+                FACTORY_EMBEDDING: {
+                    profile_id: {
+                        "provider_kind": FACTORY_EMBEDDING,
+                        "provider_type": "jina",
+                        "base_url": "https://jina.example.test/v1",
+                        "api_key": "jina_test_secret",
+                        "model": "jina-embeddings-v4",
+                        "dimensions": 1024,
+                        "task_query": "retrieval.query",
+                        "task_passage": "retrieval.passage",
+                    }
+                }
+            }
+        }
+    )
+
+    resolved = resolve_profile_uuid(profile_id, FACTORY_EMBEDDING, config)
+    materialized = config_with_profile_overrides(config, FACTORY_EMBEDDING, resolved)
+
+    assert resolved["provider_name"] == "jina"
+    assert materialized.rag_embed_provider == "jina"
+    assert materialized.jina_api_base == "https://jina.example.test/v1"
+    assert materialized.jina_embed_model == "jina-embeddings-v4"
+    assert materialized.jina_embed_dimensions == 1024
+    assert materialized.jina_embed_task_query == "retrieval.query"
+    assert materialized.jina_embed_task_passage == "retrieval.passage"
+
+
+def test_llm_profile_uuid_materializes_openai_compatible_runtime_fields() -> None:
+    profile_id = "018f7e0d-a05f-7c6f-b9d4-b5b78f410105"
+    registry = build_default_provider_registry()
+    config = RAGConfig(
+        rag_llm_provider=profile_id,
+        openai_base_url="https://default.invalid/v1",
+        openai_model="default-model",
+        openai_api_key="default-key",
+    ).model_copy(
+        update={
+            "provider_profile_overrides": {
+                profile_id: {
+                    "provider_kind": FACTORY_LLM,
+                    "provider_name": "openai",
+                    "base_url": "https://profile.example.test/v1",
+                    "api_key": "profile-key",
+                    "model": "profile-chat-model",
+                }
+            }
+        }
+    )
+
+    llm = create_llm_provider(config=config, registry=registry, no_network=False)
+
+    assert isinstance(llm, OpenAICompatibleLLMProvider)
+    assert llm.capabilities.provider_name == "openai"
+    assert llm.base_url == "https://profile.example.test/v1"
+    assert llm.model == "profile-chat-model"
+    assert llm.api_key == "profile-key"
+
+
+def test_llm_profile_uuid_materializes_local_vrag_runtime_fields() -> None:
+    profile_id = "018f7e0d-a05f-7c6f-b9d4-b5b78f410106"
+    registry = build_default_provider_registry()
+    config = RAGConfig(
+        rag_llm_provider=profile_id,
+        local_vrag_api_base="https://local-default.example.test",
+        local_vrag_llm_model="default-local-model",
+        openai_base_url="https://chat-default.example.test/v1",
+    ).model_copy(
+        update={
+            "provider_profile_overrides": {
+                profile_id: {
+                    "provider_kind": FACTORY_LLM,
+                    "provider_name": "local_vrag",
+                    "base_url": "https://profile-local.example.test/v1",
+                    "model": "profile-local-chat",
+                }
+            }
+        }
+    )
+
+    llm = create_llm_provider(config=config, registry=registry, no_network=False)
+
+    assert isinstance(llm, OpenAICompatibleLLMProvider)
+    assert llm.capabilities.provider_name == "local_vrag"
+    assert llm.base_url == "https://profile-local.example.test/v1"
+    assert llm.model == "profile-local-chat"
+    assert llm.api_key == ""
+
+
+def test_ocr_profile_uuid_materializes_local_vrag_runtime_fields() -> None:
+    profile_id = "018f7e0d-a05f-7c6f-b9d4-b5b78f410207"
+    registry = build_default_provider_registry()
+    config = RAGConfig(
+        _env_file=None,
+        rag_config_toml_path="",
+        rag_ocr_provider=profile_id,
+        rag_ocr_model="base-ocr-model",
+        local_vrag_api_base="https://local-default.example.test",
+    ).model_copy(
+        update={
+            "provider_profile_overrides": {
+                profile_id: {
+                    "provider_kind": FACTORY_OCR,
+                    "provider_name": "local_vrag",
+                    "base_url": "https://ocr-profile.example.test/v1",
+                    "model": "profile-ocr-model",
+                }
+            }
+        }
+    )
+
+    provider = create_provider(FACTORY_OCR, config=config, registry=registry, no_network=False)
+
+    assert isinstance(provider, _providers.LocalVraGOCRProvider)
+    assert provider.capabilities.provider_name == "local_vrag"
+    assert provider._processor.config.rag_ocr_model == "profile-ocr-model"
+    assert provider._processor.config.rag_ocr_api_base == "https://ocr-profile.example.test/v1"
+    assert config.rag_ocr_model == "base-ocr-model"
+
+
+def test_local_vrag_embedding_and_reranker_profile_uuid_materialize_same_kind_runtime_fields() -> (
+    None
+):
+    embed_profile_id = "018f7e0d-a05f-7c6f-b9d4-b5b78f410301"
+    rerank_profile_id = "018f7e0d-a05f-7c6f-b9d4-b5b78f410302"
+    registry = build_default_provider_registry()
+    config = RAGConfig(
+        _env_file=None,
+        rag_config_toml_path="",
+        rag_embed_provider=embed_profile_id,
+        rag_embed_model="base-embed-model",
+        rag_embed_dim_store=256,
+        rag_embed_api_base="https://base-embed.example.test/v1",
+        rag_rerank_provider=rerank_profile_id,
+        rag_rerank_model="base-rerank-model",
+        rag_rerank_api_base="https://base-rerank.example.test/v1",
+        local_vrag_api_base="https://legacy-local.example.test",
+    ).model_copy(
+        update={
+            "provider_profile_overrides": {
+                embed_profile_id: {
+                    "provider_kind": FACTORY_EMBEDDING,
+                    "provider_name": "local_vrag",
+                    "base_url": "https://embed-profile.example.test/v1",
+                    "model": "profile-embed-model",
+                    "dimensions": 768,
+                },
+                rerank_profile_id: {
+                    "provider_kind": FACTORY_RERANKER,
+                    "provider_name": "local_vrag",
+                    "base_url": "https://rerank-profile.example.test/v1",
+                    "model": "profile-rerank-model",
+                    "top_n": 7,
+                },
+            }
+        }
+    )
+
+    embedder = create_embedding_provider(config=config, registry=registry, no_network=False)
+    reranker = create_reranker_provider(config=config, registry=registry, no_network=False)
+
+    assert isinstance(embedder, LegacyEmbeddingProviderAdapter)
+    assert isinstance(reranker, LegacyRerankProviderAdapter)
+    assert embedder.capabilities.provider_name == "local_vrag"
+    assert reranker.capabilities.provider_name == "local_vrag"
+    assert embedder._provider.model == "profile-embed-model"
+    assert embedder._provider.api_base == "https://embed-profile.example.test"
+    assert embedder._provider.storage_dimensions == 768
+    assert reranker._provider.model == "profile-rerank-model"
+    assert reranker._provider.api_base == "https://rerank-profile.example.test"
+    assert config.local_vrag_api_base == "https://legacy-local.example.test"
+    assert config.rag_embed_model == "base-embed-model"
+    assert config.rag_rerank_model == "base-rerank-model"
+
+
+def test_local_vrag_llm_profile_does_not_mutate_ocr_model() -> None:
+    config = RAGConfig(
+        _env_file=None,
+        rag_config_toml_path="",
+        rag_ocr_model="base-ocr-model",
+        local_vrag_llm_model="base-llm-model",
+    )
+
+    updated = config_with_profile_overrides(
+        config,
+        FACTORY_LLM,
+        {
+            "provider_kind": FACTORY_LLM,
+            "provider_name": "local_vrag",
+            "base_url": "https://llm-profile.example.test/v1",
+            "model": "profile-llm-model",
+        },
+    )
+
+    assert updated.local_vrag_llm_model == "profile-llm-model"
+    assert updated.rag_ocr_model == "base-ocr-model"
+
+
+def test_local_vrag_llm_profile_uuid_keeps_implicit_same_kind_clients_on_legacy_base(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("RAG_EMBED_API_BASE", raising=False)
+    monkeypatch.delenv("RAG_RERANK_API_BASE", raising=False)
+    monkeypatch.delenv("RAG_OCR_API_BASE", raising=False)
+    profile_id = "018f7e0d-a05f-7c6f-b9d4-b5b78f410303"
+    registry = build_default_provider_registry()
+    config = RAGConfig(
+        _env_file=None,
+        rag_config_toml_path="",
+        rag_llm_provider=profile_id,
+        rag_embed_provider="local_vrag",
+        rag_rerank_provider="local_vrag",
+        rag_ocr_provider="local_vrag",
+        local_vrag_api_base="https://legacy-shared.example.test",
+        openai_base_url="https://base-chat.example.test/v1",
+        local_vrag_llm_model="base-local-chat",
+    ).model_copy(
+        update={
+            "provider_profile_overrides": {
+                profile_id: {
+                    "provider_kind": FACTORY_LLM,
+                    "provider_name": "local_vrag",
+                    "base_url": "https://llm-profile.example.test/v1",
+                    "model": "profile-local-chat",
+                }
+            }
+        }
+    )
+
+    resolved = resolve_profile_uuid(profile_id, FACTORY_LLM, config)
+    materialized = config_with_profile_overrides(config, FACTORY_LLM, resolved)
+
+    llm = create_llm_provider(config=config, registry=registry, no_network=False)
+    embedder = create_embedding_provider(config=materialized, registry=registry, no_network=False)
+    reranker = create_reranker_provider(config=materialized, registry=registry, no_network=False)
+    ocr = create_provider(FACTORY_OCR, config=materialized, registry=registry, no_network=False)
+
+    assert isinstance(llm, OpenAICompatibleLLMProvider)
+    assert llm.capabilities.provider_name == "local_vrag"
+    assert llm.base_url == "https://llm-profile.example.test/v1"
+    assert llm.model == "profile-local-chat"
+    assert materialized.openai_base_url == "https://llm-profile.example.test/v1"
+    assert materialized.local_vrag_llm_model == "profile-local-chat"
+    assert materialized.local_vrag_api_base == "https://legacy-shared.example.test"
+    assert isinstance(embedder, LegacyEmbeddingProviderAdapter)
+    assert isinstance(reranker, LegacyRerankProviderAdapter)
+    assert isinstance(ocr, _providers.LocalVraGOCRProvider)
+    assert embedder._provider.api_base == "https://legacy-shared.example.test"
+    assert reranker._provider.api_base == "https://legacy-shared.example.test"
+    assert ocr._processor.config.local_vrag_api_base == "https://legacy-shared.example.test"
+    assert "rag_ocr_api_base" not in ocr._processor.config.model_fields_set
+    assert config.local_vrag_api_base == "https://legacy-shared.example.test"
+
+
+def test_ollama_profile_uuid_materializes_same_kind_runtime_fields() -> None:
+    llm_profile_id = "018f7e0d-a05f-7c6f-b9d4-b5b78f410107"
+    embed_profile_id = "018f7e0d-a05f-7c6f-b9d4-b5b78f410108"
+    registry = build_default_provider_registry()
+    config = RAGConfig(
+        rag_llm_provider=llm_profile_id,
+        rag_embed_provider=embed_profile_id,
+        rag_ollama_base_url="http://127.0.0.1:11434",
+        rag_ollama_model="default-chat",
+        rag_ollama_embed_model="default-embed",
+    ).model_copy(
+        update={
+            "provider_profile_overrides": {
+                llm_profile_id: {
+                    "provider_kind": FACTORY_LLM,
+                    "provider_name": "ollama",
+                    "base_url": "http://127.0.0.1:21434",
+                    "model": "profile-chat",
+                },
+                embed_profile_id: {
+                    "provider_kind": FACTORY_EMBEDDING,
+                    "provider_name": "ollama",
+                    "base_url": "http://127.0.0.1:31434",
+                    "model": "profile-embed",
+                },
+            }
+        }
+    )
+
+    llm = create_llm_provider(config=config, registry=registry, no_network=False)
+    embedding = create_embedding_provider(config=config, registry=registry, no_network=False)
+
+    assert llm.__class__.__name__ == "OllamaAdapter"
+    assert llm.base_url == "http://127.0.0.1:21434"
+    assert llm.model == "profile-chat"
+    assert llm.embed_model == "default-embed"
+    assert isinstance(embedding, LegacyEmbeddingProviderAdapter)
+    assert embedding._provider.__class__.__name__ == "OllamaAdapter"
+    assert embedding._provider.base_url == "http://127.0.0.1:31434"
+    assert embedding._provider.model == "default-chat"
+    assert embedding._provider.embed_model == "profile-embed"
+
+
+@pytest.mark.asyncio
+async def test_legacy_embedding_adapter_rejects_nonfinite_values() -> None:
+    class NonFiniteEmbeddingProvider:
+        model = "fake-embed"
+
+        async def embed_texts(self, texts: list[str]) -> list[list[float]]:
+            _ = texts
+            return [[float("nan"), 0.5]]
+
+    capabilities = ProviderCapabilities(
+        provider_name="fake",
+        provider_kind=ProviderKind.EMBEDDING,
+        version="fake-contract-v1",
+        requires_network=False,
+        test_only=True,
+        production_ready=False,
+    )
+    adapter = LegacyEmbeddingProviderAdapter(NonFiniteEmbeddingProvider(), capabilities)
+
+    with pytest.raises(ValueError, match="finite numeric values"):
+        await adapter.embed(["alpha"], tenant_id="tenant-a")
+
+
+def test_provider_factory_resolves_materialized_profile_uuid_to_same_kind_provider() -> None:
+    profile_id = "018f7e0d-a05f-7c6f-b9d4-b5b78f410004"
+    registry = build_test_provider_registry()
+    config = RAGConfig(rag_embed_provider=profile_id).model_copy(
+        update={
+            "provider_profile_overrides": {
+                profile_id: {
+                    "provider_kind": FACTORY_EMBEDDING,
+                    "provider_name": "fake",
+                }
+            }
+        }
+    )
+
+    provider = create_embedding_provider(config=config, registry=registry)
+
+    assert provider.__class__.__name__ == "FakeEmbeddingProvider"
+
+
 def test_runtime_provider_registry_excludes_fake_values_by_default() -> None:
     registry = build_default_provider_registry()
     provider_kinds = (
@@ -165,7 +555,14 @@ def test_runtime_provider_registry_excludes_fake_values_by_default() -> None:
     }
 
     assert all("fake" not in allowed_values for allowed_values in allowed_by_kind.values())
-    assert allowed_by_kind[FACTORY_EMBEDDING] == ("jina", "local", "local_vrag")
+    assert allowed_by_kind[FACTORY_EMBEDDING] == (
+        "jina",
+        "local",
+        "local_vrag",
+        "ollama",
+        "openai",
+        "openai_compatible",
+    )
     assert allowed_by_kind[FACTORY_LLM] == ("anthropic", "local_vrag", "ollama", "openai")
     assert allowed_by_kind[FACTORY_OCR] == ("local_vrag",)
     assert allowed_by_kind[FACTORY_PARSER] == ("document_loader",)
@@ -231,22 +628,23 @@ def test_runtime_baseline_provider_defaults_are_real_names() -> None:
         }
 
 
-def test_optional_vector_stores_construct_from_typed_config_without_injected_client() -> None:
+def test_optional_vector_stores_construct_from_explicit_metadata_without_injected_client() -> None:
     registry = build_default_provider_registry()
-    config = RAGConfig(
-        rag_vector_store_provider="qdrant",
-        qdrant_url="https://qdrant.example.test",
-        qdrant_api_key="",
-        qdrant_collection="tenant_vectors",
-        weaviate_url="https://weaviate.example.test",
-        weaviate_api_key="",
-        weaviate_collection="TenantVectorChunk",
-        rag_embed_dim_store=1024,
-    )
+    config = RAGConfig(rag_embed_dim_store=1024)
 
-    qdrant = create_vector_store(config=config, registry=registry, no_network=False)
+    qdrant = create_vector_store(
+        provider_name="qdrant",
+        config=config,
+        registry=registry,
+        no_network=False,
+        metadata={"url": "https://qdrant.example.test", "collection": "tenant_vectors"},
+    )
     weaviate = create_vector_store(
-        provider_name="weaviate", config=config, registry=registry, no_network=False
+        provider_name="weaviate",
+        config=config,
+        registry=registry,
+        no_network=False,
+        metadata={"url": "https://weaviate.example.test", "collection": "TenantVectorChunk"},
     )
 
     assert qdrant.provider_name == "qdrant"
@@ -282,6 +680,55 @@ def test_explicit_test_provider_registry_exposes_test_only_fake_values() -> None
         capabilities = registry.capabilities_for(provider_kind, "fake")
         assert capabilities.test_only is True
         assert capabilities.production_ready is False
+
+
+@pytest.mark.parametrize("text", ["Recognized synthetic page", ""])
+async def test_local_vrag_ocr_provider_preserves_successful_page_and_tenant_identity(
+    monkeypatch: pytest.MonkeyPatch, text: str
+) -> None:
+    from triple_hybrid_rag.core.local_vrag_ocr import LocalVisualRAGOCR, OCRResult
+
+    async def read_page(_self: LocalVisualRAGOCR, _image: bytes) -> OCRResult:
+        return OCRResult(
+            text=text, confidence=0.9, has_tables=False, tables=[], mode_used="local_vrag"
+        )
+
+    monkeypatch.setattr(LocalVisualRAGOCR, "process_image", read_page)
+    provider = _providers.LocalVraGOCRProvider(
+        RAGConfig(_env_file=None, rag_config_toml_path=""),
+        build_default_provider_registry().capabilities_for(FACTORY_OCR, "local_vrag"),
+    )
+    page_a = await provider.ocr_image(b"same image", tenant_id="tenant-a", document_id="doc-a")
+    page_b = await provider.ocr_image(b"same image", tenant_id="tenant-b", document_id="doc-a")
+    assert page_a.artifact_id != page_b.artifact_id
+    assert page_a.tenant_id == "tenant-a" and page_b.tenant_id == "tenant-b"
+    assert page_a.document_id == "doc-a"
+    assert page_a.layout_json == {"blocks": [{"id": "ocr-text", "text": text}]}
+    assert page_a.ocr_confidence == 0.9
+
+
+async def test_local_vrag_ocr_provider_propagates_failure_without_publishing_artifact(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from triple_hybrid_rag.core.local_vrag_ocr import LocalVisualRAGOCR, OCRResult
+
+    async def fail_ocr(_self: LocalVisualRAGOCR, _image: bytes) -> OCRResult:
+        return OCRResult(
+            text="partial document text",
+            confidence=0.9,
+            has_tables=False,
+            tables=[],
+            mode_used="local_vrag",
+            error="upstream failure with private token=secret-fixture",
+        )
+
+    monkeypatch.setattr(LocalVisualRAGOCR, "process_image", fail_ocr)
+    provider = _providers.LocalVraGOCRProvider(
+        RAGConfig(_env_file=None, rag_config_toml_path=""),
+        build_default_provider_registry().capabilities_for(FACTORY_OCR, "local_vrag"),
+    )
+    with pytest.raises(RuntimeError, match="^local_vrag_ocr_failed$"):
+        await provider.ocr_image(b"synthetic image", tenant_id="tenant-a")
 
 
 def test_provider_errors_redact_secret_like_values() -> None:
@@ -355,7 +802,7 @@ def test_local_vrag_llm_uses_chat_endpoint_and_model() -> None:
 
     assert isinstance(llm, OpenAICompatibleLLMProvider)
     assert llm.capabilities.provider_name == "local_vrag"
-    assert llm.base_url == "http://localhost:8087/v1"
+    assert llm.base_url == "https://localhost:8087/v1"
     assert llm.model == "Qwen3.5-4B-Q4_K_M.gguf"
     assert llm.api_key == ""
 
@@ -373,7 +820,7 @@ def test_local_vrag_llm_uses_openai_compatible_chat_endpoint() -> None:
     llm = create_llm_provider(config=config, registry=registry, no_network=False)
 
     assert isinstance(llm, OpenAICompatibleLLMProvider)
-    assert llm.base_url == "http://127.0.0.1:8087/v1"
+    assert llm.base_url == "https://127.0.0.1:8087/v1"
     assert llm.model == "chat"
 
 

@@ -35,6 +35,8 @@ _rerank_module = _load_multi_stage_module()
 MultiStageReranker = _rerank_module.MultiStageReranker
 RerankerConfig = _rerank_module.RerankerConfig
 register_rerank_stage = _rerank_module.register_rerank_stage
+unregister_rerank_stage = _rerank_module.unregister_rerank_stage
+clear_registered_rerank_stages = _rerank_module.clear_registered_rerank_stages
 
 
 def _result(index: int, text: str, score: float) -> SearchResult:
@@ -192,6 +194,48 @@ async def test_stage_without_calibrate_remains_backward_compatible() -> None:
 
     assert reranked.results[0].metadata["plain_stage_ran"] is True
     assert reranked.metadata["stage_metrics"][0]["calibrated"] is False
+
+
+@pytest.mark.asyncio
+async def test_stage_pipeline_does_not_mutate_caller_owned_results() -> None:
+    register_rerank_stage("test_no_mutation_plain", PlainStage())
+    original = _result(1, "refund", 0.2)
+    reranker = MultiStageReranker(
+        config=RAGConfig(_env_file=None),
+        reranker_config=RerankerConfig(stage_pipeline=["test_no_mutation_plain"]),
+        clock=_clock([0.0, 0.0, 0.0, 0.0]),
+    )
+
+    reranked = await reranker.rerank("policy", [original])
+
+    assert "plain_stage_ran" not in original.metadata
+    assert reranked.results[0] is not original
+    assert reranked.results[0].metadata["plain_stage_ran"] is True
+
+
+@pytest.mark.asyncio
+async def test_stage_registry_unregister_and_instance_snapshot_are_safe() -> None:
+    calls: list[str] = []
+    register_rerank_stage("test_snapshot_stage", PlainStage())
+    snapshot_reranker = MultiStageReranker(
+        config=RAGConfig(_env_file=None),
+        reranker_config=RerankerConfig(stage_pipeline=["test_snapshot_stage"]),
+        clock=_clock([0.0, 0.0, 0.0, 0.0]),
+    )
+    unregister_rerank_stage("test_snapshot_stage")
+    fresh_reranker = MultiStageReranker(
+        config=RAGConfig(_env_file=None),
+        reranker_config=RerankerConfig(stage_pipeline=["test_snapshot_stage"]),
+        clock=_clock([0.0, 0.0, 0.0, 0.0]),
+    )
+
+    snapshot_result = await snapshot_reranker.rerank("policy", [_result(1, "refund", 0.2)])
+    fresh_result = await fresh_reranker.rerank("policy", [_result(2, "refund", 0.2)])
+    clear_registered_rerank_stages()
+
+    assert snapshot_result.results[0].metadata["plain_stage_ran"] is True
+    assert "plain_stage_ran" not in fresh_result.results[0].metadata
+    assert calls == []
 
 
 def test_multi_stage_rerank_capability_is_production_ready_with_evidence() -> None:

@@ -44,6 +44,20 @@ class StrategyProfile:
     is_pure: bool
 
 
+def _contains_boolean_value(value: Any) -> bool:
+    if isinstance(value, (bool, np.bool_)):
+        return True
+    if isinstance(value, np.ndarray):
+        if value.dtype == np.bool_:
+            return True
+        if value.dtype == object:
+            return any(_contains_boolean_value(item) for item in value.flat)
+        return False
+    if isinstance(value, (list, tuple)):
+        return any(_contains_boolean_value(item) for item in value)
+    return False
+
+
 @dataclass(frozen=True)
 class GameTheoryConfig:
     """Configuration for a Nash equilibrium computation.
@@ -76,10 +90,18 @@ class GameTheoryConfig:
             raise ValueError(
                 f"Payoff matrices must have at least 1 row and 1 column, got {row_shape}"
             )
+        if _contains_boolean_value(self.payoff_matrix_row) or _contains_boolean_value(
+            self.payoff_matrix_col
+        ):
+            raise ValueError("Payoff matrices must not contain boolean values")
+        row_values = np.asarray(self.payoff_matrix_row, dtype=np.float64)
+        col_values = np.asarray(self.payoff_matrix_col, dtype=np.float64)
+        if not np.all(np.isfinite(row_values)) or not np.all(np.isfinite(col_values)):
+            raise ValueError("Payoff matrices must contain only finite values")
         if not (0.0 <= float(self.max_pure_probability) <= 1.0):
             raise ValueError("max_pure_probability must be in [0.0, 1.0]")
-        if float(self.atol) <= 0.0:
-            raise ValueError("atol must be positive")
+        if not np.isfinite(float(self.atol)) or float(self.atol) <= 0.0:
+            raise ValueError("atol must be positive and finite")
 
 
 @dataclass(frozen=True)
@@ -108,12 +130,8 @@ class GameTheoryResult:
     def to_record(self) -> dict[str, Any]:
         """Serialize the result for API responses."""
         return {
-            "row_strategies": [
-                _round_array(eq.row_strategy) for eq in self.equilibria
-            ],
-            "col_strategies": [
-                _round_array(eq.col_strategy) for eq in self.equilibria
-            ],
+            "row_strategies": [_round_array(eq.row_strategy) for eq in self.equilibria],
+            "col_strategies": [_round_array(eq.col_strategy) for eq in self.equilibria],
             "row_payoffs": [round(eq.row_payoff, 10) for eq in self.equilibria],
             "col_payoffs": [round(eq.col_payoff, 10) for eq in self.equilibria],
             "is_pure": [eq.is_pure for eq in self.equilibria],
@@ -145,10 +163,14 @@ def run_game_theory(
     Returns:
         Result containing all identified Nash equilibria.
     """
+    if _contains_boolean_value(payoff_matrix_row) or _contains_boolean_value(payoff_matrix_col):
+        raise ValueError("Payoff matrices must not contain boolean values")
     row = np.asarray(payoff_matrix_row, dtype=np.float64)
     col = np.asarray(payoff_matrix_col, dtype=np.float64)
     config = GameTheoryConfig(
-        payoff_matrix_row=row, payoff_matrix_col=col, atol=atol,
+        payoff_matrix_row=row,
+        payoff_matrix_col=col,
+        atol=atol,
         max_pure_probability=max_pure_probability,
     )
 
@@ -156,14 +178,18 @@ def run_game_theory(
         try:
             equilibria = _solve_with_nashpy(row, col, config)
             return GameTheoryResult(
-                config=config, equilibria=tuple(equilibria), using_nashpy=True,
+                config=config,
+                equilibria=tuple(equilibria),
+                using_nashpy=True,
             )
         except Exception:
             logger.warning("nashpy solver failed, falling back to support enumeration")
 
     equilibria = _solve_support_enumeration(row, col, config)
     return GameTheoryResult(
-        config=config, equilibria=tuple(equilibria), using_nashpy=False,
+        config=config,
+        equilibria=tuple(equilibria),
+        using_nashpy=False,
     )
 
 
@@ -333,9 +359,7 @@ def _solve_mixed_strategy(
 
     for eq_idx, opp_action in enumerate(opponent_support[1:]):
         for i_idx, own_action in enumerate(own_support):
-            a_eq[eq_idx, i_idx] = (
-                payoff[own_action, opp_action] - payoff[own_action, first_opp]
-            )
+            a_eq[eq_idx, i_idx] = payoff[own_action, opp_action] - payoff[own_action, first_opp]
 
     # Add sum-to-1 constraint
     full_a = np.zeros((num_eqs + 1, k), dtype=np.float64)
@@ -369,7 +393,7 @@ def _solve_mixed_strategy(
     else:
         return None
 
-    return solution
+    return np.asarray(solution, dtype=np.float64)
 
 
 def _is_nash_equilibrium(
@@ -435,9 +459,8 @@ def _is_duplicate(
 ) -> bool:
     """Check if profile is a duplicate of an already-found equilibrium."""
     for eq in existing:
-        if (
-            np.allclose(profile.row_strategy, eq.row_strategy, atol=config.atol)
-            and np.allclose(profile.col_strategy, eq.col_strategy, atol=config.atol)
+        if np.allclose(profile.row_strategy, eq.row_strategy, atol=config.atol) and np.allclose(
+            profile.col_strategy, eq.col_strategy, atol=config.atol
         ):
             return True
     return False
@@ -446,3 +469,95 @@ def _is_duplicate(
 def _round_array(arr: npt.NDArray[np.float64]) -> list[float]:
     """Round array values for JSON serialization."""
     return [round(float(x), 10) for x in arr.tolist()]
+
+
+class NashEquilibrium:
+    """Compatibility facade for deterministic two-player Nash analysis."""
+
+    def __init__(
+        self,
+        payoff_matrix_row: npt.ArrayLike,
+        payoff_matrix_col: npt.ArrayLike,
+        *,
+        enabled: bool = True,
+    ) -> None:
+        self.row = np.asarray(payoff_matrix_row, dtype=np.float64)
+        self.col = np.asarray(payoff_matrix_col, dtype=np.float64)
+        self.enabled = enabled
+
+    def compute_mixed_equilibria(self) -> dict[str, Any]:
+        if not self.enabled:
+            return self._degraded()
+        result = run_game_theory(self.row, self.col)
+        record = result.to_record()
+        record["model"] = "mixed_nash_equilibria"
+        return record
+
+    def pure_equilibria(self) -> dict[str, Any]:
+        if not self.enabled:
+            return self._degraded()
+        equilibria: list[dict[str, float | int]] = []
+        rows, cols = self.row.shape
+        for row_action in range(rows):
+            for col_action in range(cols):
+                row_payoff = self.row[row_action, col_action]
+                col_payoff = self.col[row_action, col_action]
+                if (
+                    row_payoff >= float(np.max(self.row[:, col_action])) - _DEFAULT_ATOL
+                    and col_payoff >= float(np.max(self.col[row_action, :])) - _DEFAULT_ATOL
+                ):
+                    equilibria.append(
+                        {
+                            "row_action": row_action,
+                            "col_action": col_action,
+                            "row_payoff": round(float(row_payoff), 10),
+                            "col_payoff": round(float(col_payoff), 10),
+                        }
+                    )
+        return {
+            "model": "pure_nash_equilibria",
+            "pure_equilibria": equilibria,
+            "pure_equilibria_count": len(equilibria),
+            "external_services_used": False,
+        }
+
+    def best_response_analysis(self) -> dict[str, Any]:
+        if not self.enabled:
+            return self._degraded()
+        row_best = {
+            str(col_action): np.flatnonzero(
+                np.isclose(self.row[:, col_action], np.max(self.row[:, col_action]))
+            )
+            .astype(int)
+            .tolist()
+            for col_action in range(self.row.shape[1])
+        }
+        col_best = {
+            str(row_action): np.flatnonzero(
+                np.isclose(self.col[row_action, :], np.max(self.col[row_action, :]))
+            )
+            .astype(int)
+            .tolist()
+            for row_action in range(self.row.shape[0])
+        }
+        return {
+            "model": "best_response_analysis",
+            "row_best_responses": row_best,
+            "col_best_responses": col_best,
+            "external_services_used": False,
+        }
+
+    def to_record(self) -> dict[str, Any]:
+        if not self.enabled:
+            return self._degraded()
+        return {
+            "model": "enhanced_nash_equilibrium",
+            "equilibria": self.compute_mixed_equilibria(),
+            "pure_equilibria_analysis": self.pure_equilibria(),
+            "best_response_analysis": self.best_response_analysis(),
+            "external_services_used": False,
+        }
+
+    @staticmethod
+    def _degraded() -> dict[str, Any]:
+        return {"status": "degraded", "empty": True, "external_services_used": False}

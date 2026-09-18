@@ -63,8 +63,12 @@ export function AdminUsersPage() {
                 const detail: string | undefined = (body as Record<string, unknown>).detail as string | undefined;
                 throw new Error(detail || `HTTP ${response.status}`);
             }
-            const data: UserListResponse = await response.json();
-            setUsers(data.users ?? []);
+            const data: UserPublic[] | UserListResponse = await response.json();
+            const listedUsers = Array.isArray(data) ? data : data?.users;
+            if (!Array.isArray(listedUsers)) {
+                throw new Error('Invalid user list response');
+            }
+            setUsers(listedUsers);
         } catch (err) {
             const message = err instanceof Error ? err.message : 'Failed to load users';
             setError(message);
@@ -313,7 +317,7 @@ export function AdminUsersPage() {
                     <div style={{ display: 'flex', justifyContent: 'center', padding: 'var(--space-12)' }}>
                         <div className="spinner" style={{ width: 32, height: 32, borderWidth: 3 }} />
                     </div>
-                ) : users.length === 0 ? (
+                ) : error ? null : users.length === 0 ? (
                     <div className="empty-state">
                         <p>No users found.</p>
                     </div>

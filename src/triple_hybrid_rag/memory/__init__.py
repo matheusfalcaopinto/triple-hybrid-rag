@@ -1,40 +1,46 @@
-"""Memory subsystem modules: compression, selective forgetting, and related utilities."""
+"""Memory contracts and stores with lazy optional provider adapters."""
 
-import importlib.util
-import sys
-import pathlib
+from typing import TYPE_CHECKING
 
-# The triple_hybrid_rag.memory import resolves to this package, shadowing the
-# sibling memory.py module.  Load memory.py explicitly via file path so that
-# all symbols are available to downstream consumers.
-_memory_mod_path = pathlib.Path(__file__).resolve().parent.parent / "memory.py"
-_spec = importlib.util.spec_from_file_location(
-    "triple_hybrid_rag._memory_module", _memory_mod_path,
+from triple_hybrid_rag.memory import base as _base
+from triple_hybrid_rag.memory.base import (
+    ExternalMemoryStoreScaffold as ExternalMemoryStoreScaffold,
 )
-assert _spec is not None, f"Could not load spec from {_memory_mod_path}"
-_memory_mod = importlib.util.module_from_spec(_spec)
-assert _spec.loader is not None, f"No loader for {_memory_mod_path}"
-sys.modules[_memory_mod.__name__] = _memory_mod
-_spec.loader.exec_module(_memory_mod)
+from triple_hybrid_rag.memory.base import InMemoryTemporalMemoryStore as InMemoryTemporalMemoryStore
+from triple_hybrid_rag.memory.base import PostgresMemoryStore as PostgresMemoryStore
+from triple_hybrid_rag.memory.base import _change_count as _change_count
+from triple_hybrid_rag.memory.base import _coerce_memory as _coerce_memory
+from triple_hybrid_rag.memory.base import _datetime_value as _datetime_value
+from triple_hybrid_rag.memory.base import _maybe_await as _maybe_await
+from triple_hybrid_rag.memory.base import _memory_to_dict as _memory_to_dict
+from triple_hybrid_rag.memory.base import _normalize_scopes as _normalize_scopes
+from triple_hybrid_rag.memory.base import _record_visible as _record_visible
+from triple_hybrid_rag.memory.base import _require_scope as _require_scope
+from triple_hybrid_rag.memory.base import _require_tenant as _require_tenant
+from triple_hybrid_rag.memory.base import _resolution_policy as _resolution_policy
+from triple_hybrid_rag.memory.base import _result_items as _result_items
+from triple_hybrid_rag.memory.types import (
+    MemoryOwnershipConflictError as MemoryOwnershipConflictError,
+)
+from triple_hybrid_rag.memory.types import MemoryProviderHealth as MemoryProviderHealth
+from triple_hybrid_rag.memory.types import MemoryResolutionPolicy as MemoryResolutionPolicy
+from triple_hybrid_rag.memory.types import MemoryStoreError as MemoryStoreError
 
-# Public exports
-ExternalMemoryStoreScaffold = _memory_mod.ExternalMemoryStoreScaffold
-GraphitiMemoryStore = _memory_mod.GraphitiMemoryStore
-InMemoryTemporalMemoryStore = _memory_mod.InMemoryTemporalMemoryStore
-Mem0MemoryStore = _memory_mod.Mem0MemoryStore
-MemoryProviderHealth = _memory_mod.MemoryProviderHealth
-MemoryResolutionPolicy = _memory_mod.MemoryResolutionPolicy
-MemoryStoreError = _memory_mod.MemoryStoreError
-PostgresMemoryStore = _memory_mod.PostgresMemoryStore
+_GraphitiMemoryStoreBase = _base.GraphitiMemoryStore
+_Mem0MemoryStoreBase = _base.Mem0MemoryStore
 
-# Private helpers used by sibling modules (memory_graphiti, memory_mem0)
-_coerce_memory = _memory_mod._coerce_memory
-_datetime_value = _memory_mod._datetime_value
-_maybe_await = _memory_mod._maybe_await
-_memory_to_dict = _memory_mod._memory_to_dict
-_normalize_scopes = _memory_mod._normalize_scopes
-_record_visible = _memory_mod._record_visible
-_require_scope = _memory_mod._require_scope
-_require_tenant = _memory_mod._require_tenant
-_resolution_policy = _memory_mod._resolution_policy
-_result_items = _memory_mod._result_items
+if TYPE_CHECKING:
+    from triple_hybrid_rag.memory_graphiti import GraphitiMemoryStore as GraphitiMemoryStore
+    from triple_hybrid_rag.memory_mem0 import Mem0MemoryStore as Mem0MemoryStore
+
+
+def __getattr__(name: str) -> object:
+    if name == "GraphitiMemoryStore":
+        from triple_hybrid_rag.memory_graphiti import GraphitiMemoryStore
+
+        return GraphitiMemoryStore
+    if name == "Mem0MemoryStore":
+        from triple_hybrid_rag.memory_mem0 import Mem0MemoryStore
+
+        return Mem0MemoryStore
+    raise AttributeError(name)

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AdminModelConfig, AdminModelValidation, ConfigAuditRecord } from '../hooks/useApi';
 import { useAdminModels } from '../hooks/useApi';
+import { useTenant } from '../context/useTenant';
 
 function formatLabel(key: string): string {
     return key
@@ -31,8 +32,7 @@ function auditTime(record: ConfigAuditRecord): string {
 
 export function AdminModelSetup() {
     const { loading, error, getModels, validateModels, saveModel, resetModels } = useAdminModels();
-    const [tenantId, setTenantId] = useState('default');
-    const [subjectId, setSubjectId] = useState('dashboard-admin');
+    const { tenantId, subjectId } = useTenant();
     const [models, setModels] = useState<AdminModelConfig[]>([]);
     const [auditHistory, setAuditHistory] = useState<ConfigAuditRecord[]>([]);
     const [activeModelId, setActiveModelId] = useState('embedding');
@@ -152,14 +152,14 @@ export function AdminModelSetup() {
 
             <div className="card" style={{ marginBottom: 'var(--space-6)' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
-                    <label className="form-group">
+                    <div className="form-group">
                         <span className="form-label">Tenant</span>
-                        <input className="form-input" value={tenantId} onChange={event => setTenantId(event.target.value)} />
-                    </label>
-                    <label className="form-group">
+                        <span className="form-input" aria-label="Active tenant">{tenantId}</span>
+                    </div>
+                    <div className="form-group">
                         <span className="form-label">Admin Subject</span>
-                        <input className="form-input" value={subjectId} onChange={event => setSubjectId(event.target.value)} />
-                    </label>
+                        <span className="form-input" aria-label="Active subject">{subjectId}</span>
+                    </div>
                 </div>
             </div>
 
@@ -192,7 +192,7 @@ export function AdminModelSetup() {
                     </nav>
                 </aside>
 
-                <main className="card">
+                <section className="card" aria-label="Model administration settings">
                     {!activeModel ? (
                         <div className="empty-state">No admin model setup data loaded.</div>
                     ) : (
@@ -228,7 +228,7 @@ export function AdminModelSetup() {
                             </div>
                         </>
                     )}
-                </main>
+                </section>
             </div>
 
             <section className="config-audit-panel" style={{ marginTop: 'var(--space-6)' }}>

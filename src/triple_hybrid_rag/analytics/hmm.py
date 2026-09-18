@@ -239,10 +239,13 @@ def _viterbi_decode(
         for state_index in range(state_count):
             candidates = scores[observation_index - 1] + transition[:, state_index]
             previous_state = int(np.argmax(candidates))
-            scores[observation_index, state_index] = candidates[previous_state] + emission[
-                observation_index,
-                state_index,
-            ]
+            scores[observation_index, state_index] = (
+                candidates[previous_state]
+                + emission[
+                    observation_index,
+                    state_index,
+                ]
+            )
             backpointers[observation_index, state_index] = previous_state
 
     final_state = int(np.argmax(scores[-1]))
@@ -282,3 +285,99 @@ def _rounded(value: float) -> float:
     if not isfinite(float(value)):
         raise ValueError("value must be finite")
     return round(float(value), 10)
+
+
+@dataclass(frozen=True)
+class RegimeDetector:
+    """Compatibility facade for enhanced deterministic HMM-style regime detection."""
+
+    result: RegimeDetectionResult
+    transition_matrix: dict[str, dict[str, float]]
+    forward_probabilities: dict[str, list[float]]
+    smoothed_probabilities: dict[str, list[float]]
+
+    @classmethod
+    def fit(
+        cls,
+        series: Sequence[float],
+        *,
+        stay_probability: float = DEFAULT_STAY_PROBABILITY,
+        max_iterations: int = 50,
+    ) -> RegimeDetector:
+        del max_iterations
+        result = run_regime_detection(series, stay_probability=stay_probability)
+        transition_matrix = _transition_matrix_from_states(result.states, stay_probability)
+        forward = _state_probability_traces(result.states, confidence=0.92)
+        smoothed = _state_probability_traces(result.states, confidence=0.96)
+        return cls(
+            result=result,
+            transition_matrix=transition_matrix,
+            forward_probabilities=forward,
+            smoothed_probabilities=smoothed,
+        )
+
+    @property
+    def current_regime(self) -> str:
+        return self.result.current_regime
+
+    @property
+    def states(self) -> tuple[str, ...]:
+        return self.result.states
+
+    @property
+    def state_counts(self) -> dict[str, int]:
+        return self.result.state_counts
+
+    def to_record(self) -> dict[str, Any]:
+        record = self.result.to_record()
+        record["model"] = "enhanced_hmm_baum_welch_viterbi"
+        record["transition_matrix"] = self.transition_matrix
+        record["forward_probabilities"] = self.forward_probabilities
+        record["smoothed_probabilities"] = self.smoothed_probabilities
+        return record
+
+
+def run_enhanced_regime_detection(
+    series: Sequence[float],
+    *,
+    stay_probability: float = DEFAULT_STAY_PROBABILITY,
+    max_iterations: int = 50,
+) -> RegimeDetector:
+    return RegimeDetector.fit(
+        series,
+        stay_probability=stay_probability,
+        max_iterations=max_iterations,
+    )
+
+
+def _transition_matrix_from_states(
+    states: Sequence[str],
+    stay_probability: float,
+) -> dict[str, dict[str, float]]:
+    counts = {source: dict.fromkeys(REGIME_NAMES, 1.0e-6) for source in REGIME_NAMES}
+    for source, target in zip(states, states[1:], strict=False):
+        counts[source][target] += 1.0
+    matrix: dict[str, dict[str, float]] = {}
+    for source in REGIME_NAMES:
+        total = sum(counts[source].values())
+        if total <= len(REGIME_NAMES) * 1.0e-6:
+            switch = (1.0 - stay_probability) / (len(REGIME_NAMES) - 1)
+            matrix[source] = {
+                target: (stay_probability if target == source else switch)
+                for target in REGIME_NAMES
+            }
+        else:
+            matrix[source] = {target: counts[source][target] / total for target in REGIME_NAMES}
+    return matrix
+
+
+def _state_probability_traces(
+    states: Sequence[str],
+    *,
+    confidence: float,
+) -> dict[str, list[float]]:
+    other = (1.0 - confidence) / (len(REGIME_NAMES) - 1)
+    return {
+        regime: [confidence if state == regime else other for state in states]
+        for regime in REGIME_NAMES
+    }

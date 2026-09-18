@@ -8,12 +8,14 @@ dispatch without invoking live agents or external services.
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from enum import Enum
 from types import MappingProxyType
+from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
 
@@ -123,7 +125,9 @@ class InvestigationQueueItem:
         if self.priority_score != priority_score(
             self.contradiction_count, self.source_credibility_gap
         ):
-            raise ValueError("priority_score must equal contradiction_count * source_credibility_gap")
+            raise ValueError(
+                "priority_score must equal contradiction_count * source_credibility_gap"
+            )
         if self.lease_count < 0:
             raise ValueError("lease_count must be greater than or equal to 0")
         object.__setattr__(self, "status", InvestigationQueueStatus(self.status))
@@ -313,7 +317,9 @@ class InMemoryInvestigationQueue:
             first = group[0]
             topic = _topic_from_finding(first)
             gap = max(_source_credibility_gap(finding) for finding in group)
-            finding_ids = tuple(str(_read_attr_or_key(finding, "finding_id", "")) for finding in group)
+            finding_ids = tuple(
+                str(_read_attr_or_key(finding, "finding_id", "")) for finding in group
+            )
             results.append(
                 self.enqueue_topic(
                     InvestigationTopic(
@@ -343,7 +349,8 @@ class InMemoryInvestigationQueue:
         eligible = [
             item
             for item in self._items.values()
-            if (tenant_id is None or item.tenant_id == tenant_id) and item.is_dispatchable_at(timestamp)
+            if (tenant_id is None or item.tenant_id == tenant_id)
+            and item.is_dispatchable_at(timestamp)
         ]
         if not eligible:
             return InvestigationPopResult(None, None, reason="empty")
@@ -379,9 +386,13 @@ class InMemoryInvestigationQueue:
         items = tuple(sorted(self._items.values(), key=_state_sort_key))
         return InvestigationQueueState(
             enabled=self.config.enabled,
-            pending_count=sum(1 for item in items if item.status is InvestigationQueueStatus.PENDING),
+            pending_count=sum(
+                1 for item in items if item.status is InvestigationQueueStatus.PENDING
+            ),
             leased_count=sum(1 for item in items if item.status is InvestigationQueueStatus.LEASED),
-            completed_count=sum(1 for item in items if item.status is InvestigationQueueStatus.COMPLETED),
+            completed_count=sum(
+                1 for item in items if item.status is InvestigationQueueStatus.COMPLETED
+            ),
             items=items,
         )
 
@@ -491,3 +502,221 @@ def _stable_id(*parts: str) -> str:
 def _validate_required_text(value: str, field_name: str) -> None:
     if not value or not value.strip():
         raise ValueError(f"{field_name} is required")
+
+
+class AsyncAuditInvestigationQueue:
+    """Durable investigation queue adapter backed by tenant-scoped audit events."""
+
+    action = "graph.investigation_queue.item"
+
+    def __init__(
+        self,
+        pool: Any,
+        *,
+        config: InvestigationQueueConfig | None = None,
+    ) -> None:
+        self.pool = pool
+        self.config = config or InvestigationQueueConfig()
+
+    def bind_connection(self, connection: Any) -> AsyncAuditInvestigationQueue:
+        """Return a queue adapter that writes through an already tenant-bound connection."""
+
+        return type(self)(connection, config=self.config)
+
+    async def enqueue_topic(
+        self,
+        topic: InvestigationTopic,
+        *,
+        now: datetime | None = None,
+    ) -> InvestigationEnqueueResult:
+        queue = await self._load_queue(tenant_id=topic.tenant_id)
+        result = queue.enqueue_topic(topic, now=now)
+        if result.item is not None:
+            await self._put_item(result.item, outcome="pending")
+        return result
+
+    async def enqueue_from_contradictions(
+        self,
+        findings: Iterable[object],
+        *,
+        now: datetime | None = None,
+    ) -> tuple[InvestigationEnqueueResult, ...]:
+        grouped: dict[str, list[object]] = {}
+        for finding in findings:
+            tenant_id = str(_read_attr_or_key(finding, "tenant_id", ""))
+            if tenant_id:
+                grouped.setdefault(tenant_id, []).append(finding)
+        results: list[InvestigationEnqueueResult] = []
+        for tenant_id, tenant_findings in sorted(grouped.items()):
+            queue = await self._load_queue(tenant_id=tenant_id)
+            tenant_results = queue.enqueue_from_contradictions(tenant_findings, now=now)
+            for result in tenant_results:
+                if result.item is not None:
+                    await self._put_item(result.item, outcome="pending")
+            results.extend(tenant_results)
+        return tuple(results)
+
+    async def pop_next(
+        self,
+        *,
+        tenant_id: str | None = None,
+        now: datetime | None = None,
+        lease_owner: str = "investigation-queue",
+    ) -> InvestigationPopResult:
+        queue = await self._load_queue(tenant_id=tenant_id)
+        result = queue.pop_next(tenant_id=tenant_id, now=now, lease_owner=lease_owner)
+        if result.item is not None:
+            await self._put_item(result.item, outcome=result.item.status.value)
+        return result
+
+    async def state(self, *, tenant_id: str | None = None) -> InvestigationQueueState:
+        return (await self._load_queue(tenant_id=tenant_id)).state()
+
+    async def _load_queue(self, *, tenant_id: str | None = None) -> InMemoryInvestigationQueue:
+        rows = await self._fetch_item_rows(tenant_id=tenant_id)
+        items = tuple(
+            investigation_item_from_record(_metadata_payload(row).get("investigation_queue_item"))
+            for row in rows
+        )
+        return InMemoryInvestigationQueue(items=items, config=self.config)
+
+    async def _fetch_item_rows(self, *, tenant_id: str | None = None) -> Iterable[object]:
+        if tenant_id is None:
+            rows = await _fetch_tenant_rows(
+                self.pool,
+                self.config.default_tenant_id,
+                """
+                SELECT metadata
+                FROM rag_audit_events
+                WHERE action = $1
+                ORDER BY created_at ASC, event_id ASC
+                """,
+                self.action,
+            )
+            return list(rows)
+        rows = await _fetch_tenant_rows(
+            self.pool,
+            tenant_id,
+            """
+            SELECT metadata
+            FROM rag_audit_events
+            WHERE tenant_id = $1 AND action = $2
+            ORDER BY created_at ASC, event_id ASC
+            """,
+            tenant_id,
+            self.action,
+        )
+        return list(rows)
+
+    async def _put_item(self, item: InvestigationQueueItem, *, outcome: str) -> None:
+        from triple_hybrid_rag.contracts import ArtifactKind
+        from triple_hybrid_rag.provenance import AsyncDBProvenanceRepository, AuditEvent
+
+        repository = AsyncDBProvenanceRepository(_audit_repository_pool(self.pool, item.tenant_id))
+        await repository.put_audit_event(
+            AuditEvent(
+                event_id=item.item_id,
+                tenant_id=item.tenant_id,
+                actor="investigation-queue",
+                action=self.action,
+                resource_type=ArtifactKind.RELATION,
+                resource_id=item.item_id,
+                outcome=outcome,
+                created_at=item.updated_at,
+                metadata={
+                    "capability_id": "investigation_queue",
+                    "investigation_queue_item": investigation_item_to_record(item),
+                },
+            )
+        )
+
+
+def _audit_repository_pool(pool: Any, tenant_id: str) -> Any:
+    from triple_hybrid_rag.tenant import TenantScopedPool
+
+    if hasattr(pool, "acquire"):
+        return TenantScopedPool(pool, tenant_id)
+    return pool
+
+
+async def _fetch_tenant_rows(pool: Any, tenant_id: str, query: str, *args: object) -> Any:
+    from triple_hybrid_rag.tenant import TenantScopedPool
+
+    if hasattr(pool, "acquire"):
+        return await TenantScopedPool(pool, tenant_id).fetch(query, *args)
+    return await pool.fetch(query, *args)
+
+
+def investigation_item_to_record(item: InvestigationQueueItem) -> dict[str, object]:
+    return {
+        "item_id": item.item_id,
+        "tenant_id": item.tenant_id,
+        "topic": item.topic,
+        "topic_key": item.topic_key,
+        "contradiction_count": item.contradiction_count,
+        "source_credibility_gap": item.source_credibility_gap,
+        "priority_score": item.priority_score,
+        "status": item.status.value,
+        "created_at": item.created_at.isoformat(),
+        "updated_at": item.updated_at.isoformat(),
+        "leased_until": item.leased_until.isoformat() if item.leased_until else None,
+        "lease_owner": item.lease_owner,
+        "lease_count": item.lease_count,
+        "metadata": _jsonable(item.metadata),
+    }
+
+
+def investigation_item_from_record(record: object) -> InvestigationQueueItem:
+    if not isinstance(record, Mapping):
+        raise ValueError("investigation queue audit payload is missing")
+    data = dict(record)
+    leased_until = data.get("leased_until")
+    metadata_obj = data.get("metadata")
+    metadata = (
+        {str(key): item for key, item in metadata_obj.items()}
+        if isinstance(metadata_obj, Mapping)
+        else {}
+    )
+    return InvestigationQueueItem(
+        item_id=str(data.get("item_id") or ""),
+        tenant_id=str(data.get("tenant_id") or ""),
+        topic=str(data.get("topic") or ""),
+        topic_key=str(data.get("topic_key") or ""),
+        contradiction_count=int(data.get("contradiction_count") or 0),
+        source_credibility_gap=float(data.get("source_credibility_gap") or 0.0),
+        priority_score=float(data.get("priority_score") or 0.0),
+        status=InvestigationQueueStatus(str(data.get("status") or "")),
+        created_at=datetime.fromisoformat(str(data.get("created_at"))),
+        updated_at=datetime.fromisoformat(str(data.get("updated_at"))),
+        leased_until=datetime.fromisoformat(str(leased_until)) if leased_until else None,
+        lease_owner=str(data.get("lease_owner")) if data.get("lease_owner") else None,
+        lease_count=int(data.get("lease_count") or 0),
+        metadata=metadata,
+    )
+
+
+def _metadata_payload(row: object) -> Mapping[str, object]:
+    if isinstance(row, Mapping):
+        raw = row.get("metadata")
+    else:
+        try:
+            raw = row["metadata"]  # type: ignore[index]
+        except (KeyError, TypeError, IndexError):
+            raw = getattr(row, "metadata", None)
+    if isinstance(raw, str):
+        try:
+            decoded = json.loads(raw)
+        except json.JSONDecodeError:
+            return {}
+        return decoded if isinstance(decoded, Mapping) else {}
+    return raw if isinstance(raw, Mapping) else {}
+
+
+def _jsonable(value: object) -> object:
+    if isinstance(value, Mapping):
+        return {str(key): _jsonable(item) for key, item in value.items()}
+    if isinstance(value, tuple | list):
+        return [_jsonable(item) for item in value]
+    if isinstance(value, datetime):
+        return value.isoformat()
+    return value

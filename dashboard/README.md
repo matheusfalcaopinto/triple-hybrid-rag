@@ -167,6 +167,7 @@ The dashboard backend exposes two route namespaces:
 | `/v1/providers` | GET | List configured providers |
 | `/v1/providers/config` | GET | Provider configuration snapshot |
 | `/v1/providers/readiness` | POST | Provider readiness check |
+| `/v1/traces/{trace_id}` | GET | Redacted trace detail |
 | `/v1/admin/models` | GET | Admin model registry |
 | `/v1/review/queue` | GET | Governance review queue |
 | `/v1/review/decide` | POST | Governance review decision |
@@ -201,6 +202,22 @@ Example degraded response:
 ```
 
 No route throws an unhandled HTTP 500 due to a missing external key. Provider readiness endpoints return `connection_attempted: false` with `ready: false` when keys are absent.
+
+Provider readiness is intentionally conservative. Conditions are reported as
+`Configured`, `PolicyAllowed`, `EndpointSafe`, `Reachable`, `Authenticated`,
+`ModelCompatible`, `DimensionsCompatible`, and `Ready`. Fake and test-only
+providers must not appear as production-ready runtime options; live provider tests
+are opt in, and a green response shape is not live provider evidence. The dashboard
+redacts secrets, avoids raw absolute paths in telemetry, and uses tenant-scoped
+read-only transactions for governance reporting.
+
+Governance routes and CLI-backed summaries are a read-only reporting surface by
+default. They require no live external API keys, no OpenAI/Jina credentials, and
+don't fix issues. Deferred mutations include gc, repair, reindex, push, sync,
+auto-fix, provider config mutation, ingestion mutation, graph mutation, and review
+queue mutation. Wiki export is the controlled export exception: without `--output`,
+it prints a dry-run summary to stdout; Feature D `WikiExportService` refuses
+existing targets.
 
 ## Troubleshooting
 

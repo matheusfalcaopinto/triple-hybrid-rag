@@ -1,0 +1,51 @@
+{% if query %}
+    {% if status_message %}
+        <div class="empty-state">
+            {{ status_message }}
+        </div>
+    {% elif results %}
+        {% for result in results %}
+        <div class="result-card"
+             {% if result.occurrence_id %}data-occurrence-id="{{ result.occurrence_id }}"{% endif %}
+             {% if result.document_id %}data-document-id="{{ result.document_id }}"{% endif %}
+             {% if result.parent_id %}data-parent-id="{{ result.parent_id }}"{% endif %}
+             {% if result.chunk_id %}data-chunk-id="{{ result.chunk_id }}"{% endif %}>
+            <div class="score-row">
+                {% if result.lexical_score is not none %}
+                <span class="score-badge score-lexical">FTS {{ "%.3f"|format(result.lexical_score) }}</span>
+                {% endif %}
+                {% if result.semantic_score is not none %}
+                <span class="score-badge score-semantic">Vec {{ "%.3f"|format(result.semantic_score) }}</span>
+                {% endif %}
+                {% if result.graph_score is not none %}
+                <span class="score-badge score-graph">Graph {{ "%.3f"|format(result.graph_score) }}</span>
+                {% endif %}
+                {% if result.final_score is not none %}
+                <span class="score-badge score-final">Final {{ "%.3f"|format(result.final_score) }}</span>
+                {% endif %}
+            </div>
+            <div class="text">{{ result.text[:300] }}{% if result.text|length > 300 %}...{% endif %}</div>
+            <div class="meta">
+                <span>{{ result.channel }}</span>
+                {% if result.occurrence_id %}
+                <span>Occurrence: {{ result.occurrence_id[:8] }}</span>
+                {% endif %}
+                {% if result.chunk_id %}
+                <span>ID: {{ result.chunk_id[:8] }}</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+        <div class="meta" style="text-align:center;margin-top:0.5rem;">
+            {{ results|length }} result{% if results|length != 1 %}s{% endif %} found
+        </div>
+    {% else %}
+        <div class="empty-state">
+            No results found for <strong>"{{ query }}"</strong>
+        </div>
+    {% endif %}
+{% else %}
+    <div class="empty-state">
+        Enter a query above to search across lexical, semantic, and graph channels.
+    </div>
+{% endif %}

@@ -411,7 +411,9 @@ class BlindVotingProtocol:
                 fact_timestamp=fact_timestamp,
                 reference_timestamp=tally_timestamp,
             )
-        return float(self.config.source_weight(ballot.source_id) * evidence_decay_factor * fact_decay_factor)
+        return float(
+            self.config.source_weight(ballot.source_id) * evidence_decay_factor * fact_decay_factor
+        )
 
     def _information_type_for_tally(
         self,

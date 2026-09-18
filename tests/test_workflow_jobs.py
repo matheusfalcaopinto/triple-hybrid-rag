@@ -10,7 +10,7 @@ import os
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import ModuleType
 from typing import Any, cast
@@ -21,6 +21,7 @@ import pytest
 pytestmark = pytest.mark.slow
 
 from triple_hybrid_rag.core.entity_extractor import GraphExtractionResult
+from triple_hybrid_rag.tenant import TenantScopedPool
 from triple_hybrid_rag.types import ChildChunk
 from triple_hybrid_rag.workflows import (
     COLD_PATH_JOB_STEPS,
@@ -75,9 +76,123 @@ class FakeWorkflowConn:
         self.rows: dict[str, dict[str, Any]] = {}
         self.execute_calls: list[tuple[Any, ...]] = []
 
-    async def fetchrow(self, _query: str, job_id: str) -> dict[str, Any] | None:
-        row = self.rows.get(job_id)
+    async def fetchrow(self, query: str, *args: Any) -> dict[str, Any] | None:
+        normalized = " ".join(query.lower().split())
+        if normalized.startswith("update rag_workflow_jobs"):
+            tenant_id, job_id, lease_owner = map(str, args[:3])
+            row = self.rows.get(job_id)
+            if row is None or row["tenant_id"] != tenant_id:
+                return None
+            now = datetime.now(UTC)
+            if "set lease_owner = $3" in normalized:
+                expires_at = row.get("lease_expires_at")
+                active_foreign = (
+                    row.get("lease_owner") not in {None, lease_owner}
+                    and expires_at is not None
+                    and expires_at > now
+                )
+                dashboard_processing_clause = (
+                    "workflow_name = 'dashboard_ingestion' and status = 'processing'" in normalized
+                )
+                status_claimable = row["status"] in {"pending", "running", "failed"} or (
+                    dashboard_processing_clause
+                    and row.get("workflow_name") == "dashboard_ingestion"
+                    and row["status"] == "processing"
+                )
+                if active_foreign or not status_claimable:
+                    return None
+                row["lease_owner"] = lease_owner
+                row["lease_expires_at"] = now + cast(timedelta, args[3])
+            elif "set lease_expires_at" in normalized:
+                expires_at = row.get("lease_expires_at")
+                if row.get("lease_owner") != lease_owner or expires_at is None or expires_at <= now:
+                    return None
+                row["lease_expires_at"] = now + cast(timedelta, args[3])
+            elif "set lease_owner = null" in normalized:
+                if row.get("lease_owner") not in {None, lease_owner}:
+                    return None
+                row["lease_owner"] = None
+                row["lease_expires_at"] = None
+            row["last_heartbeat_at"] = now
+            row["checkpoint_version"] = int(row.get("checkpoint_version") or 0) + 1
+            return dict(row)
+        if normalized.startswith("insert into rag_workflow_jobs") and "returning" in normalized:
+            tenant_id, workflow_name, idempotency_key = map(str, (args[1], args[2], args[11]))
+            if (
+                "on conflict (tenant_id, workflow_name, idempotency_key)" in normalized
+                and idempotency_key
+            ):
+                for row in self.rows.values():
+                    if (
+                        row["tenant_id"] == tenant_id
+                        and row["workflow_name"] == workflow_name
+                        and row.get("idempotency_key") == idempotency_key
+                    ):
+                        return None
+            existing = self.rows.get(str(args[0]))
+            if existing is not None and "on conflict (tenant_id, job_id)" in normalized:
+                incoming_owner = args[12] if len(args) > 12 else None
+                existing_owner = existing.get("lease_owner")
+                expires_at = existing.get("lease_expires_at")
+                now = datetime.now(UTC)
+                incoming_unowned_allowed = incoming_owner is None and (
+                    existing_owner is None or (expires_at is not None and expires_at <= now)
+                )
+                incoming_owned_allowed = (
+                    incoming_owner is not None
+                    and existing_owner == incoming_owner
+                    and expires_at is not None
+                    and expires_at > now
+                )
+                if not (incoming_unowned_allowed or incoming_owned_allowed):
+                    return None
+            await self.execute(query, *args)
+            return dict(self.rows[str(args[0])])
+        if (
+            "idempotency_key = $3" in normalized
+            and "metadata->>'idempotency_key'" not in normalized
+        ):
+            tenant_id, workflow_name, idempotency_key = map(str, args[:3])
+            for row in reversed(list(self.rows.values())):
+                if (
+                    row["tenant_id"] == tenant_id
+                    and row["workflow_name"] == workflow_name
+                    and row.get("idempotency_key") == idempotency_key
+                ):
+                    return dict(row)
+            return None
+        if "metadata->>'idempotency_key'" in normalized:
+            rows = await self.fetch(query, *args)
+            return dict(rows[0]) if rows else None
+        if "where tenant_id = $1 and job_id = $2" in normalized:
+            tenant_id, job_id = map(str, args[:2])
+            row = self.rows.get(job_id)
+            if row is None or row["tenant_id"] != tenant_id:
+                return None
+            return dict(row)
+        row = self.rows.get(str(args[0]))
         return dict(row) if row is not None else None
+
+    async def fetch(self, query: str, *args: Any) -> list[dict[str, Any]]:
+        normalized = " ".join(query.lower().split())
+        if "metadata->>'idempotency_key'" not in normalized:
+            return []
+        tenant_id, workflow_name, idempotency_key = map(str, args[:3])
+        matches = []
+        for row in reversed(list(self.rows.values())):
+            metadata = row.get("metadata")
+            if (
+                isinstance(metadata, str)
+                and f'"idempotency_key":"{idempotency_key}"' not in metadata
+            ):
+                continue
+            if (
+                row["tenant_id"] == tenant_id
+                and row["workflow_name"] == workflow_name
+                and row.get("idempotency_key") is None
+            ):
+                matches.append(dict(row))
+        return matches[:2]
 
     async def execute(self, _query: str, *args: Any) -> None:
         self.execute_calls.append(args)
@@ -93,6 +208,11 @@ class FakeWorkflowConn:
             "attempts": args[8],
             "error": args[9],
             "max_attempts": args[10],
+            "idempotency_key": args[11] if len(args) > 11 else None,
+            "lease_owner": args[12] if len(args) > 12 else None,
+            "lease_expires_at": args[13] if len(args) > 13 else None,
+            "last_heartbeat_at": args[14] if len(args) > 14 else None,
+            "checkpoint_version": int(args[15]) if len(args) > 15 else 0,
         }
 
 
@@ -276,9 +396,18 @@ class InMemoryWorkflowJobStore(WorkflowJobStore):
     def __init__(self) -> None:
         self.rows: dict[str, WorkflowJobState] = {}
 
-    async def get(self, job_id: str) -> WorkflowJobState | None:
+    async def get(
+        self,
+        job_id: str,
+        *,
+        tenant_id: str | None = None,
+    ) -> WorkflowJobState | None:
         state = self.rows.get(job_id)
-        return _copy_state(state) if state is not None else None
+        if state is None:
+            return None
+        if tenant_id is not None and state.tenant_id != tenant_id:
+            return None
+        return _copy_state(state)
 
     async def save(self, state: WorkflowJobState) -> None:
         self.rows[state.job_id] = _copy_state(state)
@@ -333,7 +462,7 @@ class FakeTemporalClient:
         self.status_by_workflow_id: dict[str, str] = {}
 
     async def start_workflow(
-        self, workflow_name: str, payload: dict[str, Any], **kwargs: Any
+        self, workflow_name: Any, payload: dict[str, Any], **kwargs: Any
     ) -> Any:
         workflow_id = str(kwargs["id"])
         run_id = f"run-{len(self.started) + 1}"
@@ -360,6 +489,223 @@ def _copy_state(state: WorkflowJobState | None) -> WorkflowJobState:
         attempts=dict(state.attempts),
         error=state.error,
         max_attempts=state.max_attempts,
+        lease_owner=state.lease_owner,
+        lease_expires_at=state.lease_expires_at,
+        last_heartbeat_at=state.last_heartbeat_at,
+        checkpoint_version=state.checkpoint_version,
+    )
+
+
+@pytest.mark.asyncio
+async def test_workflow_job_store_rejects_save_after_same_owner_lease_expired() -> None:
+    pool = FakeWorkflowPool()
+    store = AsyncDBWorkflowJobStore(pool)
+    expired_at = datetime.now(UTC) - timedelta(seconds=5)
+    original = WorkflowJobState(
+        job_id="expired-same-owner-save-job",
+        tenant_id="tenant-a",
+        workflow_name="doc_ingest",
+        status="running",
+        active_step="parse",
+        lease_owner="worker-a",
+        lease_expires_at=expired_at,
+        last_heartbeat_at=expired_at,
+    )
+    await store.save(original)
+    before = dict(pool.conn.rows[original.job_id])
+
+    stale = WorkflowJobState(
+        job_id=original.job_id,
+        tenant_id=original.tenant_id,
+        workflow_name=original.workflow_name,
+        status="completed",
+        completed_steps=["parse"],
+        lease_owner="worker-a",
+        lease_expires_at=expired_at,
+        last_heartbeat_at=expired_at,
+    )
+
+    with pytest.raises(RuntimeError, match="lease was lost"):
+        await store.save(stale)
+
+    assert pool.conn.rows[original.job_id] == before
+
+
+@pytest.mark.asyncio
+async def test_workflow_job_store_rejects_renew_after_same_owner_lease_expired() -> None:
+    pool = FakeWorkflowPool()
+    store = AsyncDBWorkflowJobStore(pool)
+    expired_at = datetime.now(UTC) - timedelta(seconds=5)
+    state = WorkflowJobState(
+        job_id="expired-same-owner-renew-job",
+        tenant_id="tenant-a",
+        workflow_name="doc_ingest",
+        status="running",
+        active_step="parse",
+        lease_owner="worker-a",
+        lease_expires_at=expired_at,
+        last_heartbeat_at=expired_at,
+    )
+    await store.save(state)
+    before = dict(pool.conn.rows[state.job_id])
+
+    with pytest.raises(RuntimeError, match="lease was lost"):
+        await store.renew_lease(
+            state,
+            lease_owner="worker-a",
+            lease_ttl=timedelta(seconds=30),
+        )
+
+    assert pool.conn.rows[state.job_id] == before
+
+
+@pytest.mark.asyncio
+async def test_workflow_job_store_allows_save_and_renew_with_same_owner_current_lease() -> None:
+    pool = FakeWorkflowPool()
+    store = AsyncDBWorkflowJobStore(pool)
+    current_expiry = datetime.now(UTC) + timedelta(seconds=30)
+    state = WorkflowJobState(
+        job_id="current-same-owner-save-job",
+        tenant_id="tenant-a",
+        workflow_name="doc_ingest",
+        status="running",
+        active_step="parse",
+        lease_owner="worker-a",
+        lease_expires_at=current_expiry,
+        last_heartbeat_at=datetime.now(UTC),
+    )
+    await store.save(state)
+
+    renewed = await store.renew_lease(
+        state,
+        lease_owner="worker-a",
+        lease_ttl=timedelta(seconds=30),
+    )
+    state.lease_expires_at = renewed.lease_expires_at
+    state.last_heartbeat_at = renewed.last_heartbeat_at
+    state.checkpoint_version = renewed.checkpoint_version
+    state.status = "completed"
+    state.active_step = None
+    state.completed_steps = ["parse"]
+    await store.save(state)
+
+    row = pool.conn.rows[state.job_id]
+    assert row["status"] == "completed"
+    assert row["lease_owner"] == "worker-a"
+
+
+@pytest.mark.asyncio
+async def test_workflow_claim_lease_accepts_only_dashboard_processing_legacy_status() -> None:
+    store = InMemoryWorkflowJobStore()
+    now = datetime.now(UTC)
+    dashboard_state = WorkflowJobState(
+        job_id="dashboard-processing",
+        tenant_id="tenant-a",
+        workflow_name="dashboard_ingestion",
+        status="processing",
+        lease_owner="dead-worker",
+        lease_expires_at=now - timedelta(seconds=5),
+    )
+    await store.save(dashboard_state)
+
+    claimed = await store.claim_lease(
+        dashboard_state,
+        lease_owner="recovery-worker",
+        lease_ttl=timedelta(seconds=30),
+    )
+
+    assert claimed is not None
+    assert claimed.status == "processing"
+    assert claimed.lease_owner == "recovery-worker"
+    assert claimed.checkpoint_version == 1
+
+    rejected_statuses = [
+        ("other-processing", "doc_ingest", "processing"),
+        ("dashboard-completed", "dashboard_ingestion", "completed"),
+        ("dashboard-cancelled", "dashboard_ingestion", "cancelled"),
+    ]
+    for job_id, workflow_name, status in rejected_statuses:
+        state = WorkflowJobState(
+            job_id=job_id,
+            tenant_id="tenant-a",
+            workflow_name=workflow_name,
+            status=status,
+            lease_owner="dead-worker",
+            lease_expires_at=now - timedelta(seconds=5),
+        )
+        await store.save(state)
+        assert (
+            await store.claim_lease(
+                state,
+                lease_owner="recovery-worker",
+                lease_ttl=timedelta(seconds=30),
+            )
+            is None
+        )
+
+
+@pytest.mark.asyncio
+async def test_asyncdb_claim_lease_accepts_only_dashboard_processing_legacy_status() -> None:
+    pool = FakeWorkflowPool()
+    store = AsyncDBWorkflowJobStore(pool)
+    expired_at = datetime.now(UTC) - timedelta(seconds=5)
+    dashboard_state = WorkflowJobState(
+        job_id="dashboard-processing-db",
+        tenant_id="tenant-a",
+        workflow_name="dashboard_ingestion",
+        status="processing",
+        lease_owner="dead-worker",
+        lease_expires_at=expired_at,
+    )
+    await store.save(dashboard_state)
+
+    claimed = await store.claim_lease(
+        dashboard_state,
+        lease_owner="recovery-worker",
+        lease_ttl=timedelta(seconds=30),
+    )
+
+    assert claimed is not None
+    assert claimed.workflow_name == "dashboard_ingestion"
+    assert claimed.status == "processing"
+    assert claimed.lease_owner == "recovery-worker"
+
+    other_state = WorkflowJobState(
+        job_id="other-processing-db",
+        tenant_id="tenant-a",
+        workflow_name="doc_ingest",
+        status="processing",
+        lease_owner="dead-worker",
+        lease_expires_at=expired_at,
+    )
+    await store.save(other_state)
+
+    assert (
+        await store.claim_lease(
+            other_state,
+            lease_owner="recovery-worker",
+            lease_ttl=timedelta(seconds=30),
+        )
+        is None
+    )
+
+    completed_state = WorkflowJobState(
+        job_id="dashboard-completed-db",
+        tenant_id="tenant-a",
+        workflow_name="dashboard_ingestion",
+        status="completed",
+        lease_owner="dead-worker",
+        lease_expires_at=expired_at,
+    )
+    await store.save(completed_state)
+
+    assert (
+        await store.claim_lease(
+            completed_state,
+            lease_owner="recovery-worker",
+            lease_ttl=timedelta(seconds=30),
+        )
+        is None
     )
 
 
@@ -399,17 +745,13 @@ async def test_job_resume_after_mid_ingestion_crash() -> None:
     pool = FakeWorkflowPool()
     store = AsyncDBWorkflowJobStore(pool)
     workflow_steps: tuple[str, ...] = ("parse", "ocr", "chunk", "embed", "store")
-    runner = LocalDBWorkflowRunner(
-        job_store=store,
-        definitions=[
-            WorkflowDefinition(
-                name="ingestion-test",
-                steps=tuple(WorkflowStep(name=step) for step in workflow_steps),
-            )
-        ],
+    definition = WorkflowDefinition(
+        name="ingestion-test",
+        steps=tuple(WorkflowStep(name=step) for step in workflow_steps),
     )
+    runner = LocalDBWorkflowRunner(job_store=store, definitions=[definition])
     calls: dict[str, int] = dict.fromkeys(workflow_steps, 0)
-    artifacts = {"chunks": set[str](), "embeddings": set[str](), "evidence": set[str]()}
+    artifacts = {"chunks": list[str](), "embeddings": list[str](), "evidence": list[str]()}
     fail_embed = True
 
     async def handler(state: WorkflowJobState, step: str) -> dict[str, Any]:
@@ -417,13 +759,13 @@ async def test_job_resume_after_mid_ingestion_crash() -> None:
         _ = state
         calls[step] += 1
         if step == "chunk":
-            artifacts["chunks"].add("chunk-1")
+            artifacts["chunks"].append("chunk-1")
         if step == "embed":
             if fail_embed:
                 raise RuntimeError("simulated worker crash during embed")
-            artifacts["embeddings"].add("embedding-1")
+            artifacts["embeddings"].append("embedding-1")
         if step == "store":
-            artifacts["evidence"].add("evidence-1")
+            artifacts["evidence"].append("evidence-1")
         return {"calls": calls[step]}
 
     handlers = dict.fromkeys(calls, handler)
@@ -441,15 +783,29 @@ async def test_job_resume_after_mid_ingestion_crash() -> None:
     assert failed.state.completed_steps == ["parse", "ocr", "chunk"]
     assert failed.state.active_step == "embed"
     assert failed.state.attempts == {"parse": 1, "ocr": 1, "chunk": 1, "embed": 1}
-    assert artifacts == {"chunks": {"chunk-1"}, "embeddings": set(), "evidence": set()}
+    assert artifacts == {"chunks": ["chunk-1"], "embeddings": [], "evidence": []}
 
     fail_embed = False
-    resumed = await runner.run_workflow(
+    resumed_runner = LocalDBWorkflowRunner(job_store=store, definitions=[definition])
+    resumed_calls: dict[str, int] = dict.fromkeys(workflow_steps, 0)
+
+    async def resumed_handler(state: WorkflowJobState, step: str) -> dict[str, Any]:
+        _ = state
+        resumed_calls[step] += 1
+        if step == "chunk":
+            artifacts["chunks"].append("chunk-1")
+        if step == "embed":
+            artifacts["embeddings"].append("embedding-1")
+        if step == "store":
+            artifacts["evidence"].append("evidence-1")
+        return {"resumed_calls": resumed_calls[step]}
+
+    resumed = await resumed_runner.run_workflow(
         "ingestion-test",
         {"source_uri": "doc.md"},
         tenant_id="tenant-a",
         job_id="workflow-crash-job",
-        handlers=handlers,
+        handlers=dict.fromkeys(resumed_calls, resumed_handler),
     )
 
     assert resumed.success
@@ -461,11 +817,12 @@ async def test_job_resume_after_mid_ingestion_crash() -> None:
         "embed": 2,
         "store": 1,
     }
-    assert calls == {"parse": 1, "ocr": 1, "chunk": 1, "embed": 2, "store": 1}
+    assert calls == {"parse": 1, "ocr": 1, "chunk": 1, "embed": 1, "store": 0}
+    assert resumed_calls == {"parse": 0, "ocr": 0, "chunk": 0, "embed": 1, "store": 1}
     assert artifacts == {
-        "chunks": {"chunk-1"},
-        "embeddings": {"embedding-1"},
-        "evidence": {"evidence-1"},
+        "chunks": ["chunk-1"],
+        "embeddings": ["embedding-1"],
+        "evidence": ["evidence-1"],
     }
 
 
@@ -558,11 +915,17 @@ async def test_temporal_submit_stores_durable_job_before_starting_workflow() -> 
         "namespace": "rag-tests",
         "task_queue": "rag-workflows",
         "workflow_id": "temporal-job-1",
+        "workflow_name": "cold_path",
         "run_id": "run-1",
     }
     assert len(client.started) == 1
     start = client.started[0]
-    assert start["workflow_name"] == "cold_path"
+    assert getattr(start["workflow_name"], "__name__", start["workflow_name"]) in {
+        "cold_path",
+        "run",
+    }
+    assert start["payload"]["workflow_name"] == "cold_path"
+    assert start["payload"]["payload"] == {"document_id": "doc-1"}
     assert start["kwargs"]["id"] == "temporal-job-1"
     assert start["kwargs"]["task_queue"] == "rag-workflows"
     assert start["kwargs"]["memo"]["job_id"] == "temporal-job-1"
@@ -644,10 +1007,13 @@ def test_temporal_provider_factory_requires_durable_pool_and_accepts_injected_cl
     provider = create_workflow_provider(
         provider_name="temporal",
         config=RAGConfig(rag_workflow_provider="temporal"),
+        tenant_id="tenant-a",
         metadata={"pool": FakeWorkflowPool(), "client": FakeTemporalClient()},
     )
 
     assert isinstance(provider, TemporalWorkflowAdapter)
+    assert isinstance(provider.job_store.pool, TenantScopedPool)
+    assert provider.job_store.pool.tenant_id == "tenant-a"
 
 
 @pytest.mark.asyncio
@@ -657,6 +1023,7 @@ async def test_dashboard_ingestion_temporal_failure_keeps_db_fallback(monkeypatc
     pool = FakeDashboardJobPool()
     job = IngestionJob(
         job_id="dashboard-temporal-job",
+        tenant_id="tenant-a",
         status="pending",
         file_name="policy.txt",
         file_type="txt",
@@ -707,6 +1074,7 @@ async def test_dashboard_ingestion_job_status_survives_backend_reconstruction() 
     pool = FakeDashboardJobPool()
     job = IngestionJob(
         job_id="dashboard-job-1",
+        tenant_id="tenant-a",
         status="completed",
         file_name="policy.pdf",
         file_type="pdf",
@@ -742,6 +1110,7 @@ async def test_dashboard_ingestion_status_route_prefers_durable_row_after_memory
     pool = FakeDashboardJobPool()
     job = IngestionJob(
         job_id="dashboard-job-route",
+        tenant_id="tenant-a",
         status="completed",
         file_name="restart.txt",
         file_type="txt",
@@ -754,7 +1123,7 @@ async def test_dashboard_ingestion_status_route_prefers_durable_row_after_memory
     await _persist_dashboard_ingestion_job(pool, tenant_id="tenant-a", job=job)
     cast(Any, dashboard_main).ingestion_jobs.clear()
 
-    response = await cast(Any, dashboard_main).get_ingestion_status(
+    response = await cast(Any, dashboard_main).get_ingestion_status_payload(
         "dashboard-job-route",
         tenant_id="tenant-a",
         pool=pool,
@@ -875,6 +1244,7 @@ async def test_entity_extraction_fallback_status_is_persisted_to_dashboard_job(
     pool = FakeDashboardJobPool()
     job = IngestionJob(
         job_id="entity-fallback-job",
+        tenant_id="tenant-a",
         status="completed",
         file_name="source.txt",
         file_type="txt",
@@ -923,24 +1293,15 @@ async def test_entity_extraction_fallback_status_is_persisted_to_dashboard_job(
 
 
 @pytest.mark.asyncio
-async def test_dashboard_schema_upgrade_creates_task4_tables_idempotently() -> None:
-    """Startup schema upgrade uses IF NOT EXISTS / ADD COLUMN IF NOT EXISTS for Task 4 tables."""
+async def test_dashboard_schema_hook_is_idempotent_and_never_runs_ddl() -> None:
+    """The Beta dashboard leaves versioned schema management to operators."""
 
     conn = FakeTask4DurableConn()
     pool = FakeTask4DurablePool(conn)
 
     await _ensure_dashboard_schema(pool)
     await _ensure_dashboard_schema(pool)
-    executed_sql = "\n".join(conn.execute_sql).lower()
-
-    assert executed_sql.count("create table if not exists rag_provider_readiness_snapshots") == 2
-    assert executed_sql.count("create table if not exists rag_eval_runs") == 2
-    assert executed_sql.count("create table if not exists rag_eval_gates") == 2
-    assert executed_sql.count("create table if not exists rag_runtime_config_overrides") == 2
-    assert "alter table rag_provider_readiness_snapshots" in executed_sql
-    assert "add column if not exists metadata" in executed_sql
-    assert "alter table rag_eval_gates" in executed_sql
-    assert "alter table rag_runtime_config_overrides" in executed_sql
+    assert conn.execute_sql == []
 
 
 def test_cold_path_contract_lists_required_job_steps() -> None:
@@ -964,31 +1325,32 @@ def test_cold_path_contract_lists_required_job_steps() -> None:
     }
 
 
-def test_schema_defines_durable_workflow_jobs_table() -> None:
-    """The additive schema contains a durable workflow job-state table."""
+def test_schema_includes_approved_durable_workflow_jobs_table() -> None:
+    """Workflow jobs are now an approved durable baseline table."""
 
     schema_path = Path(__file__).resolve().parents[1] / "database" / "schema.sql"
     schema = schema_path.read_text(encoding="utf-8")
+    table_definition = _schema_table_definition(schema, "rag_workflow_jobs")
 
     assert "CREATE TABLE IF NOT EXISTS rag_workflow_jobs" in schema
-    assert "completed_steps JSONB" in schema
-    assert "attempts JSONB" in schema
+    assert "job_id TEXT NOT NULL" in table_definition
+    assert "tenant_id TEXT NOT NULL" in table_definition
+    assert "completed_steps JSONB NOT NULL DEFAULT '[]'" in table_definition
 
 
-def test_schema_defines_durable_ontology_suggestions_table() -> None:
-    """The additive schema contains tenant-scoped ontology suggestion storage."""
+def test_schema_includes_approved_durable_ontology_suggestions_table() -> None:
+    """Ontology suggestions are now an approved tenant-safe durable table."""
 
     schema_path = Path(__file__).resolve().parents[1] / "database" / "schema.sql"
     schema = schema_path.read_text(encoding="utf-8")
+    table_definition = _schema_table_definition(schema, "rag_ontology_suggestions")
 
     assert "CREATE TABLE IF NOT EXISTS rag_ontology_suggestions" in schema
-    assert "id UUID PRIMARY KEY" in schema
-    assert "tenant_id TEXT NOT NULL" in schema
-    assert "label_kind TEXT NOT NULL CHECK (label_kind IN ('entity','relation'))" in schema
-    assert "status TEXT NOT NULL CHECK (status IN ('pending','approved','rejected'))" in schema
-    assert "source TEXT NOT NULL CHECK (source IN ('llm','heuristic','manual'))" in schema
-    assert "rag_ontology_suggestions_label_uq" in schema
-    assert "ON rag_ontology_suggestions (tenant_id, label_kind, normalized_label)" in schema
-    assert "ALTER TABLE rag_ontology_suggestions ENABLE ROW LEVEL SECURITY;" in schema
-    assert "ALTER TABLE rag_ontology_suggestions FORCE ROW LEVEL SECURITY;" in schema
-    assert "CREATE POLICY rag_ontology_suggestions_tenant_isolation" in schema
+    assert "tenant_id TEXT NOT NULL" in table_definition
+    assert "UNIQUE(tenant_id,label_kind,normalized_label)" in table_definition
+
+
+def _schema_table_definition(schema: str, table_name: str) -> str:
+    start = schema.index(f"CREATE TABLE IF NOT EXISTS {table_name}")
+    end = schema.index(");", start) + 2
+    return schema[start:end]

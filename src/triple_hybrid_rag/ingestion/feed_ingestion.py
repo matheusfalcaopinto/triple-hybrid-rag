@@ -19,12 +19,14 @@ from typing import Any
 from urllib.parse import urlparse
 
 from triple_hybrid_rag.config import RAGConfig
+from triple_hybrid_rag.web.safe_http import DEFAULT_MAX_RESPONSE_BYTES, fetch_url
 
 logger = logging.getLogger(__name__)
 
 FEED_INGESTION_SCHEMA_VERSION = "feed-ingestion/v1"
 
 # ── Optional dependency detection ────────────────────────────────────────────
+
 
 def _check_package_available(package_name: str) -> bool:
     try:
@@ -106,6 +108,11 @@ class IngestedFeedItem:
     status: str
     document_id: str | None = None
     error: str | None = None
+    text: str = ""
+    summary: str | None = None
+    content_source: str | None = None
+    content_hash: str | None = None
+    extraction_error: str | None = None
 
 
 @dataclass(frozen=True)
@@ -137,7 +144,7 @@ class FeedIngestor:
 
     @property
     def enabled(self) -> bool:
-        return self.config.rag_feed_ingestion_enabled
+        return bool(self.config.rag_feed_ingestion_enabled)
 
     async def parse_feed(self, url: str) -> list[FeedItem]:
         """Parse an RSS or Atom feed at *url* into a list of FeedItem objects.
@@ -156,13 +163,24 @@ class FeedIngestor:
 
         logger.info("Parsing feed: %s", url)
         try:
-            parsed = feedparser.parse(url)
+            response = await fetch_url(
+                url,
+                timeout_ms=int(getattr(self.config, "rag_web_fetch_timeout_ms", 30000)),
+                max_bytes=DEFAULT_MAX_RESPONSE_BYTES,
+            )
+            if response.status >= 400:
+                raise RuntimeError(f"HTTP {response.status}")
+            parsed = feedparser.parse(response.body)
         except Exception as exc:
             logger.error("Failed to parse feed %s: %s", url, exc)
             raise RuntimeError(f"Feed parse error for {url}: {exc}") from exc
 
         if parsed.bozo and not parsed.entries:
-            bozo_msg = getattr(parsed.bozo_exception, "message", str(parsed.bozo_exception)) if hasattr(parsed, "bozo_exception") else "unknown parse error"
+            bozo_msg = (
+                getattr(parsed.bozo_exception, "message", str(parsed.bozo_exception))
+                if hasattr(parsed, "bozo_exception")
+                else "unknown parse error"
+            )
             logger.warning("Feed %s reported parse issues: %s", url, bozo_msg)
 
         items: list[FeedItem] = []
@@ -201,6 +219,34 @@ class FeedIngestor:
             logger.error("trafilatura extraction failed: %s", exc)
             return ""
 
+    async def _effective_item_text(
+        self, item: FeedItem
+    ) -> tuple[str, str | None, str | None, str | None]:
+        title = str(item.title or "").strip()
+        summary = str(item.description or "").strip() or None
+        extracted_text = str(item.extracted_text or "").strip()
+        extraction_error: str | None = None
+
+        content_source: str | None
+        if extracted_text:
+            body = extracted_text
+            content_source = "extracted_text"
+        else:
+            body = summary or ""
+            content_source = "description" if summary else "title" if title else None
+            if item.content_html and _TRAFILATURA_AVAILABLE:
+                try:
+                    extracted = (await self.extract_content(item.content_html)).strip()
+                except Exception as exc:
+                    extraction_error = type(exc).__name__
+                else:
+                    if extracted:
+                        body = extracted
+                        content_source = "content_html"
+
+        text = "\n\n".join(part for part in (title, body) if part).strip()
+        return text, summary, content_source, extraction_error
+
     async def ingest_items(
         self,
         items: list[FeedItem],
@@ -230,24 +276,26 @@ class FeedIngestor:
 
         for item in deduped:
             try:
-                if not item.title and not item.description:
+                checksum = item.checksum or item.compute_checksum()
+                text, summary, content_source, extraction_error = await self._effective_item_text(
+                    item
+                )
+                content_hash = hashlib.sha256(text.encode("utf-8")).hexdigest() if text else None
+
+                if not text:
                     skip_count += 1
                     result_items.append(
                         IngestedFeedItem(
-                            item_id=item.compute_checksum(),
+                            item_id=checksum,
                             external_id=item.external_id,
                             title=item.title or item.description,
                             status="skipped",
+                            summary=summary,
+                            content_source=content_source,
+                            extraction_error=extraction_error,
                         )
                     )
                     continue
-
-                checksum = item.checksum or item.compute_checksum()
-                if item.content_html and not item.extracted_text and _TRAFILATURA_AVAILABLE:
-                    try:
-                        _ = await self.extract_content(item.content_html)
-                    except Exception:
-                        pass
 
                 new_count += 1
                 result_items.append(
@@ -256,6 +304,11 @@ class FeedIngestor:
                         external_id=item.external_id,
                         title=item.title or item.description,
                         status="pending",
+                        text=text,
+                        summary=summary,
+                        content_source=content_source,
+                        content_hash=content_hash,
+                        extraction_error=extraction_error,
                     )
                 )
             except Exception as exc:
@@ -304,6 +357,7 @@ class FeedIngestor:
         if published_parsed:
             try:
                 import time
+
                 published_at = datetime.fromtimestamp(time.mktime(published_parsed), tz=UTC)
             except (OverflowError, OSError):
                 pass
@@ -326,14 +380,11 @@ class FeedIngestor:
         tags = getattr(entry, "tags", None) or entry.get("tags", [])
         if isinstance(tags, list):
             tag_terms = [
-                str(tag.get("term", "")) if isinstance(tag, dict) else str(tag)
-                for tag in tags
+                str(tag.get("term", "")) if isinstance(tag, dict) else str(tag) for tag in tags
             ]
             metadata["tags"] = [t for t in tag_terms if t]
 
-        checksum = hashlib.sha256(
-            f"{title}::{guid}".encode()
-        ).hexdigest()
+        checksum = hashlib.sha256(f"{title}::{guid}".encode()).hexdigest()
 
         return FeedItem(
             external_id=guid,
@@ -432,7 +483,7 @@ class FeedSourceStore:
 
     def list_sources(self, tenant_id: str | None = None) -> list[FeedSource]:
         """List all registered feed sources, optionally filtered by tenant."""
-        sources = self._sources.values()
+        sources = list(self._sources.values())
         if tenant_id:
             sources = [s for s in sources if s.tenant_id == tenant_id]
         return sorted(sources, key=lambda s: s.created_at or datetime.min)
@@ -483,7 +534,9 @@ class FeedSourceStore:
             source_kind=existing.source_kind,
             display_name=updates.get("display_name", existing.display_name),
             canonical_source=existing.canonical_source,
-            poll_interval_seconds=updates.get("poll_interval_seconds", existing.poll_interval_seconds),
+            poll_interval_seconds=updates.get(
+                "poll_interval_seconds", existing.poll_interval_seconds
+            ),
             is_enabled=updates.get("is_enabled", existing.is_enabled),
             last_polled_at=existing.last_polled_at,
             metadata=updates.get("metadata", existing.metadata),
@@ -493,7 +546,6 @@ class FeedSourceStore:
         self._sources[source_id] = updated
         logger.info("Updated feed source %s", source_id)
         return updated
-
 
 
 def _normalize_source_url(url: str) -> str:

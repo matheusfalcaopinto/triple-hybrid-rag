@@ -4,11 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-import pytest
-
 from triple_hybrid_rag.config import RAGConfig
 from triple_hybrid_rag.governance.config_governance import ConfigGovernance, ConfigIssue
-
 
 # ── Helpers ────────────────────────────────────────────────────────────────
 

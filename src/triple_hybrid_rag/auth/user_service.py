@@ -21,8 +21,7 @@ from triple_hybrid_rag.auth.models import User
 logger = logging.getLogger(__name__)
 
 _SELECT_COLUMNS = (
-    "id, email, password_hash, display_name, is_admin, "
-    "password_changed_at, created_at, updated_at"
+    "id, email, password_hash, display_name, is_admin, password_changed_at, created_at, updated_at"
 )
 
 
@@ -140,9 +139,7 @@ class UserService:
         Returns:
             List of User dataclasses.
         """
-        rows = await self._pool.fetch(
-            f"SELECT {_SELECT_COLUMNS} FROM rag_users ORDER BY email"
-        )
+        rows = await self._pool.fetch(f"SELECT {_SELECT_COLUMNS} FROM rag_users ORDER BY email")
         return [self._row_to_user(r) for r in rows]
 
     # ── admin promotion / demotion ───────────────────────────────────────────
@@ -160,8 +157,7 @@ class UserService:
             ValueError: If the user does not exist.
         """
         row = await self._pool.fetchrow(
-            f"UPDATE rag_users SET is_admin = TRUE WHERE id = $1 "
-            f"RETURNING {_SELECT_COLUMNS}",
+            f"UPDATE rag_users SET is_admin = TRUE WHERE id = $1 RETURNING {_SELECT_COLUMNS}",
             user_id,
         )
         if row is None:
@@ -187,8 +183,7 @@ class UserService:
         admin_count = await self.count_admins()
         if admin_count <= 1:
             raise ValueError(
-                "Cannot demote the last admin user. "
-                "Promote another user to admin first."
+                "Cannot demote the last admin user. Promote another user to admin first."
             )
 
         row = await self._pool.fetchrow(
@@ -220,8 +215,7 @@ class UserService:
 
         password_hash = hash_password(new_password)
         await self._pool.execute(
-            "UPDATE rag_users SET password_hash = $1, password_changed_at = $2 "
-            "WHERE id = $3",
+            "UPDATE rag_users SET password_hash = $1, password_changed_at = $2 WHERE id = $3",
             password_hash,
             datetime.now(UTC),
             user_id,
@@ -250,7 +244,5 @@ class UserService:
         Returns:
             Admin count as an integer.
         """
-        result = await self._pool.fetchval(
-            "SELECT COUNT(*) FROM rag_users WHERE is_admin = TRUE"
-        )
+        result = await self._pool.fetchval("SELECT COUNT(*) FROM rag_users WHERE is_admin = TRUE")
         return int(result)

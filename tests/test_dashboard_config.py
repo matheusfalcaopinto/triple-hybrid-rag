@@ -3,7 +3,10 @@ from __future__ import annotations
 # pyright: reportMissingTypeStubs=false
 import sys
 import types
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, TypedDict, cast
 
 import fastapi.dependencies.utils as fastapi_utils
@@ -180,14 +183,22 @@ async def test_api_config_updates_runtime_overrides_without_env_mutation(
         overrides: dict[str, object],
         actor: str = "dashboard-admin",
         expires_at: object | None = None,
-    ) -> None:
+    ) -> dict[str, object]:
         assert pool is not None
         assert tenant_id == "default"
         assert actor == "dashboard-admin"
         assert expires_at is None
         persisted.update(overrides)
+        return {
+            "mode": "postgres_runtime_overrides",
+            "persisted": True,
+            "durable": True,
+            "applied": True,
+        }
 
-    async def fake_get_runtime_config_audit_history(*args: object, **kwargs: object) -> list[object]:
+    async def fake_get_runtime_config_audit_history(
+        *args: object, **kwargs: object
+    ) -> list[object]:
         _ = (args, kwargs)
         return []
 
@@ -208,11 +219,20 @@ async def test_api_config_updates_runtime_overrides_without_env_mutation(
         fake_get_runtime_config_audit_history,
     )
 
+    class FakeConn:
+        async def fetch(self, *_args: object, **_kwargs: object) -> list[object]:
+            return []
+
+    class FakePool:
+        @asynccontextmanager
+        async def acquire(self):
+            yield FakeConn()
+
     response = cast(
         dict[str, object],
         await dashboard_main.update_config(
             dashboard_main.ConfigUpdate(updates={"rag_embed_provider": "jina"}),
-            pool=cast("asyncpg.Pool", object()),
+            pool=cast("asyncpg.Pool", FakePool()),
         ),
     )
     persistence = cast(dict[str, object], response["persistence"])
@@ -222,5 +242,211 @@ async def test_api_config_updates_runtime_overrides_without_env_mutation(
     assert response["updated_keys"] == ["rag_embed_provider"]
     assert response["rejected_keys"] == []
     assert persisted == {"rag_embed_provider": "jina"}
+    assert persistence["mode"] == "postgres_runtime_overrides"
+    assert persistence["persisted"] is True
     runtime_overrides_key = "_runtime_config_overrides"
-    assert getattr(dashboard_main, runtime_overrides_key) == {"rag_embed_provider": "jina"}
+    assert getattr(dashboard_main, runtime_overrides_key) == {}
+
+
+@pytest.mark.asyncio
+async def test_provider_readiness_sanitizes_endpoint_and_reports_no_pool(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from dashboard.backend import main as dashboard_main
+
+    async def authorized_tenant(*_args: Any, **_kwargs: Any) -> str:
+        return "tenant-a"
+
+    async def unavailable_pool() -> None:
+        return None
+
+    monkeypatch.setattr(dashboard_main, "_authorized_route_tenant", authorized_tenant)
+    monkeypatch.setattr(dashboard_main, "_resolve_db_pool", unavailable_pool)
+
+    response = await dashboard_main.v1_providers_readiness(
+        cast(Any, SimpleNamespace(headers={})),
+        dashboard_main.ProviderReadinessRequest(
+            provider_kind="web_search",
+            provider_name="disabled",
+            endpoint_url="https://example.test/models?token=raw#frag",
+        ),
+        db_pool=None,
+    )
+    readiness = response["readiness"]
+
+    assert readiness["endpoint_url"] == "https://example.test/models"
+    assert readiness["persistence"]["persisted"] is False
+    assert readiness["persistence"]["reason"] == "persistence_unavailable"
+
+
+@pytest.mark.asyncio
+async def test_active_profile_prefers_latest_llm_row_among_mixed_kinds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from dashboard.backend import main as dashboard_main
+
+    now = datetime.now(UTC)
+    rows = [
+        {
+            "id": "11111111-1111-1111-1111-111111111111",
+            "tenant_id": "tenant-a",
+            "provider_kind": "llm",
+            "provider_type": "openai_compatible",
+            "provider_name": "openai",
+            "is_active": True,
+            "deleted_at": None,
+            "created_at": now - timedelta(days=2),
+            "updated_at": now - timedelta(days=2),
+        },
+        {
+            "id": "22222222-2222-2222-2222-222222222222",
+            "tenant_id": "tenant-a",
+            "provider_kind": "embedding",
+            "provider_type": "ollama",
+            "provider_name": "ollama",
+            "is_active": True,
+            "deleted_at": None,
+            "created_at": now - timedelta(hours=1),
+            "updated_at": now - timedelta(hours=1),
+        },
+        {
+            "id": "33333333-3333-3333-3333-333333333333",
+            "tenant_id": "tenant-a",
+            "provider_kind": "llm",
+            "provider_type": "ollama",
+            "provider_name": "ollama",
+            "is_active": True,
+            "deleted_at": None,
+            "created_at": now - timedelta(minutes=5),
+            "updated_at": now - timedelta(minutes=5),
+        },
+        {
+            "id": "44444444-4444-4444-4444-444444444444",
+            "tenant_id": "tenant-a",
+            "provider_kind": "reranker",
+            "provider_type": "local_vrag",
+            "provider_name": "local_vrag",
+            "is_active": True,
+            "deleted_at": None,
+            "created_at": now,
+            "updated_at": now,
+        },
+    ]
+
+    class FakeConn:
+        def __init__(self) -> None:
+            self.calls: list[tuple[str, tuple[Any, ...]]] = []
+
+        async def fetchrow(self, query: str, *params: Any) -> dict[str, Any] | None:
+            self.calls.append((query, params))
+            tenant_id = params[0]
+            provider_kind = params[1] if len(params) > 1 else None
+            candidates = [
+                row
+                for row in rows
+                if row["tenant_id"] == tenant_id
+                and row["deleted_at"] is None
+                and row["is_active"]
+                and (provider_kind is None or row["provider_kind"] == provider_kind)
+            ]
+            candidates.sort(key=lambda row: (row["updated_at"], row["created_at"]), reverse=True)
+            return candidates[0] if candidates else None
+
+    class FakePool:
+        def __init__(self) -> None:
+            self.conn = FakeConn()
+
+        @asynccontextmanager
+        async def acquire(self):
+            yield self.conn
+
+    pool = FakePool()
+    profile = await dashboard_main._active_profile(pool, "tenant-a", provider_kind="llm")
+
+    assert profile is not None
+    assert profile["id"] == "33333333-3333-3333-3333-333333333333"
+    assert profile["provider_kind"] == "llm"
+    assert pool.conn.calls[0][1] == ("tenant-a", "llm")
+
+
+@pytest.mark.asyncio
+async def test_generate_answer_uses_llm_profile_provider_dispatch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import triple_hybrid_rag.providers as providers
+    from dashboard.backend import main as dashboard_main
+
+    profile = {
+        "id": "55555555-5555-5555-5555-555555555555",
+        "tenant_id": "tenant-a",
+        "provider_kind": "llm",
+        "provider_type": "openai_compatible",
+        "provider_name": "openai_compatible",
+        "base_url": "https://profile.example.test/v1",
+        "model": "profile-chat",
+        "config": {"temperature": 0.1},
+        "is_active": True,
+        "deleted_at": None,
+        "readiness_status": "ready",
+        "readiness_checked_at": datetime.now(UTC),
+        "has_api_key": False,
+        "secret_ciphertext": None,
+    }
+    captured: dict[str, Any] = {}
+
+    class FakeProvider:
+        async def generate(
+            self, prompt: str, *, tenant_id: str, context: tuple[str, ...] = ()
+        ) -> str:
+            captured["generate"] = {
+                "prompt": prompt,
+                "tenant_id": tenant_id,
+                "context": context,
+            }
+            return "profile answer"
+
+    async def fake_active_profile(*args: Any, **kwargs: Any) -> dict[str, Any] | None:
+        _ = (args, kwargs)
+        return profile
+
+    def fake_create_llm_provider_for_profile(**kwargs: Any) -> FakeProvider:
+        captured["factory"] = kwargs
+        return FakeProvider()
+
+    monkeypatch.setattr(dashboard_main, "_active_profile", fake_active_profile)
+    monkeypatch.setattr(dashboard_main, "_profile_is_fresh", lambda _profile: True)
+    monkeypatch.setattr(
+        providers, "create_llm_provider_for_profile", fake_create_llm_provider_for_profile
+    )
+
+    (
+        answer,
+        provider_info,
+        generation,
+        answer_status,
+        generation_status,
+        verification,
+    ) = await dashboard_main._generate_answer(
+        dashboard_main.get_settings(),
+        dashboard_main.DashboardRetrievalRequest(
+            query="What changed?",
+            tenant_id="tenant-a",
+            collection="general",
+            top_k=3,
+        ),
+        SimpleNamespace(metadata={"citations": [], "context_pack": []}, results=[]),
+        db_pool=None,
+    )
+
+    assert answer == "profile answer"
+    assert provider_info["provider_name"] == "openai"
+    assert provider_info["provider_type"] == "openai_compatible"
+    assert provider_info["provider_kind"] == "llm"
+    assert captured["factory"]["provider_name"] == "openai"
+    assert captured["factory"]["provider_type"] == "openai_compatible"
+    assert captured["factory"]["provider_kind"] == "llm"
+    assert captured["generate"]["tenant_id"] == "tenant-a"
+    assert generation["generation_status"] == "succeeded"
+    assert answer_status == "generated"
+    assert generation_status == "succeeded"
+    assert verification == "verified"

@@ -8,15 +8,19 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from triple_hybrid_rag.capabilities import CAPABILITY_REGISTRY, CapabilityLifecycle, GateStatus
-from triple_hybrid_rag.evaluation.harness import latest_gate_status, run_feature_eval
+from triple_hybrid_rag.evaluation.harness import run_feature_eval
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CORRECTIVE_RAG_PATH = REPO_ROOT / "src" / "triple_hybrid_rag" / "retrieval" / "corrective_rag.py"
 
 
 def _load_corrective_rag_module() -> Any:
-    spec = importlib.util.spec_from_file_location("focused_corrective_rag_module", CORRECTIVE_RAG_PATH)
+    spec = importlib.util.spec_from_file_location(
+        "focused_corrective_rag_module", CORRECTIVE_RAG_PATH
+    )
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -74,7 +78,9 @@ async def test_corrective_rag_scores_chunk_confidence_and_source_authority() -> 
         config=CRAGConfig(correct_threshold=0.6, ambiguous_threshold=0.35),
     )
 
-    result = await crag.generate_with_correction("How does Python automation support data analysis?")
+    result = await crag.generate_with_correction(
+        "How does Python automation support data analysis?"
+    )
 
     confidences = result.assessment.chunk_confidences
     assert result.assessment.quality == RetrievalQuality.CORRECT
@@ -129,7 +135,9 @@ async def test_corrective_rag_uses_injected_web_fallback_only_for_low_confidence
 
     async def web_search(query: str, *, tenant_id: str, top_k: int) -> list[FakeChunk]:
         web_calls.append({"query": query, "tenant_id": tenant_id, "top_k": top_k})
-        return [FakeChunk(doc_id="web", text="Python automation supports data analysis.", score=0.8)]
+        return [
+            FakeChunk(doc_id="web", text="Python automation supports data analysis.", score=0.8)
+        ]
 
     crag = CorrectiveRAG(
         retrieve_fn=retrieve,
@@ -145,7 +153,9 @@ async def test_corrective_rag_uses_injected_web_fallback_only_for_low_confidence
         ),
     )
 
-    result = await crag.generate_with_correction("How does Python automation support data analysis?")
+    result = await crag.generate_with_correction(
+        "How does Python automation support data analysis?"
+    )
 
     assert result.correction_applied is True
     assert result.assessment.action == CorrectionAction.WEB_SEARCH
@@ -170,7 +180,9 @@ async def test_corrective_rag_safe_default_disables_live_fallback() -> None:
         config=CRAGConfig(enable_query_refinement=False),
     )
 
-    result = await crag.generate_with_correction("How does Python automation support data analysis?")
+    result = await crag.generate_with_correction(
+        "How does Python automation support data analysis?"
+    )
 
     assert result.correction_applied is True
     assert result.assessment.action == CorrectionAction.KNOWLEDGE_ONLY
@@ -191,12 +203,6 @@ def test_corrective_rag_capability_is_production_ready_with_evidence_metadata() 
     assert "disable rag_corrective_rag_enabled" in capability.metadata["rollback_metadata"]
 
 
-def test_corrective_rag_deterministic_feature_eval_publishes_answer_quality_gate() -> None:
-    metrics = run_feature_eval("corrective_rag", {"rag_corrective_rag_enabled": "true"})
-
-    assert metrics["pass"] is True
-    assert metrics["ndcg@5"] == 1.0
-
-    from triple_hybrid_rag.evaluation.harness import published_eval_gates
-
-    assert latest_gate_status(published_eval_gates())["eval.corrective_rag.answer_quality"] == "passing"
+def test_corrective_rag_feature_eval_requires_explicit_runtime_context() -> None:
+    with pytest.raises(ValueError, match="explicit runtime_context"):
+        run_feature_eval("corrective_rag", {"rag_corrective_rag_enabled": "true"})

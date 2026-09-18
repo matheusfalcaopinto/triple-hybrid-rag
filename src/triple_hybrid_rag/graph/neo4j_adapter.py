@@ -362,7 +362,9 @@ class Neo4jAdapter:
                 """.replace("__DEPTH__", str(depth)),
                 {"entity_id": entity_id, "tenant_id": tenant_id, "limit": limit},
             )
-            return [self._record_to_search_result(record, tenant_id=tenant_id) for record in records]
+            return [
+                self._record_to_search_result(record, tenant_id=tenant_id) for record in records
+            ]
         except Exception as exc:
             logger.error("Neo4j entity neighborhood query failed: %s", _safe_error(exc))
             return []
@@ -388,12 +390,18 @@ class Neo4jAdapter:
                c.text AS text, c.page AS page, c.modality AS modality, 1.0 AS graph_score
         LIMIT $limit
         """
-        params: dict[str, Any] = {"entity_name": entity_name, "tenant_id": tenant_id, "limit": limit}
+        params: dict[str, Any] = {
+            "entity_name": entity_name,
+            "tenant_id": tenant_id,
+            "limit": limit,
+        }
         if entity_type:
             params["entity_type"] = entity_type
         try:
             records = await self.query_cypher(query, params)
-            return [self._record_to_search_result(record, tenant_id=tenant_id) for record in records]
+            return [
+                self._record_to_search_result(record, tenant_id=tenant_id) for record in records
+            ]
         except Exception as exc:
             logger.error("Neo4j entity lookup query failed: %s", _safe_error(exc))
             return []
@@ -425,7 +433,9 @@ class Neo4jAdapter:
                 """.replace("__DEPTH__", str(depth)),
                 {"subject": subject_name, "object": object_name, "tenant_id": tenant_id},
             )
-            return [self._record_to_search_result(record, tenant_id=tenant_id) for record in records]
+            return [
+                self._record_to_search_result(record, tenant_id=tenant_id) for record in records
+            ]
         except Exception as exc:
             logger.error("Neo4j relation path query failed: %s", _safe_error(exc))
             return []
@@ -447,7 +457,11 @@ class Neo4jAdapter:
         RETURN DISTINCT related AS entity, r.relation_type AS relation
         LIMIT $limit
         """
-        params: dict[str, Any] = {"entity_name": entity_name, "tenant_id": tenant_id, "limit": limit}
+        params: dict[str, Any] = {
+            "entity_name": entity_name,
+            "tenant_id": tenant_id,
+            "limit": limit,
+        }
         if relation_type:
             params["relation_type"] = relation_type
         try:
@@ -611,7 +625,11 @@ class Neo4jAdapter:
             metadata.setdefault("raw_entity_type", entity_type_str)
             metadata.setdefault("canonical_label", entity_type_str)
             metadata.setdefault("normalization_reason", "dynamic_label_not_static_enum")
-        provenance = _provenance_from_read_metadata(metadata, default_confidence=metadata.get("confidence"))
+        provenance = _provenance_from_read_metadata(
+            metadata, default_confidence=metadata.get("confidence")
+        )
+        if provenance is not None:
+            metadata.setdefault("provenance", provenance.to_metadata())
         return Entity(
             id=self._record_uuid(data, "id"),
             tenant_id=str(data.get("tenant_id", "")),
@@ -620,7 +638,6 @@ class Neo4jAdapter:
             canonical_name=str(data.get("canonical_name") or data.get("name") or ""),
             entity_type=entity_type,
             description=cast(str | None, data.get("description")),
-            provenance=provenance,
             metadata=metadata,
         )
 
@@ -640,16 +657,21 @@ class Neo4jAdapter:
         provenance = _provenance_from_read_metadata(
             metadata, default_confidence=float(data.get("confidence", 1.0) or 1.0)
         )
+        if provenance is not None:
+            metadata.setdefault("provenance", provenance.to_metadata())
         return Relation(
             id=self._record_uuid(data, "id"),
             tenant_id=str(data.get("tenant_id", "")),
             document_id=_optional_uuid(data.get("document_id")),
             relation_type=relation_type,
-            subject_entity_id=self._record_uuid(subject or data, "subject_entity_id", fallback_key="id"),
-            object_entity_id=self._record_uuid(object_node or data, "object_entity_id", fallback_key="id"),
+            subject_entity_id=self._record_uuid(
+                subject or data, "subject_entity_id", fallback_key="id"
+            ),
+            object_entity_id=self._record_uuid(
+                object_node or data, "object_entity_id", fallback_key="id"
+            ),
             confidence=float(data.get("confidence", 1.0) or 1.0),
             source_parent_id=_optional_uuid(data.get("source_parent_id")),
-            provenance=provenance,
             metadata=metadata,
         )
 
@@ -663,7 +685,13 @@ class Neo4jAdapter:
 
 
 _ENTITY_UPDATE_FIELDS = {"name", "canonical_name", "description", "entity_type", "metadata"}
-_RELATION_UPDATE_FIELDS = {"relation_type", "confidence", "document_id", "source_parent_id", "metadata"}
+_RELATION_UPDATE_FIELDS = {
+    "relation_type",
+    "confidence",
+    "document_id",
+    "source_parent_id",
+    "metadata",
+}
 
 
 def _schema_statements() -> tuple[str, ...]:
@@ -676,12 +704,16 @@ def _schema_statements() -> tuple[str, ...]:
 
 
 def _entity_to_payload(entity: Entity, tenant_id: str) -> dict[str, Any]:
-    metadata = _provenance_metadata(entity.provenance, entity.metadata, entity_type="entity")
+    metadata = _provenance_metadata(
+        getattr(entity, "provenance", None), entity.metadata, entity_type="entity"
+    )
     return {
         "id": str(entity.id),
         "tenant_id": tenant_id,
         "document_id": str(entity.document_id) if entity.document_id else None,
-        "entity_type": entity.entity_type.value,
+        "entity_type": entity.entity_type.value
+        if hasattr(entity.entity_type, "value")
+        else str(entity.entity_type),
         "name": entity.name,
         "canonical_name": entity.canonical_name or entity.name,
         "description": entity.description,
@@ -691,7 +723,7 @@ def _entity_to_payload(entity: Entity, tenant_id: str) -> dict[str, Any]:
 
 def _relation_to_payload(relation: Relation, tenant_id: str) -> dict[str, Any]:
     metadata = _provenance_metadata(
-        relation.provenance,
+        getattr(relation, "provenance", None),
         relation.metadata,
         default_confidence=relation.confidence,
         entity_type="relation",
@@ -700,7 +732,9 @@ def _relation_to_payload(relation: Relation, tenant_id: str) -> dict[str, Any]:
         "id": str(relation.id),
         "tenant_id": tenant_id,
         "document_id": str(relation.document_id) if relation.document_id else None,
-        "relation_type": relation.relation_type.value,
+        "relation_type": relation.relation_type.value
+        if hasattr(relation.relation_type, "value")
+        else str(relation.relation_type),
         "subject_entity_id": str(relation.subject_entity_id),
         "object_entity_id": str(relation.object_entity_id),
         "confidence": relation.confidence,
@@ -720,9 +754,12 @@ def _provenance_metadata(
     if provenance is not None:
         return values | provenance.to_metadata()
     try:
-        return TripleProvenance.from_metadata(
-            values, default_confidence=default_confidence
-        ).to_metadata() | values
+        return (
+            TripleProvenance.from_metadata(
+                values, default_confidence=default_confidence
+            ).to_metadata()
+            | values
+        )
     except ValueError as exc:
         raise Neo4jAdapterError(f"{entity_type} graph writes require provenance metadata") from exc
 

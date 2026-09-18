@@ -29,6 +29,9 @@ def run_graph_check(*, tenant: str, collection: str | None) -> GovernanceReport:
 
 async def _run_graph_check(*, tenant: str, collection: str | None) -> GovernanceReport:
     async def collect(connection: Any) -> tuple[dict[str, int], list[GovernanceFinding]]:
+        schema_findings = await _required_table_findings(connection)
+        if schema_findings:
+            return _empty_counts(), _sort_findings(schema_findings)
         counts = await _graph_counts(connection, tenant, collection)
         code_counts = await _code_graph_counts(connection, tenant)
         counts.update(code_counts)
@@ -79,6 +82,57 @@ async def _run_graph_check(*, tenant: str, collection: str | None) -> Governance
             "collection_scoped": collection is not None,
         },
     )
+
+
+_REQUIRED_GRAPH_TABLES: tuple[str, ...] = (
+    "rag_documents",
+    "rag_child_chunks",
+    "rag_entities",
+    "rag_relations",
+    "rag_entity_mentions",
+    "rag_code_files",
+    "rag_code_modules",
+    "rag_code_symbols",
+    "rag_code_edges",
+)
+
+
+def _empty_counts() -> dict[str, int]:
+    return {
+        "entity_count": 0,
+        "relation_count": 0,
+        "mention_count": 0,
+        "code_file_count": 0,
+        "code_module_count": 0,
+        "code_symbol_count": 0,
+        "code_edge_count": 0,
+    }
+
+
+async def _required_table_findings(connection: Any) -> list[GovernanceFinding]:
+    rows = await fetch_read_only(
+        connection,
+        """
+        /* governance:graph_required_tables */
+        SELECT required.table_name
+        FROM unnest($1::text[]) AS required(table_name)
+        WHERE to_regclass('public.' || required.table_name) IS NULL
+        ORDER BY required.table_name
+        """,
+        list(_REQUIRED_GRAPH_TABLES),
+    )
+    return [
+        GovernanceFinding(
+            id=f"graph.schema.{row_value(row, 'table_name', 'unknown')}.missing",
+            severity="error",
+            code="GRAPH_CHECK_REQUIRED_TABLE_MISSING",
+            message="Graph integrity check requires a schema table that is absent",
+            resource_type="database_table",
+            resource_id=str(row_value(row, "table_name", "unknown")),
+            location={"schema": "public", "table": str(row_value(row, "table_name", "unknown"))},
+        )
+        for row in rows
+    ]
 
 
 async def _graph_counts(connection: Any, tenant: str, collection: str | None) -> dict[str, int]:

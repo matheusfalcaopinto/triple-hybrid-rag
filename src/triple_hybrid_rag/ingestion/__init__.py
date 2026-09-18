@@ -9,23 +9,35 @@ Provides document ingestion pipeline for the RAG system:
 - Deduplication and database storage
 """
 
-from triple_hybrid_rag.ingestion.loaders import (
-    DocumentLoader,
-    LoadedDocument,
-    PageContent,
-    detect_file_type,
-    FileType,
-)
-from triple_hybrid_rag.ingestion.ocr import (
-    OCRProcessor,
-    OCRResult,
-    OCRMode,
-    GundamTilingConfig,
-)
 from triple_hybrid_rag.ingestion.ingest import (
     Ingestor,
     IngestResult,
     IngestStats,
+)
+from triple_hybrid_rag.ingestion.loaders import (
+    DocumentLoader,
+    FileType,
+    LoadedDocument,
+    PageContent,
+    detect_file_type,
+)
+from triple_hybrid_rag.ingestion.obsidian import (
+    ObsidianParseRequest,
+    ObsidianSnapshotFile,
+    ObsidianVaultSnapshotManifest,
+    parse_obsidian_note,
+)
+from triple_hybrid_rag.ingestion.obsidian_sync import (
+    ObsidianSyncNote,
+    ObsidianSyncRequest,
+    ObsidianSyncResult,
+    ObsidianSyncService,
+)
+from triple_hybrid_rag.ingestion.ocr import (
+    GundamTilingConfig,
+    OCRMode,
+    OCRProcessor,
+    OCRResult,
 )
 
 __all__ = [
@@ -44,4 +56,13 @@ __all__ = [
     "Ingestor",
     "IngestResult",
     "IngestStats",
+    # Obsidian
+    "ObsidianParseRequest",
+    "ObsidianSnapshotFile",
+    "ObsidianVaultSnapshotManifest",
+    "ObsidianSyncNote",
+    "ObsidianSyncRequest",
+    "ObsidianSyncResult",
+    "ObsidianSyncService",
+    "parse_obsidian_note",
 ]

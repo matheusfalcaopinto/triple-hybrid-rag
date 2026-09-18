@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
+import pytest
+
 from triple_hybrid_rag.capabilities import CAPABILITY_REGISTRY, CapabilityLifecycle, GateStatus
 from triple_hybrid_rag.evaluation.harness import latest_gate_status, run_feature_eval
 
@@ -86,6 +88,7 @@ async def test_self_rag_reflection_happy_path_is_structured_and_grounded() -> No
         retrieve_fn=_retrieve_python,
         generate_fn=_generate_grounded,
         config=SelfRAGConfig(critique_threshold=0.6),
+        enable_reflection_checks=True,
     )
 
     result = await self_rag.generate_with_reflection("What is Python used for?")
@@ -104,9 +107,12 @@ async def test_self_rag_flags_low_relevance_and_hallucination_for_revision() -> 
         retrieve_fn=_retrieve_irrelevant,
         generate_fn=_generate_ungrounded,
         config=SelfRAGConfig(critique_threshold=0.8),
+        enable_reflection_checks=True,
     )
 
-    result = await self_rag.generate_with_reflection("What Python automation data analysis uses are supported?")
+    result = await self_rag.generate_with_reflection(
+        "What Python automation data analysis uses are supported?"
+    )
 
     reflection = result.metadata["reflection"]
     assert result.needs_revision is True
@@ -114,6 +120,35 @@ async def test_self_rag_flags_low_relevance_and_hallucination_for_revision() -> 
     assert reflection["factuality"]["passed"] is False
     assert reflection["relevance"]["passed"] is False
     assert reflection["hallucination"]["passed"] is False
+
+
+async def test_self_rag_default_critique_uses_legacy_generator_path() -> None:
+    prompts: list[str] = []
+
+    async def generate(prompt: str) -> str:
+        prompts.append(prompt)
+        if "requires retrieving" in prompt:
+            return "YES"
+        if "Rate the relevance" in prompt:
+            return "9"
+        if "Evaluate how well" in prompt:
+            return "FULLY_SUPPORTED"
+        if "Critique this response" in prompt:
+            return "Overall score: 9\nNo issues."
+        return "Python is a programming language used for automation and data analysis."
+
+    self_rag = SelfRAG(
+        retrieve_fn=_retrieve_python,
+        generate_fn=generate,
+        config=SelfRAGConfig(critique_threshold=0.8),
+    )
+
+    result = await self_rag.generate_with_reflection("What is Python used for?")
+
+    assert result.needs_revision is False
+    assert result.critique_score == 0.9
+    assert "reflection" not in result.metadata
+    assert any("Critique this response" in prompt for prompt in prompts)
 
 
 async def test_self_rag_critique_disabled_avoids_reflection_network_path() -> None:
@@ -209,14 +244,9 @@ def test_self_rag_capability_is_production_ready_with_evidence_metadata() -> Non
     assert capability.metadata["evidence_file"] == ".sisyphus/evidence/task-7.6-self-rag.txt"
 
 
-def test_self_rag_deterministic_feature_eval_publishes_answer_quality_gate() -> None:
-    metrics = run_feature_eval("self_rag", {"rag_self_rag_enabled": "true"})
-
-    assert metrics["pass"] is True
-    assert metrics["ndcg@5"] == 1.0
+def test_self_rag_feature_eval_requires_explicit_runtime_context() -> None:
     gate_status = latest_gate_status(self_rag_module.__dict__.get("_unused", ()) or [])
     assert gate_status == {}
 
-    from triple_hybrid_rag.evaluation.harness import published_eval_gates
-
-    assert latest_gate_status(published_eval_gates())["eval.self_rag.answer_quality"] == "passing"
+    with pytest.raises(ValueError, match="explicit runtime_context"):
+        run_feature_eval("self_rag", {"rag_self_rag_enabled": "true"})

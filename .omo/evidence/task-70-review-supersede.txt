@@ -1,3 +1,0 @@
-Command: uv run pytest tests/test_claim_chain_workflows.py::test_review_supersede_creates_one_audited_link -v
-Exit status: 0
-Observed summary: test_review_supersede_creates_one_audited_link passed; replay returned one audited supersedes chain with reviewer alice from workflow context.

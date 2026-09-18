@@ -1,39 +1,83 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import type { MutableRefObject } from 'react';
 import { useDatabase } from '../hooks/useApi';
+import { useTenant } from '../context/useTenant';
 import type { Document, Entity, DocumentDetails, ChunkDetail, EntityDetail, RelationDetail, DatabaseStats } from '../hooks/useApi';
 
 type Tab = 'documents' | 'entities';
 type DetailTab = 'chunks' | 'entities' | 'relations';
 
+type ExtractionActionState = {
+    status: 'submitting' | 'accepted' | 'failed';
+    message: string;
+    jobId?: string;
+    jobStatus?: string;
+};
+
 export function DatabaseBrowser() {
+    const { tenantId, subjectId } = useTenant();
+    return <DatabaseBrowserBody key={JSON.stringify([tenantId, subjectId])} />;
+}
+
+function DatabaseBrowserBody() {
     const [activeTab, setActiveTab] = useState<Tab>('documents');
-    const { loading, getStats, listDocuments, listEntities, deleteDocument, getDocumentDetails, downloadDocument } = useDatabase();
+    const { loading, getStats, listDocuments, listEntities, deleteDocument, getDocumentDetails, extractDocumentEntities, downloadDocument } = useDatabase();
     const [documents, setDocuments] = useState<Document[]>([]);
     const [entities, setEntities] = useState<Entity[]>([]);
     const [stats, setStats] = useState<DatabaseStats | null>(null);
     const [entityTypeFilter, setEntityTypeFilter] = useState<string>('');
     const [selectedDocs, setSelectedDocs] = useState<Set<string>>(new Set());
     const [deleting, setDeleting] = useState<string | null>(null);
-    
+    const [entityExtraction, setEntityExtraction] = useState<Record<string, ExtractionActionState>>({});
+
     // Document detail view state
     const [expandedDocId, setExpandedDocId] = useState<string | null>(null);
     const [documentDetails, setDocumentDetails] = useState<DocumentDetails | null>(null);
     const [detailsLoading, setDetailsLoading] = useState(false);
     const [activeDetailTab, setActiveDetailTab] = useState<DetailTab>('chunks');
+    const mountedRef = useRef(true);
+    const dataRequestRef = useRef(0);
+    const detailRequestRef = useRef(0);
+    const downloadControllersRef = useRef(new Set<AbortController>());
+    const extractionControllersRef = useRef(new Set<AbortController>());
+
+    useEffect(() => {
+        const downloadControllers = downloadControllersRef.current;
+        const extractionControllers = extractionControllersRef.current;
+        mountedRef.current = true;
+        return () => {
+            mountedRef.current = false;
+            dataRequestRef.current += 1;
+            detailRequestRef.current += 1;
+            downloadControllers.forEach(controller => controller.abort());
+            downloadControllers.clear();
+            extractionControllers.forEach(controller => controller.abort());
+            extractionControllers.clear();
+        };
+    }, []);
+
+    const requestIsCurrent = useCallback((requestId: number, ref: MutableRefObject<number>) => (
+        mountedRef.current && ref.current === requestId
+    ), []);
 
     const loadData = useCallback(async () => {
+        const requestId = dataRequestRef.current + 1;
+        dataRequestRef.current = requestId;
         const statsData = await getStats();
+        if (!requestIsCurrent(requestId, dataRequestRef)) return;
         if (statsData) setStats(statsData);
 
         if (activeTab === 'documents') {
             const docsData = await listDocuments(50, 0);
+            if (!requestIsCurrent(requestId, dataRequestRef)) return;
             if (docsData?.documents) setDocuments(docsData.documents);
         } else {
             const entitiesData = await listEntities(50, 0, entityTypeFilter || undefined);
+            if (!requestIsCurrent(requestId, dataRequestRef)) return;
             if (entitiesData?.entities) setEntities(entitiesData.entities);
         }
         setSelectedDocs(new Set());
-    }, [activeTab, entityTypeFilter, getStats, listDocuments, listEntities]);
+    }, [activeTab, entityTypeFilter, getStats, listDocuments, listEntities, requestIsCurrent]);
 
     useEffect(() => {
         loadData();
@@ -64,20 +108,23 @@ export function DatabaseBrowser() {
         setDeleting(docId);
         try {
             const result = await deleteDocument(docId);
+            if (!mountedRef.current) return;
             if (result?.status === 'deleted') {
                 if (expandedDocId === docId) {
                     setExpandedDocId(null);
                     setDocumentDetails(null);
+                    detailRequestRef.current += 1;
                 }
                 await loadData();
             } else {
                 alert(`Failed to delete document: ${result?.error || 'Unknown error'}`);
             }
         } catch (e) {
+            if (!mountedRef.current) return;
             const message = e instanceof Error ? e.message : 'Unknown error';
             alert(`Error: ${message}`);
         } finally {
-            setDeleting(null);
+            if (mountedRef.current) setDeleting(null);
         }
     };
 
@@ -90,39 +137,98 @@ export function DatabaseBrowser() {
         try {
             for (const docId of selectedDocs) {
                 await deleteDocument(docId);
+                if (!mountedRef.current) return;
             }
             setExpandedDocId(null);
             setDocumentDetails(null);
+            detailRequestRef.current += 1;
             await loadData();
         } catch (e) {
+            if (!mountedRef.current) return;
             const message = e instanceof Error ? e.message : 'Unknown error';
             alert(`Error: ${message}`);
         } finally {
-            setDeleting(null);
+            if (mountedRef.current) setDeleting(null);
         }
     };
 
     const handleExpandDocument = async (docId: string) => {
         if (expandedDocId === docId) {
             // Collapse
+            detailRequestRef.current += 1;
             setExpandedDocId(null);
             setDocumentDetails(null);
         } else {
             // Expand and load details
+            const requestId = detailRequestRef.current + 1;
+            detailRequestRef.current = requestId;
             setExpandedDocId(docId);
+            setDocumentDetails(null);
             setDetailsLoading(true);
             setActiveDetailTab('chunks');
             try {
                 const details = await getDocumentDetails(docId);
+                if (!requestIsCurrent(requestId, detailRequestRef)) return;
                 setDocumentDetails(details);
             } catch (e) {
+                if (!requestIsCurrent(requestId, detailRequestRef)) return;
                 console.error('Failed to load document details:', e);
                 setDocumentDetails(null);
             } finally {
-                setDetailsLoading(false);
+                if (requestIsCurrent(requestId, detailRequestRef)) setDetailsLoading(false);
             }
         }
     };
+
+
+    const refreshDocumentDetails = useCallback(async (docId: string) => {
+        const requestId = detailRequestRef.current + 1;
+        detailRequestRef.current = requestId;
+        setDetailsLoading(true);
+        try {
+            const details = await getDocumentDetails(docId);
+            if (!requestIsCurrent(requestId, detailRequestRef)) return;
+            setDocumentDetails(details);
+        } catch (e) {
+            if (!requestIsCurrent(requestId, detailRequestRef)) return;
+            console.error('Failed to refresh document details:', e);
+            setDocumentDetails(null);
+        } finally {
+            if (requestIsCurrent(requestId, detailRequestRef)) setDetailsLoading(false);
+        }
+    }, [getDocumentDetails, requestIsCurrent]);
+
+    const handleExtractEntities = useCallback(async (docId: string) => {
+        const controller = new AbortController();
+        extractionControllersRef.current.add(controller);
+        setEntityExtraction(previous => ({
+            ...previous,
+            [docId]: { status: 'submitting', message: 'Requesting entity extraction for this document…' },
+        }));
+        try {
+            const response = await extractDocumentEntities(docId, [], controller.signal);
+            if (!mountedRef.current || controller.signal.aborted) return;
+            setEntityExtraction(previous => ({
+                ...previous,
+                [docId]: {
+                    status: 'accepted',
+                    message: `Extraction job accepted (${response.status || 'pending'}).`,
+                    jobId: response.job_id,
+                    jobStatus: response.status,
+                },
+            }));
+            await loadData();
+        } catch (e) {
+            if (!mountedRef.current || controller.signal.aborted) return;
+            const message = e instanceof Error ? e.message : 'Entity extraction request failed';
+            setEntityExtraction(previous => ({
+                ...previous,
+                [docId]: { status: 'failed', message },
+            }));
+        } finally {
+            extractionControllersRef.current.delete(controller);
+        }
+    }, [extractDocumentEntities, loadData]);
 
     const entityTypes = [
         'PERSON',
@@ -151,8 +257,8 @@ export function DatabaseBrowser() {
         if (!expandedDocId) return null;
 
         return (
-            <div className="card" style={{ 
-                marginTop: 'var(--space-4)', 
+            <div className="card" style={{
+                marginTop: 'var(--space-4)',
                 borderLeft: '4px solid var(--color-accent)',
                 animation: 'fadeIn 0.2s ease-out'
             }}>
@@ -166,9 +272,9 @@ export function DatabaseBrowser() {
                 ) : documentDetails ? (
                     <>
                         {/* Header */}
-                        <div style={{ 
-                            display: 'flex', 
-                            justifyContent: 'space-between', 
+                        <div style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
                             alignItems: 'center',
                             marginBottom: 'var(--space-4)',
                             paddingBottom: 'var(--space-3)',
@@ -182,13 +288,48 @@ export function DatabaseBrowser() {
                                     {documentDetails.document.title} • {documentDetails.document.collection}
                                 </p>
                             </div>
-                            <button 
-                                className="btn btn-secondary btn-sm"
-                                onClick={() => { setExpandedDocId(null); setDocumentDetails(null); }}
-                            >
-                                ✕ Close
-                            </button>
+                            <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
+                                <button
+                                    className="btn btn-primary btn-sm"
+                                    onClick={() => { void handleExtractEntities(documentDetails.document.id); }}
+                                    disabled={entityExtraction[documentDetails.document.id]?.status === 'submitting'}
+                                    title="Extract entities for this document only"
+                                >
+                                    {entityExtraction[documentDetails.document.id]?.status === 'submitting' ? '⏳ Extracting…' : 'Extract entities'}
+                                </button>
+                                <button
+                                    className="btn btn-secondary btn-sm"
+                                    onClick={() => { void refreshDocumentDetails(documentDetails.document.id); }}
+                                >
+                                    Refresh details
+                                </button>
+                                <button
+                                    className="btn btn-secondary btn-sm"
+                                    onClick={() => { setExpandedDocId(null); setDocumentDetails(null); }}
+                                >
+                                    ✕ Close
+                                </button>
+                            </div>
                         </div>
+
+                        {entityExtraction[documentDetails.document.id] && (
+                            <div
+                                role="status"
+                                style={{
+                                    marginBottom: 'var(--space-3)',
+                                    padding: 'var(--space-2)',
+                                    borderRadius: 'var(--radius-md)',
+                                    backgroundColor: 'var(--color-bg-tertiary)',
+                                    color: entityExtraction[documentDetails.document.id].status === 'failed' ? 'var(--color-error)' : 'var(--color-text-secondary)',
+                                    fontSize: 'var(--text-sm)',
+                                }}
+                            >
+                                {entityExtraction[documentDetails.document.id].message}
+                                {entityExtraction[documentDetails.document.id].jobId && (
+                                    <span> Job: {entityExtraction[documentDetails.document.id].jobId}. Open the Ingestion page to follow processing.</span>
+                                )}
+                            </div>
+                        )}
 
                         {/* Stats */}
                         <div className="stats-grid" style={{ marginBottom: 'var(--space-4)', gridTemplateColumns: 'repeat(4, 1fr)' }}>
@@ -242,23 +383,23 @@ export function DatabaseBrowser() {
                                 ) : (
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
                                         {documentDetails.child_chunks.map((chunk: ChunkDetail, index: number) => (
-                                            <div 
-                                                key={chunk.id} 
-                                                style={{ 
+                                            <div
+                                                key={chunk.id}
+                                                style={{
                                                     padding: 'var(--space-3)',
                                                     backgroundColor: 'var(--color-bg-tertiary)',
                                                     borderRadius: 'var(--radius-md)',
                                                     border: '1px solid var(--color-border)'
                                                 }}
                                             >
-                                                <div style={{ 
-                                                    display: 'flex', 
-                                                    justifyContent: 'space-between', 
+                                                <div style={{
+                                                    display: 'flex',
+                                                    justifyContent: 'space-between',
                                                     alignItems: 'center',
                                                     marginBottom: 'var(--space-2)'
                                                 }}>
-                                                    <span style={{ 
-                                                        fontWeight: 600, 
+                                                    <span style={{
+                                                        fontWeight: 600,
                                                         fontSize: 'var(--text-sm)',
                                                         color: 'var(--color-accent)'
                                                     }}>
@@ -280,7 +421,7 @@ export function DatabaseBrowser() {
                                                         )}
                                                     </div>
                                                 </div>
-                                                <pre style={{ 
+                                                <pre style={{
                                                     margin: 0,
                                                     padding: 'var(--space-2)',
                                                     backgroundColor: 'var(--color-bg-primary)',
@@ -351,9 +492,9 @@ export function DatabaseBrowser() {
                                 ) : (
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                                         {documentDetails.relations.map((relation: RelationDetail) => (
-                                            <div 
+                                            <div
                                                 key={relation.id}
-                                                style={{ 
+                                                style={{
                                                     padding: 'var(--space-3)',
                                                     backgroundColor: 'var(--color-bg-tertiary)',
                                                     borderRadius: 'var(--radius-md)',
@@ -369,8 +510,8 @@ export function DatabaseBrowser() {
                                                     </span>
                                                     <strong>{relation.source.name}</strong>
                                                 </div>
-                                                <span style={{ 
-                                                    color: 'var(--color-accent)', 
+                                                <span style={{
+                                                    color: 'var(--color-accent)',
                                                     fontWeight: 600,
                                                     padding: '2px 8px',
                                                     backgroundColor: 'var(--color-bg-primary)',
@@ -386,10 +527,10 @@ export function DatabaseBrowser() {
                                                     <strong>{relation.target.name}</strong>
                                                 </div>
                                                 {relation.confidence && (
-                                                    <span style={{ 
-                                                        marginLeft: 'auto', 
-                                                        fontSize: 'var(--text-xs)', 
-                                                        color: 'var(--color-text-tertiary)' 
+                                                    <span style={{
+                                                        marginLeft: 'auto',
+                                                        fontSize: 'var(--text-xs)',
+                                                        color: 'var(--color-text-tertiary)'
                                                     }}>
                                                         {(relation.confidence * 100).toFixed(0)}% confidence
                                                     </span>
@@ -460,16 +601,16 @@ export function DatabaseBrowser() {
                 <div className="card">
                     {/* Bulk Actions */}
                     {documents.length > 0 && (
-                        <div style={{ 
-                            display: 'flex', 
-                            gap: 'var(--space-3)', 
+                        <div style={{
+                            display: 'flex',
+                            gap: 'var(--space-3)',
                             marginBottom: 'var(--space-4)',
                             alignItems: 'center',
                             padding: 'var(--space-3)',
                             backgroundColor: 'var(--color-bg-tertiary)',
                             borderRadius: 'var(--radius-md)'
                         }}>
-                            <button 
+                            <button
                                 className="btn btn-secondary btn-sm"
                                 onClick={loadData}
                                 disabled={loading}
@@ -477,7 +618,7 @@ export function DatabaseBrowser() {
                                 ↻ Refresh
                             </button>
                             {selectedDocs.size > 0 && (
-                                <button 
+                                <button
                                     className="btn btn-sm"
                                     style={{ backgroundColor: 'var(--color-error)', color: 'white' }}
                                     onClick={handleDeleteSelected}
@@ -510,8 +651,8 @@ export function DatabaseBrowser() {
                                 <thead>
                                     <tr>
                                         <th style={{ width: '40px' }}>
-                                            <input 
-                                                type="checkbox" 
+                                            <input
+                                                type="checkbox"
                                                 checked={selectedDocs.size === documents.length && documents.length > 0}
                                                 onChange={handleSelectAll}
                                             />
@@ -526,16 +667,16 @@ export function DatabaseBrowser() {
                                 </thead>
                                 <tbody>
                                     {documents.map((doc) => (
-                                        <tr 
+                                        <tr
                                             key={doc.id}
-                                            style={{ 
+                                            style={{
                                                 backgroundColor: expandedDocId === doc.id ? 'var(--color-bg-tertiary)' : undefined,
                                                 cursor: 'pointer'
                                             }}
                                         >
                                             <td onClick={(e) => e.stopPropagation()}>
-                                                <input 
-                                                    type="checkbox" 
+                                                <input
+                                                    type="checkbox"
                                                     checked={selectedDocs.has(doc.id)}
                                                     onChange={() => handleSelectDoc(doc.id)}
                                                 />
@@ -560,7 +701,7 @@ export function DatabaseBrowser() {
                                                 </span>
                                             </td>
                                             <td onClick={() => handleExpandDocument(doc.id)}>{doc.chunk_count}</td>
-                                            <td 
+                                            <td
                                                 onClick={() => handleExpandDocument(doc.id)}
                                                 style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-tertiary)' }}
                                             >
@@ -568,7 +709,7 @@ export function DatabaseBrowser() {
                                             </td>
                                             <td onClick={(e) => e.stopPropagation()}>
                                                 <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-                                                    <button 
+                                                    <button
                                                         className={`btn btn-sm ${expandedDocId === doc.id ? 'btn-primary' : 'btn-secondary'}`}
                                                         onClick={() => handleExpandDocument(doc.id)}
                                                         title="View document details"
@@ -576,12 +717,19 @@ export function DatabaseBrowser() {
                                                         👁
                                                     </button>
                                                     {doc.has_file && (
-                                                        <button 
+                                                        <button
                                                             className="btn btn-sm btn-secondary"
                                                             onClick={async () => {
-                                                                const downloaded = await downloadDocument(doc.id, doc.file_name);
-                                                                if (!downloaded) {
-                                                                    alert('Download failed or is unavailable for this tenant.');
+                                                                const controller = new AbortController();
+                                                                downloadControllersRef.current.add(controller);
+                                                                try {
+                                                                    const downloaded = await downloadDocument(doc.id, doc.file_name, controller.signal);
+                                                                    if (!mountedRef.current || controller.signal.aborted) return;
+                                                                    if (!downloaded) {
+                                                                        alert('Download failed or is unavailable for this tenant.');
+                                                                    }
+                                                                } finally {
+                                                                    downloadControllersRef.current.delete(controller);
                                                                 }
                                                             }}
                                                             title="Download original file"
@@ -589,10 +737,10 @@ export function DatabaseBrowser() {
                                                             ⬇
                                                         </button>
                                                     )}
-                                                    <button 
+                                                    <button
                                                         className="btn btn-sm"
-                                                        style={{ 
-                                                            backgroundColor: 'var(--color-error)', 
+                                                        style={{
+                                                            backgroundColor: 'var(--color-error)',
                                                             color: 'white',
                                                             opacity: deleting === doc.id ? 0.6 : 1
                                                         }}

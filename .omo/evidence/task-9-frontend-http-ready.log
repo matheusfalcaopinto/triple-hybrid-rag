@@ -1,5 +1,0 @@
-status= 200
-<!doctype html>
-<html lang="en">
-  <head>
-    <script type="module">import { injectIntoGlobalHook } from "/@react-refres

@@ -11,7 +11,9 @@ import pytest
 
 from triple_hybrid_rag.capabilities import CAPABILITY_REGISTRY, CapabilityLifecycle
 from triple_hybrid_rag.config import RAGConfig
-from triple_hybrid_rag.evaluation.harness import latest_gate_status, published_eval_gates, run_feature_eval
+from triple_hybrid_rag.evaluation.harness import (
+    run_feature_eval,
+)
 from triple_hybrid_rag.retrieval.context_compression import (
     CompressionConfig,
     CompressionStrategy,
@@ -96,7 +98,9 @@ def test_truncate_handles_single_oversized_sentence_without_network() -> None:
 
 def test_abstractive_without_provider_falls_back_to_extractive() -> None:
     compressor = ContextCompressor(
-        CompressionConfig(strategy=CompressionStrategy.ABSTRACTIVE, max_tokens=24, enable_cache=False)
+        CompressionConfig(
+            strategy=CompressionStrategy.ABSTRACTIVE, max_tokens=24, enable_cache=False
+        )
     )
 
     result = compressor.compress(_long_policy_text("refund"), "refund policy", max_tokens=24)
@@ -204,7 +208,10 @@ def test_config_and_capability_metadata_promote_context_compression() -> None:
     assert capability.metadata["ledger_feature_id"] == "17"
     assert capability.metadata["safe_default"] == "disabled_local_deterministic_extract_or_truncate"
     assert capability.metadata["eval_gate_evidence_status"] == "passing"
-    assert capability.metadata["evidence_file"] == ".sisyphus/evidence/task-7.10-context-compression.txt"
+    assert (
+        capability.metadata["evidence_file"]
+        == ".sisyphus/evidence/task-7.10-context-compression.txt"
+    )
 
 
 def test_invalid_context_compression_method_fails_validation() -> None:
@@ -212,14 +219,12 @@ def test_invalid_context_compression_method_fails_validation() -> None:
         RAGConfig(_env_file=None, rag_context_compression_method="hybrid")
 
 
-def test_run_feature_eval_publishes_context_compression_gate() -> None:
-    metrics = run_feature_eval(
-        "context_compression",
-        {"rag_context_compression_enabled": True, "rag_context_compression_method": "truncate"},
-    )
-
-    assert metrics["pass"] is True
-    assert latest_gate_status(published_eval_gates())["eval.context_compression.retrieval_quality"] == "passing"
+def test_run_feature_eval_requires_explicit_context_compression_runtime_context() -> None:
+    with pytest.raises(ValueError, match="explicit runtime_context"):
+        run_feature_eval(
+            "context_compression",
+            {"rag_context_compression_enabled": True, "rag_context_compression_method": "truncate"},
+        )
 
 
 class _Planner:
@@ -244,5 +249,7 @@ class _Planner:
 
 
 class _Fusion:
-    def fuse(self, *, semantic_results: list[SearchResult], top_k: int, **_kwargs: Any) -> list[SearchResult]:
+    def fuse(
+        self, *, semantic_results: list[SearchResult], top_k: int, **_kwargs: Any
+    ) -> list[SearchResult]:
         return semantic_results[:top_k]

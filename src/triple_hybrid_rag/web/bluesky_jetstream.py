@@ -13,6 +13,7 @@ endpoint URL is validated with SSRF-safe checks before any connection.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import importlib.util
 import ipaddress
@@ -23,13 +24,15 @@ from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
-from urllib.parse import urlparse, urlunparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from triple_hybrid_rag.config import RAGConfig
 
 logger = logging.getLogger(__name__)
 
-JETSTREAM_DEFAULT_ENDPOINT = "wss://jetstream1.us-east.bsky.network/subscribe"
+JETSTREAM_DEFAULT_ENDPOINT = (
+    "wss://jetstream.us-east.bsky.network/xrpc/network.bsky.jetstream.subscribeEvents"
+)
 JETSTREAM_BLOCKED_HOSTS = {
     "localhost",
     "metadata",
@@ -53,8 +56,7 @@ _WEBSOCKETS_AVAILABLE = _check_package_available("websockets")
 def _ensure_websockets() -> None:
     if not _WEBSOCKETS_AVAILABLE:
         raise RuntimeError(
-            "websockets is required for Bluesky Jetstream. "
-            "Install with: pip install websockets"
+            "websockets is required for Bluesky Jetstream. Install with: pip install websockets"
         )
 
 
@@ -87,6 +89,12 @@ class JetstreamCommit:
     operation: str
     collection: str
     record: JetstreamRecord | None
+    rkey: str = ""
+    rev: str = ""
+    cid: str = ""
+    seq: int | None = None
+    cursor: str | None = None
+    event_time: str | None = None
 
     @classmethod
     def from_payload(cls, payload: dict[str, Any]) -> JetstreamCommit | None:
@@ -97,11 +105,23 @@ class JetstreamCommit:
             record = JetstreamRecord.from_payload(record_payload)
         else:
             record = None
+        seq_value = payload.get("seq")
+        try:
+            seq = int(seq_value) if seq_value is not None else None
+        except (TypeError, ValueError):
+            seq = None
+        cursor_value = payload.get("cursor") or payload.get("time_us") or seq_value
         return cls(
             did=str(payload.get("did", "")),
             operation=str(payload.get("operation", "")),
             collection=str(payload.get("collection", "")),
             record=record,
+            rkey=str(payload.get("rkey", "")),
+            rev=str(payload.get("rev", "")),
+            cid=str(payload.get("cid", "")),
+            seq=seq,
+            cursor=str(cursor_value) if cursor_value is not None else None,
+            event_time=str(payload.get("time", "")) if payload.get("time") else None,
         )
 
 
@@ -115,9 +135,12 @@ class BlueskyPost:
     matched_topics: tuple[str, ...] = ()
     ingested_at: datetime | None = None
     checksum: str | None = None
+    source_uri: str | None = None
+    content_revision: str | None = None
+    cursor: str | None = None
 
     def compute_checksum(self) -> str:
-        material = f"{self.did}::{self.external_id}::{self.text[:200]}"
+        material = f"{self.did}::{self.external_id}::{self.content_revision or ''}::{self.text}"
         return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
@@ -302,9 +325,14 @@ class BlueskyJetstreamConsumer:
     ws_factory: Any | None = None
 
     _websocket: Any = field(default=None, init=False, repr=False)
-    _audit: BlueskyJetstreamAudit = field(default_factory=BlueskyJetstreamAudit, init=False, repr=False)
+    _audit: BlueskyJetstreamAudit = field(
+        default_factory=BlueskyJetstreamAudit, init=False, repr=False
+    )
     _running: bool = field(default=False, init=False, repr=False)
     _sequence: int = field(default=0, init=False, repr=False)
+    cursor: str | None = None
+    max_items: int | None = None
+    read_timeout_seconds: float | None = 30.0
 
     @property
     def is_enabled(self) -> bool:
@@ -321,27 +349,54 @@ class BlueskyJetstreamConsumer:
         return self._audit.to_dict()
 
     async def connect(self) -> None:
-        _validate_ws_endpoint(self.endpoint)
+        if self.config is not None and not self.is_enabled:
+            raise RuntimeError("Bluesky Jetstream is disabled by configuration")
+        endpoint = self.subscription_endpoint
         _ensure_websockets()
         if self.ws_factory is not None:
-            self._websocket = await self.ws_factory(self.endpoint)
+            self._websocket = await self.ws_factory(endpoint)
         else:
             import websockets
+            from websockets.typing import Subprotocol
 
-            self._websocket = await websockets.connect(self.endpoint)
+            self._websocket = await websockets.connect(
+                endpoint, subprotocols=[Subprotocol("xrpc.v1.json")]
+            )
         self._running = True
         self._audit.connected_at = datetime.now(UTC)
         logger.info(
             "bluesky_jetstream_connected endpoint=%s topics=%s",
-            self.endpoint,
+            endpoint,
             len(self.topics),
         )
 
-    async def consume(self) -> AsyncIterator[BlueskyPost]:
+    @property
+    def subscription_endpoint(self) -> str:
+        return _subscription_endpoint(
+            self.validated_endpoint,
+            collections=("app.bsky.feed.post",),
+            kinds=("commit",),
+            cursor=self.cursor,
+        )
+
+    async def consume(
+        self, *, max_items: int | None = None, read_timeout_seconds: float | None = None
+    ) -> AsyncIterator[BlueskyPost]:
         if self._websocket is None:
             raise RuntimeError("connect() must be called before consume()")
-        async for raw_message in self._websocket:
-            if not self._running:
+        yielded = 0
+        limit = max_items if max_items is not None else self.max_items
+        timeout = (
+            read_timeout_seconds if read_timeout_seconds is not None else self.read_timeout_seconds
+        )
+        while self._running:
+            if limit is not None and yielded >= limit:
+                break
+            try:
+                raw_message = await _recv_ws_message(self._websocket, timeout)
+            except StopAsyncIteration:
+                break
+            except TimeoutError:
                 break
             self._sequence += 1
             try:
@@ -352,6 +407,7 @@ class BlueskyJetstreamConsumer:
             post = self._parse_message(payload)
             if post is not None:
                 self._audit.posts_matched += 1
+                yielded += 1
                 yield post
         self._running = False
 
@@ -371,13 +427,23 @@ class BlueskyJetstreamConsumer:
         )
 
     def _parse_message(self, payload: dict[str, Any]) -> BlueskyPost | None:
-        kind = payload.get("kind")
-        if kind != "commit":
+        event = _event_payload(payload)
+        kind = event.get("kind") or _event_type_kind(event.get("$type"))
+        commit_candidate = event.get("commit")
+        commit_data: dict[str, Any]
+        if isinstance(commit_candidate, dict):
+            commit_data = commit_candidate
+        else:
+            commit_data = event
+        if kind != "commit" and "operation" not in commit_data:
             return None
-        commit_data = payload.get("commit")
-        if not isinstance(commit_data, dict):
-            return None
-        commit = JetstreamCommit.from_payload(commit_data)
+        merged_commit = {**commit_data}
+        for key in ("did", "seq", "cursor", "time_us", "time"):
+            if key in event and key not in merged_commit:
+                merged_commit[key] = event[key]
+        if "cursor" not in merged_commit and "cursor" in payload:
+            merged_commit["cursor"] = payload["cursor"]
+        commit = JetstreamCommit.from_payload(merged_commit)
         if commit is None:
             return None
         if commit.operation not in {"create", "update"}:
@@ -393,8 +459,15 @@ class BlueskyJetstreamConsumer:
         matched_topics = _matches_topics(text, self.topics)
         if self.topics and not matched_topics:
             return None
-        external_id = _sequence_hash(
-            commit.did, commit.operation, commit.record.created_at or "", self._sequence,
+        source_uri = _at_uri(commit.did, commit.collection, commit.rkey)
+        external_id = source_uri or _sequence_hash(
+            commit.did,
+            commit.operation,
+            commit.record.created_at or "",
+            self._sequence,
+        )
+        content_revision = (
+            commit.rev or commit.cid or hashlib.sha256(text.encode("utf-8")).hexdigest()
         )
         post = BlueskyPost(
             external_id=external_id,
@@ -404,6 +477,9 @@ class BlueskyJetstreamConsumer:
             langs=commit.record.langs,
             matched_topics=matched_topics,
             ingested_at=datetime.now(UTC),
+            source_uri=source_uri or external_id,
+            content_revision=content_revision,
+            cursor=commit.cursor,
         )
         return post
 
@@ -416,6 +492,56 @@ def _sequence_hash(*parts: object) -> str:
     return hashlib.sha256(material.encode("utf-8")).hexdigest()[:16]
 
 
+def _event_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    nested = payload.get("payload")
+    if isinstance(nested, dict):
+        return nested
+    return payload
+
+
+def _event_type_kind(value: Any) -> str | None:
+    text = str(value or "")
+    if text.endswith("#commit"):
+        return "commit"
+    if text.endswith("#identity"):
+        return "identity"
+    if text.endswith("#account"):
+        return "account"
+    if text.endswith("#sync"):
+        return "sync"
+    return None
+
+
+def _at_uri(did: str, collection: str, rkey: str) -> str | None:
+    if did and collection and rkey:
+        return f"at://{did}/{collection}/{rkey}"
+    return None
+
+
+def _subscription_endpoint(
+    endpoint: str, *, collections: Sequence[str], kinds: Sequence[str], cursor: str | None
+) -> str:
+    parsed = urlparse(endpoint)
+    query = parse_qsl(parsed.query, keep_blank_values=True)
+    query.extend(("collections", value) for value in collections if value)
+    query.extend(("kinds", value) for value in kinds if value)
+    if cursor:
+        query.append(("cursor", str(cursor)))
+    return urlunparse((parsed.scheme, parsed.netloc, parsed.path or "/", "", urlencode(query), ""))
+
+
+async def _recv_ws_message(websocket: Any, timeout: float | None) -> str:
+    recv = getattr(websocket, "recv", None)
+    if recv is not None:
+        if timeout is None:
+            return str(await recv())
+        return str(await asyncio.wait_for(recv(), timeout=timeout))
+    iterator = websocket.__aiter__()
+    if timeout is None:
+        return str(await iterator.__anext__())
+    return str(await asyncio.wait_for(iterator.__anext__(), timeout=timeout))
+
+
 # ── Public factory ────────────────────────────────────────────────────────────
 
 
@@ -424,6 +550,9 @@ def build_jetstream_consumer(
     endpoint: str = JETSTREAM_DEFAULT_ENDPOINT,
     topics: Sequence[str] = (),
     config: RAGConfig | None = None,
+    cursor: str | None = None,
+    max_items: int | None = None,
+    read_timeout_seconds: float | None = 30.0,
 ) -> BlueskyJetstreamConsumer:
     """Create a validated BlueskyJetstreamConsumer from configuration.
 
@@ -433,6 +562,9 @@ def build_jetstream_consumer(
         endpoint=endpoint,
         topics=tuple(str(t).strip() for t in topics if t),
         config=config,
+        cursor=cursor,
+        max_items=max_items,
+        read_timeout_seconds=read_timeout_seconds,
     )
 
 
@@ -449,6 +581,8 @@ __all__ = [
     "_check_package_available",
     "_ensure_websockets",
     "_extract_entities",
+    "_at_uri",
     "_matches_topics",
+    "_subscription_endpoint",
     "_validate_ws_endpoint",
 ]

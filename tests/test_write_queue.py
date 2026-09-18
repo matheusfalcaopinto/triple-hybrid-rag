@@ -2,11 +2,10 @@ from __future__ import annotations
 
 import asyncio
 import importlib.util
-import json
 import sys
 from datetime import datetime
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any, cast
 
 import pytest
@@ -23,7 +22,9 @@ def _load_write_queue_module() -> ModuleType:
         / "graph"
         / "write_queue.py"
     )
-    spec = importlib.util.spec_from_file_location("triple_hybrid_rag.graph.write_queue", module_path)
+    spec = importlib.util.spec_from_file_location(
+        "triple_hybrid_rag.graph.write_queue", module_path
+    )
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -219,37 +220,91 @@ def test_status_introspection_is_deterministic_for_empty_no_infra_queue() -> Non
         "completed_count": 0,
         "failed_count": 0,
         "total_count": 0,
+        "count_scope": "latest_distinct_operations",
+        "limit": None,
+        "truncated": False,
         "active_scopes": (),
         "entries": [],
     }
 
 
-def test_graph_write_queue_schema_is_additive_and_tenant_aware() -> None:
+class _NoopAsyncContext:
+    async def __aenter__(self) -> None:
+        return None
+
+    async def __aexit__(self, exc_type: object, exc: object, tb: object) -> None:
+        return None
+
+
+class _AcquireConnection:
+    def __init__(self, connection: object) -> None:
+        self.connection = connection
+
+    async def __aenter__(self) -> object:
+        return self.connection
+
+    async def __aexit__(self, exc_type: object, exc: object, tb: object) -> None:
+        return None
+
+
+class _SingleConnectionPool:
+    def __init__(self, connection: object) -> None:
+        self.connection = connection
+
+    def acquire(self) -> _AcquireConnection:
+        return _AcquireConnection(self.connection)
+
+
+def test_graph_write_queue_persistence_is_versioned_tenant_safe_v14_schema() -> None:
     schema = SCHEMA_PATH.read_text(encoding="utf-8")
+    migration = (SCHEMA_PATH.parent / "migrations" / "V014__graph_write_queue.sql").read_text(
+        encoding="utf-8"
+    )
 
-    assert "CREATE TABLE IF NOT EXISTS graph_write_queue" in schema
-    assert "tenant_id TEXT NOT NULL" in schema
-    assert "topic_id TEXT NOT NULL" in schema
-    assert "entity_id TEXT NOT NULL" in schema
-    assert "operation_type TEXT NOT NULL" in schema
-    assert "status TEXT NOT NULL DEFAULT 'pending'" in schema
-    assert "attempts INT NOT NULL DEFAULT 0" in schema
-    assert "CREATE INDEX IF NOT EXISTS graph_write_queue_scope_status_idx" in schema
-    assert "CREATE UNIQUE INDEX IF NOT EXISTS graph_write_queue_running_scope_uq" in schema
-    assert "ALTER TABLE graph_write_queue ENABLE ROW LEVEL SECURITY" in schema
+    for sql in (schema, migration):
+        assert "CREATE TABLE IF NOT EXISTS graph_write_queue" in sql
+        assert "tenant_id TEXT NOT NULL REFERENCES rag_tenants(id) ON DELETE CASCADE" in sql
+        assert "payload JSONB NOT NULL" in sql
+        assert "payload_hash TEXT NOT NULL" in sql
+        assert "fencing_version BIGINT NOT NULL DEFAULT 0" in sql
+        assert "ALTER TABLE graph_write_queue ENABLE ROW LEVEL SECURITY" in sql
+        assert "ALTER TABLE graph_write_queue FORCE ROW LEVEL SECURITY" in sql
+        assert "CREATE POLICY tenant_isolation ON graph_write_queue" in sql
+        normalized_sql = sql.replace(" ", "")
+        assert "current_setting('app.tenant_id',true)" in normalized_sql
+        assert (
+            "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE graph_write_queue TO thr_runtime" in sql
+        )
+        assert (
+            "GRANT USAGE, SELECT ON SEQUENCE graph_write_queue_sequence_id_seq TO thr_runtime"
+            in sql
+        )
+        assert "GRANT SELECT ON TABLE rag_schema_migrations TO thr_runtime" in sql
+
+    assert "graph_write_queue_claim_idx" in schema
+    assert "graph_write_queue_scope_idx" in schema
+    assert "graph_write_queue_status_idx" in schema
+    assert "V014__graph_write_queue.sql" in schema
 
 
-def test_cli_graph_queue_status_is_safe_and_deterministic(capsys: pytest.CaptureFixture[str]) -> None:
-    from triple_hybrid_rag import cli
+@pytest.mark.asyncio
+async def test_cli_graph_queue_status_is_safe_and_deterministic() -> None:
+    from triple_hybrid_rag.cli_graph import graph_queue_status_payload
 
-    original_argv = sys.argv
-    sys.argv = ["thr", "graph-queue-status", "--tenant", "tenant-a", "--json"]
-    try:
-        cli.main()
-    finally:
-        sys.argv = original_argv
+    class EmptyConnection:
+        def transaction(self) -> Any:
+            return _NoopAsyncContext()
 
-    payload = json.loads(capsys.readouterr().out)
+        async def execute(self, _query: str, *_args: Any) -> str:
+            return "SELECT 1"
+
+        async def fetch(self, _query: str, *_args: Any) -> list[dict[str, Any]]:
+            return []
+
+    payload = await graph_queue_status_payload(
+        SimpleNamespace(command="graph-queue-status", tenant="tenant-a", limit=100, json=True),
+        pool=_SingleConnectionPool(EmptyConnection()),
+    )
 
     assert payload == {
         "command": "graph-queue-status",
@@ -263,7 +318,10 @@ def test_cli_graph_queue_status_is_safe_and_deterministic(capsys: pytest.Capture
             "completed_count": 0,
             "failed_count": 0,
             "total_count": 0,
-            "active_scopes": [],
+            "count_scope": "latest_distinct_operations",
+            "limit": 100,
+            "truncated": False,
+            "active_scopes": (),
             "entries": [],
         },
     }

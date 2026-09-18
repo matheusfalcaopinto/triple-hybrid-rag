@@ -10,14 +10,16 @@ can implement the same method surface against the schema in ``database/schema.sq
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from asyncio import Lock
 from collections.abc import Iterable, Mapping, Sequence
 from contextlib import asynccontextmanager, nullcontext
-from dataclasses import dataclass, field
-from datetime import datetime
-from typing import Any
+from dataclasses import asdict, dataclass, field, is_dataclass, replace
+from datetime import UTC, datetime
+from enum import Enum
+from typing import Any, cast
 
 from triple_hybrid_rag.contracts import (
     ArtifactKind,
@@ -36,7 +38,9 @@ from triple_hybrid_rag.contracts import (
     PageArtifact,
     PageRange,
     QueryTrace,
+    QueryTraceStep,
     SpanOffsets,
+    TraceStepStatus,
 )
 
 
@@ -54,6 +58,7 @@ class CandidateFact:
     subject: str | None = None
     predicate: str | None = None
     object_value: str | None = None
+    occurrence_id: str | None = None
     evidence_links: list[EvidenceLink] = field(default_factory=list)
     created_at: datetime = field(default_factory=datetime.utcnow)
     metadata: dict[str, Any] = field(default_factory=dict)
@@ -132,7 +137,7 @@ class ProvenanceRepository:
         self._answer_citations: dict[tuple[str, str], Citation] = {}
         self._audit_events: dict[tuple[str, str], AuditEvent] = {}
         self._embeddings_by_owner: dict[tuple[str, ArtifactKind, str], list[str]] = {}
-        self._embeddings_by_model_dimension: dict[tuple[str, str, int], list[str]] = {}
+        self._embeddings_by_identity: dict[tuple[str, str, str, str, int, str], list[str]] = {}
         self._evidence_by_owner: dict[tuple[str, ArtifactKind, str], list[str]] = {}
         self._claim_links_by_owner: dict[tuple[str, str, str], list[str]] = {}
         self._claim_links_by_claim: dict[tuple[str, str], list[str]] = {}
@@ -204,11 +209,18 @@ class ProvenanceRepository:
             self._validate_embedding_artifact(embedding)
             self._embedding_artifacts[embedding.embedding_id] = embedding
             owner_key = (embedding.tenant_id, embedding.owner_type, embedding.owner_id)
-            model_key = (embedding.tenant_id, embedding.model_id, embedding.dimensions)
+            identity_key = _embedding_identity_key(
+                tenant_id=embedding.tenant_id,
+                provider=embedding.provider,
+                model_id=embedding.model_id,
+                model_revision=embedding.version,
+                dimensions=embedding.dimensions,
+                modality=_required_embedding_metadata(embedding, "modality"),
+            )
             self._append_unique(self._embeddings_by_owner, owner_key, embedding.embedding_id)
             self._append_unique(
-                self._embeddings_by_model_dimension,
-                model_key,
+                self._embeddings_by_identity,
+                identity_key,
                 embedding.embedding_id,
             )
 
@@ -232,14 +244,23 @@ class ProvenanceRepository:
         model_id: str,
         dimensions: int,
         top_k: int,
+        provider: str | None = None,
+        model_revision: str | None = None,
+        modality: str | None = None,
     ) -> list[EmbeddingSearchMatch]:
-        """Search matching embedding artifacts after fail-fast dimension validation."""
+        """Search matching embedding artifacts after fail-fast identity validation."""
 
         self.assert_query_dimensions(query_vector, expected_dimensions=dimensions)
-        self.embedding_scan_count += 1
-        embedding_ids = self._embeddings_by_model_dimension.get(
-            (tenant_id, model_id, dimensions), []
+        identity_key = _embedding_identity_key(
+            tenant_id=tenant_id,
+            provider=provider,
+            model_id=model_id,
+            model_revision=model_revision,
+            dimensions=dimensions,
+            modality=modality,
         )
+        self.embedding_scan_count += 1
+        embedding_ids = self._embeddings_by_identity.get(identity_key, [])
         matches = [
             EmbeddingSearchMatch(
                 embedding=self._embedding_artifacts[embedding_id],
@@ -720,61 +741,149 @@ class AsyncDBProvenanceRepository(ProvenanceRepository):
         self.pool = pool
 
     async def put_document_receipt(self, receipt: DocumentReceipt) -> None:
-        await super().put_document_receipt(receipt)
+        source_id = str(
+            receipt.metadata.get("source_id")
+            or hashlib.sha256(f"{receipt.tenant_id}:{receipt.source_uri}".encode()).hexdigest()
+        )
+        file_name = str(receipt.metadata.get("title") or receipt.source_uri.rsplit("/", 1)[-1])
+        collection = str(receipt.metadata.get("collection") or "general")
         async with _acquire_connection(self.pool) as conn:
-            await conn.execute(
-                """
-                INSERT INTO rag_documents (
-                    id, tenant_id, hash_sha256, file_name, file_path, mime_type,
-                    collection, title, ingestion_status, metadata
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb)
-                ON CONFLICT (tenant_id, hash_sha256) DO NOTHING
-                """,
-                receipt.document_id,
-                receipt.tenant_id,
-                receipt.checksum,
-                str(receipt.metadata.get("title") or receipt.source_uri.rsplit("/", 1)[-1]),
-                receipt.source_uri,
-                receipt.mime_type,
-                str(receipt.metadata.get("collection") or "general"),
-                receipt.metadata.get("title"),
-                receipt.status,
-                json.dumps(receipt.metadata),
-            )
-            await conn.execute(
-                """
-                INSERT INTO rag_document_receipts (
-                    document_id, tenant_id, source_uri, checksum, mime_type, language,
-                    version, status, access_policy_id, object_ref, metadata, created_at,
-                    updated_at
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12,
-                          TIMEZONE('utc', NOW()))
-                ON CONFLICT (document_id) DO UPDATE SET
-                    tenant_id = EXCLUDED.tenant_id,
-                    source_uri = EXCLUDED.source_uri,
-                    checksum = EXCLUDED.checksum,
-                    mime_type = EXCLUDED.mime_type,
-                    language = EXCLUDED.language,
-                    version = EXCLUDED.version,
-                    status = EXCLUDED.status,
-                    access_policy_id = EXCLUDED.access_policy_id,
-                    object_ref = EXCLUDED.object_ref,
-                    metadata = EXCLUDED.metadata,
-                    updated_at = EXCLUDED.updated_at
-                """,
-                receipt.document_id,
-                receipt.tenant_id,
-                receipt.source_uri,
-                receipt.checksum,
-                receipt.mime_type,
-                receipt.language,
-                receipt.version,
-                receipt.status,
-                receipt.access_policy_id,
-                receipt.object_ref,
-                json.dumps(receipt.metadata),
-                receipt.created_at,
-            )
+            async with _maybe_transaction(conn):
+                stored_checksum = await conn.fetchval(
+                    "SELECT hash_sha256 FROM rag_documents WHERE tenant_id=$1 AND id=$2::uuid",
+                    receipt.tenant_id,
+                    receipt.document_id,
+                )
+                if stored_checksum is not None and stored_checksum != receipt.checksum:
+                    raise ValueError("document_id already belongs to a different checksum")
+                stored_document_id = await conn.fetchval(
+                    """
+                    SELECT id FROM rag_documents WHERE tenant_id = $1 AND hash_sha256 = $2
+                    """,
+                    receipt.tenant_id,
+                    receipt.checksum,
+                )
+                if stored_document_id is None:
+                    stored_document_id = await conn.fetchval(
+                        """
+                        WITH inserted AS (
+                            INSERT INTO rag_documents (
+                                id, tenant_id, hash_sha256, file_name, file_path, mime_type,
+                                collection, title, ingestion_status, metadata
+                            ) VALUES (
+                                $1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb
+                            )
+                            ON CONFLICT (tenant_id, hash_sha256) DO UPDATE SET
+                                hash_sha256 = EXCLUDED.hash_sha256
+                            RETURNING id
+                        )
+                        SELECT id FROM inserted
+                        UNION ALL
+                        SELECT id FROM rag_documents WHERE tenant_id = $2 AND hash_sha256 = $3
+                        LIMIT 1
+                        """,
+                        receipt.document_id,
+                        receipt.tenant_id,
+                        receipt.checksum,
+                        file_name,
+                        receipt.source_uri,
+                        receipt.mime_type,
+                        collection,
+                        receipt.metadata.get("title"),
+                        receipt.status,
+                        json.dumps(receipt.metadata),
+                    )
+                if stored_document_id is None:
+                    raise RuntimeError("failed to resolve persisted document identity")
+                durable_receipt = replace(receipt, document_id=str(stored_document_id))
+                if durable_receipt.status == "completed":
+                    await conn.execute(
+                        """
+                        UPDATE rag_documents
+                        SET ingestion_status = 'completed',
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE tenant_id = $1 AND id = $2::uuid
+                        """,
+                        durable_receipt.tenant_id,
+                        durable_receipt.document_id,
+                    )
+                elif durable_receipt.status == "failed":
+                    await conn.execute(
+                        """
+                        UPDATE rag_documents
+                        SET ingestion_status = 'failed',
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE tenant_id = $1
+                          AND id = $2::uuid
+                          AND ingestion_status <> 'completed'
+                        """,
+                        durable_receipt.tenant_id,
+                        durable_receipt.document_id,
+                    )
+                await conn.execute(
+                    """
+                    INSERT INTO rag_document_collections (tenant_id, document_id, collection)
+                    VALUES ($1, $2::uuid, $3) ON CONFLICT DO NOTHING
+                    """,
+                    durable_receipt.tenant_id,
+                    durable_receipt.document_id,
+                    collection,
+                )
+                await conn.execute(
+                    """
+                    INSERT INTO rag_document_sources (
+                        tenant_id, document_id, source_id, source_kind, canonical_source,
+                        file_name, file_path, metadata
+                    ) VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8::jsonb)
+                    ON CONFLICT (tenant_id, document_id, source_id) DO UPDATE SET
+                        file_name = COALESCE(rag_document_sources.file_name, EXCLUDED.file_name),
+                        file_path = COALESCE(rag_document_sources.file_path, EXCLUDED.file_path),
+                        metadata = COALESCE(rag_document_sources.metadata, '{}'::jsonb)
+                            || EXCLUDED.metadata
+                    """,
+                    durable_receipt.tenant_id,
+                    durable_receipt.document_id,
+                    source_id,
+                    str(durable_receipt.metadata.get("source_kind") or "receipt"),
+                    durable_receipt.source_uri,
+                    file_name,
+                    durable_receipt.source_uri,
+                    json.dumps(durable_receipt.metadata),
+                )
+                await conn.execute(
+                    """
+                    INSERT INTO rag_document_receipts (
+                        document_id, tenant_id, source_uri, checksum, mime_type, language,
+                        version, status, access_policy_id, object_ref, metadata, created_at,
+                        updated_at
+                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12,
+                              TIMEZONE('utc', NOW()))
+                    ON CONFLICT (tenant_id, document_id) DO UPDATE SET
+                        source_uri = EXCLUDED.source_uri,
+                        checksum = EXCLUDED.checksum,
+                        mime_type = EXCLUDED.mime_type,
+                        language = EXCLUDED.language,
+                        version = EXCLUDED.version,
+                        status = EXCLUDED.status,
+                        access_policy_id = EXCLUDED.access_policy_id,
+                        object_ref = EXCLUDED.object_ref,
+                        metadata = EXCLUDED.metadata,
+                        updated_at = EXCLUDED.updated_at
+                    """,
+                    durable_receipt.document_id,
+                    durable_receipt.tenant_id,
+                    durable_receipt.source_uri,
+                    durable_receipt.checksum,
+                    durable_receipt.mime_type,
+                    durable_receipt.language,
+                    durable_receipt.version,
+                    durable_receipt.status,
+                    durable_receipt.access_policy_id,
+                    durable_receipt.object_ref,
+                    json.dumps(durable_receipt.metadata),
+                    _db_timestamp_without_timezone(durable_receipt.created_at),
+                )
+        await super().put_document_receipt(durable_receipt)
 
     async def get_document_receipt(
         self, tenant_id: str, document_id: str
@@ -819,33 +928,225 @@ class AsyncDBProvenanceRepository(ProvenanceRepository):
         receipts = await self.get_document_receipts_by_checksum(tenant_id, checksum)
         return receipts[-1] if receipts else None
 
+    async def put_page_artifact(self, artifact: PageArtifact) -> None:
+        async with _acquire_connection(self.pool) as conn:
+            await conn.execute(
+                """
+                INSERT INTO rag_page_artifacts (
+                    tenant_id, artifact_id, document_id, payload, created_at
+                ) VALUES ($1, $2, $3::uuid, $4::jsonb, $5)
+                ON CONFLICT (tenant_id, artifact_id) DO UPDATE SET
+                    document_id = EXCLUDED.document_id,
+                    payload = EXCLUDED.payload
+                """,
+                artifact.tenant_id,
+                artifact.artifact_id,
+                artifact.document_id,
+                json.dumps(_contract_payload(artifact)),
+                artifact.created_at,
+            )
+
+        await super().put_page_artifact(artifact)
+
+    async def get_page_artifact(self, tenant_id: str, artifact_id: str) -> PageArtifact | None:
+        in_memory = await super().get_page_artifact(tenant_id, artifact_id)
+        if in_memory is not None:
+            return in_memory
+        async with _acquire_connection(self.pool) as conn:
+            row = await conn.fetchrow(
+                """
+                SELECT payload
+                FROM rag_page_artifacts
+                WHERE tenant_id = $1 AND artifact_id = $2
+                """,
+                tenant_id,
+                artifact_id,
+            )
+        return _page_artifact_from_payload(row["payload"] if row else None)
+
+    async def put_chunk_artifact(self, artifact: ChunkArtifact) -> None:
+        occurrence_id = artifact.metadata.get("occurrence_id")
+        async with _acquire_connection(self.pool) as conn:
+            await conn.execute(
+                """
+                INSERT INTO rag_chunk_artifacts (
+                    tenant_id, chunk_id, document_id, occurrence_id, payload, created_at
+                ) VALUES ($1, $2, $3::uuid, $4::uuid, $5::jsonb, CURRENT_TIMESTAMP)
+                ON CONFLICT (tenant_id, chunk_id) DO UPDATE SET
+                    document_id = EXCLUDED.document_id,
+                    occurrence_id = EXCLUDED.occurrence_id,
+                    payload = EXCLUDED.payload
+                """,
+                artifact.tenant_id,
+                artifact.chunk_id,
+                artifact.document_id,
+                str(occurrence_id) if occurrence_id else None,
+                json.dumps(_contract_payload(artifact)),
+            )
+
+        await super().put_chunk_artifact(artifact)
+
+    async def get_chunk_artifact(self, tenant_id: str, chunk_id: str) -> ChunkArtifact | None:
+        in_memory = await super().get_chunk_artifact(tenant_id, chunk_id)
+        if in_memory is not None:
+            return in_memory
+        async with _acquire_connection(self.pool) as conn:
+            row = await conn.fetchrow(
+                """
+                SELECT payload
+                FROM rag_chunk_artifacts
+                WHERE tenant_id = $1 AND chunk_id = $2
+                """,
+                tenant_id,
+                chunk_id,
+            )
+        return _chunk_artifact_from_payload(row["payload"] if row else None)
+
+    async def upsert_embeddings(self, embeddings: Sequence[EmbeddingArtifact]) -> None:
+        async with _acquire_connection(self.pool) as conn:
+            for embedding in embeddings:
+                content_hash = _required_embedding_metadata(embedding, "content_hash")
+                modality = _required_embedding_metadata(embedding, "modality")
+                await conn.execute(
+                    """
+                    INSERT INTO rag_embedding_artifacts (
+                        tenant_id, embedding_id, chunk_id, content_hash, provider, model_id,
+                        model_revision, dimensions, modality, payload, created_at
+                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11)
+                    ON CONFLICT (tenant_id, embedding_id) DO UPDATE SET
+                        chunk_id = EXCLUDED.chunk_id,
+                        content_hash = EXCLUDED.content_hash,
+                        provider = EXCLUDED.provider,
+                        model_id = EXCLUDED.model_id,
+                        model_revision = EXCLUDED.model_revision,
+                        dimensions = EXCLUDED.dimensions,
+                        modality = EXCLUDED.modality,
+                        payload = EXCLUDED.payload
+                    """,
+                    embedding.tenant_id,
+                    embedding.embedding_id,
+                    embedding.chunk_id or embedding.owner_id,
+                    content_hash,
+                    embedding.provider,
+                    embedding.model_id,
+                    embedding.version,
+                    embedding.dimensions,
+                    modality,
+                    json.dumps(_contract_payload(embedding)),
+                    embedding.created_at,
+                )
+
+        await super().upsert_embeddings(embeddings)
+
+    async def get_embeddings_for_owner(
+        self,
+        *,
+        tenant_id: str,
+        owner_type: ArtifactKind,
+        owner_id: str,
+    ) -> list[EmbeddingArtifact]:
+        in_memory = await super().get_embeddings_for_owner(
+            tenant_id=tenant_id, owner_type=owner_type, owner_id=owner_id
+        )
+        if in_memory:
+            return in_memory
+        async with _acquire_connection(self.pool) as conn:
+            rows = await conn.fetch(
+                """
+                SELECT payload
+                FROM rag_embedding_artifacts
+                WHERE tenant_id = $1
+                  AND payload->>'owner_type' = $2
+                  AND payload->>'owner_id' = $3
+                ORDER BY created_at ASC, embedding_id ASC
+                """,
+                tenant_id,
+                owner_type.value,
+                owner_id,
+            )
+        return [embedding for row in rows if (embedding := _embedding_from_payload(row["payload"]))]
+
+    async def search_embeddings(
+        self,
+        query_vector: Sequence[float],
+        *,
+        tenant_id: str,
+        model_id: str,
+        dimensions: int,
+        top_k: int,
+        provider: str | None = None,
+        model_revision: str | None = None,
+        modality: str | None = None,
+    ) -> list[EmbeddingSearchMatch]:
+        self.assert_query_dimensions(query_vector, expected_dimensions=dimensions)
+        identity_key = _embedding_identity_key(
+            tenant_id=tenant_id,
+            provider=provider,
+            model_id=model_id,
+            model_revision=model_revision,
+            dimensions=dimensions,
+            modality=modality,
+        )
+        async with _acquire_connection(self.pool) as conn:
+            rows = await conn.fetch(
+                """
+                SELECT payload
+                FROM rag_embedding_artifacts
+                WHERE tenant_id = $1
+                  AND provider = $2
+                  AND model_id = $3
+                  AND model_revision = $4
+                  AND dimensions = $5
+                  AND modality = $6
+                """,
+                identity_key[0],
+                identity_key[1],
+                identity_key[2],
+                identity_key[3],
+                identity_key[4],
+                identity_key[5],
+            )
+        self.embedding_scan_count += 1
+        matches = [
+            EmbeddingSearchMatch(
+                embedding=embedding,
+                score=self._cosine_similarity(query_vector, embedding.vector),
+            )
+            for row in rows
+            if (embedding := _embedding_from_payload(row["payload"])) is not None
+            and embedding.vector is not None
+        ]
+        return sorted(matches, key=lambda match: match.score, reverse=True)[:top_k]
+
     async def put_evidence_link(self, evidence: EvidenceLink) -> None:
-        await super().put_evidence_link(evidence)
         offsets = evidence.span_offsets
         async with _acquire_connection(self.pool) as conn:
             await conn.execute(
                 """
                 INSERT INTO rag_evidence_links (
-                    evidence_id, tenant_id, owner_type, owner_id, document_id, chunk_id,
-                    page_start, page_end, char_start, char_end, weight, extractor_id,
-                    model_id, provider, provider_version, citation_label, metadata
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-                          $14, $15, $16, $17::jsonb)
-                ON CONFLICT (evidence_id) DO UPDATE SET
+                    tenant_id, evidence_id, owner_type, owner_public_id, document_id,
+                    chunk_id, occurrence_id, page_start, page_end, char_start, char_end,
+                    weight, extractor_id, model_id, provider, provider_version,
+                    citation_label, metadata
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7::uuid, $8, $9, $10, $11, $12, $13,
+                          $14, $15, $16, $17, $18::jsonb)
+                ON CONFLICT (tenant_id, evidence_id) DO UPDATE SET
                     owner_type = EXCLUDED.owner_type,
-                    owner_id = EXCLUDED.owner_id,
+                    owner_public_id = EXCLUDED.owner_public_id,
+                    occurrence_id = EXCLUDED.occurrence_id,
                     page_start = EXCLUDED.page_start,
                     page_end = EXCLUDED.page_end,
                     char_start = EXCLUDED.char_start,
                     char_end = EXCLUDED.char_end,
                     metadata = EXCLUDED.metadata
                 """,
-                evidence.evidence_id,
                 evidence.tenant_id,
+                evidence.evidence_id,
                 evidence.owner_type.value,
                 evidence.owner_id,
                 evidence.document_id,
                 evidence.chunk_id,
+                evidence.occurrence_id,
                 offsets.page_start,
                 offsets.page_end,
                 offsets.char_start,
@@ -859,9 +1160,17 @@ class AsyncDBProvenanceRepository(ProvenanceRepository):
                 json.dumps(evidence.metadata),
             )
 
+        await super().put_evidence_link(evidence)
+
     async def put_claim(self, claim: Claim) -> None:
-        await super().put_claim(claim)
         async with _acquire_connection(self.pool) as conn:
+            await validate_claim_occurrence_reference(
+                conn,
+                tenant_id=claim.tenant_id,
+                occurrence_id=claim.occurrence_id,
+                document_id=claim.source_document_id,
+                chunk_id=claim.source_chunk_id,
+            )
             await conn.execute(
                 """
                 INSERT INTO rag_claims (
@@ -869,13 +1178,14 @@ class AsyncDBProvenanceRepository(ProvenanceRepository):
                     source_chunk_id, source_span_id, evidence_ids, source_checksum, extractor_id,
                     extractor_version, compiler_model, model_id, provider, provider_version,
                     extraction_strategy, confidence, review_status, supersedes_claim_id,
-                    contradicts_claim_id, metadata, created_at, updated_at
+                    contradicts_claim_id, metadata, created_at, updated_at, occurrence_id
                 ) VALUES ($1, $2, $3, $4, $5::uuid, $6::uuid, $7, $8::text[], $9, $10,
                           $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21::jsonb,
-                          $22, $23)
-                ON CONFLICT (claim_id) DO UPDATE SET
+                          $22, $23, $24::uuid)
+                ON CONFLICT (tenant_id, claim_id) DO UPDATE SET
                     claim_text = EXCLUDED.claim_text,
                     normalized_claim_text = EXCLUDED.normalized_claim_text,
+                    occurrence_id = EXCLUDED.occurrence_id,
                     evidence_ids = EXCLUDED.evidence_ids,
                     confidence = EXCLUDED.confidence,
                     review_status = EXCLUDED.review_status,
@@ -907,7 +1217,10 @@ class AsyncDBProvenanceRepository(ProvenanceRepository):
                 json.dumps(claim.metadata),
                 claim.created_at,
                 claim.updated_at,
+                claim.occurrence_id,
             )
+
+        await super().put_claim(claim)
 
     async def get_claim(self, tenant_id: str, claim_id: str) -> Claim | None:
         in_memory = await super().get_claim(tenant_id, claim_id)
@@ -1030,7 +1343,7 @@ class AsyncDBProvenanceRepository(ProvenanceRepository):
                         event_id, tenant_id, actor, action, resource_type, resource_id,
                         outcome, metadata, created_at
                     ) VALUES ($1, $2, $3, $4, 'answer', $5, $6, $7::jsonb, $8)
-                    ON CONFLICT (event_id) DO NOTHING
+                    ON CONFLICT (tenant_id, event_id) DO NOTHING
                     """,
                     _claim_chain_audit_event_id(source_event_id),
                     tenant_id,
@@ -1103,7 +1416,7 @@ class AsyncDBProvenanceRepository(ProvenanceRepository):
                     """
                     UPDATE rag_claims
                     SET metadata = COALESCE(metadata, '{}'::jsonb) || $3::jsonb,
-                        updated_at = TIMEZONE('utc', NOW())
+                        updated_at = CURRENT_TIMESTAMP
                     WHERE tenant_id = $1 AND claim_id = $2
                     """,
                     tenant_id,
@@ -1115,7 +1428,7 @@ class AsyncDBProvenanceRepository(ProvenanceRepository):
                 INSERT INTO rag_audit_events (
                     event_id, tenant_id, actor, action, resource_type, resource_id, outcome, metadata
                 ) VALUES ($1, $2, $3, 'claim_invalidated', 'answer', $4, 'invalidated', $5::jsonb)
-                ON CONFLICT (event_id) DO NOTHING
+                ON CONFLICT (tenant_id, event_id) DO NOTHING
                 """,
                     source_event_id,
                     tenant_id,
@@ -1193,10 +1506,10 @@ class AsyncDBProvenanceRepository(ProvenanceRepository):
             await conn.execute(
                 """
                 INSERT INTO rag_claim_links (
-                    link_id, tenant_id, owner_type, owner_id, claim_id, link_type, weight, metadata,
-                    created_at
+                    link_id, tenant_id, owner_type, owner_id, public_claim_id, link_type, weight,
+                    metadata, created_at
                 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9)
-                ON CONFLICT (link_id) DO UPDATE SET
+                ON CONFLICT (tenant_id, link_id) DO UPDATE SET
                     weight = EXCLUDED.weight,
                     metadata = EXCLUDED.metadata
                 """,
@@ -1211,6 +1524,299 @@ class AsyncDBProvenanceRepository(ProvenanceRepository):
                 link.created_at,
             )
         return link
+
+    async def evidence_for_owner(
+        self,
+        *,
+        tenant_id: str,
+        owner_type: ArtifactKind,
+        owner_id: str,
+    ) -> list[EvidenceLink]:
+        in_memory = await super().evidence_for_owner(
+            tenant_id=tenant_id, owner_type=owner_type, owner_id=owner_id
+        )
+        if in_memory:
+            return in_memory
+        async with _acquire_connection(self.pool) as conn:
+            rows = await conn.fetch(
+                """
+                SELECT evidence_id, tenant_id, owner_type, owner_public_id, document_id, chunk_id,
+                       occurrence_id, page_start, page_end, char_start, char_end, weight, extractor_id,
+                       model_id, provider, provider_version, citation_label, metadata, created_at
+                FROM rag_evidence_links
+                WHERE tenant_id = $1 AND owner_type = $2 AND owner_public_id = $3
+                ORDER BY created_at ASC, evidence_id ASC
+                """,
+                tenant_id,
+                owner_type.value,
+                owner_id,
+            )
+        return [evidence for row in rows if (evidence := _evidence_from_row(row)) is not None]
+
+    async def put_candidate_fact(self, fact: CandidateFact) -> None:
+        async with _acquire_connection(self.pool) as conn:
+            async with _maybe_transaction(conn):
+                await conn.execute(
+                    """
+                    INSERT INTO rag_candidate_facts (
+                        tenant_id, fact_id, document_id, chunk_id, subject, predicate, object_value,
+                        confidence, extractor_id, status, occurrence_id, owner_id, fact_text,
+                        evidence_ids, metadata, created_at, updated_at
+                    ) VALUES (
+                        $1, $2::uuid, $3::uuid, $4::uuid, $5, $6, $7, $8, $9,
+                        'candidate_pending', $10::uuid, $11, $12, $13::text[], $14::jsonb, $15,
+                        CURRENT_TIMESTAMP
+                    )
+                    ON CONFLICT (tenant_id, fact_id) DO UPDATE SET
+                        document_id = EXCLUDED.document_id,
+                        chunk_id = EXCLUDED.chunk_id,
+                        subject = EXCLUDED.subject,
+                        predicate = EXCLUDED.predicate,
+                        object_value = EXCLUDED.object_value,
+                        confidence = EXCLUDED.confidence,
+                        extractor_id = EXCLUDED.extractor_id,
+                        occurrence_id = EXCLUDED.occurrence_id,
+                        owner_id = EXCLUDED.owner_id,
+                        fact_text = EXCLUDED.fact_text,
+                        evidence_ids = EXCLUDED.evidence_ids,
+                        metadata = EXCLUDED.metadata,
+                        updated_at = EXCLUDED.updated_at
+                    """,
+                    fact.tenant_id,
+                    fact.fact_id,
+                    fact.document_id,
+                    _fact_chunk_id(fact),
+                    fact.subject or fact.fact_text,
+                    fact.predicate or "unknown",
+                    fact.object_value or fact.fact_text,
+                    fact.confidence,
+                    fact.extractor_id,
+                    fact.occurrence_id,
+                    fact.owner_id,
+                    fact.fact_text,
+                    [evidence.evidence_id for evidence in fact.evidence_links],
+                    json.dumps(_candidate_fact_payload(fact)),
+                    fact.created_at,
+                )
+
+        await super().put_candidate_fact(fact)
+
+    async def get_candidate_fact(self, tenant_id: str, fact_id: str) -> CandidateFact | None:
+        in_memory = await super().get_candidate_fact(tenant_id, fact_id)
+        if in_memory is not None:
+            return in_memory
+        async with _acquire_connection(self.pool) as conn:
+            row = await conn.fetchrow(
+                """
+                SELECT fact_id, tenant_id, document_id, chunk_id, subject, predicate, object_value,
+                       confidence, extractor_id, occurrence_id, owner_id, fact_text, evidence_ids,
+                       metadata, created_at
+                FROM rag_candidate_facts
+                WHERE tenant_id = $1 AND fact_id = $2::uuid
+                """,
+                tenant_id,
+                fact_id,
+            )
+        return _candidate_fact_from_row(row)
+
+    async def put_answer_citation(self, citation: Citation) -> None:
+        trace_id = citation.metadata.get("trace_id")
+        async with _acquire_connection(self.pool) as conn:
+            async with _maybe_transaction(conn):
+                await conn.execute(
+                    """
+                    INSERT INTO rag_answer_citations (
+                        tenant_id, citation_id, query_trace_id, citation_label, text_snippet,
+                        span_start, span_end, metadata, occurrence_id, document_id, chunk_id,
+                        label, trace_id, evidence_ids, created_at
+                    ) VALUES (
+                        $1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::uuid, $10::uuid,
+                        $11::uuid, $12, $13, $14::text[], $15
+                    )
+                    ON CONFLICT (tenant_id, citation_id) DO UPDATE SET
+                        query_trace_id = EXCLUDED.query_trace_id,
+                        citation_label = EXCLUDED.citation_label,
+                        text_snippet = EXCLUDED.text_snippet,
+                        span_start = EXCLUDED.span_start,
+                        span_end = EXCLUDED.span_end,
+                        metadata = EXCLUDED.metadata,
+                        occurrence_id = EXCLUDED.occurrence_id,
+                        document_id = EXCLUDED.document_id,
+                        chunk_id = EXCLUDED.chunk_id,
+                        label = EXCLUDED.label,
+                        trace_id = EXCLUDED.trace_id,
+                        evidence_ids = EXCLUDED.evidence_ids
+                    """,
+                    citation.tenant_id,
+                    citation.citation_id,
+                    str(trace_id) if trace_id else None,
+                    citation.label,
+                    citation.quoted_text,
+                    citation.page_range.page_start,
+                    citation.page_range.page_end,
+                    json.dumps(_citation_payload(citation)),
+                    citation.occurrence_id,
+                    citation.document_id,
+                    citation.chunk_id,
+                    citation.label,
+                    str(trace_id) if trace_id else None,
+                    [evidence.evidence_id for evidence in citation.evidence_links],
+                    citation.created_at,
+                )
+
+        await super().put_answer_citation(citation)
+
+    async def get_answer_citation(self, tenant_id: str, citation_id: str) -> Citation | None:
+        in_memory = await super().get_answer_citation(tenant_id, citation_id)
+        if in_memory is not None:
+            return in_memory
+        async with _acquire_connection(self.pool) as conn:
+            row = await conn.fetchrow(
+                """
+                SELECT citation_id, tenant_id, label, citation_label, evidence_ids, document_id,
+                       chunk_id, occurrence_id, span_start, span_end, text_snippet, metadata,
+                       created_at
+                FROM rag_answer_citations
+                WHERE tenant_id = $1 AND citation_id = $2
+                """,
+                tenant_id,
+                citation_id,
+            )
+        return _citation_from_row(row)
+
+    async def record_query_trace(self, trace: QueryTrace) -> None:
+        payload = _query_trace_payload(trace)
+        async with _acquire_connection(self.pool) as conn:
+            async with _maybe_transaction(conn):
+                existing = await conn.fetchrow(
+                    """
+                    SELECT id
+                    FROM rag_query_traces
+                    WHERE tenant_id = $1 AND trace_id = $2
+                    ORDER BY created_at DESC
+                    LIMIT 1
+                    """,
+                    trace.tenant_id,
+                    trace.trace_id,
+                )
+                if existing is None:
+                    await conn.execute(
+                        """
+                        INSERT INTO rag_query_traces (
+                            trace_id, tenant_id, query_text, collection, top_k, results_json,
+                            provider_metadata, created_at
+                        ) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8)
+                        """,
+                        trace.trace_id,
+                        trace.tenant_id,
+                        trace.query,
+                        trace.metadata.get("collection"),
+                        int(trace.metadata.get("top_k") or 10),
+                        json.dumps(
+                            {
+                                "steps": payload["steps"],
+                                "citations": payload["citations"],
+                            }
+                        ),
+                        json.dumps(
+                            {
+                                "metadata": payload["metadata"],
+                                "payload": payload,
+                            }
+                        ),
+                        trace.created_at,
+                    )
+                    return
+                await conn.execute(
+                    """
+                    UPDATE rag_query_traces
+                    SET query_text = $3,
+                        collection = $4,
+                        top_k = $5,
+                        results_json = $6::jsonb,
+                        provider_metadata = $7::jsonb
+                    WHERE id = $8 AND tenant_id = $1 AND trace_id = $2
+                    """,
+                    trace.tenant_id,
+                    trace.trace_id,
+                    trace.query,
+                    trace.metadata.get("collection"),
+                    int(trace.metadata.get("top_k") or 10),
+                    json.dumps(
+                        {
+                            "steps": payload["steps"],
+                            "citations": payload["citations"],
+                        }
+                    ),
+                    json.dumps({"metadata": payload["metadata"], "payload": payload}),
+                    existing["id"],
+                )
+
+        await super().record_query_trace(trace)
+
+    async def get_query_trace(self, tenant_id: str, trace_id: str) -> QueryTrace | None:
+        in_memory = await super().get_query_trace(tenant_id, trace_id)
+        if in_memory is not None:
+            return in_memory
+        async with _acquire_connection(self.pool) as conn:
+            row = await conn.fetchrow(
+                """
+                SELECT trace_id, tenant_id, query_text, results_json, provider_metadata, created_at
+                FROM rag_query_traces
+                WHERE tenant_id = $1 AND trace_id = $2
+                ORDER BY created_at DESC
+                LIMIT 1
+                """,
+                tenant_id,
+                trace_id,
+            )
+        return _query_trace_from_row(row)
+
+    async def put_audit_event(self, event: AuditEvent) -> None:
+        async with _acquire_connection(self.pool) as conn:
+            await conn.execute(
+                """
+                INSERT INTO rag_audit_events (
+                    event_id, tenant_id, actor, action, resource_type, resource_id, outcome,
+                    metadata, created_at
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9)
+                ON CONFLICT (tenant_id, event_id) DO UPDATE SET
+                    actor = EXCLUDED.actor,
+                    action = EXCLUDED.action,
+                    resource_type = EXCLUDED.resource_type,
+                    resource_id = EXCLUDED.resource_id,
+                    outcome = EXCLUDED.outcome,
+                    metadata = EXCLUDED.metadata
+                """,
+                event.event_id,
+                event.tenant_id,
+                event.actor,
+                event.action,
+                event.resource_type.value,
+                event.resource_id,
+                event.outcome,
+                json.dumps({"payload": _audit_event_payload(event), **dict(event.metadata)}),
+                event.created_at,
+            )
+
+        await super().put_audit_event(event)
+
+    async def get_audit_event(self, tenant_id: str, event_id: str) -> AuditEvent | None:
+        in_memory = await super().get_audit_event(tenant_id, event_id)
+        if in_memory is not None:
+            return in_memory
+        async with _acquire_connection(self.pool) as conn:
+            row = await conn.fetchrow(
+                """
+                SELECT event_id, tenant_id, actor, action, resource_type, resource_id, outcome,
+                       metadata, created_at
+                FROM rag_audit_events
+                WHERE tenant_id = $1 AND event_id = $2
+                """,
+                tenant_id,
+                event_id,
+            )
+        return _audit_event_from_row(row)
 
     async def _claim_exists(self, conn: Any, *, tenant_id: str, claim_id: str) -> bool:
         if (tenant_id, claim_id) in self._claims:
@@ -1363,7 +1969,7 @@ class AsyncDBProvenanceRepository(ProvenanceRepository):
             rows = await conn.fetch(
                 _claim_select_sql(
                     "AND claim_id IN ("
-                    "SELECT claim_id FROM rag_claim_links WHERE tenant_id = $1 "
+                    "SELECT public_claim_id FROM rag_claim_links WHERE tenant_id = $1 "
                     "AND owner_type = $2 AND owner_id = $3)"
                 ),
                 tenant_id,
@@ -1398,6 +2004,335 @@ def _claim_chain_audit_event_id(source_event_id: str) -> str:
     return f"claim-chain-audit:{source_event_id}"
 
 
+def _contract_payload(value: Any) -> dict[str, Any]:
+    raw = asdict(value) if is_dataclass(value) else dict(value)  # type: ignore[arg-type]
+    ready = _json_ready(raw)
+    return cast(dict[str, Any], ready)
+
+
+def _json_ready(value: Any) -> Any:
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if isinstance(value, Mapping):
+        return {str(key): _json_ready(item) for key, item in value.items()}
+    if isinstance(value, Sequence) and not isinstance(value, str | bytes | bytearray):
+        return [_json_ready(item) for item in value]
+    return value
+
+
+def _json_payload(value: Any) -> dict[str, Any]:
+    if value is None:
+        return {}
+    if isinstance(value, str):
+        loaded = json.loads(value)
+        return dict(loaded) if isinstance(loaded, Mapping) else {}
+    return dict(value)
+
+
+def _parse_created_at(value: Any) -> datetime:
+    if isinstance(value, datetime):
+        return value
+    if isinstance(value, str):
+        return datetime.fromisoformat(value)
+    return datetime.utcnow()
+
+
+def _db_timestamp_without_timezone(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value
+    return value.astimezone(UTC).replace(tzinfo=None)
+
+
+def _page_artifact_from_payload(payload: Any) -> PageArtifact | None:
+    data = _json_payload(payload)
+    if not data:
+        return None
+    return PageArtifact(
+        artifact_id=str(data["artifact_id"]),
+        tenant_id=str(data["tenant_id"]),
+        document_id=str(data["document_id"]),
+        page_number=int(data["page_number"]),
+        parser=str(data["parser"]),
+        ocr_engine=str(data["ocr_engine"]),
+        layout_json=dict(data.get("layout_json") or {}),
+        ocr_confidence=data.get("ocr_confidence"),
+        bbox_map=dict(data.get("bbox_map") or {}),
+        text_ref=data.get("text_ref"),
+        image_ref=data.get("image_ref"),
+        created_at=_parse_created_at(data.get("created_at")),
+        metadata=dict(data.get("metadata") or {}),
+    )
+
+
+def _chunk_artifact_from_payload(payload: Any) -> ChunkArtifact | None:
+    data = _json_payload(payload)
+    if not data:
+        return None
+    return ChunkArtifact(
+        chunk_id=str(data["chunk_id"]),
+        tenant_id=str(data["tenant_id"]),
+        document_id=str(data["document_id"]),
+        page_range=PageRange.from_dict(data["page_range"]),
+        heading_path=[str(item) for item in data.get("heading_path") or []],
+        family=ChunkFamily(str(data["family"])),
+        text=str(data["text"]),
+        span_offsets=SpanOffsets.from_dict(data["span_offsets"]),
+        token_count=int(data["token_count"]),
+        content_hash=str(data["content_hash"]),
+        parent_chunk_id=data.get("parent_chunk_id"),
+        metadata=dict(data.get("metadata") or {}),
+    )
+
+
+def _embedding_from_payload(payload: Any) -> EmbeddingArtifact | None:
+    data = _json_payload(payload)
+    if not data:
+        return None
+    return EmbeddingArtifact(
+        embedding_id=str(data["embedding_id"]),
+        owner_type=ArtifactKind(str(data["owner_type"])),
+        owner_id=str(data["owner_id"]),
+        tenant_id=str(data["tenant_id"]),
+        model_id=str(data["model_id"]),
+        dimensions=int(data["dimensions"]),
+        normalized=bool(data["normalized"]),
+        provider=str(data["provider"]),
+        version=str(data["version"]),
+        created_at=_parse_created_at(data.get("created_at")),
+        document_id=data.get("document_id"),
+        chunk_id=data.get("chunk_id"),
+        vector=list(data["vector"]) if data.get("vector") is not None else None,
+        vector_ref=data.get("vector_ref"),
+        metadata=dict(data.get("metadata") or {}),
+    )
+
+
+def _required_embedding_metadata(embedding: EmbeddingArtifact, key: str) -> str:
+    value = embedding.metadata.get(key)
+    if not value:
+        raise ValueError(
+            f"embedding artifact {embedding.embedding_id} must include metadata['{key}'] "
+            "for tenant-safe reuse; repository will not infer it"
+        )
+    return str(value)
+
+
+def _embedding_identity_key(
+    *,
+    tenant_id: str,
+    provider: str | None,
+    model_id: str,
+    model_revision: str | None,
+    dimensions: int,
+    modality: str | None,
+) -> tuple[str, str, str, str, int, str]:
+    normalized_provider = str(provider or "").strip()
+    normalized_model = str(model_id or "").strip()
+    normalized_revision = str(model_revision or "").strip()
+    normalized_modality = str(modality or "").strip()
+    if not normalized_provider or not normalized_revision or not normalized_modality:
+        raise ValueError(
+            "embedding search requires provider, model_revision and modality; "
+            "legacy model/dimension-only searches are ambiguous"
+        )
+    if not normalized_model or dimensions <= 0:
+        raise ValueError("embedding search requires model_id and positive dimensions")
+    return (
+        str(tenant_id),
+        normalized_provider,
+        normalized_model,
+        normalized_revision,
+        int(dimensions),
+        normalized_modality,
+    )
+
+
+def _evidence_from_row(row: Mapping[str, Any] | None) -> EvidenceLink | None:
+    if row is None:
+        return None
+    data = dict(row)
+    metadata = _json_payload(data.get("metadata"))
+    return EvidenceLink(
+        evidence_id=str(data["evidence_id"]),
+        tenant_id=str(data["tenant_id"]),
+        owner_type=ArtifactKind(str(data["owner_type"])),
+        owner_id=str(data.get("owner_public_id") or data.get("owner_id") or ""),
+        document_id=str(data["document_id"]),
+        chunk_id=str(data["chunk_id"]),
+        occurrence_id=str(data["occurrence_id"]) if data.get("occurrence_id") else None,
+        span_offsets=SpanOffsets(
+            page_start=data.get("page_start"),
+            page_end=data.get("page_end"),
+            char_start=data.get("char_start"),
+            char_end=data.get("char_end"),
+        ),
+        weight=float(data.get("weight") or 0.0),
+        extractor_id=str(data.get("extractor_id") or ""),
+        model_id=str(data.get("model_id") or ""),
+        provider=str(data.get("provider") or ""),
+        provider_version=str(data.get("provider_version") or ""),
+        citation_label=str(data.get("citation_label") or ""),
+        created_at=_parse_created_at(data.get("created_at")),
+        metadata=metadata,
+    )
+
+
+def _candidate_fact_payload(fact: CandidateFact) -> dict[str, Any]:
+    payload = _contract_payload(fact)
+    payload["evidence_links"] = [_contract_payload(evidence) for evidence in fact.evidence_links]
+    return payload
+
+
+def _fact_chunk_id(fact: CandidateFact) -> str | None:
+    if fact.evidence_links:
+        return fact.evidence_links[0].chunk_id
+    chunk_id = fact.metadata.get("chunk_id")
+    return str(chunk_id) if chunk_id else None
+
+
+def _candidate_fact_from_row(row: Mapping[str, Any] | None) -> CandidateFact | None:
+    if row is None:
+        return None
+    data = dict(row)
+    metadata = _json_payload(data.get("metadata"))
+    payload_obj = (
+        metadata.get("payload") if isinstance(metadata.get("payload"), Mapping) else metadata
+    )
+    payload = cast(dict[str, Any], payload_obj or {})
+    evidence_payloads = payload.get("evidence_links")
+    evidence_links = [
+        EvidenceLink.from_dict(evidence)
+        for evidence in evidence_payloads or []
+        if isinstance(evidence, Mapping)
+    ]
+    return CandidateFact(
+        fact_id=str(data["fact_id"]),
+        tenant_id=str(data["tenant_id"]),
+        document_id=str(data["document_id"]),
+        owner_id=str(data.get("owner_id") or payload.get("owner_id") or data["fact_id"]),
+        fact_text=str(data.get("fact_text") or payload.get("fact_text") or ""),
+        extractor_id=str(data.get("extractor_id") or payload.get("extractor_id") or ""),
+        confidence=float(data.get("confidence") or payload.get("confidence") or 0.0),
+        subject=data.get("subject"),
+        predicate=data.get("predicate"),
+        object_value=data.get("object_value"),
+        occurrence_id=str(data["occurrence_id"]) if data.get("occurrence_id") else None,
+        evidence_links=evidence_links,
+        created_at=_parse_created_at(data.get("created_at")),
+        metadata=dict(payload.get("metadata") or metadata),
+    )
+
+
+def _citation_payload(citation: Citation) -> dict[str, Any]:
+    payload = _contract_payload(citation)
+    payload["evidence_links"] = [
+        _contract_payload(evidence) for evidence in citation.evidence_links
+    ]
+    return {"payload": payload, **dict(citation.metadata)}
+
+
+def _query_trace_payload(trace: QueryTrace) -> dict[str, Any]:
+    return {
+        "trace_id": trace.trace_id,
+        "tenant_id": trace.tenant_id,
+        "query": trace.query,
+        "steps": [_contract_payload(step) for step in trace.steps],
+        "citations": [_contract_payload(citation) for citation in trace.citations],
+        "created_at": trace.created_at.isoformat(),
+        "metadata": dict(trace.metadata),
+    }
+
+
+def _query_trace_from_row(row: Mapping[str, Any] | None) -> QueryTrace | None:
+    if row is None:
+        return None
+    data = dict(row)
+    provider_metadata = _json_payload(data.get("provider_metadata"))
+    payload_obj = provider_metadata.get("payload")
+    payload = cast(dict[str, Any], payload_obj) if isinstance(payload_obj, Mapping) else {}
+    results = _json_payload(data.get("results_json"))
+    step_payloads = payload.get("steps") or results.get("steps") or []
+    citation_payloads = payload.get("citations") or results.get("citations") or []
+    return QueryTrace(
+        trace_id=str(data["trace_id"]),
+        tenant_id=str(data["tenant_id"]),
+        query=str(payload.get("query") or data["query_text"]),
+        steps=[
+            QueryTraceStep(
+                step_id=str(step["step_id"]),
+                name=str(step["name"]),
+                status=TraceStepStatus(str(step["status"])),
+                provider=step.get("provider"),
+                duration_ms=float(step.get("duration_ms") or 0.0),
+                inputs=dict(step.get("inputs") or {}),
+                outputs=dict(step.get("outputs") or {}),
+                error=step.get("error"),
+            )
+            for step in step_payloads
+            if isinstance(step, Mapping)
+        ],
+        citations=[
+            Citation.from_dict(citation)
+            for citation in citation_payloads
+            if isinstance(citation, Mapping)
+        ],
+        created_at=_parse_created_at(payload.get("created_at") or data.get("created_at")),
+        metadata=dict(payload.get("metadata") or provider_metadata.get("metadata") or {}),
+    )
+
+
+def _audit_event_payload(event: AuditEvent) -> dict[str, Any]:
+    return _contract_payload(event)
+
+
+def _audit_event_from_row(row: Mapping[str, Any] | None) -> AuditEvent | None:
+    if row is None:
+        return None
+    data = dict(row)
+    metadata = _json_payload(data.get("metadata"))
+    payload_obj = metadata.get("payload")
+    payload = cast(dict[str, Any], payload_obj) if isinstance(payload_obj, Mapping) else {}
+    return AuditEvent(
+        event_id=str(data.get("event_id") or payload.get("event_id")),
+        tenant_id=str(data.get("tenant_id") or payload.get("tenant_id")),
+        actor=str(data.get("actor") or payload.get("actor") or "system"),
+        action=str(data.get("action") or payload.get("action") or ""),
+        resource_type=ArtifactKind(str(data.get("resource_type") or payload.get("resource_type"))),
+        resource_id=str(data.get("resource_id") or payload.get("resource_id") or ""),
+        outcome=str(data.get("outcome") or payload.get("outcome") or ""),
+        created_at=_parse_created_at(payload.get("created_at") or data.get("created_at")),
+        metadata=dict(payload.get("metadata") or metadata),
+    )
+
+
+def _citation_from_row(row: Mapping[str, Any] | None) -> Citation | None:
+    if row is None:
+        return None
+    data = dict(row)
+    metadata = _json_payload(data.get("metadata"))
+    payload = metadata.get("payload") if isinstance(metadata.get("payload"), Mapping) else None
+    if payload is not None:
+        return Citation.from_dict(payload)
+    return Citation(
+        citation_id=str(data["citation_id"]),
+        tenant_id=str(data["tenant_id"]),
+        label=str(data.get("label") or data.get("citation_label") or ""),
+        evidence_links=[],
+        document_id=str(data["document_id"]),
+        chunk_id=str(data["chunk_id"]),
+        occurrence_id=str(data["occurrence_id"]) if data.get("occurrence_id") else None,
+        page_range=PageRange(
+            page_start=int(data.get("span_start") or 1),
+            page_end=int(data.get("span_end") or data.get("span_start") or 1),
+        ),
+        quoted_text=str(data.get("text_snippet") or ""),
+        created_at=_parse_created_at(data.get("created_at")),
+        metadata=metadata,
+    )
+
+
 def _receipt_from_row(row: Mapping[str, Any] | None) -> DocumentReceipt | None:
     if row is None:
         return None
@@ -1422,13 +2357,47 @@ def _receipt_from_row(row: Mapping[str, Any] | None) -> DocumentReceipt | None:
     )
 
 
+async def validate_claim_occurrence_reference(
+    conn: Any,
+    *,
+    tenant_id: str,
+    occurrence_id: str | None,
+    document_id: str | None,
+    chunk_id: str | None,
+) -> None:
+    """Reject provenance that attaches an occurrence to a different source."""
+    if occurrence_id is None:
+        return
+    try:
+        from uuid import UUID
+
+        occurrence = UUID(str(occurrence_id))
+        document = UUID(str(document_id))
+        chunk = UUID(str(chunk_id))
+    except (ValueError, TypeError) as exc:
+        raise ValueError(
+            "occurrence provenance requires valid occurrence, document and chunk IDs"
+        ) from exc
+    row = await conn.fetchrow(
+        """SELECT 1 FROM rag_chunk_occurrences
+           WHERE tenant_id = $1 AND id = $2::uuid
+             AND document_id = $3::uuid AND chunk_id = $4::uuid""",
+        tenant_id,
+        occurrence,
+        document,
+        chunk,
+    )
+    if row is None:
+        raise ValueError("occurrence does not match the claim source in this tenant")
+
+
 def _claim_select_sql(extra_where: str = "") -> str:
     return f"""
         SELECT claim_id, tenant_id, claim_text, normalized_claim_text, source_document_id,
                source_chunk_id, source_span_id, evidence_ids, source_checksum, extractor_id,
                extractor_version, compiler_model, model_id, provider, provider_version,
                extraction_strategy, confidence, review_status, supersedes_claim_id,
-               contradicts_claim_id, metadata, created_at, updated_at
+               contradicts_claim_id, metadata, created_at, updated_at, occurrence_id
         FROM rag_claims
         WHERE tenant_id = $1 {extra_where}
     """
@@ -1462,6 +2431,7 @@ def _claim_from_row(row: Mapping[str, Any] | None) -> Claim | None:
         source_document_id=str(row_data["source_document_id"]),
         source_chunk_id=str(row_data["source_chunk_id"]),
         source_span_id=str(row_data["source_span_id"]),
+        occurrence_id=str(row_data["occurrence_id"]) if row_data.get("occurrence_id") else None,
         evidence_ids=[str(evidence_id) for evidence_id in row_data.get("evidence_ids") or []],
         source_checksum=str(row_data["source_checksum"]),
         extractor_id=str(row_data["extractor_id"]),

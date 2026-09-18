@@ -3,7 +3,7 @@
  * shows empty/graph-disabled states, debug toggle, and metadata badges.
  */
 
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import type { GraphPath } from '../types';
 import { GraphPathSummary } from './GraphPathSummary';

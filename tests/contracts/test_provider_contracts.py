@@ -28,6 +28,15 @@ detect_available_providers = _providers.detect_available_providers
 get_provider_report = _providers.get_provider_report
 
 
+def test_raw_config_defaults_match_the_local_provider_baseline() -> None:
+    fields = RAGConfig.model_fields
+
+    assert fields["rag_embed_provider"].default == "local_vrag"
+    assert fields["rag_rerank_provider"].default == "local_vrag"
+    assert fields["rag_graph_backend"].default == "sql_fallback"
+    assert fields["rag_graph_store_provider"].default == "postgres"
+
+
 class ReadyFakeProvider:
     def validate(self) -> list[str]:
         return []

@@ -12,15 +12,33 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import ipaddress
+import json
 import logging
+import os
 import sys
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any
-from urllib.parse import urlparse, urlunparse
+from pathlib import Path
+from typing import Any, Protocol
+from urllib.parse import urlencode, urljoin, urlparse, urlunparse
+
+import httpx
 
 from triple_hybrid_rag.config import RAGConfig, get_settings
+from triple_hybrid_rag.ingestion.feed_coordinator import (
+    AuditFeedStateRepository,
+    FeedStateRepository,
+)
+from triple_hybrid_rag.web.safe_http import (
+    DEFAULT_MAX_RESPONSE_BYTES,
+)
+from triple_hybrid_rag.web.safe_http import (
+    fetch_url as _safe_fetch_url,
+)
+from triple_hybrid_rag.web.safe_http import (
+    normalize_fetch_url as _normalize_fetch_url,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +66,7 @@ def _is_unsafe_ip(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> boo
     )
 
 
-def _validate_monitor_url(url: str) -> str:
+def _validate_monitor_url(url: str, *, allowed_netlocs: tuple[str, ...] = ()) -> str:
     """Validate and normalize a URL for safe institutional monitoring.
 
     Args:
@@ -60,33 +78,43 @@ def _validate_monitor_url(url: str) -> str:
     Raises:
         ValueError: If the URL fails SSRF safety checks.
     """
-    parsed = urlparse(url.strip())
-    if parsed.scheme not in {"https", "http"}:
-        raise ValueError(f"Monitor URL requires http or https, got: {parsed.scheme!r}")
-
-    host = parsed.hostname
-    if not host:
-        raise ValueError("Monitor URL must include a hostname")
-
-    host = host.rstrip(".").lower()
-
-    if host in _UNSAFE_HOSTNAMES or host.endswith(".localhost"):
-        raise ValueError(f"Monitor URL host is blocked by SSRF policy: {host!r}")
-
     try:
-        address = ipaddress.ip_address(host)
-    except ValueError:
-        pass
-    else:
-        if _is_unsafe_ip(address):
-            raise ValueError(f"Monitor URL host resolves to a blocked address range: {host!r}")
+        safe_url = _normalize_fetch_url(url, allowed_netlocs=allowed_netlocs)
+    except ValueError as exc:
+        message = str(exc)
+        message = message.replace("Web fetch requires", "Monitor URL requires")
+        message = message.replace("Web fetch URL", "Monitor URL")
+        message = message.replace("Web fetch host", "Monitor URL host")
+        raise ValueError(message) from exc
 
-    # Use the normalized hostname in netloc so trailing dots are stripped
+    parsed = urlparse(safe_url)
+    host = (parsed.hostname or "").rstrip(".").lower()
     netloc = host
     if parsed.port is not None:
         netloc = f"{host}:{parsed.port}"
-
     return urlunparse((parsed.scheme, netloc, parsed.path or "/", "", parsed.query, ""))
+
+
+def _cached_chromium_executable(default_path: object) -> Path | None:
+    candidates: list[Path] = []
+    raw_default = str(default_path or "")
+    if raw_default:
+        candidates.append(Path(raw_default))
+    browsers_path = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
+    if browsers_path:
+        root = Path(browsers_path)
+        candidates.extend(
+            sorted(
+                root.glob(
+                    "chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell"
+                )
+            )
+        )
+        candidates.extend(sorted(root.glob("chromium-*/chrome-linux64/chrome")))
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 # ── Optional dependency detection ────────────────────────────────────────────
@@ -196,6 +224,38 @@ class MonitorResult:
         return self.change is not None
 
 
+class ChangedetectionHTTPClient(Protocol):
+    async def get(self, url: str, **kwargs: Any) -> httpx.Response: ...
+
+    async def aclose(self) -> None: ...
+
+
+@dataclass(frozen=True)
+class ChangedetectionWatch:
+    watch_id: str
+    url: str
+    title: str = ""
+    last_changed: str = ""
+    last_checked: str = ""
+    content_hash: str = ""
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class ChangedetectionPollResult:
+    status: str
+    watches: tuple[ChangedetectionWatch, ...] = ()
+    accepted: int = 0
+    duplicate: int = 0
+    failed: int = 0
+    cursor: str | None = None
+    error: str = ""
+
+    @property
+    def success(self) -> bool:
+        return self.error == ""
+
+
 # ── InstitutionalMonitor ─────────────────────────────────────────────────────
 
 WebhookCallback = Callable[[PageChange], Any]
@@ -225,6 +285,11 @@ class InstitutionalMonitor:
         config: RAGConfig | None = None,
         *,
         page_fetcher: Callable[[str], str] | None = None,
+        http_client: ChangedetectionHTTPClient | None = None,
+        state_repository: FeedStateRepository | None = None,
+        pool: Any | None = None,
+        tenant_id: str | None = None,
+        allowed_netlocs: tuple[str, ...] = (),
     ) -> None:
         if config is not None:
             self._config = config
@@ -246,6 +311,13 @@ class InstitutionalMonitor:
             )
 
         self._page_fetcher = page_fetcher
+        self._http_client = http_client
+        self._owns_http_client = http_client is None
+        self._state = state_repository or (
+            AuditFeedStateRepository(pool) if pool is not None else None
+        )
+        self._tenant_id = tenant_id or getattr(self._config, "default_tenant_id", "default")
+        self._allowed_netlocs = tuple(allowed_netlocs)
         self._snapshots: dict[str, PageSnapshot] = {}
         self._webhooks: list[WebhookCallback] = []
 
@@ -300,7 +372,7 @@ class InstitutionalMonitor:
             )
 
         try:
-            safe_url = _validate_monitor_url(url)
+            safe_url = _validate_monitor_url(url, allowed_netlocs=self._allowed_netlocs)
         except ValueError as exc:
             return MonitorResult(url=url, selector=selector, error=str(exc))
 
@@ -372,7 +444,7 @@ class InstitutionalMonitor:
             The last PageSnapshot, or None if no snapshot exists.
         """
         try:
-            safe_url = _validate_monitor_url(url)
+            safe_url = _validate_monitor_url(url, allowed_netlocs=self._allowed_netlocs)
         except ValueError:
             return None
         return self._snapshots.get(f"{safe_url}::{selector}")
@@ -380,6 +452,157 @@ class InstitutionalMonitor:
     def clear_snapshots(self) -> None:
         """Remove all stored snapshots."""
         self._snapshots.clear()
+
+    async def poll_changedetection(
+        self,
+        *,
+        base_url: str,
+        api_key: str = "",
+        tenant_id: str | None = None,
+        limit: int = 100,
+    ) -> ChangedetectionPollResult:
+        """Poll changedetection.io watches with validated HTTP and durable state.
+
+        ``rag_audit_events`` stores the last cursor and seen watch revisions via
+        ``FeedStateRepository`` so a new monitor instance does not re-emit the
+        same changedetection.io event after retry or restart.
+        """
+
+        if not self._enabled:
+            return ChangedetectionPollResult(
+                status="disabled",
+                error="Institutional monitor is disabled (rag_institutional_monitor_enabled=False)",
+            )
+        try:
+            safe_base_url = _validate_monitor_url(base_url, allowed_netlocs=self._allowed_netlocs)
+        except ValueError as exc:
+            return ChangedetectionPollResult(status="error", error=str(exc))
+
+        active_tenant = str(tenant_id or self._tenant_id)
+        source_key = _state_key(safe_base_url)
+        state = self._state
+        cursor = (
+            await state.get_cursor(
+                tenant_id=active_tenant, source="changedetection", source_key=source_key
+            )
+            if state is not None
+            else None
+        )
+        params: dict[str, Any] = {"limit": max(1, min(int(limit), 500))}
+        if cursor:
+            params["since"] = cursor
+        headers = {"Accept": "application/json"}
+        if api_key:
+            headers["x-api-key"] = api_key
+
+        client = self._http_client
+        try:
+            request_url = urljoin(f"{safe_base_url.rstrip('/')}/", "api/v1/watch")
+            if self._owns_http_client:
+                fetched = await _safe_fetch_url(
+                    _url_with_query(request_url, params),
+                    allowed_netlocs=self._allowed_netlocs,
+                    timeout_ms=10000,
+                    max_bytes=DEFAULT_MAX_RESPONSE_BYTES,
+                    headers=headers,
+                )
+                if fetched.status >= 400:
+                    raise httpx.HTTPStatusError(
+                        f"HTTP status {fetched.status}",
+                        request=httpx.Request("GET", request_url),
+                        response=httpx.Response(fetched.status),
+                    )
+                watches = _parse_changedetection_watches(json.loads(fetched.body.decode("utf-8")))
+            else:
+                if client is None:
+                    raise RuntimeError("changedetection HTTP client unavailable")
+                response = await client.get(
+                    request_url,
+                    params=params,
+                    headers=headers,
+                )
+                response.raise_for_status()
+                watches = _parse_changedetection_watches(response.json())
+        except Exception as exc:
+            if state is not None:
+                await state.record_failure(
+                    tenant_id=active_tenant,
+                    source="changedetection",
+                    source_key=source_key,
+                    error=str(exc),
+                    metadata={"base_url": safe_base_url},
+                )
+            return ChangedetectionPollResult(status="error", error=str(exc))
+
+        accepted: list[ChangedetectionWatch] = []
+        duplicate = 0
+        failed = 0
+        latest_cursor = cursor
+        for watch in watches:
+            try:
+                safe_watch_url = _validate_monitor_url(
+                    watch.url, allowed_netlocs=self._allowed_netlocs
+                )
+                item_key = _changedetection_item_key(watch)
+                if state is not None and await state.has_seen_item(
+                    tenant_id=active_tenant,
+                    source="changedetection",
+                    source_key=source_key,
+                    item_key=item_key,
+                ):
+                    duplicate += 1
+                    continue
+                accepted_watch = ChangedetectionWatch(
+                    watch_id=watch.watch_id,
+                    url=safe_watch_url,
+                    title=watch.title,
+                    last_changed=watch.last_changed,
+                    last_checked=watch.last_checked,
+                    content_hash=watch.content_hash,
+                    metadata=watch.metadata,
+                )
+                accepted.append(accepted_watch)
+                if state is not None:
+                    await state.record_seen_item(
+                        tenant_id=active_tenant,
+                        source="changedetection",
+                        source_key=source_key,
+                        item_key=item_key,
+                        metadata=_changedetection_seen_metadata(safe_base_url, accepted_watch),
+                    )
+                latest_cursor = _max_cursor(latest_cursor, watch.last_changed or watch.last_checked)
+            except Exception as exc:
+                failed += 1
+                if state is not None:
+                    await state.record_failure(
+                        tenant_id=active_tenant,
+                        source="changedetection",
+                        source_key=source_key,
+                        error=str(exc),
+                        metadata={"base_url": safe_base_url, "watch_id": watch.watch_id},
+                    )
+
+        if state is not None and latest_cursor and failed == 0:
+            await state.set_cursor(
+                tenant_id=active_tenant,
+                source="changedetection",
+                source_key=source_key,
+                cursor=latest_cursor,
+                metadata={"base_url": safe_base_url},
+            )
+
+        return ChangedetectionPollResult(
+            status="success",
+            watches=tuple(accepted),
+            accepted=len(accepted),
+            duplicate=duplicate,
+            failed=failed,
+            cursor=latest_cursor,
+        )
+
+    async def close(self) -> None:
+        if self._owns_http_client and self._http_client is not None:
+            await self._http_client.aclose()
 
     async def _fetch_page_content(self, url: str, selector: str) -> str | None:
         """Fetch page content for a monitored URL.
@@ -414,10 +637,77 @@ class InstitutionalMonitor:
 
         try:
             async with async_playwright() as p:
-                browser = await p.chromium.launch()
                 try:
-                    page = await browser.new_page()
-                    await page.goto(url, timeout=30000)
+                    browser = await p.chromium.launch()
+                except Exception:
+                    executable_path = _cached_chromium_executable(
+                        getattr(p.chromium, "executable_path", "")
+                    )
+                    if executable_path is None:
+                        raise
+                    browser = await p.chromium.launch(executable_path=str(executable_path))
+                try:
+                    new_context = getattr(browser, "new_context", None)
+                    context: Any | None = None
+                    if callable(new_context):
+                        context = await new_context(service_workers="block")
+                        page = await context.new_page()
+                    else:
+                        page = await browser.new_page()
+                    blocked_error: ValueError | None = None
+
+                    async def block_unsafe_request(route: Any) -> None:
+                        nonlocal blocked_error
+                        request = route.request
+                        request_url = str(request.url)
+                        request_kind = str(getattr(request, "resource_type", "") or "")
+                        if not request_kind and request_url == url:
+                            request_kind = "document"
+                        if request_url.startswith(("ws://", "wss://")) or request_kind in {
+                            "websocket",
+                            "eventsource",
+                        }:
+                            blocked_error = ValueError(
+                                "Institutional monitor blocked streaming browser request"
+                            )
+                            await route.abort()
+                            return
+                        if request_kind and request_kind != "document":
+                            await route.abort()
+                            return
+                        route_fulfill = getattr(route, "fulfill", None)
+                        if not callable(route_fulfill):
+                            blocked_error = ValueError(
+                                "Institutional monitor requires route.fulfill for bounded safe HTTP delivery"
+                            )
+                            await route.abort()
+                            return
+                        try:
+                            fetched = await _safe_fetch_url(
+                                request_url,
+                                allowed_netlocs=self._allowed_netlocs,
+                                timeout_ms=30000,
+                                max_bytes=DEFAULT_MAX_RESPONSE_BYTES,
+                            )
+                        except ValueError as exc:
+                            blocked_error = exc
+                            await route.abort()
+                            return
+                        await route_fulfill(
+                            status=fetched.status,
+                            headers=_browser_response_headers(fetched.headers),
+                            body=fetched.body,
+                        )
+
+                    await page.route("**/*", block_unsafe_request)
+                    try:
+                        await page.goto(url, timeout=30000)
+                    except Exception:
+                        if blocked_error is not None:
+                            raise blocked_error from None
+                        raise
+                    if blocked_error is not None:
+                        raise blocked_error
                     element = await page.query_selector(selector)
                     if element is None:
                         logger.warning(
@@ -428,9 +718,14 @@ class InstitutionalMonitor:
                         text = await page.content()
                     else:
                         text = await element.inner_text()
-                    return text
+                    return str(text)
                 finally:
+                    context_to_close = locals().get("context")
+                    if context_to_close is not None:
+                        await context_to_close.close()
                     await browser.close()
+        except ValueError:
+            raise
         except Exception as exc:
             logger.warning(
                 "Institutional monitor playwright error for %s: %s",
@@ -458,6 +753,101 @@ class InstitutionalMonitor:
                 )
 
 
+def _url_with_query(url: str, params: Mapping[str, Any]) -> str:
+    if not params:
+        return url
+    parsed = urlparse(url)
+    query = urlencode({key: str(value) for key, value in params.items()})
+    return urlunparse((parsed.scheme, parsed.netloc, parsed.path, "", query, ""))
+
+
+def _browser_response_headers(headers: Mapping[str, str]) -> dict[str, str]:
+    blocked = {"connection", "content-encoding", "content-length", "transfer-encoding"}
+    return {
+        str(key): str(value) for key, value in headers.items() if str(key).lower() not in blocked
+    }
+
+
+def _changedetection_seen_metadata(base_url: str, watch: ChangedetectionWatch) -> dict[str, Any]:
+    return {
+        "base_url": base_url,
+        "watch": {
+            "watch_id": watch.watch_id,
+            "url": watch.url,
+            "title": watch.title,
+            "last_changed": watch.last_changed,
+            "last_checked": watch.last_checked,
+            "content_hash": watch.content_hash,
+            "metadata": dict(watch.metadata),
+        },
+    }
+
+
+def _state_key(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def _changedetection_item_key(watch: ChangedetectionWatch) -> str:
+    revision = watch.content_hash or watch.last_changed or watch.last_checked
+    return _state_key(f"{watch.watch_id}:{revision}")
+
+
+def _max_cursor(current: str | None, candidate: str | None) -> str | None:
+    if not candidate:
+        return current
+    if not current or candidate > current:
+        return candidate
+    return current
+
+
+def _parse_changedetection_watches(payload: object) -> tuple[ChangedetectionWatch, ...]:
+    raw_watches: object
+    if isinstance(payload, Mapping):
+        raw_watches = payload.get("watch") or payload.get("watches") or payload.get("data") or []
+    else:
+        raw_watches = payload
+    if isinstance(raw_watches, Mapping):
+        iterator: Sequence[object] = [
+            {"uuid": key, **dict(value)} if isinstance(value, Mapping) else {"uuid": key}
+            for key, value in raw_watches.items()
+        ]
+    elif isinstance(raw_watches, Sequence) and not isinstance(raw_watches, (str, bytes, bytearray)):
+        iterator = raw_watches
+    else:
+        iterator = []
+
+    watches: list[ChangedetectionWatch] = []
+    for item in iterator:
+        if not isinstance(item, Mapping):
+            continue
+        watch_id = str(item.get("uuid") or item.get("id") or item.get("watch_id") or "").strip()
+        watch_url = str(item.get("url") or item.get("last_viewed_url") or "").strip()
+        if not watch_id or not watch_url:
+            continue
+        content_hash = str(
+            item.get("last_change_hash")
+            or item.get("content_hash")
+            or item.get("previous_md5")
+            or ""
+        )
+        watches.append(
+            ChangedetectionWatch(
+                watch_id=watch_id,
+                url=watch_url,
+                title=str(item.get("title") or item.get("tag") or ""),
+                last_changed=str(
+                    item.get("last_changed") or item.get("last_change_detected") or ""
+                ),
+                last_checked=str(
+                    item.get("last_checked") or item.get("last_checked_timestamp") or ""
+                ),
+                content_hash=content_hash,
+                metadata=dict(item),
+            )
+        )
+    return tuple(watches)
+
+
 # ── Public factory ───────────────────────────────────────────────────────────
 
 
@@ -465,6 +855,11 @@ def build_institutional_monitor(
     *,
     config: RAGConfig | None = None,
     page_fetcher: Callable[[str], str] | None = None,
+    http_client: ChangedetectionHTTPClient | None = None,
+    state_repository: FeedStateRepository | None = None,
+    pool: Any | None = None,
+    tenant_id: str | None = None,
+    allowed_netlocs: tuple[str, ...] = (),
 ) -> InstitutionalMonitor:
     """Create an InstitutionalMonitor from configuration.
 
@@ -475,16 +870,27 @@ def build_institutional_monitor(
     Returns:
         Configured InstitutionalMonitor instance.
     """
-    return InstitutionalMonitor(config=config, page_fetcher=page_fetcher)
+    return InstitutionalMonitor(
+        config=config,
+        page_fetcher=page_fetcher,
+        http_client=http_client,
+        state_repository=state_repository,
+        pool=pool,
+        tenant_id=tenant_id,
+        allowed_netlocs=allowed_netlocs,
+    )
 
 
 __all__ = [
     "InstitutionalMonitor",
+    "ChangedetectionPollResult",
+    "ChangedetectionWatch",
     "MonitorResult",
     "PageChange",
     "PageSnapshot",
     "WebhookCallback",
     "build_institutional_monitor",
     "_check_package_available",
+    "_parse_changedetection_watches",
     "_validate_monitor_url",
 ]

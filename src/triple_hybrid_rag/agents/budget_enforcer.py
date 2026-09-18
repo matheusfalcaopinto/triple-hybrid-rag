@@ -14,6 +14,7 @@ Features:
 from __future__ import annotations
 
 import logging
+import math
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
@@ -109,23 +110,17 @@ class BudgetEnforcer:
     @property
     def auto_approve_threshold(self) -> float:
         """Confidence threshold above which decisions are auto-approved."""
-        return getattr(
-            self._config, "rag_auto_approve_threshold", DEFAULT_AUTO_APPROVE_THRESHOLD
-        )
+        return getattr(self._config, "rag_auto_approve_threshold", DEFAULT_AUTO_APPROVE_THRESHOLD)
 
     @property
     def auto_reject_threshold(self) -> float:
         """Confidence threshold at or below which decisions are auto-rejected."""
-        return getattr(
-            self._config, "rag_auto_reject_threshold", DEFAULT_AUTO_REJECT_THRESHOLD
-        )
+        return getattr(self._config, "rag_auto_reject_threshold", DEFAULT_AUTO_REJECT_THRESHOLD)
 
     @property
     def human_review_lower(self) -> float:
         """Lower bound of the human-review confidence band."""
-        return getattr(
-            self._config, "rag_human_review_lower", DEFAULT_HUMAN_REVIEW_LOWER
-        )
+        return getattr(self._config, "rag_human_review_lower", DEFAULT_HUMAN_REVIEW_LOWER)
 
     @property
     def max_tokens_per_session(self) -> int | None:
@@ -151,6 +146,8 @@ class BudgetEnforcer:
 
     def _get_or_create_session(self, session_id: str) -> SessionBudget:
         """Return existing session budget or create a new one."""
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError("session_id must be nonempty text")
         if session_id not in self._sessions:
             self._sessions[session_id] = SessionBudget(session_id=session_id)
         return self._sessions[session_id]
@@ -174,6 +171,19 @@ class BudgetEnforcer:
 
         When the feature is disabled this is a no-op.
         """
+        if type(tokens_used) is not int or tokens_used < 0:
+            raise ValueError("tokens_used must be a nonnegative integer")
+        if (
+            isinstance(cost, bool)
+            or not isinstance(cost, (int, float))
+            or not math.isfinite(cost)
+            or cost < 0
+        ):
+            raise ValueError("cost must be finite and nonnegative")
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError("session_id must be nonempty text")
+        if not isinstance(model, str) or not model.strip():
+            raise ValueError("model must be nonempty text")
         if not self.enabled:
             return
 
@@ -227,14 +237,10 @@ class BudgetEnforcer:
 
         if max_tokens is not None and session.total_tokens > max_tokens:
             exceeded = True
-            reason = (
-                f"tokens {session.total_tokens} > limit {max_tokens}"
-            )
+            reason = f"tokens {session.total_tokens} > limit {max_tokens}"
         if max_cost is not None and session.total_cost > max_cost:
             exceeded = True
-            cost_reason = (
-                f"cost {session.total_cost:.6f} > limit {max_cost:.6f}"
-            )
+            cost_reason = f"cost {session.total_cost:.6f} > limit {max_cost:.6f}"
             reason = f"{reason}; {cost_reason}" if reason else cost_reason
 
         if exceeded:
@@ -281,11 +287,20 @@ class BudgetEnforcer:
         Returns:
             A ``ReviewAction`` sentinel.
         """
+        if (
+            isinstance(confidence, bool)
+            or not isinstance(confidence, (int, float))
+            or not math.isfinite(confidence)
+            or not 0 <= confidence <= 1
+        ):
+            raise ValueError("confidence must be a finite number between zero and one")
         if not self.enabled:
             return HUMAN_REVIEW
 
         approve = self.auto_approve_threshold
         reject = self.auto_reject_threshold
+        if reject >= approve:
+            raise ValueError("review rejection threshold must be below approval threshold")
 
         if confidence >= approve:
             return ReviewAction(
@@ -321,9 +336,7 @@ class BudgetEnforcer:
             "model_tokens": dict(session.model_tokens),
             "started_at": session.started_at.isoformat(),
             "exceeded_at": (
-                session.budget_exceeded_at.isoformat()
-                if session.budget_exceeded_at
-                else None
+                session.budget_exceeded_at.isoformat() if session.budget_exceeded_at else None
             ),
             "max_tokens": self.max_tokens_per_session,
             "max_cost": self.max_cost_per_session,

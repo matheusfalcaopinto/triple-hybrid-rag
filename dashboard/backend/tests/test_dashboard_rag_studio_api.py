@@ -79,17 +79,35 @@ class FakePool:
         return FakeAcquire(self.connection)
 
 
+class MissingFeedbackTableError(Exception):
+    sqlstate = "42P01"
+
+
+class MissingFeedbackTableConnection(FakeConnection):
+    async def execute(self, *args: Any) -> str:
+        self.execute_calls.append(args)
+        raise MissingFeedbackTableError("relation rag_dashboard_feedback does not exist")
+
+
+class MissingFeedbackTablePool(FakePool):
+    def __init__(self) -> None:
+        self.connection = MissingFeedbackTableConnection()
+
+
 def _configure_app(monkeypatch: Any, main_module: Any, pool: FakePool) -> None:
     config = RAGConfig(default_tenant_id="default")
     monkeypatch.setattr(main_module, "get_settings", lambda: config)
     main_module._policy_service = TenantPolicyService(
         config=config, tenant_configs={"default": {}, "tenant-a": {}}
     )
+    main_module.app.state.allow_header_auth_fallback = True
     main_module.app.dependency_overrides[main_module.get_db_pool] = lambda: pool
 
 
 def _clear_app(main_module: Any) -> None:
     main_module.app.dependency_overrides.clear()
+    if hasattr(main_module.app.state, "allow_header_auth_fallback"):
+        delattr(main_module.app.state, "allow_header_auth_fallback")
     cast(Any, main_module)._policy_service = None
 
 
@@ -126,10 +144,15 @@ def test_feedback_records_all_studio_target_kinds_with_redacted_comments(monkeyp
         feedback = body["feedback"]
         assert feedback["tenant_id"] == "tenant-a"
         assert feedback["trace_id"] == "trace-studio"
-        assert feedback["subject"] == "alice"
+        assert feedback["subject"] == "dashboard-user"
         assert feedback["target_id"] == f"{feedback['target_kind']}-1"
         assert feedback["rating"] == 1
         assert feedback["comment"].startswith("sha256:")
+        assert feedback["persistence"] == {
+            "status": "persisted",
+            "target": "rag_dashboard_feedback",
+            "reason": "ok",
+        }
         assert raw_comment not in str(body)
 
     writes = [
@@ -142,14 +165,49 @@ def test_feedback_records_all_studio_target_kinds_with_redacted_comments(monkeyp
     for write in writes:
         assert write[2] == "tenant-a"
         assert write[3] == "trace-studio"
-        assert write[4] == "alice"
+        assert write[4] == "dashboard-user"
         assert write[5] in {"answer", "citation", "entity", "relation"}
         assert write[6] == f"{write[5]}-1"
         assert str(write[9]).startswith("sha256:")
         assert raw_comment not in str(write)
 
 
-def test_dashboard_schema_migrates_feedback_target_columns() -> None:
+def test_feedback_reports_deferred_persistence_when_table_is_absent(
+    monkeypatch: Any,
+) -> None:
+    main = _load_dashboard_main()
+    pool = MissingFeedbackTablePool()
+    _configure_app(monkeypatch, main, pool)
+    client = TestClient(main.app)
+
+    try:
+        response = client.post(
+            "/v1/feedback",
+            json={
+                "trace_id": "trace-studio",
+                "target_kind": "answer",
+                "target_id": "answer-1",
+                "rating": 1,
+            },
+            headers=TENANT_HEADERS,
+        )
+    finally:
+        _clear_app(main)
+
+    assert response.status_code == 503
+    detail = response.json()["detail"]
+    assert detail == {
+        "reason": "feedback_persistence_unavailable",
+        "persistence": {
+            "status": "deferred",
+            "target": "rag_dashboard_feedback",
+            "reason": "feedback_table_not_in_schema",
+        },
+    }
+    assert len(pool.connection.execute_calls) == 1
+
+
+def test_dashboard_schema_hook_defers_feedback_table_migrations() -> None:
     main = _load_dashboard_main()
     pool = FakePool()
 
@@ -157,12 +215,17 @@ def test_dashboard_schema_migrates_feedback_target_columns() -> None:
 
     asyncio.run(main._ensure_dashboard_schema(pool))
 
-    schema_calls = "\n".join(str(call[0]).lower() for call in pool.connection.execute_calls)
-    assert "create table if not exists rag_dashboard_feedback" in schema_calls
-    assert "subject text not null default 'dashboard-user'" in schema_calls
-    assert "target_kind text not null default 'answer'" in schema_calls
-    assert "target_id text" in schema_calls
-    assert "alter table rag_dashboard_feedback" in schema_calls
-    assert "add column if not exists subject" in schema_calls
-    assert "add column if not exists target_kind" in schema_calls
-    assert "add column if not exists target_id" in schema_calls
+    assert pool.connection.execute_calls == []
+
+
+def test_feedback_route_has_one_runtime_implementation() -> None:
+    main = _load_dashboard_main()
+
+    feedback_routes = [
+        route
+        for route in main.app.routes
+        if getattr(route, "path", None) == "/v1/feedback"
+        and "POST" in (getattr(route, "methods", None) or set())
+    ]
+
+    assert [route.name for route in feedback_routes] == ["v1_feedback"]

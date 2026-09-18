@@ -17,8 +17,13 @@ from triple_hybrid_rag.graph.fact_promotion import (
     CandidateFactStatus,
     GraphFactPromotionService,
     InMemoryGraphFactStore,
+    candidate_evidence_fingerprint,
     stable_candidate_fact_id,
 )
+
+
+def _config(**values: Any) -> RAGConfig:
+    return cast(RAGConfig, cast(Any, RAGConfig)(_env_file=None, rag_config_toml_path="", **values))
 
 
 def _load_ontology_suggestions_module() -> ModuleType:
@@ -130,10 +135,17 @@ class FakeOntologySuggestionConn:
         return None
 
 
-def _evidence(evidence_id: str, document_id: str, chunk_id: str) -> EvidenceLink:
+def _evidence(
+    evidence_id: str,
+    document_id: str,
+    chunk_id: str,
+    *,
+    occurrence_id: str | None = None,
+    tenant_id: str = "tenant-a",
+) -> EvidenceLink:
     return EvidenceLink(
         evidence_id=evidence_id,
-        tenant_id="tenant-a",
+        tenant_id=tenant_id,
         owner_type=ArtifactKind.RELATION,
         owner_id="candidate-owner",
         document_id=document_id,
@@ -145,6 +157,7 @@ def _evidence(evidence_id: str, document_id: str, chunk_id: str) -> EvidenceLink
         provider="openai",
         provider_version="chat-completions",
         citation_label="[candidate-1]",
+        occurrence_id=occurrence_id,
         created_at=datetime(2026, 4, 29, 12, 0, 0),
         metadata={"quote": "Acme supports Project Atlas."},
     )
@@ -158,6 +171,7 @@ def _candidate(
     object_value: str = "Project Atlas",
     confidence: float = 0.91,
     tenant_id: str = "tenant-a",
+    occurrence_id: str | None = None,
 ) -> CandidateFactRecord:
     fact_id = stable_candidate_fact_id(
         tenant_id=tenant_id,
@@ -181,6 +195,7 @@ def _candidate(
         model_id="gpt-5-nano",
         provider="openai",
         provider_version="chat-completions",
+        occurrence_id=occurrence_id,
     )
 
 
@@ -326,6 +341,399 @@ async def test_corroborated_fact_promotes_with_evidence() -> None:
     assert duplicate.promoted_fact is not None
     assert duplicate.promoted_fact.relation_id == result.promoted_fact.relation_id
     assert len(store.canonical_facts) == 1
+
+
+@pytest.mark.asyncio
+async def test_corroborated_fact_requires_distinct_documents_not_distinct_chunks() -> None:
+    store = InMemoryGraphFactStore()
+    service = GraphFactPromotionService(store=store)
+    first = await service.submit_candidate(
+        _candidate("chunk-1", [_evidence("ev-1", "doc-same", "chunk-1")])
+    )
+    await service.submit_candidate(
+        _candidate("chunk-2", [_evidence("ev-2", "doc-same", "chunk-2")])
+    )
+
+    result = await service.promote_candidate(first.fact_id)
+
+    assert not result.promoted
+    assert result.reason == "needs_corroboration"
+    assert result.status == CandidateFactStatus.PENDING
+    assert store.canonical_facts == {}
+
+
+@pytest.mark.asyncio
+async def test_identical_chunk_ids_in_distinct_documents_remain_independent_sources() -> None:
+    store = InMemoryGraphFactStore()
+    service = GraphFactPromotionService(store=store)
+    first = await service.submit_candidate(
+        _candidate("shared-content-chunk", [_evidence("ev-1", "doc-a", "shared-content-chunk")])
+    )
+    await service.submit_candidate(
+        _candidate("other-candidate-chunk", [_evidence("ev-2", "doc-b", "shared-content-chunk")])
+    )
+
+    result = await service.promote_candidate(first.fact_id)
+
+    assert result.promoted
+    assert result.promoted_fact is not None
+    assert result.promoted_fact.evidence_refs == ["ev-1", "ev-2"]
+    assert result.promoted_fact.metadata["document_id"] == "doc-a"
+
+
+@pytest.mark.asyncio
+async def test_manual_single_source_policy_requires_audited_review() -> None:
+    store = InMemoryGraphFactStore()
+    service = GraphFactPromotionService(
+        store=store, config=_config(rag_graph_promotion_policy="manual_single_source_v1")
+    )
+    candidate = await service.submit_candidate(
+        _candidate("chunk-manual", [_evidence("ev-manual", "doc-manual", "chunk-manual")])
+    )
+
+    result = await service.promote_candidate(candidate.fact_id, manual_review_approved=True)
+
+    assert not result.promoted
+    assert result.status == CandidateFactStatus.REVIEW_REQUIRED
+    assert result.reason == "manual_review_required"
+    assert store.canonical_facts == {}
+
+
+@pytest.mark.asyncio
+async def test_manual_single_source_policy_promotes_after_fingerprinted_review() -> None:
+    store = InMemoryGraphFactStore()
+    service = GraphFactPromotionService(
+        store=store, config=_config(rag_graph_promotion_policy="manual_single_source_v1")
+    )
+    candidate = _candidate(
+        "chunk-reviewed", [_evidence("ev-reviewed", "doc-reviewed", "chunk-reviewed")]
+    )
+    routed = await service.route_candidate(candidate)
+
+    assert routed.status == CandidateFactStatus.REVIEW_REQUIRED
+    expected_fingerprint = candidate_evidence_fingerprint(routed.candidate)
+    reviewed = await service.decide_review(
+        routed.candidate.fact_id,
+        tenant_id="tenant-a",
+        decision="approve",
+        actor="owner-a",
+        reason="checked source",
+        expected_fingerprint=expected_fingerprint,
+    )
+    promoted = await service.promote_candidate(reviewed.candidate.fact_id)
+
+    assert promoted.promoted
+    assert promoted.promoted_fact is not None
+    assert promoted.promoted_fact.metadata["promotion_policy"] == "manual_single_source_v1"
+    audit = store.review_audit_events[-2]
+    assert audit.action == "candidate_fact.human_approve"
+    assert audit.actor == "owner-a"
+    assert audit.metadata["evidence_fingerprint"] == expected_fingerprint
+    assert audit.metadata["evidence_ids"] == ["ev-reviewed"]
+    assert audit.metadata["independent_evidence_count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_manual_single_source_review_ignores_pending_sibling_candidate_evidence() -> None:
+    store = InMemoryGraphFactStore()
+    service = GraphFactPromotionService(
+        store=store, config=_config(rag_graph_promotion_policy="manual_single_source_v1")
+    )
+    routed = await service.route_candidate(
+        _candidate("chunk-reviewed-a", [_evidence("ev-reviewed-a", "doc-a", "chunk-reviewed-a")])
+    )
+    expected_fingerprint = candidate_evidence_fingerprint(routed.candidate)
+    reviewed = await service.decide_review(
+        routed.candidate.fact_id,
+        tenant_id="tenant-a",
+        decision="approve",
+        actor="owner-a",
+        reason="checked source",
+        expected_fingerprint=expected_fingerprint,
+    )
+    sibling = await service.submit_candidate(
+        _candidate("chunk-reviewed-b", [_evidence("ev-reviewed-b", "doc-b", "chunk-reviewed-b")])
+    )
+
+    promoted = await service.promote_candidate(reviewed.candidate.fact_id)
+
+    assert promoted.promoted
+    assert promoted.reason == "promoted"
+    assert promoted.promoted_fact is not None
+    assert promoted.promoted_fact.evidence_refs == ["ev-reviewed-a"]
+    assert promoted.promoted_fact.candidate_fact_ids == [reviewed.candidate.fact_id]
+    assert store.candidates[reviewed.candidate.fact_id].status == CandidateFactStatus.PROMOTED
+    assert store.candidates[sibling.fact_id].status == CandidateFactStatus.PENDING
+
+
+@pytest.mark.asyncio
+async def test_manual_single_source_does_not_promote_rejected_sibling_candidate() -> None:
+    store = InMemoryGraphFactStore()
+    service = GraphFactPromotionService(
+        store=store, config=_config(rag_graph_promotion_policy="manual_single_source_v1")
+    )
+    approved = await service.route_candidate(
+        _candidate("chunk-approved", [_evidence("ev-approved", "doc-a", "chunk-approved")])
+    )
+    rejected = await service.route_candidate(
+        _candidate("chunk-rejected", [_evidence("ev-rejected", "doc-b", "chunk-rejected")])
+    )
+    reviewed = await service.decide_review(
+        approved.candidate.fact_id,
+        tenant_id="tenant-a",
+        decision="approve",
+        actor="owner-a",
+        reason="checked source",
+        expected_fingerprint=candidate_evidence_fingerprint(approved.candidate),
+    )
+    rejected_decision = await service.decide_review(
+        rejected.candidate.fact_id,
+        tenant_id="tenant-a",
+        decision="reject",
+        actor="owner-a",
+        reason="bad source",
+        expected_fingerprint=candidate_evidence_fingerprint(rejected.candidate),
+    )
+
+    promoted = await service.promote_candidate(reviewed.candidate.fact_id)
+
+    assert promoted.promoted
+    assert promoted.promoted_fact is not None
+    assert promoted.promoted_fact.evidence_refs == ["ev-approved"]
+    assert store.candidates[reviewed.candidate.fact_id].status == CandidateFactStatus.PROMOTED
+    assert (
+        store.candidates[rejected_decision.candidate.fact_id].status == CandidateFactStatus.REJECTED
+    )
+
+
+@pytest.mark.asyncio
+async def test_manual_single_source_later_approved_sibling_adds_only_own_evidence() -> None:
+    store = InMemoryGraphFactStore()
+    service = GraphFactPromotionService(
+        store=store, config=_config(rag_graph_promotion_policy="manual_single_source_v1")
+    )
+    first = await service.route_candidate(
+        _candidate("chunk-first", [_evidence("ev-first", "doc-a", "chunk-first")])
+    )
+    second = await service.route_candidate(
+        _candidate("chunk-second", [_evidence("ev-second", "doc-b", "chunk-second")])
+    )
+    first_review = await service.decide_review(
+        first.candidate.fact_id,
+        tenant_id="tenant-a",
+        decision="approve",
+        actor="owner-a",
+        reason="checked first",
+        expected_fingerprint=candidate_evidence_fingerprint(first.candidate),
+    )
+    first_promoted = await service.promote_candidate(first_review.candidate.fact_id)
+    assert first_promoted.promoted_fact is not None
+    first_relation_id = first_promoted.promoted_fact.relation_id
+    first_evidence_refs = list(first_promoted.promoted_fact.evidence_refs)
+    second_review = await service.decide_review(
+        second.candidate.fact_id,
+        tenant_id="tenant-a",
+        decision="approve",
+        actor="owner-a",
+        reason="checked second",
+        expected_fingerprint=candidate_evidence_fingerprint(second.candidate),
+    )
+
+    second_promoted = await service.promote_candidate(second_review.candidate.fact_id)
+
+    assert first_evidence_refs == ["ev-first"]
+    assert second_promoted.promoted_fact is not None
+    assert second_promoted.promoted_fact.relation_id == first_relation_id
+    assert second_promoted.promoted_fact.evidence_refs == ["ev-first", "ev-second"]
+    assert second_promoted.promoted_fact.candidate_fact_ids == [
+        first_review.candidate.fact_id,
+        second_review.candidate.fact_id,
+    ]
+    assert store.candidates[first_review.candidate.fact_id].status == CandidateFactStatus.PROMOTED
+    assert store.candidates[second_review.candidate.fact_id].status == CandidateFactStatus.PROMOTED
+
+
+@pytest.mark.asyncio
+async def test_manual_single_source_policy_rejects_stale_review_fingerprint() -> None:
+    store = InMemoryGraphFactStore()
+    service = GraphFactPromotionService(
+        store=store, config=_config(rag_graph_promotion_policy="manual_single_source_v1")
+    )
+    routed = await service.route_candidate(
+        _candidate("chunk-stale", [_evidence("ev-stale", "doc-stale", "chunk-stale")])
+    )
+    expected_fingerprint = candidate_evidence_fingerprint(routed.candidate)
+    reviewed = await service.decide_review(
+        routed.candidate.fact_id,
+        tenant_id="tenant-a",
+        decision="approve",
+        actor="owner-a",
+        reason="checked source",
+        expected_fingerprint=expected_fingerprint,
+    )
+    reviewed.candidate.evidence_links.append(_evidence("ev-new", "doc-new", "chunk-new"))
+    await store.save_candidate(reviewed.candidate)
+
+    promoted = await service.promote_candidate(reviewed.candidate.fact_id)
+
+    assert not promoted.promoted
+    assert promoted.status == CandidateFactStatus.REVIEW_REQUIRED
+    assert promoted.reason == "manual_review_fingerprint_stale"
+    assert promoted.candidate.metadata["review_conflict"] == "manual_review_fingerprint_stale"
+
+
+@pytest.mark.asyncio
+async def test_legacy_corroborated_policy_still_requires_two_sources_for_tenant_b() -> None:
+    store = InMemoryGraphFactStore()
+    service = GraphFactPromotionService(store=store, config=_config())
+    first = await service.submit_candidate(
+        _candidate(
+            "chunk-b1",
+            [_evidence("ev-b1", "doc-b1", "chunk-b1", tenant_id="tenant-b")],
+            tenant_id="tenant-b",
+        )
+    )
+
+    blocked = await service.promote_candidate(first.fact_id, manual_review_approved=True)
+    assert blocked.reason == "needs_corroboration"
+    assert not blocked.promoted
+
+    await service.submit_candidate(
+        _candidate(
+            "chunk-b2",
+            [_evidence("ev-b2", "doc-b2", "chunk-b2", tenant_id="tenant-b")],
+            tenant_id="tenant-b",
+        )
+    )
+    promoted = await service.promote_candidate(first.fact_id, manual_review_approved=True)
+
+    assert promoted.promoted
+    assert promoted.promoted_fact is not None
+    assert promoted.promoted_fact.tenant_id == "tenant-b"
+    assert promoted.promoted_fact.metadata["promotion_policy"] == "corroborated_v1"
+
+
+@pytest.mark.asyncio
+async def test_manual_single_source_promotion_is_idempotent_after_concurrent_retry() -> None:
+    store = InMemoryGraphFactStore()
+    service = GraphFactPromotionService(
+        store=store, config=_config(rag_graph_promotion_policy="manual_single_source_v1")
+    )
+    routed = await service.route_candidate(
+        _candidate("chunk-idem", [_evidence("ev-idem", "doc-idem", "chunk-idem")])
+    )
+    reviewed = await service.decide_review(
+        routed.candidate.fact_id,
+        tenant_id="tenant-a",
+        decision="approve",
+        actor="owner-a",
+        reason="checked source",
+        expected_fingerprint=candidate_evidence_fingerprint(routed.candidate),
+    )
+
+    first = await service.promote_candidate(reviewed.candidate.fact_id)
+    second = await service.promote_candidate(reviewed.candidate.fact_id)
+
+    assert first.promoted_fact is not None
+    assert second.promoted_fact is not None
+    assert second.reason == "already_promoted"
+    assert second.promoted_fact.relation_id == first.promoted_fact.relation_id
+    assert len(store.canonical_facts) == 1
+
+
+@pytest.mark.asyncio
+async def test_candidate_occurrence_id_is_carried_into_review_context_and_canonical_provenance() -> (
+    None
+):
+    store = InMemoryGraphFactStore()
+    service = GraphFactPromotionService(store=store)
+    first = await service.submit_candidate(
+        _candidate(
+            "chunk-1",
+            [_evidence("ev-1", "doc-1", "chunk-1", occurrence_id="occurrence-1")],
+            occurrence_id="occurrence-1",
+        )
+    )
+    await service.submit_candidate(
+        _candidate(
+            "chunk-2",
+            [_evidence("ev-2", "doc-2", "chunk-2", occurrence_id="occurrence-2")],
+            occurrence_id="occurrence-2",
+        )
+    )
+
+    routed = await service.route_candidate(first)
+    result = await service.promote_candidate(first.fact_id)
+
+    review_context = cast(dict[str, object], routed.candidate.metadata["review_context"])
+    assert review_context["occurrence_id"] == "occurrence-1"
+    assert result.promoted_fact is not None
+    assert result.promoted_fact.metadata["occurrence_id"] == "occurrence-1"
+
+
+@pytest.mark.asyncio
+async def test_repeated_occurrences_do_not_count_as_independent_corroboration() -> None:
+    store = InMemoryGraphFactStore()
+    service = GraphFactPromotionService(store=store)
+    first = await service.submit_candidate(
+        _candidate(
+            "chunk-1",
+            [_evidence("ev-1", "doc-1", "chunk-1", occurrence_id="occurrence-1")],
+            occurrence_id="occurrence-1",
+        )
+    )
+    await service.submit_candidate(
+        _candidate(
+            "chunk-1-repeat",
+            [_evidence("ev-2", "doc-1", "chunk-1", occurrence_id="occurrence-2")],
+            occurrence_id="occurrence-2",
+        )
+    )
+
+    result = await service.promote_candidate(first.fact_id)
+
+    assert not result.promoted
+    assert result.reason == "needs_corroboration"
+    assert result.status == CandidateFactStatus.PENDING
+    assert store.canonical_facts == {}
+
+
+@pytest.mark.asyncio
+async def test_candidate_occurrence_conflict_with_matching_evidence_is_rejected() -> None:
+    store = InMemoryGraphFactStore()
+    service = GraphFactPromotionService(store=store)
+    first = await service.submit_candidate(
+        _candidate(
+            "chunk-1",
+            [_evidence("ev-1", "doc-1", "chunk-1", occurrence_id="occurrence-other")],
+            occurrence_id="occurrence-candidate",
+        )
+    )
+    await service.submit_candidate(_candidate("chunk-2", [_evidence("ev-2", "doc-2", "chunk-2")]))
+
+    with pytest.raises(ValueError, match="occurrence_id conflicts"):
+        await service.promote_candidate(first.fact_id)
+
+    assert store.canonical_facts == {}
+
+
+@pytest.mark.asyncio
+async def test_candidate_occurrence_without_matching_evidence_is_rejected() -> None:
+    store = InMemoryGraphFactStore()
+    service = GraphFactPromotionService(store=store)
+    first = await service.submit_candidate(
+        _candidate(
+            "chunk-1",
+            [_evidence("ev-1", "doc-elsewhere", "chunk-elsewhere", occurrence_id="occurrence-1")],
+            occurrence_id="occurrence-1",
+        )
+    )
+    await service.submit_candidate(_candidate("chunk-2", [_evidence("ev-2", "doc-2", "chunk-2")]))
+
+    with pytest.raises(ValueError, match="no matching evidence"):
+        await service.promote_candidate(first.fact_id)
+
+    assert store.canonical_facts == {}
 
 
 @pytest.mark.asyncio
@@ -496,9 +904,7 @@ async def test_hitl_routing_auto_rejects_low_confidence_with_machine_explanation
 
     assert result.status == CandidateFactStatus.REJECTED
     assert result.reason == "auto_rejected_low_confidence"
-    assert candidate.metadata["rejection_explanation"] == (
-        "confidence_below_auto_reject_threshold"
-    )
+    assert candidate.metadata["rejection_explanation"] == ("confidence_below_auto_reject_threshold")
     assert candidate.review_required is False
     assert await service.review_queue("tenant-a") == []
     assert store.review_audit_events[-1].explanation == "confidence_below_auto_reject_threshold"
@@ -507,8 +913,7 @@ async def test_hitl_routing_auto_rejects_low_confidence_with_machine_explanation
 @pytest.mark.asyncio
 async def test_hitl_routing_thresholds_are_configurable_and_tenant_safe() -> None:
     store = InMemoryGraphFactStore()
-    config = RAGConfig(
-        _env_file=None,
+    config = _config(
         rag_hitl_auto_approve_threshold=0.70,
         rag_hitl_auto_reject_threshold=0.20,
     )
@@ -538,7 +943,5 @@ async def test_hitl_routing_thresholds_are_configurable_and_tenant_safe() -> Non
 
     assert decided.status == CandidateFactStatus.APPROVED
     assert [item.fact_id for item in await service.review_queue("tenant-a")] == []
-    assert [item.fact_id for item in await service.review_queue("tenant-b")] == [
-        tenant_b.fact_id
-    ]
+    assert [item.fact_id for item in await service.review_queue("tenant-b")] == [tenant_b.fact_id]
     assert store.review_audit_events[-1].action == "candidate_fact.human_approve"

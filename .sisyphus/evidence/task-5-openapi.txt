@@ -1,1 +1,0 @@
-OpenAPI v1 contract check passed

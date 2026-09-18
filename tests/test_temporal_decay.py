@@ -174,12 +174,16 @@ def test_validation_rejects_invalid_inputs_deterministically() -> None:
 
 
 def test_temporal_decay_module_requires_no_external_infrastructure() -> None:
+    external_modules_before = {
+        name for name in ("asyncpg", "redis", "openai") if name in sys.modules
+    }
     loaded_module = _load_temporal_decay_module()
+    external_modules_after = {
+        name for name in ("asyncpg", "redis", "openai") if name in sys.modules
+    }
 
     assert loaded_module.__name__ == "triple_hybrid_rag.graph.temporal_decay"
-    assert "asyncpg" not in sys.modules
-    assert "redis" not in sys.modules
-    assert "openai" not in sys.modules
+    assert external_modules_after == external_modules_before
 
 
 def test_voting_integration_leaves_scores_unchanged_when_temporal_decay_is_disabled() -> None:
@@ -270,7 +274,11 @@ def test_sql_graph_retrieval_applies_temporal_decay_when_enabled_and_metadata_pr
     policy = TemporalDecayPolicy(enabled=True)
 
     results = sql_fallback._rows_to_search_results(
-        [_graph_row(metadata={"information_type": "market_data", "t_valid": NOW - timedelta(hours=24)})],
+        [
+            _graph_row(
+                metadata={"information_type": "market_data", "t_valid": NOW - timedelta(hours=24)}
+            )
+        ],
         ["market"],
         temporal_decay_policy=policy,
         temporal_decay_reference_timestamp=NOW,
@@ -292,7 +300,11 @@ def test_sql_graph_retrieval_leaves_score_unchanged_when_decay_disabled() -> Non
     policy = TemporalDecayPolicy(enabled=False)
 
     results = sql_fallback._rows_to_search_results(
-        [_graph_row(metadata={"information_type": "breaking_news", "t_valid": NOW - timedelta(hours=5)})],
+        [
+            _graph_row(
+                metadata={"information_type": "breaking_news", "t_valid": NOW - timedelta(hours=5)}
+            )
+        ],
         ["news"],
         temporal_decay_policy=policy,
         temporal_decay_reference_timestamp=NOW,
@@ -349,7 +361,9 @@ async def test_retrieval_service_injected_graph_search_path_is_not_temporally_de
     retrieval_service = _retrieval_service_components()
     result = retrieval_service.SearchResult(source_channel=retrieval_service.SearchChannel.GRAPH)
     result.graph_score = 1.0
-    result.metadata.update({"information_type": "market_data", "t_valid": NOW - timedelta(hours=24)})
+    result.metadata.update(
+        {"information_type": "market_data", "t_valid": NOW - timedelta(hours=24)}
+    )
 
     async def graph_search(_query: str, top_k: int) -> list[Any]:
         return [result]
@@ -439,6 +453,8 @@ def _graph_row(*, metadata: dict[str, object]) -> dict[str, object]:
 
 class _FakeGraphConn:
     async def fetch(self, query: str, *_args: object) -> list[dict[str, object]]:
+        if "SELECT d.id AS document_id FROM rag_documents d" in query:
+            return [{"document_id": identifier} for identifier in cast(list[object], _args[2])]
         if "FROM rag_entities" in query:
             return [{"id": uuid4()}]
         if "FROM rag_relations" in query:

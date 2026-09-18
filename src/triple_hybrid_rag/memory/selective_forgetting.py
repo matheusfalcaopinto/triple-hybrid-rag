@@ -13,7 +13,8 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from typing import Protocol
 
 from triple_hybrid_rag.config import RAGConfig, get_settings
 from triple_hybrid_rag.contracts import MemoryRecord, MemoryStatus
@@ -21,6 +22,18 @@ from triple_hybrid_rag.contracts import MemoryRecord, MemoryStatus
 logger = logging.getLogger(__name__)
 
 _TERMINAL_STATUSES = {MemoryStatus.DELETED, MemoryStatus.EXPIRED}
+
+
+def _comparison_time(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value
+    return value.astimezone(UTC).replace(tzinfo=None)
+
+
+class MemoryArchiveStore(Protocol):
+    """Durable sink used for archived selective-forgetting records."""
+
+    async def put_memory(self, memory: MemoryRecord) -> MemoryRecord: ...
 
 
 @dataclass
@@ -68,8 +81,14 @@ class SelectiveForgettingManager:
         config: Optional RAG configuration. Defaults to ``get_settings()``.
     """
 
-    def __init__(self, config: RAGConfig | None = None) -> None:
+    def __init__(
+        self,
+        config: RAGConfig | None = None,
+        *,
+        archive_store: MemoryArchiveStore | None = None,
+    ) -> None:
         self.config = config or get_settings()
+        self._archive_store = archive_store
         self._archive: dict[str, MemoryRecord] = {}
         self._access_log: dict[str, datetime] = {}
 
@@ -117,7 +136,7 @@ class SelectiveForgettingManager:
                 ),
             )
 
-        reference_time = now or datetime.utcnow()
+        reference_time = _comparison_time(now or datetime.utcnow())
         max_age_cutoff = reference_time - timedelta(days=self.config.rag_memory_max_age_days)
 
         active: list[MemoryRecord] = []
@@ -144,17 +163,20 @@ class SelectiveForgettingManager:
                 continue
 
             # TTL expiry: record created before max_age_cutoff.
-            if record.created_at < max_age_cutoff:
+            if _comparison_time(record.created_at) < max_age_cutoff:
                 archived_record = self._mark_archived(record, reference_time, "max_age_expired")
                 archived.append(archived_record)
-                self._archive[record.memory_id] = archived_record
+                await self._archive_record(archived_record)
                 continue
 
             # Also expire records with explicit expires_at in the past.
-            if record.expires_at is not None and record.expires_at <= reference_time:
+            if (
+                record.expires_at is not None
+                and _comparison_time(record.expires_at) <= reference_time
+            ):
                 archived_record = self._mark_archived(record, reference_time, "expires_at_passed")
                 archived.append(archived_record)
-                self._archive[record.memory_id] = archived_record
+                await self._archive_record(archived_record)
                 continue
 
             active.append(record)
@@ -212,7 +234,7 @@ class SelectiveForgettingManager:
                 ),
             )
 
-        reference_time = now or datetime.utcnow()
+        reference_time = _comparison_time(now or datetime.utcnow())
         cold_cutoff = reference_time - timedelta(days=self.config.rag_memory_cold_threshold_days)
 
         active: list[MemoryRecord] = []
@@ -237,10 +259,10 @@ class SelectiveForgettingManager:
                 continue
 
             last_access = self._access_log.get(record.memory_id, record.updated_at)
-            if last_access < cold_cutoff:
+            if _comparison_time(last_access) < cold_cutoff:
                 archived_record = self._mark_archived(record, reference_time, "cold_access")
                 archived.append(archived_record)
-                self._archive[record.memory_id] = archived_record
+                await self._archive_record(archived_record)
                 continue
 
             active.append(record)
@@ -277,7 +299,7 @@ class SelectiveForgettingManager:
         Returns:
             ``ForgettingStats`` with counts of what would be pruned/archived.
         """
-        reference_time = now or datetime.utcnow()
+        reference_time = _comparison_time(now or datetime.utcnow())
         max_age_cutoff = reference_time - timedelta(days=self.config.rag_memory_max_age_days)
         cold_cutoff = reference_time - timedelta(days=self.config.rag_memory_cold_threshold_days)
 
@@ -307,7 +329,10 @@ class SelectiveForgettingManager:
             is_expired = record.created_at < max_age_cutoff or (
                 record.expires_at is not None and record.expires_at <= reference_time
             )
-            is_cold = self._access_log.get(record.memory_id, record.updated_at) < cold_cutoff
+            is_cold = (
+                _comparison_time(self._access_log.get(record.memory_id, record.updated_at))
+                < cold_cutoff
+            )
 
             if is_expired:
                 expired_count += 1
@@ -360,12 +385,56 @@ class SelectiveForgettingManager:
         return len(self._archive)
 
     def clear_archive(self) -> None:
-        """Remove all records from the archive store."""
+        """Remove all records from the process-local archive cache."""
         self._archive.clear()
+
+    async def export_archived(
+        self,
+        *,
+        tenant_id: str | None = None,
+        subject_id: str | None = None,
+    ) -> list[MemoryRecord]:
+        """Return archived records, reading the durable store when available."""
+
+        if self._archive_store is not None and tenant_id is not None and subject_id is not None:
+            export_memory = getattr(self._archive_store, "export_memory", None)
+            if export_memory is not None:
+                records = await export_memory(
+                    tenant_id=tenant_id,
+                    subject_id=subject_id,
+                    include_deleted=True,
+                )
+                return [record for record in records if self._is_archived_record(record)]
+
+        records = list(self._archive.values())
+        if tenant_id is not None:
+            records = [record for record in records if record.tenant_id == tenant_id]
+        if subject_id is not None:
+            records = [record for record in records if record.subject_id == subject_id]
+        return sorted(records, key=lambda record: (record.created_at, record.memory_id))
+
+    async def get_archived_durable(
+        self,
+        memory_id: str,
+        *,
+        tenant_id: str,
+        subject_id: str,
+    ) -> MemoryRecord | None:
+        """Retrieve an archived record from the durable store when configured."""
+
+        for record in await self.export_archived(tenant_id=tenant_id, subject_id=subject_id):
+            if record.memory_id == memory_id:
+                return record
+        return None
 
     # ------------------------------------------------------------------ #
     #  Internal helpers
     # ------------------------------------------------------------------ #
+
+    async def _archive_record(self, record: MemoryRecord) -> None:
+        self._archive[record.memory_id] = record
+        if self._archive_store is not None:
+            await self._archive_store.put_memory(record)
 
     @staticmethod
     def _is_protected(record: MemoryRecord) -> bool:
@@ -376,6 +445,10 @@ class SelectiveForgettingManager:
         if retention.get("active_references"):
             return True
         return False
+
+    @staticmethod
+    def _is_archived_record(record: MemoryRecord) -> bool:
+        return record.retention.get("archived_by") == "selective_forgetting"
 
     @staticmethod
     def _mark_archived(record: MemoryRecord, now: datetime, reason: str) -> MemoryRecord:
@@ -399,5 +472,6 @@ class SelectiveForgettingManager:
 __all__ = [
     "ForgettingResult",
     "ForgettingStats",
+    "MemoryArchiveStore",
     "SelectiveForgettingManager",
 ]

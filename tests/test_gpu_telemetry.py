@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import importlib.util
 import importlib.machinery
+import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -83,6 +83,7 @@ def _load_dashboard_main() -> ModuleType:
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
+    module.app.state.allow_header_auth_fallback = True
     return module
 
 
@@ -245,7 +246,7 @@ class TestGpuTelemetryWithMockedPynvml:
             monkeypatch.undo()
             del sys.modules["pynvml"]
 
-    def test_nvml_init_failure_streams_error(self) -> None:
+    def test_nvml_init_failure_streams_error_event(self) -> None:
         """When NVML init fails (no NVIDIA driver), endpoint still returns 200."""
         fake_pynvml = self._make_fake_pynvml()
         fake_any = cast(Any, fake_pynvml)
@@ -269,9 +270,7 @@ class TestGpuTelemetryWithMockedPynvml:
         """When temperature read fails, endpoint should not crash."""
         fake_pynvml = self._make_fake_pynvml()
         fake_any = cast(Any, fake_pynvml)
-        fake_any.nvmlDeviceGetTemperature = MagicMock(
-            side_effect=Exception("temp read error")
-        )
+        fake_any.nvmlDeviceGetTemperature = MagicMock(side_effect=Exception("temp read error"))
 
         sys.modules["pynvml"] = fake_pynvml
 

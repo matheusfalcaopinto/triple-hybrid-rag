@@ -17,7 +17,7 @@ import tempfile
 import zipfile
 from dataclasses import asdict, dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import TypedDict, cast
+from typing import NotRequired, TypedDict, cast
 
 from triple_hybrid_rag.config import RAGConfig, get_settings
 
@@ -35,6 +35,19 @@ FrontmatterValue = str | list[str]
 Frontmatter = dict[str, FrontmatterValue]
 
 
+class ObsidianLinkOrigin(TypedDict):
+    """Location of one parsed Obsidian link in parser-owned source coordinates."""
+
+    schema_version: str
+    source_domain: str
+    char_start: int | None
+    char_end: int | None
+    line_start: int
+    line_end: int
+    raw_text: str
+    body_text_length: NotRequired[int]
+
+
 class ObsidianLink(TypedDict):
     """Internal Obsidian link shape used during parsing."""
 
@@ -44,6 +57,7 @@ class ObsidianLink(TypedDict):
     block_id: str | None
     embed: bool
     source: str
+    origin: NotRequired[ObsidianLinkOrigin]
 
 
 class PublicObsidianLink(TypedDict):
@@ -54,6 +68,7 @@ class PublicObsidianLink(TypedDict):
     heading: str | None
     block_id: str | None
     source: str
+    origin: NotRequired[ObsidianLinkOrigin]
 
 
 class ObsidianHeading(TypedDict):
@@ -143,10 +158,9 @@ def parse_obsidian_note(request: ObsidianParseRequest) -> ObsidianParsedNote:
     note_title = PurePosixPath(note_path).stem
     body_text, frontmatter, frontmatter_errors, frontmatter_text = _split_frontmatter(request.text)
     searchable_body = _strip_fenced_code_blocks(body_text)
-    searchable_frontmatter = _quoted_frontmatter_link_text(frontmatter_text)
 
     headings = _extract_headings(searchable_body)
-    links = _extract_obsidian_links(searchable_body, searchable_frontmatter)
+    links = _extract_obsidian_links(searchable_body, frontmatter_text)
     wikilinks = [link for link in links if not link["embed"]]
     embeds = [link for link in links if link["embed"]]
     markdown_links = _extract_markdown_links(searchable_body)
@@ -575,20 +589,24 @@ def _strip_fenced_code_blocks(text: str) -> str:
             elif marker == fence_marker:
                 in_fence = False
                 fence_marker = ""
-            output.append("\n")
+            output.append(_mask_line_preserving_newlines(line))
             continue
-        output.append("\n" if in_fence else line)
+        output.append(_mask_line_preserving_newlines(line) if in_fence else line)
     return "".join(output)
 
 
-def _quoted_frontmatter_link_text(text: str) -> str:
-    lines: list[str] = []
-    for raw_line in text.splitlines():
+def _mask_line_preserving_newlines(line: str) -> str:
+    return "".join("\n" if char == "\n" else " " for char in line)
+
+
+def _quoted_frontmatter_link_segments(text: str) -> list[tuple[str, int]]:
+    segments: list[tuple[str, int]] = []
+    for line_number, raw_line in enumerate(text.splitlines(), start=1):
         _, separator, value = raw_line.partition(":")
         value = value.strip()
         if separator and len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
-            lines.append(value[1:-1])
-    return "\n".join(lines)
+            segments.append((value[1:-1], line_number))
+    return segments
 
 
 def _extract_headings(text: str) -> list[ObsidianHeading]:
@@ -609,24 +627,42 @@ def _extract_headings(text: str) -> list[ObsidianHeading]:
     return headings
 
 
-def _extract_obsidian_links(body_text: str, frontmatter_link_text: str) -> list[ObsidianLink]:
+def _extract_obsidian_links(body_text: str, frontmatter_text: str) -> list[ObsidianLink]:
     parsed_links: list[ObsidianLink] = []
-    seen: set[tuple[bool, str, str, str, str, str]] = set()
-    for source, text in (("body", body_text), ("frontmatter", frontmatter_link_text)):
-        for match in OBSIDIAN_LINK_PATTERN.finditer(text):
-            link = _parse_obsidian_link(match.group(2), embed=match.group(1) == "!", source=source)
-            key = (
-                link["embed"],
-                link["target"],
-                link["heading"] or "",
-                link["block_id"] or "",
-                link["alias"] or "",
-                link["source"],
+    for match in OBSIDIAN_LINK_PATTERN.finditer(body_text):
+        parsed_links.append(
+            _parse_obsidian_link(
+                match.group(2),
+                embed=match.group(1) == "!",
+                source="body",
+                origin=_link_origin(
+                    source_domain="body",
+                    char_start=match.start(),
+                    char_end=match.end(),
+                    line_start=_line_number_for_offset(body_text, match.start()),
+                    line_end=_line_number_for_offset(body_text, match.end()),
+                    raw_text=match.group(0),
+                    body_text_length=len(body_text),
+                ),
             )
-            if key in seen:
-                continue
-            seen.add(key)
-            parsed_links.append(link)
+        )
+    for text, line_number in _quoted_frontmatter_link_segments(frontmatter_text):
+        for match in OBSIDIAN_LINK_PATTERN.finditer(text):
+            parsed_links.append(
+                _parse_obsidian_link(
+                    match.group(2),
+                    embed=match.group(1) == "!",
+                    source="frontmatter",
+                    origin=_link_origin(
+                        source_domain="frontmatter",
+                        char_start=None,
+                        char_end=None,
+                        line_start=line_number,
+                        line_end=line_number,
+                        raw_text=match.group(0),
+                    ),
+                )
+            )
     return sorted(
         parsed_links,
         key=lambda link: (
@@ -636,11 +672,58 @@ def _extract_obsidian_links(body_text: str, frontmatter_link_text: str) -> list[
             (link["alias"] or "").lower(),
             link["source"],
             link["embed"],
+            _origin_sort_key(link.get("origin")),
         ),
     )
 
 
-def _parse_obsidian_link(raw_value: str, *, embed: bool, source: str) -> ObsidianLink:
+def _line_number_for_offset(text: str, offset: int) -> int:
+    return text.count("\n", 0, max(offset, 0)) + 1
+
+
+def _origin_sort_key(origin: object) -> tuple[int, int, str]:
+    if not isinstance(origin, dict):
+        return (-1, -1, "")
+    char_start = origin.get("char_start")
+    line_start = origin.get("line_start")
+    return (
+        int(char_start) if isinstance(char_start, int) else -1,
+        int(line_start) if isinstance(line_start, int) else -1,
+        str(origin.get("raw_text") or ""),
+    )
+
+
+def _link_origin(
+    *,
+    source_domain: str,
+    char_start: int | None,
+    char_end: int | None,
+    line_start: int,
+    line_end: int,
+    raw_text: str,
+    body_text_length: int | None = None,
+) -> ObsidianLinkOrigin:
+    origin: ObsidianLinkOrigin = {
+        "schema_version": "obsidian-link-origin/v1",
+        "source_domain": source_domain,
+        "char_start": char_start,
+        "char_end": char_end,
+        "line_start": line_start,
+        "line_end": line_end,
+        "raw_text": raw_text,
+    }
+    if body_text_length is not None:
+        origin["body_text_length"] = body_text_length
+    return origin
+
+
+def _parse_obsidian_link(
+    raw_value: str,
+    *,
+    embed: bool,
+    source: str,
+    origin: ObsidianLinkOrigin | None = None,
+) -> ObsidianLink:
     target_part, alias = _split_once(raw_value.strip(), "|")
     target = target_part.strip()
     heading = None
@@ -653,7 +736,7 @@ def _parse_obsidian_link(raw_value: str, *, embed: bool, source: str) -> Obsidia
         target, block_id = _split_once(target, "^")
         block_id = block_id.strip() if block_id is not None else None
         block_id = block_id or None
-    return {
+    link: ObsidianLink = {
         "target": target.strip(),
         "alias": alias.strip() if alias else None,
         "heading": heading,
@@ -661,6 +744,9 @@ def _parse_obsidian_link(raw_value: str, *, embed: bool, source: str) -> Obsidia
         "embed": embed,
         "source": source,
     }
+    if origin is not None:
+        link["origin"] = origin
+    return link
 
 
 def _split_once(value: str, separator: str) -> tuple[str, str | None]:
@@ -691,7 +777,10 @@ def _frontmatter_tags(frontmatter: Frontmatter) -> list[str]:
 
 
 def _frontmatter_aliases(frontmatter: Frontmatter) -> list[str]:
-    values = [*_as_list(frontmatter.get("aliases", [])), *_as_list(frontmatter.get("alias", []))]
+    values = [
+        *_as_list(frontmatter.get("aliases", [])),
+        *_as_list(frontmatter.get("alias", [])),
+    ]
     return [str(value).strip() for value in values if str(value).strip()]
 
 
@@ -753,13 +842,16 @@ def _looks_like_attachment(target: str) -> bool:
 
 
 def _public_link(link: ObsidianLink) -> PublicObsidianLink:
-    return {
+    public: PublicObsidianLink = {
         "target": link["target"],
         "alias": link["alias"],
         "heading": link["heading"],
         "block_id": link["block_id"],
         "source": link["source"],
     }
+    if "origin" in link:
+        public["origin"] = link["origin"]
+    return public
 
 
 def _stable_strings(values: list[str]) -> list[str]:

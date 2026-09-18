@@ -203,7 +203,9 @@ class TEXXRFact:
         for entity in self.entity_scores:
             entities.add(_canonical_token(str(entity)))
         metadata_entities = self.metadata.get("entities")
-        if isinstance(metadata_entities, Sequence) and not isinstance(metadata_entities, str | bytes):
+        if isinstance(metadata_entities, Sequence) and not isinstance(
+            metadata_entities, str | bytes
+        ):
             entities.update(_canonical_token(str(entity)) for entity in metadata_entities)
         return frozenset(entity for entity in entities if entity)
 
@@ -333,16 +335,16 @@ class TEXXRImportanceScorer:
         half_life_seconds = self.config.recency_half_life.total_seconds()
         return _bounded_score(0.5 ** (age_seconds / half_life_seconds))
 
-    def entity_relevance_score(
-        self, fact: TEXXRFact, query_entities: Iterable[str] = ()
-    ) -> float:
+    def entity_relevance_score(self, fact: TEXXRFact, query_entities: Iterable[str] = ()) -> float:
         """Return the Entity relevance signal in the unit interval."""
 
         if fact.entity_relevance is not None:
             return float(fact.entity_relevance)
         if fact.entity_scores:
             return _bounded_score(max(float(score) for score in fact.entity_scores.values()))
-        query_entity_set = frozenset(_canonical_token(entity) for entity in query_entities if entity)
+        query_entity_set = frozenset(
+            _canonical_token(entity) for entity in query_entities if entity
+        )
         if not query_entity_set:
             return 0.0
         overlap = fact.canonical_entities.intersection(query_entity_set)

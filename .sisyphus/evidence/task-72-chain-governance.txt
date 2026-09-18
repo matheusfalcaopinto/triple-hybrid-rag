@@ -1,3 +1,0 @@
-Command: uv run pytest tests/test_governance_cli_eval_claims.py::test_stale_claims_reports_chain_status_without_mutation -v
-Exit status: 0
-Observed pass summary: 1 passed; stale-claims emitted chain lifecycle findings with stable IDs, link_type, lifecycle_status, source_type, source_event_id, and non-mutating recommended_next_action while before/after row snapshots matched.

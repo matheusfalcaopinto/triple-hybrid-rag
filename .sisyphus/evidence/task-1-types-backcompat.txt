@@ -1,4 +1,0 @@
-Back-compat note for graph type contract migration.
-
-- Existing exported names were preserved: `GraphNode`, `GraphEdge`, `GraphData`, `GraphQueryOptions`, and `V1GraphResponse`.
-- Overlay and pagination support were added as optional fields, so existing consumers can continue compiling unchanged.

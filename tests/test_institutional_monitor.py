@@ -8,15 +8,20 @@ package-level imports that may require optional providers are avoided.
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
+import threading
 from dataclasses import is_dataclass
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+import httpx
 import pytest
 
 from triple_hybrid_rag.config import RAGConfig
+from triple_hybrid_rag.ingestion.feed_coordinator import InMemoryFeedStateRepository
 
 # ── Module loading ───────────────────────────────────────────────────────────
 
@@ -46,6 +51,7 @@ PageSnapshot = _MODULE.PageSnapshot
 build_institutional_monitor = _MODULE.build_institutional_monitor
 _validate_monitor_url = _MODULE._validate_monitor_url
 _check_package_available = _MODULE._check_package_available
+_state_key = _MODULE._state_key
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -66,11 +72,150 @@ def _make_failing_fetcher() -> Any:
 
 
 def _make_config(**overrides: Any) -> RAGConfig:
-    return RAGConfig(
-        _env_file=None,
-        rag_institutional_monitor_enabled=True,
-        **overrides,
-    )
+    payload = {"rag_institutional_monitor_enabled": True, **overrides}
+    return RAGConfig.model_validate(payload)
+
+
+class _RecordingFeedStateRepository(InMemoryFeedStateRepository):
+    def __init__(self) -> None:
+        super().__init__()
+        self.seen_records: list[dict[str, Any]] = []
+
+    async def record_seen_item(
+        self,
+        *,
+        tenant_id: str,
+        source: str,
+        source_key: str,
+        item_key: str,
+        metadata: dict[str, Any],
+    ) -> None:
+        self.seen_records.append(
+            {
+                "tenant_id": tenant_id,
+                "source": source,
+                "source_key": source_key,
+                "item_key": item_key,
+                "metadata": metadata,
+            }
+        )
+        await super().record_seen_item(
+            tenant_id=tenant_id,
+            source=source,
+            source_key=source_key,
+            item_key=item_key,
+            metadata=metadata,
+        )
+
+
+class _ChangedetectionFixtureHandler(BaseHTTPRequestHandler):
+    request_count = 0
+    headers_by_path: dict[str, list[dict[str, str]]] = {}
+    response_payload: dict[str, Any] = {}
+    redirect_location = ""
+
+    def do_GET(self) -> None:
+        type(self).request_count += 1
+        path = self.path.split("?", 1)[0]
+        type(self).headers_by_path.setdefault(path, []).append(
+            {str(key).lower(): value for key, value in self.headers.items()}
+        )
+        if path == "/api/v1/watch" and type(self).redirect_location:
+            self.send_response(302)
+            self.send_header("Location", type(self).redirect_location)
+            self.end_headers()
+            return
+        if path not in {"/api/v1/watch", "/api/v1/watch-redirected"}:
+            self.send_response(404)
+            self.end_headers()
+            return
+        payload = type(self).response_payload or {
+            "watch": {
+                "watch-1": {
+                    "url": "https://example.com/page",
+                    "title": "Example Watch",
+                    "last_changed": "2026-09-07T10:00:00Z",
+                    "last_checked": "2026-09-07T10:01:00Z",
+                    "last_change_hash": "hash-1",
+                }
+            }
+        }
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, _format: str, *_args: Any) -> None:
+        return
+
+
+class _MonitorTargetHandler(BaseHTTPRequestHandler):
+    request_count = 0
+
+    def do_GET(self) -> None:
+        type(self).request_count += 1
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.end_headers()
+        self.wfile.write(b"<html><body><main>blocked target</main></body></html>")
+
+    def log_message(self, _format: str, *_args: Any) -> None:
+        return
+
+
+class _MonitorEntryHandler(BaseHTTPRequestHandler):
+    request_count = 0
+    redirect_target = ""
+
+    def do_GET(self) -> None:
+        type(self).request_count += 1
+        if self.path == "/redirect" and type(self).redirect_target:
+            self.send_response(302)
+            self.send_header("Location", type(self).redirect_target)
+            self.end_headers()
+            return
+        body = b"<html><body><main><h1>Hello Monitor</h1></main></body></html>"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, _format: str, *_args: Any) -> None:
+        return
+
+
+def _start_monitor_target_server() -> tuple[ThreadingHTTPServer, str]:
+    _MonitorTargetHandler.request_count = 0
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _MonitorTargetHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    host, port = server.server_address[:2]
+    return server, f"http://{str(host)}:{port}/target"
+
+
+def _start_monitor_entry_server(target_url: str = "") -> tuple[ThreadingHTTPServer, str]:
+    _MonitorEntryHandler.request_count = 0
+    _MonitorEntryHandler.redirect_target = target_url
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _MonitorEntryHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    host, port = server.server_address[:2]
+    return server, f"http://{str(host)}:{port}"
+
+
+def _start_changedetection_fixture() -> tuple[ThreadingHTTPServer, str]:
+    _ChangedetectionFixtureHandler.request_count = 0
+    _ChangedetectionFixtureHandler.headers_by_path = {}
+    _ChangedetectionFixtureHandler.response_payload = {}
+    _ChangedetectionFixtureHandler.redirect_location = ""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _ChangedetectionFixtureHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    host, port = server.server_address[:2]
+    return server, f"http://{str(host)}:{port}"
 
 
 # ── SSRF URL validation ──────────────────────────────────────────────────────
@@ -135,23 +280,24 @@ class TestSSRFValidation:
 
 class TestConfigDefaults:
     def test_monitor_disabled_by_default(self) -> None:
-        cfg = RAGConfig(_env_file=None)
+        cfg = RAGConfig.model_validate({})
         assert cfg.rag_institutional_monitor_enabled is False
 
     def test_default_check_interval(self) -> None:
-        cfg = RAGConfig(_env_file=None)
+        cfg = RAGConfig.model_validate({})
         assert cfg.rag_institutional_monitor_check_interval_seconds == 3600
 
     def test_default_webhook_url_empty(self) -> None:
-        cfg = RAGConfig(_env_file=None)
+        cfg = RAGConfig.model_validate({})
         assert cfg.rag_institutional_monitor_webhook_url == ""
 
     def test_config_override_works(self) -> None:
-        cfg = RAGConfig(
-            _env_file=None,
-            rag_institutional_monitor_enabled=True,
-            rag_institutional_monitor_check_interval_seconds=600,
-            rag_institutional_monitor_webhook_url="https://hooks.example.com/alert",
+        cfg = RAGConfig.model_validate(
+            {
+                "rag_institutional_monitor_enabled": True,
+                "rag_institutional_monitor_check_interval_seconds": 600,
+                "rag_institutional_monitor_webhook_url": "https://hooks.example.com/alert",
+            }
         )
         assert cfg.rag_institutional_monitor_enabled is True
         assert cfg.rag_institutional_monitor_check_interval_seconds == 600
@@ -164,10 +310,7 @@ class TestConfigDefaults:
 class TestDisabledMonitor:
     @pytest.mark.asyncio
     async def test_check_page_returns_error_when_disabled(self) -> None:
-        cfg = RAGConfig(
-            _env_file=None,
-            rag_institutional_monitor_enabled=False,
-        )
+        cfg = RAGConfig.model_validate({"rag_institutional_monitor_enabled": False})
         monitor = InstitutionalMonitor(config=cfg)
         result = await monitor.check_page("https://example.com", "div.content")
         assert not result.success
@@ -175,10 +318,7 @@ class TestDisabledMonitor:
 
     @pytest.mark.asyncio
     async def test_get_snapshot_returns_none_when_disabled(self) -> None:
-        cfg = RAGConfig(
-            _env_file=None,
-            rag_institutional_monitor_enabled=False,
-        )
+        cfg = RAGConfig.model_validate({"rag_institutional_monitor_enabled": False})
         monitor = InstitutionalMonitor(config=cfg)
         snap = monitor.get_snapshot("https://example.com", "div.content")
         assert snap is None
@@ -428,6 +568,373 @@ class TestMonitorURLValidation:
         )
         result = await monitor.check_page("https://safe.example.com/page", "div")
         assert result.success is True
+
+
+class TestInstitutionalMonitorRealChromium:
+    """Browser-backed SSRF checks using the optional Playwright extra."""
+
+    @pytest.mark.asyncio
+    async def test_real_chromium_blocks_redirect_before_target_request(self) -> None:
+        mod = _load_module()
+        if not mod._PLAYWRIGHT_AVAILABLE:
+            pytest.skip("playwright is not installed")
+
+        target_server, target_url = _start_monitor_target_server()
+        entry_server, entry_base_url = _start_monitor_entry_server(target_url)
+        try:
+            entry_netloc = entry_base_url.removeprefix("http://")
+            monitor = mod.InstitutionalMonitor(
+                config=_make_config(), allowed_netlocs=(entry_netloc,)
+            )
+            result = await monitor.check_page(f"{entry_base_url}/redirect", "main")
+        finally:
+            entry_server.shutdown()
+            entry_server.server_close()
+            target_server.shutdown()
+            target_server.server_close()
+
+        assert result.success is False
+        assert "blocked address range" in result.error
+        assert _MonitorEntryHandler.request_count >= 1
+        assert _MonitorTargetHandler.request_count == 0
+
+    @pytest.mark.asyncio
+    async def test_real_chromium_fetches_allowed_url(self) -> None:
+        mod = _load_module()
+        if not mod._PLAYWRIGHT_AVAILABLE:
+            pytest.skip("playwright is not installed")
+
+        entry_server, entry_base_url = _start_monitor_entry_server()
+        try:
+            entry_netloc = entry_base_url.removeprefix("http://")
+            monitor = mod.InstitutionalMonitor(
+                config=_make_config(), allowed_netlocs=(entry_netloc,)
+            )
+            result = await monitor.check_page(f"{entry_base_url}/ok", "main")
+        finally:
+            entry_server.shutdown()
+            entry_server.server_close()
+
+        assert result.success is True
+        assert result.snapshot is not None
+        assert result.snapshot.content_length > 0
+        assert _MonitorEntryHandler.request_count >= 1
+
+
+# ── changedetection.io integration ───────────────────────────────────────────
+
+
+class TestChangedetectionIntegration:
+    @pytest.mark.asyncio
+    async def test_local_http_poll_persists_cursor_and_dedups_across_instances(
+        self, pytestconfig: pytest.Config
+    ) -> None:
+        if pytestconfig.getoption("--block-network"):
+            pytest.skip("local HTTP fixture uses loopback sockets")
+        server, base_url = _start_changedetection_fixture()
+        try:
+            netloc = base_url.removeprefix("http://")
+            state = InMemoryFeedStateRepository()
+            first = InstitutionalMonitor(
+                config=_make_config(),
+                state_repository=state,
+                tenant_id="tenant-monitor",
+                allowed_netlocs=(netloc,),
+            )
+
+            first_result = await first.poll_changedetection(
+                base_url=base_url, tenant_id="tenant-monitor", api_key="secret-key"
+            )
+            second = InstitutionalMonitor(
+                config=_make_config(),
+                state_repository=state,
+                tenant_id="tenant-monitor",
+                allowed_netlocs=(netloc,),
+            )
+            second_result = await second.poll_changedetection(
+                base_url=base_url, tenant_id="tenant-monitor"
+            )
+        finally:
+            server.shutdown()
+            server.server_close()
+
+        assert first_result.status == "success"
+        assert (
+            _ChangedetectionFixtureHandler.headers_by_path["/api/v1/watch"][0]["x-api-key"]
+            == "secret-key"
+        )
+        assert first_result.accepted == 1
+        assert first_result.cursor == "2026-09-07T10:00:00Z"
+        assert first_result.watches[0].url == "https://example.com/page"
+        assert second_result.status == "success"
+        assert second_result.accepted == 0
+        assert second_result.duplicate == 1
+        assert second_result.cursor == "2026-09-07T10:00:00Z"
+        assert _ChangedetectionFixtureHandler.request_count == 2
+
+    @pytest.mark.asyncio
+    async def test_injected_http_poll_persists_cursor_under_block_network(self) -> None:
+        class FakeChangedetectionClient:
+            def __init__(self) -> None:
+                self.calls = 0
+
+            async def get(self, *_args: Any, **_kwargs: Any) -> Any:
+                self.calls += 1
+                return httpx.Response(
+                    200,
+                    json={
+                        "watch": {
+                            "watch-1": {
+                                "url": "https://example.com/page",
+                                "title": "Example",
+                                "last_changed": "2026-09-07T10:00:00Z",
+                                "content_hash": "hash-1",
+                            }
+                        }
+                    },
+                    request=httpx.Request("GET", "https://changedetection.example/api/v1/watch"),
+                )
+
+            async def aclose(self) -> None:
+                return None
+
+        state = InMemoryFeedStateRepository()
+        client = FakeChangedetectionClient()
+        first = InstitutionalMonitor(
+            config=_make_config(),
+            state_repository=state,
+            http_client=client,
+            tenant_id="tenant-monitor",
+        )
+        first_result = await first.poll_changedetection(
+            base_url="https://changedetection.example", tenant_id="tenant-monitor"
+        )
+        second = InstitutionalMonitor(
+            config=_make_config(),
+            state_repository=state,
+            http_client=client,
+            tenant_id="tenant-monitor",
+        )
+        second_result = await second.poll_changedetection(
+            base_url="https://changedetection.example", tenant_id="tenant-monitor"
+        )
+
+        assert first_result.status == "success"
+        assert first_result.accepted == 1
+        assert first_result.cursor == "2026-09-07T10:00:00Z"
+        assert second_result.status == "success"
+        assert second_result.accepted == 0
+        assert second_result.duplicate == 1
+        assert second_result.cursor == "2026-09-07T10:00:00Z"
+        assert client.calls == 2
+
+    @pytest.mark.asyncio
+    async def test_changedetection_blocks_unsafe_watch_url_and_records_failure(self) -> None:
+        class UnsafeWatchClient:
+            async def get(self, *_args: Any, **_kwargs: Any) -> Any:
+                return httpx.Response(
+                    200,
+                    json={
+                        "watch": {
+                            "watch-bad": {
+                                "url": "http://127.0.0.1/admin",
+                                "last_changed": "2026-09-07T10:00:00Z",
+                            }
+                        }
+                    },
+                    request=httpx.Request("GET", "https://changedetection.example/api/v1/watch"),
+                )
+
+            async def aclose(self) -> None:
+                return None
+
+        state = InMemoryFeedStateRepository()
+        monitor = InstitutionalMonitor(
+            config=_make_config(),
+            http_client=UnsafeWatchClient(),
+            state_repository=state,
+            tenant_id="tenant-monitor",
+        )
+
+        result = await monitor.poll_changedetection(
+            base_url="https://changedetection.example", tenant_id="tenant-monitor"
+        )
+
+        assert result.status == "success"
+        assert result.accepted == 0
+        assert result.failed == 1
+        assert state.failures
+        assert "blocked address range" in state.failures[0]["error"]
+
+    @pytest.mark.asyncio
+    async def test_changedetection_redirect_does_not_forward_api_key(
+        self, pytestconfig: pytest.Config
+    ) -> None:
+        if pytestconfig.getoption("--block-network"):
+            pytest.skip("local HTTP fixture uses loopback sockets")
+        server, base_url = _start_changedetection_fixture()
+        try:
+            _ChangedetectionFixtureHandler.redirect_location = "/api/v1/watch-redirected"
+            netloc = base_url.removeprefix("http://")
+            monitor = InstitutionalMonitor(
+                config=_make_config(),
+                tenant_id="tenant-monitor",
+                allowed_netlocs=(netloc,),
+            )
+            result = await monitor.poll_changedetection(
+                base_url=base_url, tenant_id="tenant-monitor", api_key="secret-key"
+            )
+        finally:
+            server.shutdown()
+            server.server_close()
+
+        assert result.status == "success"
+        assert _ChangedetectionFixtureHandler.request_count == 2
+        assert (
+            _ChangedetectionFixtureHandler.headers_by_path["/api/v1/watch"][0]["x-api-key"]
+            == "secret-key"
+        )
+        assert (
+            "x-api-key"
+            not in _ChangedetectionFixtureHandler.headers_by_path["/api/v1/watch-redirected"][0]
+        )
+
+    @pytest.mark.asyncio
+    async def test_changedetection_owned_client_enforces_response_byte_limit(
+        self, pytestconfig: pytest.Config, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        if pytestconfig.getoption("--block-network"):
+            pytest.skip("local HTTP fixture uses loopback sockets")
+        server, base_url = _start_changedetection_fixture()
+        try:
+            _ChangedetectionFixtureHandler.response_payload = {
+                "watch": {
+                    "watch-large": {
+                        "url": "https://example.com/" + ("a" * 256),
+                        "last_changed": "2026-09-07T10:00:00Z",
+                    }
+                }
+            }
+            monkeypatch.setattr(_MODULE, "DEFAULT_MAX_RESPONSE_BYTES", 64)
+            netloc = base_url.removeprefix("http://")
+            monitor = InstitutionalMonitor(
+                config=_make_config(),
+                tenant_id="tenant-monitor",
+                allowed_netlocs=(netloc,),
+            )
+            result = await monitor.poll_changedetection(
+                base_url=base_url, tenant_id="tenant-monitor"
+            )
+        finally:
+            server.shutdown()
+            server.server_close()
+
+        assert result.status == "error"
+        assert "byte limit" in result.error
+
+    @pytest.mark.asyncio
+    async def test_changedetection_seen_event_preserves_full_watch_payload(self) -> None:
+        class FakeChangedetectionClient:
+            async def get(self, *_args: Any, **_kwargs: Any) -> Any:
+                return httpx.Response(
+                    200,
+                    json={
+                        "watch": {
+                            "watch-1": {
+                                "url": "https://example.com/page",
+                                "title": "Example",
+                                "last_changed": "2026-09-07T10:00:00Z",
+                                "last_checked": "2026-09-07T10:01:00Z",
+                                "content_hash": "hash-1",
+                            }
+                        }
+                    },
+                    request=httpx.Request("GET", "https://changedetection.example/api/v1/watch"),
+                )
+
+            async def aclose(self) -> None:
+                return None
+
+        state = _RecordingFeedStateRepository()
+        monitor = InstitutionalMonitor(
+            config=_make_config(),
+            http_client=FakeChangedetectionClient(),
+            state_repository=state,
+            tenant_id="tenant-monitor",
+        )
+
+        result = await monitor.poll_changedetection(
+            base_url="https://changedetection.example", tenant_id="tenant-monitor"
+        )
+
+        assert result.status == "success"
+        assert len(state.seen_records) == 1
+        metadata = state.seen_records[0]["metadata"]
+        assert metadata["base_url"] == "https://changedetection.example/"
+        assert metadata["watch"] == {
+            "watch_id": "watch-1",
+            "url": "https://example.com/page",
+            "title": "Example",
+            "last_changed": "2026-09-07T10:00:00Z",
+            "last_checked": "2026-09-07T10:01:00Z",
+            "content_hash": "hash-1",
+            "metadata": {
+                "uuid": "watch-1",
+                "url": "https://example.com/page",
+                "title": "Example",
+                "last_changed": "2026-09-07T10:00:00Z",
+                "last_checked": "2026-09-07T10:01:00Z",
+                "content_hash": "hash-1",
+            },
+        }
+
+    @pytest.mark.asyncio
+    async def test_changedetection_partial_failure_does_not_persist_advanced_cursor(self) -> None:
+        class MixedChangedetectionClient:
+            async def get(self, *_args: Any, **_kwargs: Any) -> Any:
+                return httpx.Response(
+                    200,
+                    json={
+                        "watch": {
+                            "watch-good": {
+                                "url": "https://example.com/page",
+                                "last_changed": "2026-09-07T10:00:00Z",
+                                "content_hash": "hash-good",
+                            },
+                            "watch-bad": {
+                                "url": "http://127.0.0.1/admin",
+                                "last_changed": "2026-09-07T11:00:00Z",
+                                "content_hash": "hash-bad",
+                            },
+                        }
+                    },
+                    request=httpx.Request("GET", "https://changedetection.example/api/v1/watch"),
+                )
+
+            async def aclose(self) -> None:
+                return None
+
+        state = InMemoryFeedStateRepository()
+        monitor = InstitutionalMonitor(
+            config=_make_config(),
+            http_client=MixedChangedetectionClient(),
+            state_repository=state,
+            tenant_id="tenant-monitor",
+        )
+
+        result = await monitor.poll_changedetection(
+            base_url="https://changedetection.example", tenant_id="tenant-monitor"
+        )
+        cursor = await state.get_cursor(
+            tenant_id="tenant-monitor",
+            source="changedetection",
+            source_key=_state_key("https://changedetection.example/"),
+        )
+
+        assert result.status == "success"
+        assert result.accepted == 1
+        assert result.failed == 1
+        assert cursor is None
 
 
 # ── Webhook registration and notification ────────────────────────────────────

@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { V1_BASE } from '../hooks/apiUtils';
+import {
+    mergeHeaders,
+    readSseMessages,
+    resolveApiUrl,
+    tenantRequestHeaders,
+} from '../hooks/apiUtils';
+import { useOperationalStatus } from '../hooks/useApi';
+import type { DualPlatformPlatformsResponse, DualPlatformRunResponse } from '../hooks/useApi';
+import { useTenant } from '../context/useTenant';
+import { WorkforcePanel } from './WorkforcePanel';
+import { AdversarialPanel } from './AdversarialPanel';
+import { AutonomousLoopPanel } from './AutonomousLoopPanel';
 
 const AGENTS = [
     { value: 'default' as const, label: 'Default' },
@@ -17,20 +28,109 @@ interface ChatMessage {
     timestamp: number;
 }
 
-function streamUrl(query: string, agent: AgentKey): string {
-    const base = new URL(`${V1_BASE}/chat/stream`, window.location.origin);
-    base.searchParams.set('query', query);
-    base.searchParams.set('agent', agent);
-    return V1_BASE.startsWith('/') ? `${base.pathname}${base.search}` : base.toString();
+function streamEndpoint(query: string, agent: AgentKey, threadId: string): string {
+    const params = new URLSearchParams({ query, agent });
+    const trimmedThreadId = threadId.trim();
+    if (trimmedThreadId) params.set('thread_id', trimmedThreadId);
+    return `/v1/chat/stream?${params.toString()}`;
 }
 
-function parseSsePayload(event: MessageEvent): Record<string, unknown> {
+function tenantScopedThreadId(tenantId: string | null | undefined): string {
+    const tenantSegment = (tenantId?.trim() || 'unassigned')
+        .replace(/[^A-Za-z0-9._:-]/g, '-')
+        .slice(0, 96) || 'unassigned';
+    return `chat-dashboard-thread:${tenantSegment}`;
+}
+
+function parseSsePayload(data: string): Record<string, unknown> {
     try {
-        const parsed = JSON.parse(event.data);
+        const parsed = JSON.parse(data);
         return parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : {};
     } catch {
         return {};
     }
+}
+
+
+function agentErrorMessage(payload: Record<string, unknown>): string {
+    if (payload.reason === 'agent_disabled') {
+        return 'Agent mode is disabled for this tenant. Enable rag_agentic_rag_enabled before using Researcher or Critic.';
+    }
+    const reason = typeof payload.reason === 'string' ? payload.reason : undefined;
+    const error = typeof payload.error === 'string' ? payload.error : undefined;
+    return [reason, error].filter(Boolean).join(': ') || 'SSE connection failed. The chat backend may be unavailable.';
+}
+
+function metadataValue(payload: Record<string, unknown>, key: string): string | null {
+    const direct = payload[key];
+    if (typeof direct === 'string' && direct.trim()) return direct;
+    const metadata = payload.metadata;
+    if (metadata && typeof metadata === 'object') {
+        const nested = (metadata as Record<string, unknown>)[key];
+        if (typeof nested === 'string' && nested.trim()) return nested;
+    }
+    const streamMetadata = payload.stream_metadata;
+    if (streamMetadata && typeof streamMetadata === 'object') {
+        const nested = (streamMetadata as Record<string, unknown>)[key];
+        if (typeof nested === 'string' && nested.trim()) return nested;
+    }
+    return null;
+}
+
+function metadataFlag(payload: Record<string, unknown>, key: string): boolean {
+    if (payload[key] === true) return true;
+    const metadata = payload.metadata;
+    if (metadata && typeof metadata === 'object' && (metadata as Record<string, unknown>)[key] === true) {
+        return true;
+    }
+    const streamMetadata = payload.stream_metadata;
+    return Boolean(streamMetadata && typeof streamMetadata === 'object' && (streamMetadata as Record<string, unknown>)[key] === true);
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+    return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+function scalarText(value: unknown, fallback = 'not reported'): string {
+    if (typeof value === 'string' && value.trim()) return value;
+    if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+    return fallback;
+}
+
+interface DualPlatformResultRow {
+    platform: string;
+    taskId: string;
+    status: string;
+    error: string;
+}
+
+function dualPlatformRows(result: DualPlatformRunResponse): DualPlatformResultRow[] {
+    const body = asRecord(result.result);
+    const canonicalResults = body.results;
+    if (!Array.isArray(canonicalResults)) return [];
+    return canonicalResults.map((item) => {
+        const record = asRecord(item);
+        const success = record.success;
+        const status = success === true ? 'completed' : success === false ? 'failed' : scalarText(record.status);
+        const error = typeof record.error === 'string' && record.error.trim()
+            ? record.error
+            : success === false
+                ? 'not reported'
+                : 'none';
+        return {
+            platform: scalarText(record.platform),
+            taskId: scalarText(record.task_id),
+            status,
+            error,
+        };
+    });
+}
+
+function dualPlatformSummary(result: DualPlatformRunResponse): string {
+    const body = asRecord(result.result);
+    const rows = dualPlatformRows(result);
+    const status = body.success === true ? 'completed' : body.success === false ? 'failed' : scalarText(body.status, 'unknown');
+    return `${status} · ${rows.length} platform result${rows.length === 1 ? '' : 's'}`;
 }
 
 let _msgCounter = 0;
@@ -92,16 +192,34 @@ function MessageBubble({ message }: { message: ChatMessage }) {
 }
 
 export function BidirectionalChat() {
+    const { tenantId } = useTenant();
+    const {
+        loading: dualPlatformLoading,
+        error: dualPlatformError,
+        getDualPlatformPlatforms,
+        runDualPlatform,
+    } = useOperationalStatus();
     const [agent, setAgent] = useState<AgentKey>('default');
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [inputText, setInputText] = useState('');
     const [streaming, setStreaming] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [threadId, setThreadId] = useState(() => tenantScopedThreadId(tenantId));
+    const [streamMetadata, setStreamMetadata] = useState<Record<string, string>>({});
+    const [dualPlatform, setDualPlatform] = useState<DualPlatformPlatformsResponse | null>(null);
+    const [dualPlatformResult, setDualPlatformResult] = useState<DualPlatformRunResponse | null>(null);
+    const [dualPlatformObjective, setDualPlatformObjective] = useState('Compare a planner and critic view of the current tenant question.');
 
     const streamingContentRef = useRef('');
-    const eventSourceRef = useRef<EventSource | null>(null);
+    const abortRef = useRef<AbortController | null>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
+    const tenantGenerationRef = useRef(0);
+    const currentTenantRef = useRef(tenantId);
+
+    const isCurrentTenantRequest = useCallback((generation: number, requestTenantId: string | null | undefined) => (
+        generation === tenantGenerationRef.current && requestTenantId === currentTenantRef.current
+    ), []);
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: dependency signals intent to scroll on message changes
     useEffect(() => {
@@ -113,15 +231,41 @@ export function BidirectionalChat() {
     }, []);
 
     const closeStream = useCallback(() => {
-        if (eventSourceRef.current) {
-            eventSourceRef.current.close();
-            eventSourceRef.current = null;
-        }
+        abortRef.current?.abort();
+        abortRef.current = null;
     }, []);
 
     useEffect(() => {
         return () => closeStream();
     }, [closeStream]);
+
+    useEffect(() => {
+        currentTenantRef.current = tenantId;
+        tenantGenerationRef.current += 1;
+        closeStream();
+        streamingContentRef.current = '';
+        setMessages([]);
+        setInputText('');
+        setStreaming(false);
+        setError(null);
+        setThreadId(tenantScopedThreadId(tenantId));
+        setStreamMetadata({});
+        setDualPlatform(null);
+        setDualPlatformResult(null);
+    }, [closeStream, tenantId]);
+
+    const refreshDualPlatforms = useCallback(async () => {
+        const requestTenantId = tenantId;
+        const requestGeneration = tenantGenerationRef.current;
+        const result = await getDualPlatformPlatforms();
+        if (result && isCurrentTenantRequest(requestGeneration, requestTenantId)) {
+            setDualPlatform(result);
+        }
+    }, [getDualPlatformPlatforms, isCurrentTenantRequest, tenantId]);
+
+    useEffect(() => {
+        void refreshDualPlatforms();
+    }, [refreshDualPlatforms]);
 
     const agentLabel = useCallback((agentKey: AgentKey) => (
         AGENTS.find((candidate) => candidate.value === agentKey)?.label
@@ -149,12 +293,23 @@ export function BidirectionalChat() {
         });
     }, [agentLabel]);
 
-    const finalizeStreamingMessage = useCallback((content: string, agentKey: AgentKey) => {
-        if (!content) return;
+    const discardStreamingMessage = useCallback(() => {
+        setMessages((prev) => {
+            const lastIdx = prev.length - 1;
+            if (lastIdx < 0 || prev[lastIdx].id !== '__streaming__') return prev;
+            return prev.slice(0, lastIdx);
+        });
+    }, []);
+
+    const finalizeStreamingMessage = useCallback((content: string, agentKey: AgentKey, replaceExisting = false) => {
         setMessages((prev) => {
             const copy = [...prev];
             const lastIdx = copy.length - 1;
             if (lastIdx >= 0 && copy[lastIdx].id === '__streaming__') {
+                if (!content && replaceExisting) {
+                    return copy.slice(0, lastIdx);
+                }
+                if (!content) return prev;
                 copy[lastIdx] = {
                     ...copy[lastIdx],
                     id: nextMsgId(),
@@ -162,6 +317,7 @@ export function BidirectionalChat() {
                 };
                 return copy;
             }
+            if (!content) return prev;
             copy.push({
                 id: nextMsgId(),
                 role: 'agent',
@@ -174,48 +330,108 @@ export function BidirectionalChat() {
     }, [agentLabel]);
 
     const startSSEStream = useCallback(
-        (query: string, agentKey: AgentKey) => {
+        async (query: string, agentKey: AgentKey) => {
             closeStream();
             setError(null);
 
             streamingContentRef.current = '';
 
-            const es = new EventSource(streamUrl(query, agentKey));
-            eventSourceRef.current = es;
+            const controller = new AbortController();
+            abortRef.current = controller;
+            const requestTenantId = tenantId;
+            const requestGeneration = tenantGenerationRef.current;
+            const requestThreadId = threadId;
+            let discardPartial = false;
+            const isCurrentStream = () => (
+                !controller.signal.aborted && isCurrentTenantRequest(requestGeneration, requestTenantId)
+            );
 
-            es.addEventListener('token', (event: MessageEvent) => {
-                const payload = parseSsePayload(event);
-                const token = payload.token;
-                if (typeof token !== 'string') return;
-                streamingContentRef.current += token;
-                upsertStreamingMessage(streamingContentRef.current, agentKey);
-            });
-
-            es.addEventListener('complete', (event: MessageEvent) => {
-                const payload = parseSsePayload(event);
-                const answer = typeof payload.answer === 'string' ? payload.answer : streamingContentRef.current;
-                finalizeStreamingMessage(answer, agentKey);
-                streamingContentRef.current = '';
-                setStreaming(false);
-                es.close();
-                eventSourceRef.current = null;
-            });
-
-            es.onerror = () => {
-                const partial = streamingContentRef.current;
-                if (partial) {
-                    finalizeStreamingMessage(partial, agentKey);
+            try {
+                const response = await fetch(resolveApiUrl(streamEndpoint(query, agentKey, requestThreadId)), {
+                    method: 'GET',
+                    credentials: 'include',
+                    headers: mergeHeaders(
+                        { Accept: 'text/event-stream' },
+                        tenantRequestHeaders(tenantId),
+                    ),
+                    signal: controller.signal,
+                });
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
                 }
-                streamingContentRef.current = '';
-                setStreaming(false);
-                setError(partial
-                    ? 'Streaming stopped before completion. Partial response was preserved.'
-                    : 'SSE connection failed. The chat backend may be unavailable.');
-                es.close();
-                eventSourceRef.current = null;
-            };
+
+                await readSseMessages(response, ({ event, data }) => {
+                    if (!isCurrentStream()) return;
+                    const payload = parseSsePayload(data);
+                    const payloadEvent = typeof payload.event === 'string' ? payload.event : null;
+                    const messageEvent = payloadEvent || event;
+                    if (messageEvent === 'metadata') {
+                        const nextThreadId = metadataValue(payload, 'thread_id');
+                        const checkpointBackend = metadataValue(payload, 'checkpoint_backend');
+                        setStreamMetadata({
+                            ...(nextThreadId ? { thread_id: nextThreadId } : {}),
+                            ...(checkpointBackend ? { checkpoint_backend: checkpointBackend } : {}),
+                        });
+                        return;
+                    }
+                    if (messageEvent === 'token') {
+                        const token = payload.token;
+                        if (typeof token !== 'string') return;
+                        streamingContentRef.current += token;
+                        upsertStreamingMessage(streamingContentRef.current, agentKey);
+                        return;
+                    }
+                    if (messageEvent === 'complete') {
+                        const nextThreadId = metadataValue(payload, 'thread_id');
+                        const checkpointBackend = metadataValue(payload, 'checkpoint_backend');
+                        setStreamMetadata({
+                            ...(nextThreadId ? { thread_id: nextThreadId } : {}),
+                            ...(checkpointBackend ? { checkpoint_backend: checkpointBackend } : {}),
+                        });
+                        const answer = typeof payload.answer === 'string'
+                            ? payload.answer
+                            : streamingContentRef.current;
+                        finalizeStreamingMessage(answer, agentKey, metadataFlag(payload, 'replace_provisional'));
+                        streamingContentRef.current = '';
+                    }
+                    if (messageEvent === 'error') {
+                        discardPartial = metadataFlag(payload, 'discard_partial');
+                        if (discardPartial) {
+                            discardStreamingMessage();
+                            streamingContentRef.current = '';
+                        }
+                        throw new Error(agentErrorMessage(payload));
+                    }
+                });
+            } catch (err) {
+                if (isCurrentStream()) {
+                    const partial = streamingContentRef.current;
+                    if (discardPartial) {
+                        discardStreamingMessage();
+                    } else if (partial) {
+                        finalizeStreamingMessage(partial, agentKey);
+                    }
+                    streamingContentRef.current = '';
+                    setError(discardPartial
+                        ? err instanceof Error
+                            ? err.message
+                            : 'SSE connection failed. The chat backend may be unavailable.'
+                        : partial
+                            ? 'Streaming stopped before completion. Partial response was preserved.'
+                            : err instanceof Error
+                                ? err.message
+                                : 'SSE connection failed. The chat backend may be unavailable.');
+                }
+            } finally {
+                if (abortRef.current === controller) {
+                    abortRef.current = null;
+                }
+                if (isCurrentTenantRequest(requestGeneration, requestTenantId)) {
+                    setStreaming(false);
+                }
+            }
         },
-        [closeStream, finalizeStreamingMessage, upsertStreamingMessage],
+        [closeStream, discardStreamingMessage, finalizeStreamingMessage, isCurrentTenantRequest, tenantId, threadId, upsertStreamingMessage],
     );
 
     const handleSend = useCallback(() => {
@@ -234,7 +450,7 @@ export function BidirectionalChat() {
         setStreaming(true);
         setError(null);
 
-        startSSEStream(trimmed, agent);
+        void startSSEStream(trimmed, agent);
     }, [inputText, streaming, agent, startSSEStream]);
 
     const handleKeyDown = useCallback(
@@ -263,6 +479,30 @@ export function BidirectionalChat() {
         },
         [streaming],
     );
+
+    const handleDualPlatformRun = useCallback(async () => {
+        const platforms = dualPlatform?.platforms ?? [];
+        const selected = platforms.slice(0, 2);
+        if (selected.length === 0) {
+            setError('No dual-platform handler is available for this tenant.');
+            return;
+        }
+        const requestTenantId = tenantId;
+        const requestGeneration = tenantGenerationRef.current;
+        const requestThreadId = threadId;
+        const result = await runDualPlatform({
+            tasks: selected.map((platform, index) => ({
+                task_id: `chat:${platform}:${Date.now()}:${index}`,
+                platform,
+                objective: dualPlatformObjective.trim() || 'Compare the current tenant question.',
+                payload: { thread_id: requestThreadId, active_agent: agent },
+                metadata: { submitted_from: 'bidirectional_chat' },
+            })),
+            metadata: { submitted_from: 'bidirectional_chat', thread_id: requestThreadId },
+        });
+        if (!result || !isCurrentTenantRequest(requestGeneration, requestTenantId)) return;
+        setDualPlatformResult(result);
+    }, [agent, dualPlatform?.platforms, dualPlatformObjective, isCurrentTenantRequest, runDualPlatform, tenantId, threadId]);
 
     return (
         <div className="animate-fadeIn">
@@ -295,6 +535,25 @@ export function BidirectionalChat() {
                         Clear
                     </button>
                 )}
+            </div>
+
+            <div className="card" style={{ marginBottom: 'var(--space-4)' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)', alignItems: 'end' }}>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label className="form-label" htmlFor="chat-thread-id">Thread replay ID</label>
+                        <input
+                            id="chat-thread-id"
+                            className="form-input"
+                            value={threadId}
+                            onChange={(event) => setThreadId(event.target.value)}
+                            disabled={streaming}
+                            placeholder="Stable thread id for agent checkpoint replay"
+                        />
+                    </div>
+                    <div style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-tertiary)' }}>
+                        Reuse this ID to resume a checkpointed Researcher/Critic thread. Backend: {streamMetadata.checkpoint_backend || 'not reported'}.
+                    </div>
+                </div>
             </div>
 
             <nav className="tabs" style={{ marginBottom: 'var(--space-4)' }}>
@@ -335,6 +594,91 @@ export function BidirectionalChat() {
                     </button>
                 ))}
             </nav>
+
+            <div className="card" style={{ marginBottom: 'var(--space-4)' }}>
+                <div className="card-header">
+                    <div>
+                        <h3 className="card-title">Dual-platform execution</h3>
+                        <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-tertiary)', marginTop: 'var(--space-1)' }}>
+                            Uses /v1/agents/dual-platform with server-resolved tenant and subject. Runs only when explicitly submitted.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => void refreshDualPlatforms()}
+                        disabled={dualPlatformLoading || streaming}
+                    >
+                        Refresh platforms
+                    </button>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)', alignItems: 'end' }}>
+                    <label className="form-group" style={{ marginBottom: 0 }}>
+                        <span className="form-label">Objective</span>
+                        <input
+                            className="form-input"
+                            value={dualPlatformObjective}
+                            onChange={(event) => setDualPlatformObjective(event.target.value)}
+                            disabled={dualPlatformLoading || streaming}
+                        />
+                    </label>
+                    <div style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-tertiary)' }}>
+                        Enabled: {dualPlatform?.enabled === true ? 'yes' : dualPlatform?.enabled === false ? 'no' : 'not loaded'} · Platforms: {dualPlatform?.platforms.join(', ') || 'none reported'}
+                    </div>
+                    <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => void handleDualPlatformRun()}
+                        disabled={dualPlatformLoading || streaming || !(dualPlatform?.enabled && dualPlatform.platforms.length > 0)}
+                    >
+                        Run dual-platform
+                    </button>
+                </div>
+                {dualPlatformError && (
+                    <div className="config-alert config-alert-error" style={{ marginTop: 'var(--space-3)' }}>
+                        {dualPlatformError}
+                    </div>
+                )}
+                {dualPlatformResult && (
+                    <div style={{ marginTop: 'var(--space-3)' }}>
+                        <div className={`config-alert ${asRecord(dualPlatformResult.result).success === false ? 'config-alert-error' : 'config-alert-success'}`}>
+                            Dual-platform run {dualPlatformSummary(dualPlatformResult)}
+                        </div>
+                        {dualPlatformRows(dualPlatformResult).length > 0 ? (
+                            <div className="data-table-container" style={{ marginTop: 'var(--space-3)' }}>
+                                <table className="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Platform</th>
+                                            <th>Task ID</th>
+                                            <th>Status</th>
+                                            <th>Error</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {dualPlatformRows(dualPlatformResult).map((row) => (
+                                            <tr key={`${row.platform}:${row.taskId}`}>
+                                                <td>{row.platform}</td>
+                                                <td>{row.taskId}</td>
+                                                <td>{row.status}</td>
+                                                <td>{row.error}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : (
+                            <p className="empty-state" style={{ marginTop: 'var(--space-3)' }}>No platform results were returned.</p>
+                        )}
+                        <details style={{ marginTop: 'var(--space-3)' }}>
+                            <summary>Execution details</summary>
+                            <pre className="ops-redaction-result" style={{ marginTop: 'var(--space-3)', maxHeight: 360, overflow: 'auto' }}>
+                                {JSON.stringify(dualPlatformResult.result, null, 2)}
+                            </pre>
+                        </details>
+                    </div>
+                )}
+            </div>
 
             {error && (
                 <div className="config-alert config-alert-error" style={{ marginBottom: 'var(--space-4)' }}>
@@ -465,6 +809,10 @@ export function BidirectionalChat() {
                     </button>
                 </div>
             </div>
+
+            <WorkforcePanel />
+            <AdversarialPanel />
+            <AutonomousLoopPanel />
         </div>
     );
 }

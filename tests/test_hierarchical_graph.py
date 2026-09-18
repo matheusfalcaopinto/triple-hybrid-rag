@@ -11,11 +11,7 @@ import pytest
 
 def _load_graph_schema_module() -> ModuleType:
     module_path = (
-        Path(__file__).resolve().parents[1]
-        / "src"
-        / "triple_hybrid_rag"
-        / "graph"
-        / "schema.py"
+        Path(__file__).resolve().parents[1] / "src" / "triple_hybrid_rag" / "graph" / "schema.py"
     )
     spec = importlib.util.spec_from_file_location(
         "triple_hybrid_rag.graph.schema_hierarchical_test", module_path
@@ -186,17 +182,11 @@ def test_hierarchical_graph_relation_type_filter_is_exact() -> None:
     assert [relation.relation_id for relation in relations] == ["funded"]
 
 
-def test_database_schema_contains_additive_hierarchical_graph_persistence() -> None:
+def test_hierarchical_graph_contract_does_not_mutate_beta_database_schema() -> None:
     schema_sql = (Path(__file__).resolve().parents[1] / "database" / "schema.sql").read_text(
         encoding="utf-8"
     )
 
-    assert "ADD COLUMN IF NOT EXISTS graph_layer TEXT" in schema_sql
-    assert "ADD COLUMN IF NOT EXISTS source_layer TEXT" in schema_sql
-    assert "ADD COLUMN IF NOT EXISTS target_layer TEXT" in schema_sql
-    assert "rag_entities_graph_layer_check" in schema_sql
-    assert "rag_relations_cross_layer_type_check" in schema_sql
-    for layer in GRAPH_LAYERS:
-        assert layer in schema_sql
-    for edge_type in CROSS_LAYER_EDGE_TYPES:
-        assert edge_type in schema_sql
+    assert "ADD COLUMN IF NOT EXISTS graph_layer TEXT" not in schema_sql
+    assert "rag_entities_graph_layer_check" not in schema_sql
+    assert "rag_relations_cross_layer_type_check" not in schema_sql

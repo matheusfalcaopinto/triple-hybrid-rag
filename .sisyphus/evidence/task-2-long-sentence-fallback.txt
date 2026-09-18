@@ -1,7 +1,0 @@
-Task 2 long-sentence fallback evidence
-
-Scenario: Semantic boundary planning receives no-punctuation/OCR-like text that exceeds configured token limits.
-
-Expected behavior: deterministic token fallback is used, fallback metadata is set, and every ParentChunk/ChildChunk remains within hard exact-token caps.
-
-Verification target: tests/test_chunker.py::TestHierarchicalChunker::test_semantic_chunking_overlong_text_fallback_is_deterministic

@@ -194,6 +194,33 @@ class CausalAnalysisResult:
 
 
 @dataclass(frozen=True)
+class DoCalculusResult:
+    intervention_variable: str
+    target_variable: str
+    intervention_state: str
+    causal_effect: dict[str, float]
+    observational_distribution: dict[str, float]
+
+
+@dataclass(frozen=True)
+class ConfounderIdentificationResult:
+    treatment: str
+    outcome: str
+    confounders: list[str]
+    backdoor_paths: list[tuple[str, ...]]
+    d_separated: bool
+
+
+@dataclass(frozen=True)
+class CounterfactualQueryResult:
+    evidence: dict[str, str]
+    intervention: dict[str, str]
+    query: str
+    factual_distribution: dict[str, float]
+    counterfactual_distribution: dict[str, float]
+
+
+@dataclass(frozen=True)
 class BayesianNetwork:
     """A finite discrete Bayesian network with exact-enumeration inference."""
 
@@ -286,7 +313,9 @@ class BayesianNetwork:
             fixed_assignments = dict(normalized_evidence)
             fixed_assignments.update(normalized_interventions)
             fixed_assignments[query_name] = state
-            unnormalized[state] = self._total_probability(fixed_assignments, normalized_interventions)
+            unnormalized[state] = self._total_probability(
+                fixed_assignments, normalized_interventions
+            )
 
         probabilities = _normalize_distribution(unnormalized)
         return BayesianInferenceResult(
@@ -320,7 +349,9 @@ class BayesianNetwork:
             raise ValueError("treatment and outcome must be different variables")
 
         adjustment = tuple(sorted({str(variable) for variable in adjustment_set or ()}))
-        unknown_adjustments = [variable for variable in adjustment if variable not in self._node_by_name]
+        unknown_adjustments = [
+            variable for variable in adjustment if variable not in self._node_by_name
+        ]
         if unknown_adjustments:
             raise ValueError(f"Unknown adjustment variables: {unknown_adjustments}")
 
@@ -392,7 +423,10 @@ class BayesianNetwork:
         for state_values in product(*remaining_states):
             assignment = dict(fixed_assignments)
             assignment.update(
-                {node.name: state for node, state in zip(remaining_nodes, state_values, strict=True)}
+                {
+                    node.name: state
+                    for node, state in zip(remaining_nodes, state_values, strict=True)
+                }
             )
             total += self._joint_probability(assignment, interventions)
         return total
@@ -556,6 +590,106 @@ def check_backdoor_criterion(
     return network.check_backdoor_criterion(treatment, outcome, adjustment_set)
 
 
+class BayesianDoCalculus:
+    """Object-oriented facade for deterministic do-calculus helpers."""
+
+    def __init__(self, network: BayesianNetwork) -> None:
+        if not isinstance(network, BayesianNetwork):
+            raise ValueError("BayesianDoCalculus requires a BayesianNetwork")
+        self.network = network
+
+    def do_operator(
+        self,
+        *,
+        intervention_variable: str,
+        target_variable: str,
+        intervention_state: str | None = None,
+    ) -> DoCalculusResult:
+        if intervention_variable == target_variable:
+            raise ValueError("intervention and target variables must be different")
+        self._require_variable(intervention_variable)
+        self._require_variable(target_variable)
+        state = intervention_state or self.network._node_by_name[intervention_variable].states[0]
+        causal = self.network.infer_distribution(
+            target_variable,
+            interventions={intervention_variable: state},
+            method="do_calculus_graph_surgery",
+        )
+        observational = self.network.infer_distribution(target_variable)
+        return DoCalculusResult(
+            intervention_variable=intervention_variable,
+            target_variable=target_variable,
+            intervention_state=state,
+            causal_effect=causal.probabilities,
+            observational_distribution=observational.probabilities,
+        )
+
+    def identify_confounders(
+        self,
+        *,
+        treatment: str,
+        outcome: str,
+    ) -> ConfounderIdentificationResult:
+        self._require_variable(treatment)
+        self._require_variable(outcome)
+        if treatment == outcome:
+            raise ValueError("treatment and outcome must be different variables")
+        backdoor = self.network.check_backdoor_criterion(treatment, outcome, ())
+        ancestors_treatment = _ancestors(self.network, treatment)
+        ancestors_outcome = _ancestors(self.network, outcome)
+        confounders = sorted(ancestors_treatment.intersection(ancestors_outcome))
+        simple_paths = self.network._simple_paths(treatment, outcome)
+        active_paths = [path for path in simple_paths if self.network._path_is_active(path, set())]
+        return ConfounderIdentificationResult(
+            treatment=treatment,
+            outcome=outcome,
+            confounders=confounders,
+            backdoor_paths=list(backdoor.open_paths or backdoor.blocked_paths),
+            d_separated=not active_paths,
+        )
+
+    def compute_counterfactual(
+        self,
+        *,
+        evidence: Mapping[str, Any],
+        intervention: Mapping[str, Any],
+        query: str,
+    ) -> CounterfactualQueryResult:
+        self._require_variable(query)
+        normalized_evidence = self.network._normalize_assignment(evidence)
+        normalized_intervention = self.network._normalize_assignment(intervention)
+        factual = self.network.infer_distribution(query, normalized_evidence)
+        counterfactual = counterfactual_distribution(
+            self.network,
+            query,
+            normalized_evidence,
+            normalized_intervention,
+        )
+        return CounterfactualQueryResult(
+            evidence=normalized_evidence,
+            intervention=normalized_intervention,
+            query=query,
+            factual_distribution=factual.probabilities,
+            counterfactual_distribution=counterfactual.probabilities,
+        )
+
+    def _require_variable(self, variable: str) -> None:
+        if variable not in self.network._node_by_name:
+            raise ValueError(f"Unknown variable {variable!r}")
+
+
+def _ancestors(network: BayesianNetwork, variable: str) -> set[str]:
+    found: set[str] = set()
+    stack = list(network._node_by_name[variable].parents)
+    while stack:
+        parent = stack.pop()
+        if parent in found:
+            continue
+        found.add(parent)
+        stack.extend(network._node_by_name[parent].parents)
+    return found
+
+
 def _topological_sort(
     nodes: tuple[BayesianNode, ...],
     node_by_name: Mapping[str, BayesianNode],
@@ -646,7 +780,9 @@ def _evidence_without_intervened_variables(
     evidence: Mapping[str, str],
     interventions: Mapping[str, str],
 ) -> dict[str, str]:
-    return {variable: state for variable, state in evidence.items() if variable not in interventions}
+    return {
+        variable: state for variable, state in evidence.items() if variable not in interventions
+    }
 
 
 def _single_intervention_variable(interventions: Mapping[str, str]) -> str | None:

@@ -11,6 +11,7 @@ runtime infrastructure are imported by this module.
 
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -139,7 +140,9 @@ class BrierScorer:
             )
 
         brier_score = sum(record.squared_error() for record in records) / len(records)
-        raw_correction = ((BRIER_NEUTRAL_SCORE - brier_score) / BRIER_NEUTRAL_SCORE) * MAX_CORRECTION
+        raw_correction = (
+            (BRIER_NEUTRAL_SCORE - brier_score) / BRIER_NEUTRAL_SCORE
+        ) * MAX_CORRECTION
         correction = _clamp(raw_correction, -MAX_CORRECTION, MAX_CORRECTION)
         return BrierScoreResult(
             brier_score=brier_score,
@@ -277,6 +280,7 @@ class BiasTracker:
         contrarian: ContrarianAgent | None = None,
     ) -> None:
         self._agent_weights: dict[str, float] = {}
+        self._baseline_agent_weights: dict[str, float] = {}
         self._dimension_weights: dict[str, dict[str, float]] = {}
         self._scorer = scorer or BrierScorer()
         self._contrarian = contrarian or ContrarianAgent()
@@ -291,10 +295,12 @@ class BiasTracker:
         """Set the top-level agent weight, preserving the contrarian lock."""
 
         normalized_agent = _normalize_id(agent_id, "agent_id")
+        weight = _clamp(weight, MIN_WEIGHT, MAX_WEIGHT)
         if normalized_agent == self._contrarian.agent_id:
             self._agent_weights[normalized_agent] = DEFAULT_WEIGHT
             return self
         self._agent_weights[normalized_agent] = _clamp(weight, MIN_WEIGHT, MAX_WEIGHT)
+        self._baseline_agent_weights[normalized_agent] = self._agent_weights[normalized_agent]
         return self
 
     def set_dimension_weight(self, agent_id: str, dimension: str, weight: float) -> Self:
@@ -302,6 +308,7 @@ class BiasTracker:
 
         normalized_agent = _normalize_id(agent_id, "agent_id")
         normalized_dimension = _normalize_id(dimension, "dimension")
+        weight = _clamp(weight, MIN_WEIGHT, MAX_WEIGHT)
         if normalized_agent == self._contrarian.agent_id:
             return self
         self._dimension_weights.setdefault(normalized_agent, {})[normalized_dimension] = _clamp(
@@ -326,7 +333,9 @@ class BiasTracker:
 
         return self.weights_for(agent_id).effective_weight(dimension)
 
-    def apply_brier_corrections(self, records: Sequence[PredictionRecord]) -> dict[str, AgentBiasWeights]:
+    def apply_brier_corrections(
+        self, records: Sequence[PredictionRecord]
+    ) -> dict[str, AgentBiasWeights]:
         """Apply bounded Brier calibration to agent and dimension weights.
 
         Args:
@@ -340,19 +349,25 @@ class BiasTracker:
         dimension_records: dict[tuple[str, str], list[PredictionRecord]] = defaultdict(list)
         for record in records:
             agent_records[record.normalized_agent_id].append(record)
-            dimension_records[(record.normalized_agent_id, record.normalized_dimension)].append(record)
+            dimension_records[(record.normalized_agent_id, record.normalized_dimension)].append(
+                record
+            )
 
         for agent_id, grouped_records in agent_records.items():
             if agent_id == self._contrarian.agent_id:
                 continue
             current_weight = self._agent_weights.get(agent_id, DEFAULT_WEIGHT)
             score = self._scorer.score(tuple(grouped_records))
-            self._agent_weights[agent_id] = _clamp(current_weight * score.multiplier, MIN_WEIGHT, MAX_WEIGHT)
+            self._agent_weights[agent_id] = _clamp(
+                current_weight * score.multiplier, MIN_WEIGHT, MAX_WEIGHT
+            )
 
         for (agent_id, dimension), grouped_records in dimension_records.items():
             if agent_id == self._contrarian.agent_id:
                 continue
-            current_weight = self._dimension_weights.get(agent_id, {}).get(dimension, DEFAULT_WEIGHT)
+            current_weight = self._dimension_weights.get(agent_id, {}).get(
+                dimension, DEFAULT_WEIGHT
+            )
             score = self._scorer.score(tuple(grouped_records))
             self.set_dimension_weight(agent_id, dimension, current_weight * score.multiplier)
 
@@ -406,7 +421,9 @@ class BiasTracker:
         """Return all known weights, including the locked contrarian."""
 
         self._ensure_contrarian()
-        agent_ids = set(self._agent_weights) | set(self._dimension_weights) | {self._contrarian.agent_id}
+        agent_ids = (
+            set(self._agent_weights) | set(self._dimension_weights) | {self._contrarian.agent_id}
+        )
         return {agent_id: self.weights_for(agent_id) for agent_id in sorted(agent_ids)}
 
     def _monthly_evolution(
@@ -419,7 +436,7 @@ class BiasTracker:
             monthly_records[record.month].append(record)
 
         points: list[MonthlyEvolutionPoint] = []
-        running_weight = self.weights_for(agent_id).agent_weight
+        running_weight = self._baseline_agent_weights.get(agent_id, DEFAULT_WEIGHT)
         for month in sorted(monthly_records):
             score = self._scorer.score(tuple(monthly_records[month]))
             if agent_id == self._contrarian.agent_id:
@@ -456,6 +473,8 @@ def _normalize_id(value: str, field_name: str) -> str:
 
 
 def _clamp(value: float, lower: float, upper: float) -> float:
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        raise ValueError("weight or correction must be a finite number")
     return min(max(value, lower), upper)
 
 

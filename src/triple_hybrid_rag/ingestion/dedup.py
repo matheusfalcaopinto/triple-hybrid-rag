@@ -374,10 +374,14 @@ class DedupOrchestrator:
 
     async def _tier3_match(self, tenant_id: str, document: DedupDocument) -> DedupMatch | None:
         if self.semantic_store is None:
-            logger.warning("Tier 3 semantic dedup enabled without semantic_store; preserving ingest")
+            logger.warning(
+                "Tier 3 semantic dedup enabled without semantic_store; preserving ingest"
+            )
             return None
         if document.embedding is None:
-            logger.warning("Tier 3 semantic dedup enabled without candidate embedding; preserving ingest")
+            logger.warning(
+                "Tier 3 semantic dedup enabled without candidate embedding; preserving ingest"
+            )
             return None
         try:
             matches = await self.semantic_store.find_semantic_duplicates(

@@ -1,7 +1,0 @@
-Task 2 runtime provider registry evidence
-
-- Runtime registry builder: build_default_provider_registry()
-- Runtime fake status: no provider kind exposes allowed value "fake" by default.
-- Covered runtime assertions: tests/contracts/test_provider_factories.py::test_runtime_provider_registry_excludes_fake_values_by_default, dashboard/backend/tests/test_provider_config_api.py::test_provider_capabilities_endpoint_excludes_runtime_fake_options, dashboard/backend/tests/test_provider_config_api.py::test_provider_config_excludes_runtime_fake_choices
-- Verification command: uv run pytest tests/contracts/test_provider_factories.py tests/contracts/test_fake_providers.py dashboard/backend/tests/test_provider_config_api.py -q
-- Verification result: 20 passed in 0.91s

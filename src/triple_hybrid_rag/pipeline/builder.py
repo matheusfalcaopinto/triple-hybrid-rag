@@ -5,7 +5,8 @@ Fluent API for configuring and building enhanced RAG pipelines.
 """
 
 import logging
-from typing import Optional, Dict, Any, Callable, List
+from collections.abc import Callable
+from typing import Any
 
 from triple_hybrid_rag.pipeline.enhanced_rag import (
     EnhancedRAGPipeline,
@@ -14,17 +15,18 @@ from triple_hybrid_rag.pipeline.enhanced_rag import (
 
 logger = logging.getLogger(__name__)
 
+
 class ComponentRegistry:
     """Registry for pipeline components with lazy initialization."""
-    
+
     def __init__(self):
-        self._factories: Dict[str, Callable] = {}
-        self._instances: Dict[str, Any] = {}
-    
+        self._factories: dict[str, Callable] = {}
+        self._instances: dict[str, Any] = {}
+
     def register(self, name: str, factory: Callable) -> None:
         """Register a component factory."""
         self._factories[name] = factory
-    
+
     def get(self, name: str, **kwargs) -> Any:
         """Get or create a component."""
         if name not in self._instances:
@@ -32,15 +34,16 @@ class ComponentRegistry:
                 return None
             self._instances[name] = self._factories[name](**kwargs)
         return self._instances[name]
-    
+
     def clear(self) -> None:
         """Clear all instances."""
         self._instances.clear()
 
+
 class PipelineBuilder:
     """
     Fluent builder for creating enhanced RAG pipelines.
-    
+
     Example:
         pipeline = (
             PipelineBuilder()
@@ -53,15 +56,15 @@ class PipelineBuilder:
             .build()
         )
     """
-    
+
     def __init__(self):
         self._config = PipelineConfig()
-        self._semantic_search: Optional[Callable] = None
-        self._lexical_search: Optional[Callable] = None
-        self._graph_search: Optional[Callable] = None
-        self._embed_fn: Optional[Callable] = None
-        self._llm_fn: Optional[Callable] = None
-        
+        self._semantic_search: Callable | None = None
+        self._lexical_search: Callable | None = None
+        self._graph_search: Callable | None = None
+        self._embed_fn: Callable | None = None
+        self._llm_fn: Callable | None = None
+
         # Components
         self._hyde = None
         self._expander = None
@@ -73,7 +76,7 @@ class PipelineBuilder:
         self._compressor = None
         self._cache = None
         self._observer = None
-    
+
     def with_config(self, **kwargs) -> "PipelineBuilder":
         """Set configuration options."""
         for key, value in kwargs.items():
@@ -82,217 +85,223 @@ class PipelineBuilder:
             else:
                 logger.warning(f"Unknown config option: {key}")
         return self
-    
+
     def with_semantic_search(self, fn: Callable) -> "PipelineBuilder":
         """Set semantic search function."""
         self._semantic_search = fn
         return self
-    
+
     def with_lexical_search(self, fn: Callable) -> "PipelineBuilder":
         """Set lexical/BM25 search function."""
         self._lexical_search = fn
         return self
-    
+
     def with_graph_search(self, fn: Callable) -> "PipelineBuilder":
         """Set graph search function."""
         self._graph_search = fn
         return self
-    
+
     def with_embed_fn(self, fn: Callable) -> "PipelineBuilder":
         """Set embedding function."""
         self._embed_fn = fn
         return self
-    
+
     def with_llm_fn(self, fn: Callable) -> "PipelineBuilder":
         """Set LLM function for generation tasks."""
         self._llm_fn = fn
         return self
-    
+
     def enable_hyde(
         self,
-        generator: Optional[Any] = None,
+        generator: Any | None = None,
         **kwargs,
     ) -> "PipelineBuilder":
         """Enable HyDE generation."""
         self._config.enable_hyde = True
-        
+
         if generator:
             self._hyde = generator
         # HyDE requires llm_fn to be passed externally
         return self
-    
+
     def enable_query_expansion(
         self,
-        expander: Optional[Any] = None,
+        expander: Any | None = None,
         **kwargs,
     ) -> "PipelineBuilder":
         """Enable query expansion."""
         self._config.enable_query_expansion = True
-        
+
         if expander:
             self._expander = expander
         # QueryExpander requires llm_fn to be passed externally
         return self
-    
+
     def enable_routing(
         self,
-        router: Optional[Any] = None,
+        router: Any | None = None,
         **kwargs,
     ) -> "PipelineBuilder":
         """Enable query routing."""
         self._config.enable_routing = True
-        
+
         if router:
             self._router = router
         else:
             from triple_hybrid_rag.retrieval import QueryRouter, RouterConfig
+
             config = RouterConfig(**kwargs) if kwargs else None
             self._router = QueryRouter(config=config)
         return self
-    
+
     def enable_splade(
         self,
-        retriever: Optional[Any] = None,
+        retriever: Any | None = None,
         **kwargs,
     ) -> "PipelineBuilder":
         """Enable SPLADE retrieval."""
         self._config.enable_splade = True
-        
+
         if retriever:
             self._splade = retriever
         # SPLADE requires model, so only set if provided
         return self
-    
+
     def enable_adaptive_fusion(
         self,
-        fusion: Optional[Any] = None,
+        fusion: Any | None = None,
         **kwargs,
     ) -> "PipelineBuilder":
         """Enable adaptive RRF fusion."""
         if fusion:
             self._fusion = fusion
         else:
-            from triple_hybrid_rag.retrieval import AdaptiveRRFFusion, AdaptiveFusionConfig
+            from triple_hybrid_rag.retrieval import AdaptiveFusionConfig, AdaptiveRRFFusion
+
             config = AdaptiveFusionConfig(**kwargs) if kwargs else None
             self._fusion = AdaptiveRRFFusion(config=config)
         return self
-    
+
     def enable_reranking(
         self,
-        reranker: Optional[Any] = None,
+        reranker: Any | None = None,
         **kwargs,
     ) -> "PipelineBuilder":
         """Enable multi-stage reranking."""
         self._config.enable_reranking = True
-        
+
         if reranker:
             self._reranker = reranker
         # If no reranker provided, component remains None
         # Pipeline will skip reranking but track the stage
         return self
-    
+
     def enable_diversity(
         self,
-        optimizer: Optional[Any] = None,
+        optimizer: Any | None = None,
         **kwargs,
     ) -> "PipelineBuilder":
         """Enable diversity optimization."""
         self._config.enable_diversity = True
-        
+
         if optimizer:
             self._diversity = optimizer
         else:
-            from triple_hybrid_rag.retrieval import DiversityOptimizer, DiversityConfig
+            from triple_hybrid_rag.retrieval import DiversityConfig, DiversityOptimizer
+
             config = DiversityConfig(**kwargs) if kwargs else None
             self._diversity = DiversityOptimizer(config=config)
         return self
-    
+
     def enable_compression(
         self,
-        compressor: Optional[Any] = None,
+        compressor: Any | None = None,
         **kwargs,
     ) -> "PipelineBuilder":
         """Enable context compression."""
         self._config.enable_compression = True
-        
+
         if compressor:
             self._compressor = compressor
         else:
-            from triple_hybrid_rag.retrieval import ContextCompressor, CompressionConfig
+            from triple_hybrid_rag.retrieval import CompressionConfig, ContextCompressor
+
             config = CompressionConfig(**kwargs) if kwargs else None
             self._compressor = ContextCompressor(config=config)
         return self
-    
+
     def enable_caching(
         self,
-        cache: Optional[Any] = None,
+        cache: Any | None = None,
         **kwargs,
     ) -> "PipelineBuilder":
         """Enable query caching."""
         self._config.enable_caching = True
-        
+
         if cache:
             self._cache = cache
         else:
-            from triple_hybrid_rag.retrieval import QueryCache, CacheConfig
+            from triple_hybrid_rag.retrieval import CacheConfig, QueryCache
+
             config = CacheConfig(**kwargs) if kwargs else None
             self._cache = QueryCache(config=config, embed_fn=self._embed_fn)
         return self
-    
+
     def enable_observability(
         self,
-        observer: Optional[Any] = None,
+        observer: Any | None = None,
     ) -> "PipelineBuilder":
         """Enable observability."""
         self._config.enable_observability = True
-        
+
         if observer:
             self._observer = observer
         else:
             from triple_hybrid_rag.retrieval import RAGObserver
+
             self._observer = RAGObserver()
         return self
-    
+
     def disable_hyde(self) -> "PipelineBuilder":
         """Disable HyDE."""
         self._config.enable_hyde = False
         return self
-    
+
     def disable_query_expansion(self) -> "PipelineBuilder":
         """Disable query expansion."""
         self._config.enable_query_expansion = False
         return self
-    
+
     def disable_routing(self) -> "PipelineBuilder":
         """Disable routing."""
         self._config.enable_routing = False
         return self
-    
+
     def disable_splade(self) -> "PipelineBuilder":
         """Disable SPLADE."""
         self._config.enable_splade = False
         return self
-    
+
     def disable_reranking(self) -> "PipelineBuilder":
         """Disable reranking."""
         self._config.enable_reranking = False
         return self
-    
+
     def disable_diversity(self) -> "PipelineBuilder":
         """Disable diversity."""
         self._config.enable_diversity = False
         return self
-    
+
     def disable_compression(self) -> "PipelineBuilder":
         """Disable compression."""
         self._config.enable_compression = False
         return self
-    
+
     def disable_caching(self) -> "PipelineBuilder":
         """Disable caching."""
         self._config.enable_caching = False
         return self
-    
+
     def minimal(self) -> "PipelineBuilder":
         """Create minimal pipeline with only basic retrieval."""
         self._config.enable_hyde = False
@@ -303,12 +312,11 @@ class PipelineBuilder:
         self._config.enable_compression = False
         self._config.enable_routing = False
         return self
-    
+
     def full(self) -> "PipelineBuilder":
         """Enable all enhancement features."""
         return (
-            self
-            .enable_hyde()
+            self.enable_hyde()
             .enable_query_expansion()
             .enable_routing()
             .enable_adaptive_fusion()
@@ -318,7 +326,7 @@ class PipelineBuilder:
             .enable_caching()
             .enable_observability()
         )
-    
+
     def build(self) -> EnhancedRAGPipeline:
         """Build the configured pipeline."""
         return EnhancedRAGPipeline(
@@ -339,22 +347,23 @@ class PipelineBuilder:
             embed_fn=self._embed_fn,
         )
 
+
 def create_pipeline(
     semantic_search: Callable,
-    lexical_search: Optional[Callable] = None,
-    graph_search: Optional[Callable] = None,
+    lexical_search: Callable | None = None,
+    graph_search: Callable | None = None,
     preset: str = "balanced",
     **kwargs,
 ) -> EnhancedRAGPipeline:
     """
     Factory function to create a pipeline with a preset configuration.
-    
+
     Presets:
     - "minimal": Only basic retrieval, no enhancements
     - "fast": Light enhancements for speed
     - "balanced": Good balance of quality and speed (default)
     - "quality": Maximum quality, slower
-    
+
     Args:
         semantic_search: Semantic search function
         lexical_search: Optional BM25/lexical search
@@ -364,12 +373,12 @@ def create_pipeline(
     """
     builder = PipelineBuilder()
     builder.with_semantic_search(semantic_search)
-    
+
     if lexical_search:
         builder.with_lexical_search(lexical_search)
     if graph_search:
         builder.with_graph_search(graph_search)
-    
+
     if preset == "minimal":
         builder.minimal()
     elif preset == "fast":
@@ -389,9 +398,9 @@ def create_pipeline(
         builder.enable_reranking()
         builder.enable_diversity()
         builder.enable_caching()
-    
+
     # Apply any config overrides
     if kwargs:
         builder.with_config(**kwargs)
-    
+
     return builder.build()

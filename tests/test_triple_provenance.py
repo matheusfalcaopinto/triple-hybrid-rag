@@ -113,7 +113,11 @@ async def test_entity_extraction_writes_entity_triple_provenance() -> None:
 @pytest.mark.asyncio
 async def test_relation_extraction_rejects_missing_source_chunk() -> None:
     _install_entity_extractor_stubs()
-    from triple_hybrid_rag.core.entity_extractor import RelationExtraction, _insert_candidate_facts
+    from triple_hybrid_rag.core.entity_extractor import (
+        RelationExtraction,
+        _build_chunk_provenance_lookup,
+        _insert_candidate_facts,
+    )
 
     with pytest.raises(ValueError, match="missing source chunk provenance"):
         await _insert_candidate_facts(
@@ -127,15 +131,30 @@ async def test_relation_extraction_rejects_missing_source_chunk() -> None:
                     confidence=0.7,
                 )
             ],
-            {},
+            _build_chunk_provenance_lookup([]),
             "tenant-a",
             uuid4(),
         )
 
 
+def test_occurrence_lookup_rejects_a_different_declared_chunk() -> None:
+    _install_entity_extractor_stubs()
+    from triple_hybrid_rag.core.entity_extractor import _build_chunk_provenance_lookup
+
+    chunk = _chunk()
+    chunk.occurrence_id = uuid4()
+    lookup = _build_chunk_provenance_lookup([chunk])
+
+    with pytest.raises(ValueError, match="occurrence does not match source chunk"):
+        lookup.resolve(str(uuid4()), str(chunk.occurrence_id), label="relation")
+
+    assert lookup.resolve(str(chunk.id), str(chunk.occurrence_id), label="relation") is chunk
+
+
 @pytest.mark.asyncio
 async def test_relation_promotion_round_trips_canonical_provenance_metadata() -> None:
     document_id = str(uuid4())
+    corroborating_document_id = str(uuid4())
     chunk_a = str(uuid4())
     chunk_b = str(uuid4())
     service = GraphFactPromotionService(
@@ -155,21 +174,21 @@ async def test_relation_promotion_round_trips_canonical_provenance_metadata() ->
         object_value="Atlas",
         chunk_id=chunk_b,
     )
-    for fact_id, chunk_id, evidence_id in (
-        (fact_id_a, chunk_a, "ev-a"),
-        (fact_id_b, chunk_b, "ev-b"),
+    for fact_id, source_document_id, chunk_id, evidence_id in (
+        (fact_id_a, document_id, chunk_a, "ev-a"),
+        (fact_id_b, corroborating_document_id, chunk_b, "ev-b"),
     ):
         await service.submit_candidate(
             CandidateFactRecord(
                 fact_id=fact_id,
                 tenant_id="tenant-a",
-                document_id=document_id,
+                document_id=source_document_id,
                 chunk_id=chunk_id,
                 subject="Acme",
                 predicate="RELATED_TO",
                 object_value="Atlas",
                 confidence=0.91,
-                evidence_links=[_evidence(evidence_id, document_id, chunk_id)],
+                evidence_links=[_evidence(evidence_id, source_document_id, chunk_id)],
                 extractor_id="entity-relation-extractor",
                 extractor_version="candidate-fact-v1",
                 model_id="gpt-5-nano",

@@ -99,7 +99,9 @@ class SemanticBoundaryPlanner:
             if unit_type == BoundaryUnitType.TEXT:
                 units.extend(self._split_text_block(block_text, target_tokens, max_tokens))
             elif self.token_counter(block_text) > max_tokens:
-                units.extend(self._split_oversized_unit(block_text, unit_type, target_tokens, max_tokens))
+                units.extend(
+                    self._split_oversized_unit(block_text, unit_type, target_tokens, max_tokens)
+                )
             else:
                 units.append(
                     BoundaryUnit(
@@ -156,22 +158,32 @@ class SemanticBoundaryPlanner:
         max_tokens: int,
     ) -> list[BoundaryUnit]:
         if not self.config.rag_semantic_chunking_sentence_boundary_required:
-            return [BoundaryUnit(text=text, unit_type=BoundaryUnitType.TEXT, boundary_reason="text_block")]
+            return [
+                BoundaryUnit(
+                    text=text, unit_type=BoundaryUnitType.TEXT, boundary_reason="text_block"
+                )
+            ]
 
         sentences = [match.group(0).strip() for match in self._SENTENCE_PATTERN.finditer(text)]
         sentences = [sentence for sentence in sentences if sentence]
         if len(sentences) <= 1:
             if self.token_counter(text) <= max_tokens:
                 return [
-                    BoundaryUnit(text=text, unit_type=BoundaryUnitType.TEXT, boundary_reason="text_block")
+                    BoundaryUnit(
+                        text=text, unit_type=BoundaryUnitType.TEXT, boundary_reason="text_block"
+                    )
                 ]
-            return self._split_oversized_unit(text, BoundaryUnitType.TEXT, target_tokens, max_tokens)
+            return self._split_oversized_unit(
+                text, BoundaryUnitType.TEXT, target_tokens, max_tokens
+            )
 
         units: list[BoundaryUnit] = []
         for sentence in sentences:
             if self.token_counter(sentence) > max_tokens:
                 units.extend(
-                    self._split_oversized_unit(sentence, BoundaryUnitType.SENTENCE, target_tokens, max_tokens)
+                    self._split_oversized_unit(
+                        sentence, BoundaryUnitType.SENTENCE, target_tokens, max_tokens
+                    )
                 )
             else:
                 units.append(

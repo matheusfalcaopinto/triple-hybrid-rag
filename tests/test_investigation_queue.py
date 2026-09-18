@@ -138,9 +138,7 @@ def test_requeue_is_accepted_after_cooldown_window() -> None:
 def test_tenant_isolation_allows_same_topic_for_different_tenants() -> None:
     queue = InMemoryInvestigationQueue()
 
-    tenant_a = queue.enqueue_topic(
-        InvestigationTopic("tenant-a", "Shared Topic", 1, 0.3), now=NOW
-    )
+    tenant_a = queue.enqueue_topic(InvestigationTopic("tenant-a", "Shared Topic", 1, 0.3), now=NOW)
     tenant_b = queue.enqueue_topic(
         InvestigationTopic("tenant-b", "Shared Topic", 1, 0.3), now=NOW + timedelta(minutes=1)
     )
@@ -184,7 +182,9 @@ def test_pop_next_leases_item_and_returns_dispatch_metadata_without_agents() -> 
     )
     queue.enqueue_topic(InvestigationTopic("tenant-a", "Acme HQ", 2, 0.5), now=NOW)
 
-    result = queue.pop_next(tenant_id="tenant-a", now=NOW + timedelta(minutes=1), lease_owner="test")
+    result = queue.pop_next(
+        tenant_id="tenant-a", now=NOW + timedelta(minutes=1), lease_owner="test"
+    )
 
     assert result.has_item is True
     assert result.item is not None
@@ -246,15 +246,14 @@ def test_enqueue_from_contradictions_aggregates_metadata_shape() -> None:
     assert results[0].item.metadata == {"finding_ids": ("finding-2", "finding-1")}
 
 
-def test_investigation_queue_schema_is_additive_and_tenant_aware() -> None:
+def test_investigation_queue_persistence_is_deferred_from_beta_schema() -> None:
     schema = SCHEMA_PATH.read_text(encoding="utf-8")
 
-    assert "CREATE TABLE IF NOT EXISTS investigation_queue" in schema
-    assert "tenant_id TEXT NOT NULL" in schema
-    assert "topic_key TEXT NOT NULL" in schema
-    assert "priority_score REAL NOT NULL" in schema
-    assert "CREATE INDEX IF NOT EXISTS investigation_queue_dispatch_idx" in schema
-    assert "CREATE INDEX IF NOT EXISTS investigation_queue_cooldown_idx" in schema
+    assert "CREATE TABLE IF NOT EXISTS investigation_queue" not in schema
+    assert "topic_key TEXT NOT NULL" not in schema
+    assert "priority_score REAL NOT NULL" not in schema
+    assert "investigation_queue_dispatch_idx" not in schema
+    assert "investigation_queue_cooldown_idx" not in schema
 
 
 def test_cli_investigate_next_is_safe_and_deterministic(capsys: pytest.CaptureFixture[str]) -> None:
@@ -275,6 +274,7 @@ def test_cli_investigate_next_is_safe_and_deterministic(capsys: pytest.CaptureFi
         "external_services_used": False,
         "item": None,
         "reason": "empty",
+        "state_repository": "InMemoryInvestigationQueue",
         "status": "empty",
         "tenant_id": "tenant-a",
     }

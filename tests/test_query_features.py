@@ -83,9 +83,7 @@ def test_short_exact_queries_route_toward_lexical() -> None:
 
 
 def test_natural_language_conceptual_queries_route_toward_semantic() -> None:
-    decision = QueryRouter().route(
-        "Why do vector indexes improve conceptual retrieval quality?"
-    )
+    decision = QueryRouter().route("Why do vector indexes improve conceptual retrieval quality?")
 
     assert decision.strategy == RetrievalStrategy.SEMANTIC_HEAVY
     assert decision.primary_index == IndexType.VECTOR

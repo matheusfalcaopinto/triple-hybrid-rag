@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib
 import importlib.util
 import sys
 from datetime import datetime, timedelta
@@ -33,20 +34,8 @@ def _load_event_sourcing_module() -> ModuleType:
 
 
 def _load_graph_module(module_name: str, filename: str) -> ModuleType:
-    module_path = (
-        Path(__file__).resolve().parents[1]
-        / "src"
-        / "triple_hybrid_rag"
-        / "graph"
-        / filename
-    )
-    spec = importlib.util.spec_from_file_location(module_name, module_path)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
+    _ = filename
+    return importlib.import_module(module_name)
 
 
 event_sourcing = _load_event_sourcing_module()
@@ -56,6 +45,7 @@ GraphFactState = cast(Any, event_sourcing).GraphFactState
 InMemoryEventSourcedGraph = cast(Any, event_sourcing).InMemoryEventSourcedGraph
 graph_fact_event = cast(Any, event_sourcing).graph_fact_event
 replay_events = cast(Any, event_sourcing).replay_events
+
 
 def test_fact_added_event_projects_queryable_graph_fact() -> None:
     store = InMemoryEventSourcedGraph()
@@ -147,7 +137,9 @@ def test_materialized_projection_api_tracks_visible_graph_query_state() -> None:
     store.append_event(_event(GraphEventType.FACT_ADDED, fact_id="fact-visible", sequence=1))
     store.append_event(_event(GraphEventType.PINNED, fact_id="fact-visible", sequence=2))
     store.append_event(_event(GraphEventType.FACT_ADDED, fact_id="fact-expired", sequence=1))
-    store.append_event(_event(GraphEventType.EXPIRED, fact_id="fact-expired", sequence=2, confidence=0.0))
+    store.append_event(
+        _event(GraphEventType.EXPIRED, fact_id="fact-expired", sequence=2, confidence=0.0)
+    )
 
     all_projections = store.projections_for_topic(tenant_id="tenant-a", topic_id="topic-market")
     visible_projections = store.projections_for_topic(
@@ -169,7 +161,9 @@ def test_in_memory_projection_keyword_search_is_visible_state_only() -> None:
             GraphEventType.FACT_ADDED,
             fact_id="fact-visible",
             sequence=1,
-            payload=_fact_payload(subject="Visible Co", predicate="BUILDS", object_value="Atlas Rover"),
+            payload=_fact_payload(
+                subject="Visible Co", predicate="BUILDS", object_value="Atlas Rover"
+            ),
         )
     )
     store.append_event(
@@ -177,17 +171,15 @@ def test_in_memory_projection_keyword_search_is_visible_state_only() -> None:
             GraphEventType.FACT_ADDED,
             fact_id="fact-expired",
             sequence=1,
-            payload=_fact_payload(subject="Expired Co", predicate="BUILDS", object_value="Ghost Rover"),
+            payload=_fact_payload(
+                subject="Expired Co", predicate="BUILDS", object_value="Ghost Rover"
+            ),
         )
     )
     store.append_event(_event(GraphEventType.EXPIRED, fact_id="fact-expired", sequence=2))
 
-    visible = store.search_projections(
-        ["rover"], tenant_id="tenant-a", topic_id="topic-market"
-    )
-    expired = store.search_projections(
-        ["ghost"], tenant_id="tenant-a", topic_id="topic-market"
-    )
+    visible = store.search_projections(["rover"], tenant_id="tenant-a", topic_id="topic-market")
+    expired = store.search_projections(["ghost"], tenant_id="tenant-a", topic_id="topic-market")
 
     assert [projection.fact_id for projection in visible] == ["fact-visible"]
     assert expired == ()
@@ -195,9 +187,7 @@ def test_in_memory_projection_keyword_search_is_visible_state_only() -> None:
 
 @pytest.mark.asyncio
 async def test_sql_graph_fallback_finds_visible_event_sourced_projection() -> None:
-    sql_fallback = _load_graph_module(
-        "triple_hybrid_rag.graph.sql_fallback", "sql_fallback.py"
-    )
+    sql_fallback = _load_graph_module("triple_hybrid_rag.graph.sql_fallback", "sql_fallback.py")
     sql_graph_fallback = cast(Any, sql_fallback).SQLGraphFallback
     store = InMemoryEventSourcedGraph()
     visible_event = _event(
@@ -244,7 +234,9 @@ async def test_sql_graph_store_adapter_preserves_event_projection_tenant_topic_s
             GraphEventType.FACT_ADDED,
             fact_id="tenant-a-topic-market",
             sequence=1,
-            payload=_fact_payload(subject="Boundary Co", predicate="FUNDS", object_value="Scoped Atlas"),
+            payload=_fact_payload(
+                subject="Boundary Co", predicate="FUNDS", object_value="Scoped Atlas"
+            ),
         )
     )
     store.append_event(
@@ -253,7 +245,9 @@ async def test_sql_graph_store_adapter_preserves_event_projection_tenant_topic_s
             tenant_id="tenant-b",
             fact_id="tenant-b-topic-market",
             sequence=1,
-            payload=_fact_payload(subject="Boundary Co", predicate="FUNDS", object_value="Other Tenant"),
+            payload=_fact_payload(
+                subject="Boundary Co", predicate="FUNDS", object_value="Other Tenant"
+            ),
         )
     )
     store.append_event(
@@ -262,7 +256,9 @@ async def test_sql_graph_store_adapter_preserves_event_projection_tenant_topic_s
             topic_id="topic-other",
             fact_id="tenant-a-topic-other",
             sequence=1,
-            payload=_fact_payload(subject="Boundary Co", predicate="FUNDS", object_value="Other Topic"),
+            payload=_fact_payload(
+                subject="Boundary Co", predicate="FUNDS", object_value="Other Topic"
+            ),
         )
     )
     adapter = sql_graph_store_adapter(_FailingPool(), event_projection_provider=store)
@@ -313,9 +309,11 @@ def test_event_payload_validation_rejects_invalid_lifecycle_events() -> None:
         _event(GraphEventType.CONTESTED, confidence=1.2)
 
 
-def test_event_sourcing_module_requires_no_external_infrastructure() -> None:
+def test_event_sourcing_module_requires_no_external_infrastructure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     for module_name in ("asyncpg", "redis", "openai"):
-        sys.modules.pop(module_name, None)
+        monkeypatch.delitem(sys.modules, module_name, raising=False)
     loaded_module = _load_event_sourcing_module()
 
     assert loaded_module.__name__ == "triple_hybrid_rag.graph.event_sourcing"
@@ -324,20 +322,17 @@ def test_event_sourcing_module_requires_no_external_infrastructure() -> None:
     assert "openai" not in sys.modules
 
 
-def test_schema_adds_append_only_events_and_projection_tables() -> None:
+def test_event_sourcing_persistence_tables_are_deferred_from_beta_schema() -> None:
     schema = SCHEMA_PATH.read_text(encoding="utf-8")
 
-    assert "CREATE TABLE IF NOT EXISTS graph_events" in schema
-    assert "CREATE TABLE IF NOT EXISTS graph_fact_projection" in schema
+    assert "CREATE TABLE IF NOT EXISTS graph_events" not in schema
+    assert "CREATE TABLE IF NOT EXISTS graph_fact_projection" not in schema
     for event_type in ("FACT_ADDED", "CONTESTED", "OVERRIDDEN", "EXPIRED", "PINNED"):
-        assert event_type in schema
-    assert "CREATE INDEX IF NOT EXISTS graph_events_topic_replay_idx" in schema
-    assert "CREATE INDEX IF NOT EXISTS graph_fact_projection_topic_state_idx" in schema
-    assert "PRIMARY KEY (tenant_id, topic_id, fact_id)" in schema
+        assert event_type not in schema
+    assert "graph_events_topic_replay_idx" not in schema
+    assert "graph_fact_projection_topic_state_idx" not in schema
+    assert "PRIMARY KEY (tenant_id, topic_id, fact_id)" not in schema
     assert "DELETE FROM graph_events" not in schema
-    assert schema.index("CREATE TABLE IF NOT EXISTS graph_events") < schema.index(
-        "CREATE TABLE IF NOT EXISTS graph_fact_projection"
-    )
 
 
 def _event(

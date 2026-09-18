@@ -1,7 +1,0 @@
-[claims] status=200
-{'claims': [], 'total': 0}
-[evidence] status=200
-{'evidence': [], 'citations': []}
-[chains] status=200
-{'chains': []}
-close_calls=3

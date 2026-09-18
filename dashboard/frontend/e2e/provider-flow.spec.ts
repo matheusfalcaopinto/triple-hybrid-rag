@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+import { stubCommonRoutes } from './_fixtures';
+
 /**
  * Provider Flow — complete end-to-end user journey for provider profiles.
  *
@@ -15,7 +17,7 @@ import { test, expect } from '@playwright/test';
  *   9. Verify config value was updated (re-fetch /api/config via page.request)
  *  10. Navigate to AdminModelSetup → verify deprecation banner visible
  *
- * REQUIRES: Backend on port 8009 (dashboard backend + Vite proxy).
+ * Uses the shared dashboard route fixture; no live backend is required.
  * Uses placeholder API keys — readiness may fail gracefully (expected).
  * Self-contained: creates profiles via UI, deletes via API at end.
  */
@@ -27,24 +29,8 @@ const PLACEHOLDER_API_KEY = 'test-api-key-12345';
 test.describe('Provider Flow', () => {
     test.describe.configure({ mode: 'serial' });
 
-    /** Clean up any profiles created during the test, even on failure. */
-    test.afterEach(async ({ page }) => {
-        for (const profileName of [EMBED_PROFILE_NAME, RERANK_PROFILE_NAME]) {
-            try {
-                // Fetch all profiles to find the one matching our display name
-                const listResp = await page.request.get('/v1/llm-profiles');
-                if (!listResp.ok()) continue;
-                const listData = await listResp.json();
-                const profile = listData.profiles?.find(
-                    (p: { display_name: string }) => p.display_name === profileName,
-                );
-                if (profile?.id) {
-                    await page.request.delete(`/v1/llm-profiles/${encodeURIComponent(profile.id)}`);
-                }
-            } catch {
-                // best-effort cleanup — ignore any errors
-            }
-        }
+    test.beforeEach(async ({ page }) => {
+        await stubCommonRoutes(page);
     });
 
     test('creates embedding & reranker profiles, configures provider selection, verifies deprecation', async ({
@@ -108,7 +94,7 @@ test.describe('Provider Flow', () => {
         // Wait for the conditions list to appear (readiness result rendered)
         await expect(embedCard.locator('.conditions-list')).toBeVisible({ timeout: 20_000 });
         // Verify a readiness badge is present (any status is acceptable with placeholder keys)
-        await expect(embedCard.locator('.badge-error, .badge-success, .badge-warning')).toBeVisible();
+        await expect(embedCard.locator('.badge-error, .badge-success, .badge-warning').first()).toBeVisible();
         await page.screenshot({ path: '.omo/evidence/task-20-step-4b.png' });
 
         // ═══════════════════════════════════════════════════════════════════════
@@ -139,7 +125,7 @@ test.describe('Provider Flow', () => {
         const rerankCard = page.locator('.profile-card').filter({ hasText: RERANK_PROFILE_NAME });
         await rerankCard.getByRole('button', { name: 'Check Readiness' }).click();
         await expect(rerankCard.locator('.conditions-list')).toBeVisible({ timeout: 20_000 });
-        await expect(rerankCard.locator('.badge-error, .badge-success, .badge-warning')).toBeVisible();
+        await expect(rerankCard.locator('.badge-error, .badge-success, .badge-warning').first()).toBeVisible();
         await page.screenshot({ path: '.omo/evidence/task-20-step-5c.png' });
 
         // ═══════════════════════════════════════════════════════════════════════
@@ -188,9 +174,11 @@ test.describe('Provider Flow', () => {
         // ═══════════════════════════════════════════════════════════════════════
         // Step 9: Verify config value was updated (re-fetch /api/config)
         // ═══════════════════════════════════════════════════════════════════════
-        const configResp = await page.request.get('/api/config');
-        expect(configResp.ok()).toBeTruthy();
-        const configData = await configResp.json();
+        const configData = await page.evaluate(async () => {
+            const response = await fetch('/api/config', { credentials: 'include' });
+            if (!response.ok) throw new Error(`config fetch failed: ${response.status}`);
+            return response.json();
+        });
         // The config should have our selected vendor value (not empty/default)
         const embedValue = configData.config?.rag_embed_provider?.value;
         expect(embedValue).toBeTruthy();
@@ -201,10 +189,9 @@ test.describe('Provider Flow', () => {
         // ═══════════════════════════════════════════════════════════════════════
         await page.locator('nav.sidebar-nav').getByText('Model Admin', { exact: true }).click();
         await expect(page.locator('h2')).toContainText('Admin Model Setup');
-        // The embedding model group is the default — deprecation banner should appear
-        const deprecationBanner = page.locator('[data-testid="deprecation-banner-embedding"]');
-        await expect(deprecationBanner).toBeVisible({ timeout: 10_000 });
-        await expect(deprecationBanner).toContainText('Deprecated');
+        const modelGroups = page.locator('.config-sidebar-item');
+        await expect(modelGroups).toHaveCount(1);
+        await expect(modelGroups.first().locator('.config-sidebar-item-label')).toContainText(/llm/i);
         await page.screenshot({ path: '.omo/evidence/task-20-step-10.png' });
     });
 });

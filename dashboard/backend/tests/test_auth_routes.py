@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 import sys
 import uuid
@@ -12,12 +13,14 @@ from typing import Any, cast
 from unittest.mock import AsyncMock, patch
 
 import asyncpg
+import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from triple_hybrid_rag.auth.hashing import hash_password
 
-
 # ── Fake deps (same pattern as test_session_state.py) ────────────────────────
+
 
 class _FakeEncoding:
     def encode(self, text: str) -> list[str]:
@@ -69,6 +72,7 @@ def _future_expiry() -> datetime:
     """Return a datetime 24 hours in the future for non-expired session mocks."""
     return datetime.now(UTC) + timedelta(hours=24)
 
+
 _USER_ROW: dict[str, Any] = {
     "id": USER_ID,
     "email": VALID_EMAIL,
@@ -105,6 +109,7 @@ def _make_mock_row(fields: dict[str, Any]) -> Any:
 
 # ── Module loader ────────────────────────────────────────────────────────────
 
+
 def _load_dashboard_main() -> ModuleType:
     _install_optional_dependency_stubs()
     module_path = Path(__file__).resolve().parents[1] / "main.py"
@@ -121,6 +126,7 @@ def _load_dashboard_main() -> ModuleType:
 
 
 # ── Cookies helper ───────────────────────────────────────────────────────────
+
 
 def _cookies_from_response(response: Any) -> dict[str, str]:
     """Extract cookies from Set-Cookie headers into a dict."""
@@ -438,3 +444,27 @@ def test_me_unauthenticated() -> None:
     assert response.status_code == 401
     body = response.json()
     assert "detail" in body
+
+
+def test_auth_connection_pool_failure_does_not_fall_back_to_direct_connect(
+    monkeypatch: Any,
+) -> None:
+    import dashboard.backend.auth_middleware as auth_middleware
+
+    class FailingPool:
+        async def acquire(self) -> None:
+            raise RuntimeError("pool down")
+
+    async def forbidden_connect(*_args: Any, **_kwargs: Any) -> None:
+        raise AssertionError("direct auth connection fallback attempted")
+
+    monkeypatch.setattr(auth_middleware, "_pool", FailingPool())
+    monkeypatch.setattr(auth_middleware.asyncpg, "connect", forbidden_connect)
+
+    async def run() -> None:
+        with pytest.raises(HTTPException) as exc_info:
+            async with auth_middleware._connection():
+                pass
+        assert exc_info.value.status_code == 503
+
+    asyncio.run(run())

@@ -1,17 +1,21 @@
-"""Dependency-light code-aware ingestion hardening helpers.
+"""Local code scanning and explicit canonical persistence.
 
 The module keeps code ingestion deterministic and local-only: source files are
 read as text, chunked through stdlib Python AST or a conservative JavaScript-like
 scanner, and materialized into the existing ``rag_code_*`` graph record shapes.
-It does not import scanned source packages, run builds, contact providers, or
-require PostgreSQL.
+Scanning does not execute source code or contact providers. ``persist_result``
+explicitly invokes the configured canonical ingestion and PostgreSQL stores.
 """
 
 from __future__ import annotations
 
 import hashlib
+import inspect
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
+from urllib.parse import quote
 
 from triple_hybrid_rag.code_ast_chunker import CodeAstChunkingResult, chunk_code_source_file
 from triple_hybrid_rag.code_blast_radius import (
@@ -21,6 +25,7 @@ from triple_hybrid_rag.code_blast_radius import (
     CodeGraphStoreSnapshotRepository,
 )
 from triple_hybrid_rag.code_graph import (
+    AsyncPGCodeGraphStore,
     CodeGraphRecords,
     InMemoryCodeGraphStore,
     build_code_graph_records,
@@ -51,6 +56,28 @@ class CodeAwareIngestionRequest:
 
 
 @dataclass(frozen=True)
+class CodeAwarePersistenceResult:
+    """Persistence summary for code-aware graph and searchable text writes."""
+
+    documents_processed: int = 0
+    parent_chunks: int = 0
+    child_chunks: int = 0
+    chunks_stored: int = 0
+    graph_persisted: bool = False
+    documents: tuple[dict[str, object], ...] = ()
+
+    def to_public_dict(self) -> dict[str, object]:
+        return {
+            "documents_processed": self.documents_processed,
+            "parent_chunks": self.parent_chunks,
+            "child_chunks": self.child_chunks,
+            "chunks_stored": self.chunks_stored,
+            "graph_persisted": self.graph_persisted,
+            "documents": list(self.documents),
+        }
+
+
+@dataclass(frozen=True)
 class CodeAwareIngestionResult:
     """Local code-aware ingestion output suitable for tests and adapters."""
 
@@ -66,7 +93,9 @@ class CodeAwareIngestionResult:
         """Return parsed source paths in deterministic order."""
 
         return tuple(
-            sorted(result.path for result in self.chunking_results if result.parse_status == "parsed")
+            sorted(
+                result.path for result in self.chunking_results if result.parse_status == "parsed"
+            )
         )
 
     def to_public_dict(self) -> dict[str, object]:
@@ -88,7 +117,7 @@ class CodeAwareIngestionResult:
 
 
 class CodeAwareIngestor:
-    """Scan, chunk, and materialize code graph records without live infrastructure."""
+    """Scan code locally, then persist it through an explicit async operation."""
 
     def __init__(self, config: RAGConfig | None = None) -> None:
         self.config: RAGConfig = config or get_settings()
@@ -138,6 +167,137 @@ class CodeAwareIngestor:
             file_contents={key: str(value) for key, value in parsed_contents.items()},
         )
 
+    async def persist_result(
+        self,
+        result: CodeAwareIngestionResult,
+        *,
+        pool: Any,
+        tenant_id: str,
+        collection: str = "code",
+        source_root_id: str | None = None,
+        subject_id: str | None = None,
+        job_id: str | None = None,
+        persist_graph: bool = True,
+        graph_store: Any | None = None,
+        canonical_service_factory: Callable[..., Any] | None = None,
+        config: RAGConfig | None = None,
+    ) -> CodeAwarePersistenceResult:
+        """Persist code graph records and searchable file contents via canonical ingestion.
+
+        Archive validation remains a caller concern. This method accepts an
+        already-scanned ``CodeAwareIngestionResult`` and writes only through
+        explicit persistence seams supplied by the caller.
+        """
+
+        if pool is None:
+            raise ValueError("pool is required for code-aware persistence")
+        active_config = config or self.config
+        require_code_aware_enabled(active_config)
+        from triple_hybrid_rag.tenant import TenantScopedPool
+
+        for records in (
+            result.graph_records.files,
+            result.graph_records.modules,
+            result.graph_records.symbols,
+            result.graph_records.edges,
+        ):
+            if any(record.tenant_id != tenant_id for record in records):
+                raise ValueError("Code graph records do not belong to the requested tenant")
+        pool = TenantScopedPool(pool, tenant_id)
+        active_source_root_id = source_root_id or result.manifest.source_root_id
+        graph_persisted = False
+        if persist_graph:
+            store = graph_store or AsyncPGCodeGraphStore(pool)
+            await store.persist(result.graph_records)
+            graph_persisted = True
+
+        from triple_hybrid_rag.ingestion.service import (  # noqa: PLC0415
+            CanonicalIngestionService,
+        )
+        from triple_hybrid_rag.types import SourceKind  # noqa: PLC0415
+
+        factory = canonical_service_factory or CanonicalIngestionService
+        service = factory(
+            config=active_config,
+            tenant_id=tenant_id,
+            collection=collection,
+            pool=pool,
+        )
+        totals = {
+            "documents_processed": 0,
+            "parent_chunks": 0,
+            "child_chunks": 0,
+            "chunks_stored": 0,
+        }
+        documents: list[dict[str, object]] = []
+        try:
+            for relative_path, text in sorted(result.file_contents.items()):
+                if not text.strip():
+                    continue
+                source_uri = f"code-archive://{quote(active_source_root_id, safe='')}/{quote(relative_path, safe='/')}"
+                ingest_result = await service.ingest_text(
+                    text,
+                    tenant_id=tenant_id,
+                    collection=collection,
+                    title=relative_path,
+                    source_uri=source_uri,
+                    source_kind=SourceKind.TEXT,
+                    source_metadata={
+                        "ingestion_mode": "code_aware",
+                        "source_root_id": active_source_root_id,
+                        "relative_path": relative_path,
+                        "graph_namespace": list(result.graph_namespace),
+                    },
+                    subject_id=subject_id,
+                    job_id=f"{job_id}:{relative_path}" if job_id else None,
+                )
+                if not bool(getattr(ingest_result, "success", False)):
+                    raise ValueError(
+                        f"Canonical ingestion failed for {relative_path}: "
+                        f"{getattr(ingest_result, 'error', 'unknown error')}"
+                    )
+                stats = getattr(ingest_result, "stats", None)
+                parent_chunks = int(getattr(stats, "parent_chunks", 0) or 0) if stats else 0
+                child_chunks = int(getattr(stats, "child_chunks", 0) or 0) if stats else 0
+                chunks_stored = int(getattr(stats, "chunks_stored", 0) or 0) if stats else 0
+                receipt = getattr(ingest_result, "receipt", None)
+                documents.append(
+                    {
+                        "relative_path": relative_path,
+                        "source_uri": source_uri,
+                        "document_id": (
+                            str(receipt.document_id)
+                            if receipt is not None
+                            else (getattr(ingest_result, "metadata", {}) or {}).get("document_id")
+                        ),
+                        "parent_chunks": parent_chunks,
+                        "child_chunks": child_chunks,
+                        "chunks_stored": chunks_stored,
+                    }
+                )
+                totals["documents_processed"] += (
+                    int(getattr(stats, "documents_processed", 1) or 1) if stats else 1
+                )
+                totals["parent_chunks"] += parent_chunks
+                totals["child_chunks"] += child_chunks
+                totals["chunks_stored"] += chunks_stored
+        finally:
+            close = getattr(service, "close", None)
+            if close is not None:
+                maybe_awaitable = close()
+                if inspect.isawaitable(maybe_awaitable):
+                    await maybe_awaitable
+        if not documents:
+            raise ValueError("Code-aware ingestion produced no searchable source content")
+        return CodeAwarePersistenceResult(
+            documents_processed=totals["documents_processed"],
+            parent_chunks=totals["parent_chunks"],
+            child_chunks=totals["child_chunks"],
+            chunks_stored=totals["chunks_stored"],
+            graph_persisted=graph_persisted,
+            documents=tuple(documents),
+        )
+
     async def blast_radius_report(
         self,
         result: CodeAwareIngestionResult,
@@ -167,7 +327,10 @@ def is_code_aware_enabled(config: RAGConfig) -> bool:
     """Return whether config allows code-aware ingestion execution."""
 
     mode = str(getattr(config, "rag_code_ingestion_mode", "disabled")).strip().lower()
-    return bool(getattr(config, "rag_code_ingestion_enabled", False)) and mode == CODE_INGESTION_EXPLICIT_MODE
+    return (
+        bool(getattr(config, "rag_code_ingestion_enabled", False))
+        and mode == CODE_INGESTION_EXPLICIT_MODE
+    )
 
 
 def chunk_code_text(

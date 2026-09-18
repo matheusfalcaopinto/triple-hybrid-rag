@@ -55,6 +55,10 @@ This ledger inventories every first-party fake, mock, scaffold, placeholder, leg
 
 - Obsidian: `.md` maps to generic text in `src/triple_hybrid_rag/ingestion/loaders.py:73`, raw UTF-8 in `_load_txt()` at `:361`, recursive directory ingestion in `src/triple_hybrid_rag/cli.py:47,60`, `.md` upload in `dashboard/backend/main.py:2670`, markdown structure parsing in `src/triple_hybrid_rag/ingestion/semantic_chunker.py:123` and `src/triple_hybrid_rag/core/chunker.py:324`, graph/document/chunk metadata in `database/schema.sql:33,66,93,151,179,207`, graph APIs in `dashboard/backend/main.py:1189,3451,3543`, and no native vault/backlink/frontmatter implementation.
 - MCP: no first-party MCP dependency in `src/` or `pyproject.toml`, while canonical `/v1` routes already expose documents/query/graphs/providers/evals/traces/feedback in `dashboard/backend/main.py:1106,1125,1189,1201,1353,1366,1392`.
+- Canonical route inventory includes `/v1/documents`, `/v1/query`, `/v1/graphs`,
+  `/v1/providers`, `/v1/providers/config`, `/v1/providers/readiness`,
+  `/v1/evals`, `/v1/traces`, `/v1/traces/{trace_id}`, and `/v1/feedback`.
+  These are contract routes, not proof that optional providers are live.
 - Review Queue: `CandidateFactStatus` in `src/triple_hybrid_rag/graph/fact_promotion.py:17`, `rag_candidate_facts` schema in `database/schema.sql:561`, tests in `tests/test_graph_fact_promotion.py:69`; dashboard review queue API (`/v1/review/queue`, `/v1/review/decide`) was implemented in Task 5 — status updated from absent to implemented-gated.
 - Claim-Level Provenance: `EvidenceLink` source spans in `src/triple_hybrid_rag/contracts.py:311`, `Citation` in `:370`, `ProvenanceRepository` in `src/triple_hybrid_rag/provenance.py:86`, durable provenance tables in `database/schema.sql:531,561,631`, and no first-class claims contract.
 - Wiki / Index Export: only OpenAPI export (`scripts/export_openapi.py`) and graph PNG export (`dashboard/frontend/src/components/GraphViewer.tsx:1395-1403`) exist; no deterministic Markdown/JSON wiki export.
@@ -156,6 +160,8 @@ The ledger uses exactly these labels for testability:
 The canonical dashboard surface is `/v1/*`. All routes below are **implemented** (Tasks 3, 5, 7, 8, 10, 11, 12 complete):
 
 - `POST /v1/query` — implemented (Task 3)
+- `GET /v1/documents` — implemented (Task 12)
+- `GET /v1/graphs` — implemented (Task 12)
 - `GET /v1/history` — implemented (Task 3)
 - `GET /v1/llm-profiles` — implemented (Task 3)
 - `GET /v1/providers` — implemented (Task 3)
@@ -168,6 +174,10 @@ The canonical dashboard surface is `/v1/*`. All routes below are **implemented**
 - `POST /v1/pipelines/export` — implemented (Task 8)
 - `POST /v1/wizard/deploy` — implemented (Task 10)
 - `GET /v1/chat/stream` — implemented (Task 11)
+- `GET /v1/evals` — implemented-gated (Task 12)
+- `GET /v1/traces` — implemented (Task 12)
+- `GET /v1/traces/{trace_id}` — implemented (Task 12)
+- `POST /v1/feedback` — implemented (Task 12)
 - `GET /htmx/search` — implemented (Task 12)
 
 Contract notes:

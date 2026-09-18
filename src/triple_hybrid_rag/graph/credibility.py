@@ -356,7 +356,9 @@ def stable_source_credibility_id(
     return f"source-credibility:{uuid5(NAMESPACE_URL, ':'.join((tenant_id, source_id, topic_id or '')))}"
 
 
-def _record_key(tenant_id: str, source_id: str, topic_id: str | None) -> tuple[str, str, str | None]:
+def _record_key(
+    tenant_id: str, source_id: str, topic_id: str | None
+) -> tuple[str, str, str | None]:
     return (tenant_id, source_id, topic_id)
 
 

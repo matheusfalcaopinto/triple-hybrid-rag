@@ -378,7 +378,17 @@ class DualPlatformExecutor:
                 source="handler_error",
             )
 
-        return index, _coerce_platform_result(raw_output, task, memory, logs)
+        try:
+            return index, _coerce_platform_result(raw_output, task, memory, logs)
+        except _PlatformResultIdentityError as exc:
+            context.log(str(exc), level="error", metadata={"error_type": "ValueError"})
+            return index, _failure_result(
+                task,
+                memory,
+                logs,
+                error=str(exc),
+                source="handler_contract",
+            )
 
 
 def _coerce_platform_result(
@@ -388,10 +398,11 @@ def _coerce_platform_result(
     logs: Sequence[PlatformLogEntry],
 ) -> PlatformResult:
     if isinstance(raw_output, PlatformResult):
+        _validate_platform_result_identity(raw_output, task)
         return PlatformResult(
-            task_id=raw_output.task_id,
-            platform=raw_output.platform,
-            tenant_id=raw_output.tenant_id,
+            task_id=task.task_id,
+            platform=task.platform,
+            tenant_id=task.tenant_id,
             output=raw_output.output,
             success=raw_output.success,
             error=raw_output.error,
@@ -411,7 +422,9 @@ def _coerce_platform_result(
             memory_entries=memory.snapshot(),
             log_entries=tuple(logs),
             metadata={
-                **(dict(cast(Mapping[str, Any], metadata)) if isinstance(metadata, Mapping) else {}),
+                **(
+                    dict(cast(Mapping[str, Any], metadata)) if isinstance(metadata, Mapping) else {}
+                ),
                 "source": "handler_mapping",
             },
         )
@@ -424,6 +437,43 @@ def _coerce_platform_result(
         log_entries=tuple(logs),
         metadata={"source": "handler_value"},
     )
+
+
+class _PlatformResultIdentityError(ValueError):
+    """Raised when a structured handler result does not match its trusted task."""
+
+
+def _validate_platform_result_identity(result: PlatformResult, task: PlatformTask) -> None:
+    if result.task_id != task.task_id:
+        raise _PlatformResultIdentityError(
+            "Platform handler returned a result for a different task"
+        )
+    if result.platform != task.platform:
+        raise _PlatformResultIdentityError(
+            "Platform handler returned a result for a different platform"
+        )
+    if result.tenant_id != task.tenant_id:
+        raise _PlatformResultIdentityError(
+            "Platform handler returned a result for a different tenant"
+        )
+    for memory_entry in result.memory_entries:
+        if (
+            memory_entry.task_id != task.task_id
+            or memory_entry.platform != task.platform
+            or memory_entry.tenant_id != task.tenant_id
+        ):
+            raise _PlatformResultIdentityError(
+                "Platform handler returned memory for a different task context"
+            )
+    for log_entry in result.log_entries:
+        if (
+            log_entry.task_id != task.task_id
+            or log_entry.platform != task.platform
+            or log_entry.tenant_id != task.tenant_id
+        ):
+            raise _PlatformResultIdentityError(
+                "Platform handler returned logs for a different task context"
+            )
 
 
 def _failure_result(
@@ -483,3 +533,16 @@ __all__ = [
     "PlatformResult",
     "PlatformTask",
 ]
+
+
+def _sync_parent_package_exports() -> None:
+    import sys
+
+    parent = sys.modules.get("triple_hybrid_rag.agents")
+    if parent is None:
+        return
+    for name in __all__:
+        setattr(parent, name, globals()[name])
+
+
+_sync_parent_package_exports()

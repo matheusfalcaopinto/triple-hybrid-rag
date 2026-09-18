@@ -9,11 +9,13 @@ operator-visible unavailable result instead of failing imports.
 from __future__ import annotations
 
 import importlib
+import json
 import logging
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from enum import Enum
 from types import MappingProxyType
+from typing import Any, cast
 
 logger = logging.getLogger(__name__)
 
@@ -160,7 +162,9 @@ class GrangerValidationSummary:
     def unvalidated_count(self) -> int:
         """Return edges rejected by the Granger threshold."""
 
-        return sum(1 for result in self.results if result.status is GrangerValidationStatus.UNVALIDATED)
+        return sum(
+            1 for result in self.results if result.status is GrangerValidationStatus.UNVALIDATED
+        )
 
     @property
     def unavailable_count(self) -> int:
@@ -227,7 +231,11 @@ class InMemoryGrangerCausalityValidator:
                 prune_unvalidated=prune_unvalidated,
             )
             for edge in sorted(
-                (edge for edge in edges if edge.tenant_id == tenant_id and edge.topic_id == topic_id),
+                (
+                    edge
+                    for edge in edges
+                    if edge.tenant_id == tenant_id and edge.topic_id == topic_id
+                ),
                 key=lambda item: item.edge_id,
             )
         )
@@ -321,7 +329,9 @@ class InMemoryGrangerCausalityValidator:
             ),
         )
 
-    def _run_tester(self, source_values: Sequence[float], target_values: Sequence[float]) -> float | None:
+    def _run_tester(
+        self, source_values: Sequence[float], target_values: Sequence[float]
+    ) -> float | None:
         tester = self._tester or statsmodels_granger_p_value
         return tester(source_values, target_values, self.policy.max_lag)
 
@@ -357,10 +367,201 @@ def statsmodels_granger_p_value(
     return min(p_values) if p_values else None
 
 
+async def load_granger_inputs_from_db(
+    pool: object, *, tenant_id: str, topic_id: str, limit: int = 200
+) -> tuple[tuple[TemporalEdge, ...], tuple[TemporalSeries, ...]]:
+    """Load tenant/topic graph edges and explicit time series from ``rag_relations``.
+
+    Time series must be proven in relation metadata. Supported metadata shapes are:
+    ``source_series`` + ``target_series``, ``granger.source_series`` +
+    ``granger.target_series``, or ``time_series`` keyed by entity id/name. Missing
+    series are left missing so the validator returns ``insufficient_data`` rather
+    than passing by default.
+    """
+
+    _validate_required_text(tenant_id, "tenant_id")
+    _validate_required_text(topic_id, "topic_id")
+    if limit < 1:
+        raise ValueError("limit must be at least 1")
+    rows = await _fetch_temporal_relation_rows(pool, tenant_id, topic_id, limit=limit)
+    edges: list[TemporalEdge] = []
+    series_by_key: dict[tuple[str, str, str], TemporalSeries] = {}
+    for row in rows:
+        metadata = _row_mapping(row, "metadata")
+        resolved_topic = str(metadata.get("topic_id") or topic_id)
+        source_id = str(_row_value(row, "subject_entity_id") or "")
+        target_id = str(_row_value(row, "object_entity_id") or "")
+        edge = TemporalEdge(
+            tenant_id=tenant_id,
+            topic_id=resolved_topic,
+            edge_id=str(_row_value(row, "id") or ""),
+            source_entity_id=source_id,
+            target_entity_id=target_id,
+            relation_type=str(_row_value(row, "relation_type") or ""),
+            confidence=_optional_float(_row_value(row, "confidence", 1.0)) or 0.0,
+            granger_p_value=_optional_float(metadata.get("granger_p_value")),
+            metadata=metadata,
+        )
+        edges.append(edge)
+        for item in _series_from_metadata(
+            metadata,
+            tenant_id=tenant_id,
+            topic_id=resolved_topic,
+            source_id=source_id,
+            source_name=str(_row_value(row, "source_name") or ""),
+            target_id=target_id,
+            target_name=str(_row_value(row, "target_name") or ""),
+        ):
+            series_by_key[(item.tenant_id, item.topic_id, item.entity_id)] = item
+    return tuple(edges), tuple(sorted(series_by_key.values(), key=lambda item: item.entity_id))
+
+
 def granger_persistence_sql() -> str:
     """Return additive SQL needed to persist relation-level Granger p-values."""
 
     return "ALTER TABLE rag_relations ADD COLUMN IF NOT EXISTS granger_p_value REAL;"
+
+
+async def _fetch_temporal_relation_rows(
+    pool: object, tenant_id: str, topic_id: str, *, limit: int
+) -> Sequence[object]:
+    query = """
+        SELECT r.id, r.tenant_id, r.relation_type, r.subject_entity_id, r.object_entity_id,
+               r.confidence, r.metadata, s.name AS source_name, o.name AS target_name
+        FROM rag_relations r
+        JOIN rag_entities s ON s.tenant_id = r.tenant_id AND s.id = r.subject_entity_id
+        JOIN rag_entities o ON o.tenant_id = r.tenant_id AND o.id = r.object_entity_id
+        WHERE r.tenant_id = $1
+          AND COALESCE(r.metadata->>'topic_id', $2) = $2
+        ORDER BY r.created_at ASC, r.id ASC
+        LIMIT $3
+    """
+    scoped_pool = _tenant_scoped_pool(pool)
+    if scoped_pool is not None:
+        return cast(Sequence[object], await scoped_pool.fetch(query, tenant_id, topic_id, limit))
+    if hasattr(pool, "acquire"):
+        async with pool.acquire() as connection:  # type: ignore[attr-defined]
+            transaction = getattr(connection, "transaction", None)
+            if callable(transaction):
+                async with transaction():
+                    await _set_tenant_context(connection, tenant_id)
+                    return cast(
+                        Sequence[object], await connection.fetch(query, tenant_id, topic_id, limit)
+                    )
+            await _set_tenant_context(connection, tenant_id)
+            return cast(Sequence[object], await connection.fetch(query, tenant_id, topic_id, limit))
+    fetch = getattr(pool, "fetch", None)
+    if callable(fetch):
+        return cast(Sequence[object], await fetch(query, tenant_id, topic_id, limit))
+    raise ValueError("Granger validation requires an asyncpg-compatible pool")
+
+
+async def _set_tenant_context(connection: object, tenant_id: str) -> None:
+    execute = getattr(connection, "execute", None)
+    if callable(execute):
+        await execute("SELECT set_config('app.tenant_id', $1, true)", tenant_id)
+
+
+def _tenant_scoped_pool(pool: object) -> Any | None:
+    from triple_hybrid_rag.tenant import TenantScopedPool
+
+    return pool if isinstance(pool, TenantScopedPool) else None
+
+
+def _series_from_metadata(
+    metadata: Mapping[str, object],
+    *,
+    tenant_id: str,
+    topic_id: str,
+    source_id: str,
+    source_name: str,
+    target_id: str,
+    target_name: str,
+) -> tuple[TemporalSeries, ...]:
+    nested = _mapping_payload(metadata.get("granger"))
+    time_series = _mapping_payload(metadata.get("time_series"))
+    source_values = _number_sequence(metadata.get("source_series")) or _number_sequence(
+        nested.get("source_series")
+    )
+    target_values = _number_sequence(metadata.get("target_series")) or _number_sequence(
+        nested.get("target_series")
+    )
+    if source_values is None:
+        source_values = _series_by_alias(time_series, source_id, source_name)
+    if target_values is None:
+        target_values = _series_by_alias(time_series, target_id, target_name)
+    series: list[TemporalSeries] = []
+    if source_values is not None:
+        series.append(
+            TemporalSeries(
+                tenant_id=tenant_id, topic_id=topic_id, entity_id=source_id, values=source_values
+            )
+        )
+    if target_values is not None:
+        series.append(
+            TemporalSeries(
+                tenant_id=tenant_id, topic_id=topic_id, entity_id=target_id, values=target_values
+            )
+        )
+    return tuple(series)
+
+
+def _series_by_alias(
+    time_series: Mapping[str, object], entity_id: str, entity_name: str
+) -> tuple[float, ...] | None:
+    for key in (entity_id, entity_name):
+        if key and (values := _number_sequence(time_series.get(key))) is not None:
+            return values
+    return None
+
+
+def _row_value(row: object, key: str, default: object = None) -> object:
+    if isinstance(row, Mapping):
+        return row.get(key, default)
+    try:
+        return row[key]  # type: ignore[index]
+    except (KeyError, TypeError, IndexError):
+        return getattr(row, key, default)
+
+
+def _row_mapping(row: object, key: str) -> Mapping[str, object]:
+    return _mapping_payload(_row_value(row, key, {}))
+
+
+def _mapping_payload(value: object) -> dict[str, object]:
+    if isinstance(value, Mapping):
+        return {str(key): item for key, item in value.items()}
+    if isinstance(value, str):
+        try:
+            decoded = json.loads(value)
+        except json.JSONDecodeError:
+            return {}
+        if isinstance(decoded, Mapping):
+            return {str(key): item for key, item in decoded.items()}
+    return {}
+
+
+def _number_sequence(value: object) -> tuple[float, ...] | None:
+    if not isinstance(value, Sequence) or isinstance(value, str | bytes | bytearray):
+        return None
+    numbers: list[float] = []
+    for item in value:
+        try:
+            numbers.append(float(item))
+        except (TypeError, ValueError):
+            return None
+    return tuple(numbers) if numbers else None
+
+
+def _optional_float(value: object) -> float | None:
+    if value is None:
+        return None
+    if not isinstance(value, int | float | str):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _series_lookup(

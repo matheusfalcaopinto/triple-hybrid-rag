@@ -124,7 +124,7 @@ describe('CitationPanel', () => {
 		const citations = [
 			makeCitation({ citation_id: 'cit-001', label: '[orphan]' }),
 		];
-		const { container } = render(
+		render(
 			<CitationPanel
 				citations={citations}
 				citedLabels={['[1]']}

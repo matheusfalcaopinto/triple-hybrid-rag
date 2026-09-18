@@ -80,9 +80,20 @@ ocr = [
     "pytesseract>=0.3.10",
 ]
 
+# Named integrations are optional and loaded only after explicit configuration.
+agents = ["langgraph", "langgraph-checkpoint-postgres", "temporalio", "triple-hybrid-rag[structured]"]
+memory = ["graphiti-core", "mem0ai", "zep-cloud"]
+observability = ["opentelemetry-sdk", "langfuse"]
+graph = ["networkx", "pyTigerGraph"]
+web = ["playwright", "readability-lxml", "lxml-html-clean>=0.4.5", "trafilatura", "websockets", "feedparser"]
+analytics = ["scipy>=1.15"]
+supabase = ["supabase"]
+mcp = ["mcp>=1.26,<2"]
+structured = ["jsonschema>=4.26,<5"]
+
 # Full installation (all features)
 full = [
-    "triple-hybrid-rag[ml,ocr]",
+    "triple-hybrid-rag[ml,ocr,agents,memory,observability,graph,web,analytics,supabase,mcp,structured]",
 ]
 
 [dependency-groups]
@@ -97,6 +108,7 @@ dev = [
 [project.scripts]
 thr = "triple_hybrid_rag.cli:main"
 thr-dashboard = "triple_hybrid_rag.dev:main"
+thr-mcp = "triple_hybrid_rag.mcp_server:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -105,15 +117,61 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/triple_hybrid_rag"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"tests/fixtures/retrieval_corpus" = "triple_hybrid_rag/resources/retrieval_corpus"
+"skills/triple-hybrid-rag/SKILL.md" = "triple_hybrid_rag/skills/triple-hybrid-rag/SKILL.md"
+"database" = "triple_hybrid_rag/database"
+"dashboard/__init__.py" = "dashboard/__init__.py"
+"dashboard/backend/__init__.py" = "dashboard/backend/__init__.py"
+"dashboard/backend/main.py" = "dashboard/backend/main.py"
+"dashboard/backend/_bootstrap.py" = "dashboard/backend/_bootstrap.py"
+"dashboard/backend/auth_middleware.py" = "dashboard/backend/auth_middleware.py"
+"dashboard/backend/budget_runtime.py" = "dashboard/backend/budget_runtime.py"
+"dashboard/backend/dual_platform_runtime.py" = "dashboard/backend/dual_platform_runtime.py"
+"dashboard/backend/docker_runtime_api.py" = "dashboard/backend/docker_runtime_api.py"
+"dashboard/backend/operational_status.py" = "dashboard/backend/operational_status.py"
+"dashboard/backend/provider_runtime.py" = "dashboard/backend/provider_runtime.py"
+"dashboard/backend/workflow_controls_runtime.py" = "dashboard/backend/workflow_controls_runtime.py"
+"dashboard/backend/session_store.py" = "dashboard/backend/session_store.py"
+"dashboard/backend/adversarial_runtime.py" = "dashboard/backend/adversarial_runtime.py"
+"dashboard/backend/chat_runtime.py" = "dashboard/backend/chat_runtime.py"
+"dashboard/backend/fact_review_runtime.py" = "dashboard/backend/fact_review_runtime.py"
+"dashboard/backend/graph_operations_runtime.py" = "dashboard/backend/graph_operations_runtime.py"
+"dashboard/backend/graph_runtime.py" = "dashboard/backend/graph_runtime.py"
+"dashboard/backend/ingestion_runtime.py" = "dashboard/backend/ingestion_runtime.py"
+"dashboard/backend/ingestion_batches.py" = "dashboard/backend/ingestion_batches.py"
+"dashboard/backend/request_limits.py" = "dashboard/backend/request_limits.py"
+"dashboard/backend/orchestration_runtime.py" = "dashboard/backend/orchestration_runtime.py"
+"dashboard/backend/workforce_multimodal.py" = "dashboard/backend/workforce_multimodal.py"
+"dashboard/backend/workforce_runtime.py" = "dashboard/backend/workforce_runtime.py"
+"dashboard/backend/workforce_visual_provider.py" = "dashboard/backend/workforce_visual_provider.py"
+"dashboard/htmx/__init__.py" = "dashboard/htmx/__init__.py"
+"dashboard/htmx/routes.py" = "dashboard/htmx/routes.py"
+"dashboard/htmx/templates" = "dashboard/htmx/templates"
+"dashboard/htmx/static" = "dashboard/htmx/static"
+"dashboard/frontend/dist" = "dashboard/frontend/dist"
+"dashboard/frontend/src" = "dashboard/frontend/src"
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-pythonpath = "src"
+pythonpath = ["src", "."]
 testpaths = ["tests"]
 filterwarnings = [
     "ignore::DeprecationWarning",
 ]
-addopts = "--ignore=tests/test_feature_flags.py"
+markers = [
+    "contract: deterministic public or provider contract tests",
+    "integration: integration tests that may require local infrastructure",
+    "security: security and safety contract tests",
+    "e2e: end-to-end tests",
+    "slow: tests excluded from the default safe CI profile",
+    "requires_api_key: live provider test requiring credentials",
+    "requires_docker: test requiring Docker-managed infrastructure",
+    "requires_gpu: test requiring a compatible GPU",
+    "requires_browser: test requiring a real browser",
+    "test_recompute_after_event: event-driven network analytics recomputation cases",
+]
 
 [tool.ruff]
 line-length = 100
@@ -125,6 +183,7 @@ ignore = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"
+mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
 warn_return_any = true
 warn_unused_configs = true
 ignore_missing_imports = true

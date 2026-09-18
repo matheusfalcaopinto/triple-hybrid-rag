@@ -3,98 +3,144 @@ from pathlib import Path
 
 SCHEMA_PATH = Path(__file__).resolve().parents[1] / "database" / "schema.sql"
 
-ADVANCED_TABLE_GROUPS = {
-    "eval gates": ["rag_eval_runs", "rag_eval_gates"],
-    "audit events": ["rag_audit_events"],
-    "checkpoint state": ["rag_checkpoint_state"],
-    "memory records": ["rag_memory_records"],
-    "vault metadata": ["rag_vault_metadata"],
-    "candidate facts": ["rag_candidate_facts"],
-    "claim links": ["rag_claims", "rag_claim_links", "rag_claim_chains"],
-    "workflow jobs": ["rag_workflow_jobs"],
-    "feeds": ["rag_feed_sources", "rag_feed_items"],
-    "sessions": ["rag_session_state"],
-    "rate limits": ["rag_rate_limit_buckets"],
+BASELINE_TABLES = {
+    "rag_documents",
+    "rag_parent_chunks",
+    "rag_child_chunks",
+    "rag_entities",
+    "rag_relations",
+    "rag_entity_mentions",
+    "rag_llm_provider_profiles",
+    "rag_evidence_links",
+    "rag_candidate_facts",
+    "rag_claims",
+    "rag_claim_chains",
+    "rag_claim_links",
+    "rag_answer_citations",
+    "rag_audit_events",
+    "rag_query_traces",
+    "rag_users",
+    "rag_tenants",
+    "rag_user_tenant_memberships",
+    "rag_session_state",
 }
 
-TENANT_OWNED_ADVANCED_TABLES = sorted(
-    {
-        table_name
-        for table_names in ADVANCED_TABLE_GROUPS.values()
-        for table_name in table_names
-    }
-    | {"rag_provider_readiness_snapshots", "runtime_config_overrides", "config_audit_log"}
-)
+TENANT_SCOPED_TABLES = {
+    "rag_documents",
+    "rag_parent_chunks",
+    "rag_child_chunks",
+    "rag_entities",
+    "rag_relations",
+    "rag_entity_mentions",
+    "rag_llm_provider_profiles",
+    "rag_evidence_links",
+    "rag_candidate_facts",
+    "rag_claims",
+    "rag_claim_chains",
+    "rag_claim_links",
+    "rag_answer_citations",
+    "rag_audit_events",
+    "rag_query_traces",
+    "rag_user_tenant_memberships",
+    "rag_session_state",
+}
+
+DURABLE_STATE_TABLES = {
+    "rag_eval_runs",
+    "rag_eval_gates",
+    "rag_workflow_jobs",
+    "rag_provider_readiness_snapshots",
+    "rag_runtime_config_overrides",
+    "rag_document_receipts",
+    "rag_page_artifacts",
+    "rag_chunk_artifacts",
+    "rag_embedding_artifacts",
+    "rag_chunk_occurrences",
+    "rag_temporal_memory",
+    "rag_ontology_suggestions",
+    "rag_dashboard_feedback",
+}
 
 
 def _schema() -> str:
     return SCHEMA_PATH.read_text(encoding="utf-8")
 
 
-def test_schema_contains_all_advanced_feature_table_groups() -> None:
+def test_beta_schema_contains_current_baseline_tables() -> None:
     schema = _schema()
 
-    for group_name, table_names in ADVANCED_TABLE_GROUPS.items():
-        for table_name in table_names:
-            assert f"CREATE TABLE IF NOT EXISTS {table_name}" in schema, group_name
+    for table_name in sorted(BASELINE_TABLES):
+        assert f"CREATE TABLE IF NOT EXISTS {table_name}" in schema
 
 
-def test_advanced_feature_tables_are_tenant_scoped_and_rls_protected() -> None:
+def test_beta_schema_preserves_tenant_scoping_columns() -> None:
     schema = _schema()
 
-    for table_name in TENANT_OWNED_ADVANCED_TABLES:
-        assert _table_definition(schema, table_name).count("tenant_id TEXT NOT NULL") == 1
-        assert f"ALTER TABLE {table_name} ENABLE ROW LEVEL SECURITY;" in schema
-        assert f"ALTER TABLE {table_name} FORCE ROW LEVEL SECURITY;" in schema
-        assert f"CREATE POLICY {table_name}_tenant_isolation ON {table_name}" in schema
-        assert "USING (rag_tenant_matches_current(tenant_id))" in schema
-        assert "WITH CHECK (rag_tenant_matches_current(tenant_id))" in schema
+    for table_name in sorted(TENANT_SCOPED_TABLES):
+        assert "tenant_id TEXT" in _table_definition(schema, table_name), table_name
 
 
-def test_schema_reconciliation_is_additive_and_documents_migration_strategy() -> None:
+def test_schema_baseline_is_additive_and_non_destructive() -> None:
     schema = _schema()
 
-    assert "ADVANCED FEATURE SCHEMA RECONCILIATION" in schema
-    assert "Migration strategy:" in schema
     assert "CREATE TABLE IF NOT EXISTS" in schema
-    assert "ADD COLUMN IF NOT EXISTS" in schema
     assert "CREATE INDEX IF NOT EXISTS" in schema
     assert "DROP TABLE" not in schema.upper()
     assert "DROP COLUMN" not in schema.upper()
     assert not re.search(r"^\s*TRUNCATE\b", schema, flags=re.IGNORECASE | re.MULTILINE)
 
 
-def test_advanced_feature_schema_exposes_consumed_columns() -> None:
+def test_beta_schema_exposes_consumed_baseline_columns() -> None:
     schema = _schema()
 
     required_columns = {
-        "rag_eval_gates": ["required_for TEXT[]", "latest_run_id TEXT", "metrics JSONB"],
-        "rag_eval_runs": ["suite TEXT NOT NULL", "started_at TIMESTAMPTZ", "completed_at TIMESTAMPTZ"],
-        "rag_candidate_facts": ["reviewed_by TEXT", "deleted_at TIMESTAMPTZ"],
-        "rag_claim_links": ["link_type TEXT NOT NULL DEFAULT 'supports'", "weight REAL"],
-        "rag_workflow_jobs": ["active_step TEXT", "completed_steps JSONB", "attempts JSONB"],
-        "rag_feed_items": ["document_id UUID REFERENCES rag_documents(id) ON DELETE SET NULL"],
-        "rag_rate_limit_buckets": ["window_seconds INT NOT NULL", "used_count INT NOT NULL"],
-        "runtime_config_overrides": [
-            "id TEXT PRIMARY KEY",
-            "config_key TEXT NOT NULL",
-            "config_value JSONB NOT NULL",
-            "set_by TEXT NOT NULL",
-            "set_at TIMESTAMPTZ",
-            "expires_at TIMESTAMPTZ",
-            "previous_value JSONB",
+        "rag_documents": [
+            "id UUID PRIMARY KEY DEFAULT uuid_generate_v4()",
+            "tenant_id TEXT NOT NULL",
+            "hash_sha256 TEXT NOT NULL",
+            "collection TEXT DEFAULT 'general'",
+            "ingestion_status TEXT DEFAULT 'pending'",
+            "metadata JSONB DEFAULT '{}'::JSONB",
         ],
-        "config_audit_log": [
-            "old_value JSONB",
-            "new_value JSONB",
-            "actor TEXT NOT NULL",
-            "set_at TIMESTAMPTZ",
+        "rag_child_chunks": [
+            "parent_id UUID NOT NULL REFERENCES rag_parent_chunks(id) ON DELETE CASCADE",
+            "document_id UUID NOT NULL REFERENCES rag_documents(id) ON DELETE CASCADE",
+            "content_hash TEXT NOT NULL",
+            "embedding_1024 VECTOR(1024)",
+            "image_embedding_1024 VECTOR(1024)",
+        ],
+        "rag_candidate_facts": [
+            "fact_id UUID NOT NULL",
+            "PRIMARY KEY (tenant_id, fact_id)",
+            "status TEXT DEFAULT 'candidate_pending'",
+            "reviewed_by TEXT",
+            "deleted_at TIMESTAMPTZ",
+        ],
+        "rag_query_traces": [
+            "trace_id TEXT NOT NULL",
+            "query_text TEXT NOT NULL",
+            "results_json JSONB DEFAULT '{}'::JSONB",
+            "provider_metadata JSONB DEFAULT '{}'::JSONB",
+        ],
+        "rag_session_state": [
+            "session_id TEXT NOT NULL",
+            "subject_id TEXT NOT NULL",
+            "state JSONB DEFAULT '{}'::JSONB",
+            "PRIMARY KEY (session_id, tenant_id)",
         ],
     }
+
     for table_name, columns in required_columns.items():
         table_definition = _table_definition(schema, table_name)
         for column in columns:
             assert column in table_definition, table_name
+
+
+def test_current_baseline_includes_durable_runtime_contracts() -> None:
+    schema = _schema()
+
+    for table_name in sorted(DURABLE_STATE_TABLES):
+        assert f"CREATE TABLE IF NOT EXISTS {table_name}" in schema
 
 
 def _table_definition(schema: str, table_name: str) -> str:

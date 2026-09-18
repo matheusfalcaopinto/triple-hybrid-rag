@@ -15,6 +15,7 @@ from triple_hybrid_rag.analytics import (
     impulse_response,
     run_time_series_analysis,
 )
+from triple_hybrid_rag.analytics.time_series import _f_tail_probability
 
 
 class _FakeEncoding:
@@ -141,9 +142,28 @@ def test_var_analysis_returns_forecasts_impulse_responses_and_granger_p_value() 
     assert len(record["forecasts"]) == 2
     assert len(record["impulse_responses"]["driver"]) == 4
     assert record["impulse_responses"]["driver"][0] == {"driver": 1.0, "response": 0.0}
-    assert 0.0 <= record["granger_causality"]["p_value"] <= 1.0
-    assert record["granger_causality"]["p_value"] < 0.25
+    granger = record["granger_causality"]
+    assert 0.0 <= granger["p_value"] <= 1.0
+    assert granger["p_value"] < 0.25
+    assert granger["p_value_is_approximation"] is False
+    assert granger["p_value_method"] == "f_distribution_survival_regularized_incomplete_beta"
     assert record["external_services_used"] is False
+
+
+def test_granger_f_tail_probability_matches_scipy_oracle() -> None:
+    scipy_stats = pytest.importorskip("scipy.stats")
+
+    for f_statistic, numerator_df, denominator_df in [
+        (0.1, 1, 8),
+        (2.5, 2, 20),
+        (9.25, 3, 40),
+        (75.0, 5, 120),
+    ]:
+        assert _f_tail_probability(f_statistic, numerator_df, denominator_df) == pytest.approx(
+            float(scipy_stats.f.sf(f_statistic, numerator_df, denominator_df)),
+            rel=1.0e-10,
+            abs=1.0e-12,
+        )
 
 
 def test_time_series_analysis_is_deterministic_for_same_inputs() -> None:
@@ -163,7 +183,9 @@ def test_public_helpers_expose_granger_and_impulse_response() -> None:
         cause_variable="driver",
         target_variable="response",
     )
-    result = run_time_series_analysis(config.series, cause_variable="driver", target_variable="response")
+    result = run_time_series_analysis(
+        config.series, cause_variable="driver", target_variable="response"
+    )
     granger = granger_causality_test(config)
     responses = impulse_response(result.fit, 3)
 
@@ -185,7 +207,9 @@ def test_time_series_rejects_invalid_inputs_deterministically() -> None:
         TimeSeriesAnalysisConfig(series={"a": [1.0, 2.0, 3.0], "b": [1.0, 2.0, 3.0]})
 
     with pytest.raises(ValueError, match="must differ"):
-        TimeSeriesAnalysisConfig(series=_causal_series(), cause_variable="driver", target_variable="driver")
+        TimeSeriesAnalysisConfig(
+            series=_causal_series(), cause_variable="driver", target_variable="driver"
+        )
 
 
 def test_dashboard_time_series_endpoint_returns_v1_json_shape() -> None:

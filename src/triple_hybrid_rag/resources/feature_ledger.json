@@ -1,0 +1,5377 @@
+[
+  {
+    "capability_id": "lexical_retrieval_postgres_fts",
+    "category": "Retrieval & Search",
+    "config_flag": "rag_lexical_enabled",
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 1,
+    "matrix_status": "DONE",
+    "name": "Lexical retrieval (Postgres FTS)",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_chunks"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "semantic_retrieval_pgvector_hnsw",
+    "category": "Retrieval & Search",
+    "config_flag": "rag_semantic_enabled",
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 2,
+    "matrix_status": "DONE",
+    "name": "Semantic retrieval (pgvector HNSW)",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_chunks"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "graph_retrieval_sql_cte",
+    "category": "Retrieval & Search",
+    "config_flag": "rag_graph_enabled",
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 3,
+    "matrix_status": "DONE",
+    "name": "Graph retrieval (SQL CTE)",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_entities",
+        "rag_relationships",
+        "rag_entity_mentions"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "rrf_fusion",
+    "category": "Retrieval & Search",
+    "config_flag": null,
+    "dependencies": [
+      1,
+      2,
+      3
+    ],
+    "depends_on": [
+      1,
+      2,
+      3
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 4,
+    "matrix_status": "DONE",
+    "name": "RRF fusion",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "bm25_lexical_backend",
+    "category": "Retrieval & Search",
+    "config_flag": "rag_bm25_enabled",
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 5,
+    "matrix_status": "SCAFFOLD",
+    "name": "BM25 lexical backend",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "adaptive_fusion",
+    "category": "Retrieval & Search",
+    "config_flag": null,
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 6,
+    "matrix_status": "GATED",
+    "name": "Adaptive fusion",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "adaptive_query_routing",
+    "category": "Retrieval & Search",
+    "config_flag": null,
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 7,
+    "matrix_status": "GATED",
+    "name": "Adaptive query routing",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "query_expansion",
+    "category": "Retrieval & Search",
+    "config_flag": "rag_query_expansion_enabled",
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 8,
+    "matrix_status": "GATED",
+    "name": "Query expansion",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "hyde_query_transformation",
+    "category": "Retrieval & Search",
+    "config_flag": "rag_hyde_enabled",
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 9,
+    "matrix_status": "GATED",
+    "name": "HyDE query transformation",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "splade_sparse_retrieval",
+    "category": "Retrieval & Search",
+    "config_flag": null,
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 10,
+    "matrix_status": "GATED",
+    "name": "SPLADE sparse retrieval",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "multi_stage_reranking",
+    "category": "Retrieval & Search",
+    "config_flag": "rag_multistage_rerank_enabled",
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 11,
+    "matrix_status": "GATED",
+    "name": "Multi-stage reranking",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "staged_reranking_contracts",
+    "category": "Retrieval & Search",
+    "config_flag": null,
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 12,
+    "matrix_status": "PARTIAL",
+    "name": "Staged reranking contracts",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "self_rag_reflection",
+    "category": "Retrieval & Search",
+    "config_flag": null,
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 13,
+    "matrix_status": "GATED",
+    "name": "Self-RAG reflection",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "corrective_rag",
+    "category": "Retrieval & Search",
+    "config_flag": null,
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 14,
+    "matrix_status": "GATED",
+    "name": "Corrective RAG",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "agentic_rag",
+    "category": "Retrieval & Search",
+    "config_flag": null,
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 15,
+    "matrix_status": "GATED",
+    "name": "Agentic RAG",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros",
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "diversity_optimization_mmr_dpp",
+    "category": "Retrieval & Search",
+    "config_flag": "rag_diversity_enabled",
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 16,
+    "matrix_status": "GATED",
+    "name": "Diversity optimization (MMR/DPP)",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "context_compression",
+    "category": "Retrieval & Search",
+    "config_flag": null,
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 17,
+    "matrix_status": "GATED",
+    "name": "Context compression",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Eigent"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "batch_retrieval_processing",
+    "category": "Retrieval & Search",
+    "config_flag": null,
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 18,
+    "matrix_status": "GATED",
+    "name": "Batch retrieval processing",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "retrieval_caching",
+    "category": "Retrieval & Search",
+    "config_flag": null,
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 19,
+    "matrix_status": "PARTIAL",
+    "name": "Retrieval caching",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "observability_in_retrieval",
+    "category": "Retrieval & Search",
+    "config_flag": null,
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 20,
+    "matrix_status": "GATED",
+    "name": "Observability in retrieval",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "context_packing",
+    "category": "Retrieval & Search",
+    "config_flag": null,
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 21,
+    "matrix_status": "DONE",
+    "name": "Context packing",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_query_traces"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "hierarchical_retrieval",
+    "category": "Retrieval & Search",
+    "config_flag": null,
+    "dependencies": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "depends_on": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 22,
+    "matrix_status": "DONE",
+    "name": "Hierarchical retrieval",
+    "plan_task_ref": "Wave 7",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "hierarchical_parent_child_chunking",
+    "category": "Ingestion & Document Processing",
+    "config_flag": null,
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 23,
+    "matrix_status": "DONE",
+    "name": "Hierarchical parent/child chunking",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "semantic_boundary_planning",
+    "category": "Ingestion & Document Processing",
+    "config_flag": "rag_semantic_chunking_enabled",
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 24,
+    "matrix_status": "GATED",
+    "name": "Semantic boundary planning",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "document_receipts_plus_idempotency",
+    "category": "Ingestion & Document Processing",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 25,
+    "matrix_status": "DONE",
+    "name": "Document receipts + idempotency",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_document_receipts"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "ocr_gundam_tiling",
+    "category": "Ingestion & Document Processing",
+    "config_flag": "rag_ocr_enabled",
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 26,
+    "matrix_status": "DONE",
+    "name": "OCR (Gundam tiling)",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "ocr_backend_switching",
+    "category": "Ingestion & Document Processing",
+    "config_flag": null,
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 27,
+    "matrix_status": "PARTIAL",
+    "name": "OCR backend switching",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "embed-rerank-ocr-server"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "multimodal_embeddings",
+    "category": "Ingestion & Document Processing",
+    "config_flag": "rag_multimodal_embedding_enabled",
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 28,
+    "matrix_status": "GATED",
+    "name": "Multimodal embeddings",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "embed-rerank-ocr-server"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "batch_embeddings",
+    "category": "Ingestion & Document Processing",
+    "config_flag": null,
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 29,
+    "matrix_status": "PARTIAL",
+    "name": "Batch embeddings",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "embed-rerank-ocr-server"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "embedding_cache",
+    "category": "Ingestion & Document Processing",
+    "config_flag": "rag_embedding_cache_enabled",
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 30,
+    "matrix_status": "DONE",
+    "name": "Embedding cache",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_embedding_cache"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "matryoshka_embedding_truncation",
+    "category": "Ingestion & Document Processing",
+    "config_flag": null,
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 31,
+    "matrix_status": "DONE",
+    "name": "Matryoshka embedding truncation",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "pipelined_ingestion",
+    "category": "Ingestion & Document Processing",
+    "config_flag": null,
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 32,
+    "matrix_status": "DONE",
+    "name": "Pipelined ingestion",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_ingestion_jobs"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "retry_logic_tenacity",
+    "category": "Ingestion & Document Processing",
+    "config_flag": null,
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 33,
+    "matrix_status": "DONE",
+    "name": "Retry logic (tenacity)",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "3_tier_deduplication",
+    "category": "Ingestion & Document Processing",
+    "config_flag": null,
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 34,
+    "matrix_status": "PARTIAL",
+    "name": "3-tier deduplication",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "ocr_quality_validation",
+    "category": "Ingestion & Document Processing",
+    "config_flag": null,
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 35,
+    "matrix_status": "PARTIAL",
+    "name": "OCR quality validation",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "voice-agent-v5"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "table_aware_ingestion",
+    "category": "Ingestion & Document Processing",
+    "config_flag": null,
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 36,
+    "matrix_status": "ABSENT",
+    "name": "Table-aware ingestion",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "voice-agent-v5"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "code_aware_ingestion",
+    "category": "Ingestion & Document Processing",
+    "config_flag": "rag_code_ingestion_enabled",
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 37,
+    "matrix_status": "SCAFFOLD",
+    "name": "Code-aware ingestion",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "obsidian_vault_ingestion",
+    "category": "Ingestion & Document Processing",
+    "config_flag": "rag_obsidian_ingestion_enabled",
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 38,
+    "matrix_status": "DONE",
+    "name": "Obsidian vault ingestion",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [
+        "rag_documents"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "feed_ingestion_rss_gdelt",
+    "category": "Ingestion & Document Processing",
+    "config_flag": null,
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 39,
+    "matrix_status": "ABSENT",
+    "name": "Feed ingestion (RSS/GDELT)",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "pdf_rendering_with_ocr_fallback",
+    "category": "Ingestion & Document Processing",
+    "config_flag": null,
+    "dependencies": [
+      25
+    ],
+    "depends_on": [
+      25
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 40,
+    "matrix_status": "PARTIAL",
+    "name": "PDF rendering with OCR fallback",
+    "plan_task_ref": "Wave 6/Wave 11",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "postgres_sql_graph_store",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 41,
+    "matrix_status": "DONE",
+    "name": "Postgres SQL graph store",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_entities",
+        "rag_relationships",
+        "rag_entity_mentions"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "puppygraph_client",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 42,
+    "matrix_status": "SCAFFOLD",
+    "name": "PuppyGraph client",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "neo4j_adapter",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 43,
+    "matrix_status": "SCAFFOLD",
+    "name": "Neo4j adapter",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "tigergraph_integration",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 44,
+    "matrix_status": "ABSENT",
+    "name": "TigerGraph integration",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "graph_write_serialization",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 45,
+    "matrix_status": "ABSENT",
+    "name": "Graph write serialization",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "per_triple_provenance",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 46,
+    "matrix_status": "PARTIAL",
+    "name": "Per-triple provenance",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [
+        "rag_evidence"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "sql_fallback_adapter",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 47,
+    "matrix_status": "DONE",
+    "name": "SQL fallback adapter",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "networkx_traversals",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 48,
+    "matrix_status": "ABSENT",
+    "name": "NetworkX traversals",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "entity_extraction_ner_plus_relations",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 49,
+    "matrix_status": "DONE",
+    "name": "Entity extraction (NER + relations)",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_entities",
+        "rag_relationships"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "ontology_suggestions",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "Persistence is deferred until an approved tenant-safe migration exists.",
+      "value": false
+    },
+    "id": 50,
+    "matrix_status": "PARTIAL",
+    "name": "Ontology suggestions",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "MiroFish"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "fact_promotion_pipeline",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 51,
+    "matrix_status": "GATED",
+    "name": "Fact promotion pipeline",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_candidate_facts"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "contested_graph_with_blind_voting",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 52,
+    "matrix_status": "PARTIAL",
+    "name": "Contested graph with blind voting",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [
+        "rag_claim_chains"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "cascade_re_evaluation",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 53,
+    "matrix_status": "ABSENT",
+    "name": "Cascade re-evaluation",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "bi_temporal_facts",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "In-memory contract only; durable schema is not approved.",
+      "value": false
+    },
+    "id": 54,
+    "matrix_status": "PARTIAL",
+    "name": "Bi-temporal facts",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "temporal_decay_by_information_type",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 55,
+    "matrix_status": "ABSENT",
+    "name": "Temporal decay by information type",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "event_sourced_graph",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 56,
+    "matrix_status": "ABSENT",
+    "name": "Event-sourced graph",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "contradiction_detection",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 57,
+    "matrix_status": "ABSENT",
+    "name": "Contradiction detection",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "claim_chains",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 58,
+    "matrix_status": "DONE",
+    "name": "Claim chains",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_claim_chains"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "investigation_queue",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 59,
+    "matrix_status": "ABSENT",
+    "name": "Investigation queue",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "importance_scoring_texxr",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 60,
+    "matrix_status": "ABSENT",
+    "name": "Importance scoring (TEXXR)",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "source_credibility_hierarchy",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 61,
+    "matrix_status": "ABSENT",
+    "name": "Source credibility hierarchy",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "5_layer_hierarchical_graph",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "In-memory traversal contract only; durable graph mapping is deferred.",
+      "value": false
+    },
+    "id": 62,
+    "matrix_status": "PARTIAL",
+    "name": "5-layer hierarchical graph",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "granger_causality_edge_validation",
+    "category": "Graph & Knowledge Representation",
+    "config_flag": null,
+    "dependencies": [
+      41,
+      49
+    ],
+    "depends_on": [
+      41,
+      49
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "Deterministic analytical contract only; graph mutation remains disabled.",
+      "value": false
+    },
+    "id": 63,
+    "matrix_status": "PARTIAL",
+    "name": "Granger causality edge validation",
+    "plan_task_ref": "Wave 8",
+    "public_surface": [
+      "library"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "react_agent_pattern",
+    "category": "Agent Orchestration & Multi-Agent",
+    "config_flag": null,
+    "dependencies": [
+      15,
+      66
+    ],
+    "depends_on": [
+      15,
+      66
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 64,
+    "matrix_status": "GATED",
+    "name": "ReAct agent pattern",
+    "plan_task_ref": "Wave 9",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "MiroFish"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "langgraph_checkpointing",
+    "category": "Agent Orchestration & Multi-Agent",
+    "config_flag": null,
+    "dependencies": [
+      15,
+      66
+    ],
+    "depends_on": [
+      15,
+      66
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 65,
+    "matrix_status": "ABSENT",
+    "name": "LangGraph checkpointing",
+    "plan_task_ref": "Wave 9",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "structured_tool_registry",
+    "category": "Agent Orchestration & Multi-Agent",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 66,
+    "matrix_status": "ABSENT",
+    "name": "Structured tool registry",
+    "plan_task_ref": "Wave 9",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros",
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "adversarial_synthesis_protocol",
+    "category": "Agent Orchestration & Multi-Agent",
+    "config_flag": null,
+    "dependencies": [
+      15,
+      66
+    ],
+    "depends_on": [
+      15,
+      66
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 67,
+    "matrix_status": "ABSENT",
+    "name": "Adversarial synthesis protocol",
+    "plan_task_ref": "Wave 9",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "agent_bias_system_with_track_records",
+    "category": "Agent Orchestration & Multi-Agent",
+    "config_flag": null,
+    "dependencies": [
+      15,
+      66
+    ],
+    "depends_on": [
+      15,
+      66
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 68,
+    "matrix_status": "ABSENT",
+    "name": "Agent bias system with track records",
+    "plan_task_ref": "Wave 9",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "contrarian_agent",
+    "category": "Agent Orchestration & Multi-Agent",
+    "config_flag": null,
+    "dependencies": [
+      15,
+      66
+    ],
+    "depends_on": [
+      15,
+      66
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 69,
+    "matrix_status": "ABSENT",
+    "name": "Contrarian agent",
+    "plan_task_ref": "Wave 9",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "budget_enforcement_agent",
+    "category": "Agent Orchestration & Multi-Agent",
+    "config_flag": null,
+    "dependencies": [
+      15,
+      66
+    ],
+    "depends_on": [
+      15,
+      66
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 70,
+    "matrix_status": "PARTIAL",
+    "name": "Budget enforcement agent",
+    "plan_task_ref": "Wave 9",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "multi_agent_workforce",
+    "category": "Agent Orchestration & Multi-Agent",
+    "config_flag": null,
+    "dependencies": [
+      15,
+      66
+    ],
+    "depends_on": [
+      15,
+      66
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 71,
+    "matrix_status": "ABSENT",
+    "name": "Multi-agent workforce",
+    "plan_task_ref": "Wave 9",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Eigent",
+      "MiroFish"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "human_in_the_loop",
+    "category": "Agent Orchestration & Multi-Agent",
+    "config_flag": null,
+    "dependencies": [
+      15,
+      66
+    ],
+    "depends_on": [
+      15,
+      66
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 72,
+    "matrix_status": "PARTIAL",
+    "name": "Human-in-the-loop",
+    "plan_task_ref": "Wave 9",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Eigent",
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [
+        "rag_review_queue"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "autonomous_orchestration_loop",
+    "category": "Agent Orchestration & Multi-Agent",
+    "config_flag": null,
+    "dependencies": [
+      15,
+      66
+    ],
+    "depends_on": [
+      15,
+      66
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 73,
+    "matrix_status": "ABSENT",
+    "name": "Autonomous orchestration loop",
+    "plan_task_ref": "Wave 9",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros",
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "multi_agent_social_simulation",
+    "category": "Agent Orchestration & Multi-Agent",
+    "config_flag": null,
+    "dependencies": [
+      15,
+      66
+    ],
+    "depends_on": [
+      15,
+      66
+    ],
+    "effort": "Excluded",
+    "excluded": {
+      "reason": "social simulation out of scope for RAG",
+      "value": true
+    },
+    "id": 74,
+    "matrix_status": "ABSENT",
+    "name": "Multi-agent social simulation",
+    "plan_task_ref": "excluded",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "MiroFish"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "dual_platform_parallel_execution",
+    "category": "Agent Orchestration & Multi-Agent",
+    "config_flag": null,
+    "dependencies": [
+      15,
+      66
+    ],
+    "depends_on": [
+      15,
+      66
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 75,
+    "matrix_status": "ABSENT",
+    "name": "Dual-platform parallel execution",
+    "plan_task_ref": "Wave 9",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "MiroFish"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "monte_carlo_simulation",
+    "category": "Quantitative & Analytical Layer",
+    "config_flag": null,
+    "dependencies": [
+      41
+    ],
+    "depends_on": [
+      41
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 76,
+    "matrix_status": "ABSENT",
+    "name": "Monte Carlo simulation",
+    "plan_task_ref": "Wave 10",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "bayesian_networks_plus_do_calculus",
+    "category": "Quantitative & Analytical Layer",
+    "config_flag": null,
+    "dependencies": [
+      41
+    ],
+    "depends_on": [
+      41
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "Tested analytical facade; not a production decision engine.",
+      "value": false
+    },
+    "id": 77,
+    "matrix_status": "PARTIAL",
+    "name": "Bayesian networks + do-calculus",
+    "plan_task_ref": "Wave 10",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "network_centrality_plus_contagion",
+    "category": "Quantitative & Analytical Layer",
+    "config_flag": null,
+    "dependencies": [
+      41
+    ],
+    "depends_on": [
+      41
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "Tested in-memory analytics; production routing remains disabled.",
+      "value": false
+    },
+    "id": 78,
+    "matrix_status": "PARTIAL",
+    "name": "Network centrality + contagion",
+    "plan_task_ref": "Wave 10",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "extreme_value_theory_tail_risk",
+    "category": "Quantitative & Analytical Layer",
+    "config_flag": null,
+    "dependencies": [
+      41
+    ],
+    "depends_on": [
+      41
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "Tested analytical facade; not financial advice or a production risk gate.",
+      "value": false
+    },
+    "id": 79,
+    "matrix_status": "PARTIAL",
+    "name": "Extreme value theory (tail risk)",
+    "plan_task_ref": "Wave 10",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "hidden_markov_models_regime_detection",
+    "category": "Quantitative & Analytical Layer",
+    "config_flag": null,
+    "dependencies": [
+      41
+    ],
+    "depends_on": [
+      41
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "Tested deterministic facade; no default production routing.",
+      "value": false
+    },
+    "id": 80,
+    "matrix_status": "PARTIAL",
+    "name": "Hidden Markov models (regime detection)",
+    "plan_task_ref": "Wave 10",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "information_theory_metrics",
+    "category": "Quantitative & Analytical Layer",
+    "config_flag": null,
+    "dependencies": [
+      41
+    ],
+    "depends_on": [
+      41
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "Tested metrics and disagreement facade; no default production routing.",
+      "value": false
+    },
+    "id": 81,
+    "matrix_status": "PARTIAL",
+    "name": "Information theory metrics",
+    "plan_task_ref": "Wave 10",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "granger_causality_plus_var",
+    "category": "Quantitative & Analytical Layer",
+    "config_flag": null,
+    "dependencies": [
+      41
+    ],
+    "depends_on": [
+      41
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "Tested analytical facade; causal interpretation remains caller-governed.",
+      "value": false
+    },
+    "id": 82,
+    "matrix_status": "PARTIAL",
+    "name": "Granger causality + VAR",
+    "plan_task_ref": "Wave 10",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "copula_models_joint_tail_risk",
+    "category": "Quantitative & Analytical Layer",
+    "config_flag": null,
+    "dependencies": [
+      41
+    ],
+    "depends_on": [
+      41
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "Tested analytical facade; no default production routing.",
+      "value": false
+    },
+    "id": 83,
+    "matrix_status": "PARTIAL",
+    "name": "Copula models (joint tail risk)",
+    "plan_task_ref": "Wave 10",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "game_theory_nash_equilibrium",
+    "category": "Quantitative & Analytical Layer",
+    "config_flag": null,
+    "dependencies": [
+      41
+    ],
+    "depends_on": [
+      41
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "Tested analytical facade; no autonomous production decisions.",
+      "value": false
+    },
+    "id": 84,
+    "matrix_status": "PARTIAL",
+    "name": "Game theory (Nash equilibrium)",
+    "plan_task_ref": "Wave 10",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "evidence_chain_confidence_computation",
+    "category": "Quantitative & Analytical Layer",
+    "config_flag": null,
+    "dependencies": [
+      41
+    ],
+    "depends_on": [
+      41
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 85,
+    "matrix_status": "ABSENT",
+    "name": "Evidence chain confidence computation",
+    "plan_task_ref": "Wave 10",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "brier_score_calibration",
+    "category": "Quantitative & Analytical Layer",
+    "config_flag": null,
+    "dependencies": [
+      41
+    ],
+    "depends_on": [
+      41
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 86,
+    "matrix_status": "ABSENT",
+    "name": "Brier score calibration",
+    "plan_task_ref": "Wave 10",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "local_vrag_provider",
+    "category": "LLM, Model & Provider Infrastructure",
+    "config_flag": "rag_local_vrag_enabled",
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 87,
+    "matrix_status": "DONE",
+    "name": "Local VRAG provider",
+    "plan_task_ref": "Wave 4",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "jina_embedding_provider",
+    "category": "LLM, Model & Provider Infrastructure",
+    "config_flag": "rag_jina_enabled",
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 88,
+    "matrix_status": "DONE",
+    "name": "Jina embedding provider",
+    "plan_task_ref": "Wave 4",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "jina_reranker_provider",
+    "category": "LLM, Model & Provider Infrastructure",
+    "config_flag": "rag_jina_enabled",
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 89,
+    "matrix_status": "DONE",
+    "name": "Jina reranker provider",
+    "plan_task_ref": "Wave 4",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "openai_compatible_llm",
+    "category": "LLM, Model & Provider Infrastructure",
+    "config_flag": "rag_llm_enabled",
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 90,
+    "matrix_status": "DONE",
+    "name": "OpenAI-compatible LLM",
+    "plan_task_ref": "Wave 4",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "ollama_adapter",
+    "category": "LLM, Model & Provider Infrastructure",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 91,
+    "matrix_status": "ABSENT",
+    "name": "Ollama adapter",
+    "plan_task_ref": "Wave 4",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "http_inference_client",
+    "category": "LLM, Model & Provider Infrastructure",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 92,
+    "matrix_status": "PARTIAL",
+    "name": "HTTP inference client",
+    "plan_task_ref": "Wave 4",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "model_readiness_pre_flight",
+    "category": "LLM, Model & Provider Infrastructure",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 93,
+    "matrix_status": "PARTIAL",
+    "name": "Model readiness pre-flight",
+    "plan_task_ref": "Wave 4",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros",
+      "embed-rerank-ocr"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "model_variant_swapping",
+    "category": "LLM, Model & Provider Infrastructure",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 94,
+    "matrix_status": "ABSENT",
+    "name": "Model variant swapping",
+    "plan_task_ref": "Wave 4",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "embed-rerank-ocr-server"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "runtime_db_overlay_for_config",
+    "category": "LLM, Model & Provider Infrastructure",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "Beta implementation is ephemeral; durable DB overlay is deferred.",
+      "value": false
+    },
+    "id": 95,
+    "matrix_status": "PARTIAL",
+    "name": "Runtime DB overlay for config",
+    "plan_task_ref": "Wave 4",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "admin_model_setup_dashboard",
+    "category": "LLM, Model & Provider Infrastructure",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 96,
+    "matrix_status": "ABSENT",
+    "name": "Admin model setup dashboard",
+    "plan_task_ref": "Wave 4",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "grammar_constrained_llm_output",
+    "category": "LLM, Model & Provider Infrastructure",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 97,
+    "matrix_status": "ABSENT",
+    "name": "Grammar-constrained LLM output",
+    "plan_task_ref": "Wave 4",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "2_tier_llm_cost_routing",
+    "category": "LLM, Model & Provider Infrastructure",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 98,
+    "matrix_status": "ABSENT",
+    "name": "2-tier LLM cost routing",
+    "plan_task_ref": "Wave 4",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "streaming_chat_sse",
+    "category": "LLM, Model & Provider Infrastructure",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 99,
+    "matrix_status": "ABSENT",
+    "name": "Streaming chat SSE",
+    "plan_task_ref": "Wave 4",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "embed-rerank-ocr-server"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "postgres_backed_memory",
+    "category": "Memory, Persistence & State",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 100,
+    "matrix_status": "DONE",
+    "name": "Postgres-backed memory",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_memory"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "graphiti_memory",
+    "category": "Memory, Persistence & State",
+    "config_flag": null,
+    "dependencies": [
+      100
+    ],
+    "depends_on": [
+      100
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 101,
+    "matrix_status": "SCAFFOLD",
+    "name": "Graphiti memory",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "mem0_memory",
+    "category": "Memory, Persistence & State",
+    "config_flag": null,
+    "dependencies": [
+      100
+    ],
+    "depends_on": [
+      100
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 102,
+    "matrix_status": "SCAFFOLD",
+    "name": "Mem0 memory",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "session_state_sqlite_supabase",
+    "category": "Memory, Persistence & State",
+    "config_flag": null,
+    "dependencies": [
+      100
+    ],
+    "depends_on": [
+      100
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 103,
+    "matrix_status": "PARTIAL",
+    "name": "Session state (SQLite/Supabase)",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [
+        "rag_sessions"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "zep_cloud_integration",
+    "category": "Memory, Persistence & State",
+    "config_flag": null,
+    "dependencies": [
+      100
+    ],
+    "depends_on": [
+      100
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 104,
+    "matrix_status": "DONE",
+    "name": "Zep Cloud integration",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [
+      "MiroFish"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "memory_compression",
+    "category": "Memory, Persistence & State",
+    "config_flag": null,
+    "dependencies": [
+      100
+    ],
+    "depends_on": [
+      100
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 105,
+    "matrix_status": "SCAFFOLD",
+    "name": "Memory compression",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "selective_forgetting_decay_based_archiving",
+    "category": "Memory, Persistence & State",
+    "config_flag": null,
+    "dependencies": [
+      100
+    ],
+    "depends_on": [
+      100
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 106,
+    "matrix_status": "DONE",
+    "name": "Selective forgetting / decay-based archiving",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [
+      "karpathy-knowledge"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "index_md_plus_log_md_for_retrieval",
+    "category": "Memory, Persistence & State",
+    "config_flag": null,
+    "dependencies": [
+      100
+    ],
+    "depends_on": [
+      100
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 107,
+    "matrix_status": "DONE",
+    "name": "index.md + log.md for retrieval",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [
+      "karpathy-knowledge"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "web_search_framework",
+    "category": "Web Search & External Data",
+    "config_flag": "rag_web_search_enabled",
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 108,
+    "matrix_status": "GATED",
+    "name": "Web search framework",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "searxng_provider",
+    "category": "Web Search & External Data",
+    "config_flag": null,
+    "dependencies": [
+      108
+    ],
+    "depends_on": [
+      108
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 109,
+    "matrix_status": "SCAFFOLD",
+    "name": "SearXNG provider",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "brave_search_provider",
+    "category": "Web Search & External Data",
+    "config_flag": null,
+    "dependencies": [
+      108
+    ],
+    "depends_on": [
+      108
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 110,
+    "matrix_status": "SCAFFOLD",
+    "name": "Brave search provider",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "exa_search_provider",
+    "category": "Web Search & External Data",
+    "config_flag": null,
+    "dependencies": [
+      108
+    ],
+    "depends_on": [
+      108
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 111,
+    "matrix_status": "SCAFFOLD",
+    "name": "Exa search provider",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "web_search_security_ssrf_url_validation",
+    "category": "Web Search & External Data",
+    "config_flag": null,
+    "dependencies": [
+      108
+    ],
+    "depends_on": [
+      108
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 112,
+    "matrix_status": "DONE",
+    "name": "Web search security (SSRF, URL validation)",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "web_result_fetching_playwright",
+    "category": "Web Search & External Data",
+    "config_flag": null,
+    "dependencies": [
+      108
+    ],
+    "depends_on": [
+      108
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 113,
+    "matrix_status": "DONE",
+    "name": "Web result fetching (Playwright)",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "gdelt_event_ingestion",
+    "category": "Web Search & External Data",
+    "config_flag": null,
+    "dependencies": [
+      108
+    ],
+    "depends_on": [
+      108
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 114,
+    "matrix_status": "DONE",
+    "name": "GDELT event ingestion",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "rss_feed_ingestion",
+    "category": "Web Search & External Data",
+    "config_flag": null,
+    "dependencies": [
+      108
+    ],
+    "depends_on": [
+      108
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 115,
+    "matrix_status": "DONE",
+    "name": "RSS feed ingestion",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "bluesky_jetstream_social_sentiment",
+    "category": "Web Search & External Data",
+    "config_flag": null,
+    "dependencies": [
+      108
+    ],
+    "depends_on": [
+      108
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 116,
+    "matrix_status": "DONE",
+    "name": "Bluesky Jetstream (social sentiment)",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "prediction_markets_integration",
+    "category": "Web Search & External Data",
+    "config_flag": null,
+    "dependencies": [
+      108
+    ],
+    "depends_on": [
+      108
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 117,
+    "matrix_status": "DONE",
+    "name": "Prediction markets integration",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "institutional_monitoring_changedetection_io",
+    "category": "Web Search & External Data",
+    "config_flag": null,
+    "dependencies": [
+      108
+    ],
+    "depends_on": [
+      108
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 118,
+    "matrix_status": "DONE",
+    "name": "Institutional monitoring (changedetection.io)",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "API"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "code_wiki_export",
+    "category": "Vault, Export & Knowledge Management",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 119,
+    "matrix_status": "DONE",
+    "name": "Code wiki export",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "CLI"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "yes": true,
+      "tables": [
+        "rag_code_files",
+        "rag_code_modules",
+        "rag_code_symbols",
+        "rag_code_edges"
+      ],
+      "resources": [
+        "filesystem:wiki_export_bundle"
+      ]
+    }
+  },
+  {
+    "capability_id": "general_markdown_vault_export",
+    "category": "Vault, Export & Knowledge Management",
+    "config_flag": null,
+    "dependencies": [
+      119
+    ],
+    "depends_on": [
+      119
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 120,
+    "matrix_status": "DONE",
+    "name": "General markdown vault export",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "CLI"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "vault_linting",
+    "category": "Vault, Export & Knowledge Management",
+    "config_flag": null,
+    "dependencies": [
+      119
+    ],
+    "depends_on": [
+      119
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 121,
+    "matrix_status": "DONE",
+    "name": "Vault linting",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "CLI"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "file_answer_to_vault",
+    "category": "Vault, Export & Knowledge Management",
+    "config_flag": null,
+    "dependencies": [
+      119
+    ],
+    "depends_on": [
+      119
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 122,
+    "matrix_status": "DONE",
+    "name": "File-answer to vault",
+    "plan_task_ref": "Wave 12",
+    "public_surface": [
+      "library",
+      "CLI"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "dashboard_rag_studio",
+    "category": "API, Dashboard & UI",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 123,
+    "matrix_status": "PARTIAL",
+    "name": "Dashboard RAG studio",
+    "plan_task_ref": "Wave 13",
+    "public_surface": [
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_documents",
+        "rag_query_traces"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "mcp_read_only_adapter",
+    "category": "API, Dashboard & UI",
+    "config_flag": "rag_mcp_enabled",
+    "dependencies": [
+      123
+    ],
+    "depends_on": [
+      123
+    ],
+    "effort": "Low",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 124,
+    "matrix_status": "DONE",
+    "name": "MCP read-only adapter",
+    "plan_task_ref": "Wave 13",
+    "public_surface": [
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "voice-agent-v5"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "governance_cli_v1",
+    "category": "API, Dashboard & UI",
+    "config_flag": null,
+    "dependencies": [
+      123
+    ],
+    "depends_on": [
+      123
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "CLI/API contracts exist, but eval gate persistence is deferred until an approved migration.",
+      "value": false
+    },
+    "id": 125,
+    "matrix_status": "PARTIAL",
+    "name": "Governance CLI v1",
+    "plan_task_ref": "Wave 13",
+    "public_surface": [
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "htmx_dashboard",
+    "category": "API, Dashboard & UI",
+    "config_flag": null,
+    "dependencies": [
+      123
+    ],
+    "depends_on": [
+      123
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 126,
+    "matrix_status": "DONE",
+    "name": "HTMX dashboard",
+    "plan_task_ref": "Wave 13",
+    "public_surface": [
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "https_with_tls",
+    "category": "API, Dashboard & UI",
+    "config_flag": null,
+    "dependencies": [
+      123
+    ],
+    "depends_on": [
+      123
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 127,
+    "matrix_status": "DONE",
+    "name": "HTTPS with TLS",
+    "plan_task_ref": "Wave 13",
+    "public_surface": [
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "embed-rerank-ocr-server"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "multi_step_wizard_ui",
+    "category": "API, Dashboard & UI",
+    "config_flag": null,
+    "dependencies": [
+      123
+    ],
+    "depends_on": [
+      123
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 128,
+    "matrix_status": "DONE",
+    "name": "Multi-step wizard UI",
+    "plan_task_ref": "Wave 13",
+    "public_surface": [
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "MiroFish"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "history_replay_ui",
+    "category": "API, Dashboard & UI",
+    "config_flag": null,
+    "dependencies": [
+      123
+    ],
+    "depends_on": [
+      123
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 129,
+    "matrix_status": "DONE",
+    "name": "History/replay UI",
+    "plan_task_ref": "Wave 13",
+    "public_surface": [
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "MiroFish"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "d3_graph_visualization",
+    "category": "API, Dashboard & UI",
+    "config_flag": null,
+    "dependencies": [
+      123
+    ],
+    "depends_on": [
+      123
+    ],
+    "effort": "Excluded",
+    "excluded": {
+      "reason": "handled by active boulder graph-d3-migration.md",
+      "value": true
+    },
+    "id": 130,
+    "matrix_status": "PARTIAL",
+    "name": "D3 graph visualization",
+    "plan_task_ref": "excluded",
+    "public_surface": [
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "MiroFish"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "flow_editor_for_pipeline_builder",
+    "category": "API, Dashboard & UI",
+    "config_flag": null,
+    "dependencies": [
+      123
+    ],
+    "depends_on": [
+      123
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 131,
+    "matrix_status": "DONE",
+    "name": "Flow editor for pipeline builder",
+    "plan_task_ref": "Wave 13",
+    "public_surface": [
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Eigent"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "bidirectional_chat_ui",
+    "category": "API, Dashboard & UI",
+    "config_flag": null,
+    "dependencies": [
+      123
+    ],
+    "depends_on": [
+      123
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 132,
+    "matrix_status": "DONE",
+    "name": "Bidirectional chat UI",
+    "plan_task_ref": "Wave 13",
+    "public_surface": [
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "MiroFish"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "prometheus_metrics",
+    "category": "API, Dashboard & UI",
+    "config_flag": "rag_metrics_enabled",
+    "dependencies": [
+      123
+    ],
+    "depends_on": [
+      123
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 133,
+    "matrix_status": "DONE",
+    "name": "Prometheus metrics",
+    "plan_task_ref": "Wave 13",
+    "public_surface": [
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "voice-agent-v5"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "gpu_telemetry_dashboard",
+    "category": "API, Dashboard & UI",
+    "config_flag": null,
+    "dependencies": [
+      123
+    ],
+    "depends_on": [
+      123
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 134,
+    "matrix_status": "DONE",
+    "name": "GPU telemetry dashboard",
+    "plan_task_ref": "Wave 13",
+    "public_surface": [
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "embed-rerank-ocr-server"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "evaluation_framework",
+    "category": "Evaluation, Testing & Quality",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "Evaluation contracts exist, but durable run tables are deferred until an approved migration.",
+      "value": false
+    },
+    "id": 135,
+    "matrix_status": "PARTIAL",
+    "name": "Evaluation framework",
+    "plan_task_ref": "Wave 3",
+    "public_surface": [
+      "library",
+      "CLI"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "eval_gate_system",
+    "category": "Evaluation, Testing & Quality",
+    "config_flag": null,
+    "dependencies": [
+      135
+    ],
+    "depends_on": [
+      135
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "Gate contracts exist, but durable gate tables are deferred until an approved migration.",
+      "value": false
+    },
+    "id": 136,
+    "matrix_status": "PARTIAL",
+    "name": "Eval gate system",
+    "plan_task_ref": "Wave 3",
+    "public_surface": [
+      "library",
+      "CLI"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "vcr_cassette_testing",
+    "category": "Evaluation, Testing & Quality",
+    "config_flag": null,
+    "dependencies": [
+      135
+    ],
+    "depends_on": [
+      135
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 137,
+    "matrix_status": "ABSENT",
+    "name": "VCR cassette testing",
+    "plan_task_ref": "Wave 3",
+    "public_surface": [
+      "library",
+      "CLI"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "parity_migration_testing",
+    "category": "Evaluation, Testing & Quality",
+    "config_flag": null,
+    "dependencies": [
+      135
+    ],
+    "depends_on": [
+      135
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 138,
+    "matrix_status": "ABSENT",
+    "name": "Parity/migration testing",
+    "plan_task_ref": "Wave 3",
+    "public_surface": [
+      "library",
+      "CLI"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "tool_validation_harness",
+    "category": "Evaluation, Testing & Quality",
+    "config_flag": null,
+    "dependencies": [
+      135
+    ],
+    "depends_on": [
+      135
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 139,
+    "matrix_status": "ABSENT",
+    "name": "Tool validation harness",
+    "plan_task_ref": "Wave 3",
+    "public_surface": [
+      "library",
+      "CLI"
+    ],
+    "source_repo": [
+      "voice-agent-v5"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "end_to_end_platform_tests",
+    "category": "Evaluation, Testing & Quality",
+    "config_flag": null,
+    "dependencies": [
+      135
+    ],
+    "depends_on": [
+      135
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 140,
+    "matrix_status": "DONE",
+    "name": "End-to-end platform tests",
+    "plan_task_ref": "Wave 3",
+    "public_surface": [
+      "library",
+      "CLI"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "tenant_isolation",
+    "category": "Security, Observability & Operations",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 141,
+    "matrix_status": "DONE",
+    "name": "Tenant isolation",
+    "plan_task_ref": "Wave 1/Wave 2",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_tenant_policies"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "provider_endpoint_security",
+    "category": "Security, Observability & Operations",
+    "config_flag": null,
+    "dependencies": [
+      141
+    ],
+    "depends_on": [
+      141
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 142,
+    "matrix_status": "DONE",
+    "name": "Provider endpoint security",
+    "plan_task_ref": "Wave 1/Wave 2",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "secret_redaction",
+    "category": "Security, Observability & Operations",
+    "config_flag": null,
+    "dependencies": [
+      141
+    ],
+    "depends_on": [
+      141
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 143,
+    "matrix_status": "DONE",
+    "name": "Secret redaction",
+    "plan_task_ref": "Wave 1/Wave 2",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "observability_otel",
+    "category": "Security, Observability & Operations",
+    "config_flag": null,
+    "dependencies": [
+      141
+    ],
+    "depends_on": [
+      141
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 144,
+    "matrix_status": "DONE",
+    "name": "Observability (OTel)",
+    "plan_task_ref": "Wave 1/Wave 2",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_query_traces"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "langfuse_observability",
+    "category": "Security, Observability & Operations",
+    "config_flag": null,
+    "dependencies": [
+      141
+    ],
+    "depends_on": [
+      141
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 145,
+    "matrix_status": "SCAFFOLD",
+    "name": "Langfuse observability",
+    "plan_task_ref": "Wave 1/Wave 2",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "query_traces",
+    "category": "Security, Observability & Operations",
+    "config_flag": null,
+    "dependencies": [
+      141
+    ],
+    "depends_on": [
+      141
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 146,
+    "matrix_status": "DONE",
+    "name": "Query traces",
+    "plan_task_ref": "Wave 1/Wave 2",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_query_traces"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "dashboard_feedback",
+    "category": "Security, Observability & Operations",
+    "config_flag": null,
+    "dependencies": [
+      141
+    ],
+    "depends_on": [
+      141
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "API redaction contract exists; durable feedback table is deferred until an approved migration.",
+      "value": false
+    },
+    "id": 147,
+    "matrix_status": "PARTIAL",
+    "name": "Dashboard feedback",
+    "plan_task_ref": "Wave 1/Wave 2",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "rate_limiting",
+    "category": "Security, Observability & Operations",
+    "config_flag": null,
+    "dependencies": [
+      141
+    ],
+    "depends_on": [
+      141
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 148,
+    "matrix_status": "PARTIAL",
+    "name": "Rate limiting",
+    "plan_task_ref": "Wave 1/Wave 2",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "request_id_middleware",
+    "category": "Security, Observability & Operations",
+    "config_flag": null,
+    "dependencies": [
+      141
+    ],
+    "depends_on": [
+      141
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 149,
+    "matrix_status": "DONE",
+    "name": "Request ID middleware",
+    "plan_task_ref": "Wave 1/Wave 2",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "vault_governance_agent_schema_md",
+    "category": "Security, Observability & Operations",
+    "config_flag": null,
+    "dependencies": [
+      141
+    ],
+    "depends_on": [
+      141
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 150,
+    "matrix_status": "DONE",
+    "name": "Vault governance (AGENT_SCHEMA.md)",
+    "plan_task_ref": "Wave 1/Wave 2",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "workflow_jobs",
+    "category": "Security, Observability & Operations",
+    "config_flag": null,
+    "dependencies": [
+      141
+    ],
+    "depends_on": [
+      141
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "Workflow contracts exist, but durable state needs an approved migration.",
+      "value": false
+    },
+    "id": 151,
+    "matrix_status": "PARTIAL",
+    "name": "Workflow jobs",
+    "plan_task_ref": "Wave 1/Wave 2",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "temporal_workflows",
+    "category": "Security, Observability & Operations",
+    "config_flag": null,
+    "dependencies": [
+      141
+    ],
+    "depends_on": [
+      141
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 152,
+    "matrix_status": "SCAFFOLD",
+    "name": "Temporal workflows",
+    "plan_task_ref": "Wave 1/Wave 2",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "docker_runtime_management",
+    "category": "Security, Observability & Operations",
+    "config_flag": null,
+    "dependencies": [
+      141
+    ],
+    "depends_on": [
+      141
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 153,
+    "matrix_status": "DONE",
+    "name": "Docker runtime management",
+    "plan_task_ref": "Wave 1/Wave 2",
+    "public_surface": [
+      "library",
+      "CLI",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "voice-agent-v5"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "capability_registry",
+    "category": "Configuration & Developer Experience",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 154,
+    "matrix_status": "DONE",
+    "name": "Capability registry",
+    "plan_task_ref": "Wave 1/Wave 14",
+    "public_surface": [
+      "library",
+      "CLI"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_capabilities"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "config_migration_for_legacy_keys",
+    "category": "Configuration & Developer Experience",
+    "config_flag": null,
+    "dependencies": [
+      154
+    ],
+    "depends_on": [
+      154
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 155,
+    "matrix_status": "DONE",
+    "name": "Config migration for legacy keys",
+    "plan_task_ref": "Wave 1/Wave 14",
+    "public_surface": [
+      "library",
+      "CLI"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "rag_config_migrations"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "runtime_config_overrides",
+    "category": "Configuration & Developer Experience",
+    "config_flag": null,
+    "dependencies": [
+      154
+    ],
+    "depends_on": [
+      154
+    ],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "Beta store is process-local and never writes secrets or schema.",
+      "value": false
+    },
+    "id": 156,
+    "matrix_status": "PARTIAL",
+    "name": "Runtime config overrides",
+    "plan_task_ref": "Wave 1/Wave 14",
+    "public_surface": [
+      "library",
+      "API",
+      "dashboard"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "config_file_toml_alternative",
+    "category": "Configuration & Developer Experience",
+    "config_flag": null,
+    "dependencies": [
+      154
+    ],
+    "depends_on": [
+      154
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 157,
+    "matrix_status": "ABSENT",
+    "name": "Config file (TOML) alternative",
+    "plan_task_ref": "Wave 1/Wave 14",
+    "public_surface": [
+      "library",
+      "CLI"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "fastapi_openapi_docs",
+    "category": "Configuration & Developer Experience",
+    "config_flag": null,
+    "dependencies": [
+      154
+    ],
+    "depends_on": [
+      154
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 158,
+    "matrix_status": "DONE",
+    "name": "FastAPI OpenAPI docs",
+    "plan_task_ref": "Wave 1/Wave 14",
+    "public_surface": [
+      "library",
+      "CLI"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [
+        "openapi_schema"
+      ],
+      "yes": true
+    }
+  },
+  {
+    "capability_id": "cli_thr",
+    "category": "Configuration & Developer Experience",
+    "config_flag": null,
+    "dependencies": [
+      154
+    ],
+    "depends_on": [
+      154
+    ],
+    "effort": "None",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 159,
+    "matrix_status": "DONE",
+    "name": "CLI (thr)",
+    "plan_task_ref": "Wave 1/Wave 14",
+    "public_surface": [
+      "library",
+      "CLI"
+    ],
+    "source_repo": [],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "hermes_compatible_agent_skill",
+    "category": "Configuration & Developer Experience",
+    "config_flag": null,
+    "dependencies": [
+      154
+    ],
+    "depends_on": [
+      154
+    ],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 160,
+    "matrix_status": "ABSENT",
+    "name": "Hermes-compatible agent skill",
+    "plan_task_ref": "Wave 1/Wave 14",
+    "public_surface": [
+      "library",
+      "CLI"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "pluggable_strategy_pattern",
+    "category": "Cross-Cutting Architectural Patterns",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 161,
+    "matrix_status": "DONE",
+    "name": "Pluggable strategy pattern",
+    "plan_task_ref": "Wave 14",
+    "public_surface": [
+      "library"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "keep_both_dispute_semantics",
+    "category": "Cross-Cutting Architectural Patterns",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 162,
+    "matrix_status": "DONE",
+    "name": "Keep-both dispute semantics",
+    "plan_task_ref": "Wave 14",
+    "public_surface": [
+      "library"
+    ],
+    "source_repo": [
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "dual_db_separation",
+    "category": "Cross-Cutting Architectural Patterns",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 163,
+    "matrix_status": "DONE",
+    "name": "Dual-DB separation",
+    "plan_task_ref": "Wave 14",
+    "public_surface": [
+      "library"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "continuous_loop_design",
+    "category": "Cross-Cutting Architectural Patterns",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 164,
+    "matrix_status": "DONE",
+    "name": "Continuous loop design",
+    "plan_task_ref": "Wave 14",
+    "public_surface": [
+      "library"
+    ],
+    "source_repo": [
+      "Ouroboros",
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "file_based_ipc_for_workers",
+    "category": "Cross-Cutting Architectural Patterns",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 165,
+    "matrix_status": "DONE",
+    "name": "File-based IPC for workers",
+    "plan_task_ref": "Wave 14",
+    "public_surface": [
+      "library"
+    ],
+    "source_repo": [
+      "MiroFish"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "dynamic_centrality_recomputation",
+    "category": "Cross-Cutting Architectural Patterns",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "Medium",
+    "excluded": {
+      "reason": "In-memory debounce/cache contract only; no durable event consumer.",
+      "value": false
+    },
+    "id": 166,
+    "matrix_status": "PARTIAL",
+    "name": "Dynamic centrality recomputation",
+    "plan_task_ref": "Wave 14",
+    "public_surface": [
+      "library"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "symbiotic_reuse",
+    "category": "Cross-Cutting Architectural Patterns",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 167,
+    "matrix_status": "DONE",
+    "name": "Symbiotic reuse",
+    "plan_task_ref": "Wave 14",
+    "public_surface": [
+      "library"
+    ],
+    "source_repo": [
+      "ProjectOracle"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  },
+  {
+    "capability_id": "filing_answers_back_into_corpus",
+    "category": "Cross-Cutting Architectural Patterns",
+    "config_flag": null,
+    "dependencies": [],
+    "depends_on": [],
+    "effort": "High",
+    "excluded": {
+      "reason": "",
+      "value": false
+    },
+    "id": 168,
+    "matrix_status": "DONE",
+    "name": "Filing answers back into corpus",
+    "plan_task_ref": "Wave 14",
+    "public_surface": [
+      "library"
+    ],
+    "source_repo": [
+      "karpathy-knowledge",
+      "Ouroboros"
+    ],
+    "storage_impact": {
+      "tables": [],
+      "yes": false
+    }
+  }
+]

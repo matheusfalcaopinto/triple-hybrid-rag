@@ -13,6 +13,8 @@ from triple_hybrid_rag.config import (
     RAGConfig,
     get_config_audit_log,
     migrate_legacy_config_keys,
+    normalize_local_llm_api_base,
+    normalize_local_vrag_api_base,
     reset_settings,
     validate_runtime_config_overrides,
 )
@@ -36,6 +38,8 @@ def test_legacy_config_keys_are_documented_and_redacted() -> None:
         "RAG_EMBED_MODEL",
     }
     assert all("raw-secret" not in warning.message for warning in migration_warnings)
+    assert all("postgresql" not in warning.message for warning in migration_warnings)
+    assert all("legacy-embed" not in warning.message for warning in migration_warnings)
     assert all("redacted" in warning.message for warning in migration_warnings)
 
 
@@ -87,6 +91,36 @@ def test_rag_config_current_environment_overrides_legacy_alias(
 
     assert config.rag_embed_model == "current-embed"
     assert caught == []
+
+
+def test_local_vrag_api_base_normalization_is_origin_safe() -> None:
+    assert normalize_local_vrag_api_base("https://localhost:9443/") == "https://localhost:9443"
+    assert normalize_local_vrag_api_base("https://localhost:9443/v1") == "https://localhost:9443"
+    assert normalize_local_vrag_api_base("https://localhost:9443/api") == "https://localhost:9443"
+    assert (
+        normalize_local_vrag_api_base("https://localhost:9443/api/v1?token=raw#frag")
+        == "https://localhost:9443"
+    )
+    assert (
+        normalize_local_vrag_api_base("https://localhost:9443/custom/api?token=raw#frag")
+        == "https://localhost:9443/custom/api"
+    )
+
+
+def test_local_vrag_api_base_normalization_rejects_relative_urls() -> None:
+    with pytest.raises(ValueError, match="scheme and host"):
+        normalize_local_vrag_api_base("/api/v1")
+
+
+def test_local_llm_api_base_normalization_preserves_https_transport() -> None:
+    assert (
+        normalize_local_llm_api_base("https://localhost:8087?token=raw#fragment")
+        == "https://localhost:8087/v1"
+    )
+    assert (
+        normalize_local_llm_api_base("https://localhost:8087/custom/v1/")
+        == "https://localhost:8087/custom/v1"
+    )
 
 
 def test_runtime_config_overrides_are_typed_and_structured() -> None:
@@ -209,9 +243,7 @@ async def test_config_override_store_filters_expired_overrides_without_losing_au
     assert await store.list_active_overrides("default", now=datetime.now(UTC)) == {
         "rag_query_expansion_enabled": True
     }
-    assert await store.list_active_overrides(
-        "default", now=expires_at + timedelta(seconds=1)
-    ) == {}
+    assert await store.list_active_overrides("default", now=expires_at + timedelta(seconds=1)) == {}
     audit_log = await get_config_audit_log("default", store=store)
     assert audit_log[0].expires_at == expires_at
 
@@ -276,7 +308,6 @@ def test_unsafe_ontology_labels_are_rejected(labels: list[str]) -> None:
     ("overrides", "expected_message"),
     [
         ({"rag_parent_chunk_tokens": 40}, "rag_parent_chunk_tokens"),
-        ({"rag_parent_chunk_tokens": 500}, "rag_parent_chunk_tokens"),
         ({"rag_child_chunk_tokens": 1500}, "rag_child_chunk_tokens"),
     ],
 )

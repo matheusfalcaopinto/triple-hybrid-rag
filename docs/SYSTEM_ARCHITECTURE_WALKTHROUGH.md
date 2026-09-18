@@ -1947,10 +1947,10 @@ class RAGConfig(BaseSettings):
     rag_rerank_enabled: bool = True
     
     # Phase 2 Features
-    rag_hyde_enabled: bool = True
-    rag_query_expansion_enabled: bool = True
-    rag_multistage_rerank_enabled: bool = True
-    rag_diversity_enabled: bool = True
+    rag_hyde_enabled: bool = False
+    rag_query_expansion_enabled: bool = False
+    rag_multistage_rerank_enabled: bool = False
+    rag_diversity_enabled: bool = False
     
     # Weights
     rag_lexical_weight: float = 0.7

@@ -310,9 +310,7 @@ def _javascript_like_symbol_chunks(
                 continue
             start = class_start + match.start()
             end = _js_declaration_bounds(source_text, start)[1]
-            candidates.append(
-                (start, end, name, f"{module_name}.{class_name}.{name}", "method")
-            )
+            candidates.append((start, end, name, f"{module_name}.{class_name}.{name}", "method"))
 
     deduped: dict[tuple[str, int], tuple[int, int, str, str, str]] = {}
     for candidate in candidates:
