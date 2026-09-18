@@ -9,6 +9,7 @@ The engine is intentionally dependency-light and infrastructure-free:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from numbers import Integral
 from typing import Any
 
 import numpy as np
@@ -53,11 +54,13 @@ class MonteCarloSimulationConfig:
 
     def __post_init__(self) -> None:
         _validate_positive(self.initial_value, "initial_value")
+        _validate_finite_float(self.drift, "drift")
         _validate_non_negative(self.volatility, "volatility")
         _validate_positive(self.time_horizon, "time_horizon")
         _validate_minimum_int(self.steps, "steps", minimum=1)
         _validate_minimum_int(self.path_count, "path_count", minimum=1)
         _validate_minimum_int(self.histogram_bins, "histogram_bins", minimum=1)
+        _validate_seed(self.seed)
         if not 0.0 < float(self.confidence_level) < 1.0:
             raise ValueError("confidence_level must be between 0.0 and 1.0")
 
@@ -161,19 +164,37 @@ def _simulate_terminal_values(
     return np.asarray(terminal_values, dtype=np.float64)
 
 
+def _validate_finite_float(value: float, name: str) -> float:
+    normalized = float(value)
+    if not np.isfinite(normalized):
+        raise ValueError(f"{name} must be finite")
+    return normalized
+
+
 def _validate_positive(value: float, name: str) -> None:
-    if float(value) <= 0.0:
+    if _validate_finite_float(value, name) <= 0.0:
         raise ValueError(f"{name} must be greater than 0.0")
 
 
 def _validate_non_negative(value: float, name: str) -> None:
-    if float(value) < 0.0:
+    if _validate_finite_float(value, name) < 0.0:
         raise ValueError(f"{name} must be greater than or equal to 0.0")
 
 
+def _validate_integer(value: int, name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, Integral):
+        raise ValueError(f"{name} must be an integer")
+    return int(value)
+
+
 def _validate_minimum_int(value: int, name: str, *, minimum: int) -> None:
-    if int(value) < minimum:
+    if _validate_integer(value, name) < minimum:
         raise ValueError(f"{name} must be at least {minimum}")
+
+
+def _validate_seed(value: int) -> None:
+    if _validate_integer(value, "seed") < 0:
+        raise ValueError("seed must be a non-negative integer")
 
 
 def _percentile_key(level: float) -> str:

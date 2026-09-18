@@ -134,7 +134,9 @@ class RuntimeStatus:
 class DockerRuntimeAdapter(Protocol):
     """Adapter seam for Docker or fake worker runtimes."""
 
-    def inspect_workers(self, specs: Sequence[WorkerSpec]) -> Mapping[WorkerRole, ContainerSnapshot]:
+    def inspect_workers(
+        self, specs: Sequence[WorkerSpec]
+    ) -> Mapping[WorkerRole, ContainerSnapshot]:
         """Return sanitized snapshots for the requested worker specs."""
 
         ...
@@ -154,6 +156,16 @@ class DockerUnavailableError(RuntimeError):
     """Raised by adapters when Docker cannot be reached safely."""
 
 
+class DockerRuntimeOperationError(RuntimeError):
+    """Raised when a Docker control operation cannot be proven successful."""
+
+    def __init__(self, *, operation: str, role: WorkerRole, retryable: bool = False) -> None:
+        self.operation = operation
+        self.role = role
+        self.retryable = retryable
+        super().__init__(f"Docker runtime {operation} failed for {role.value}")
+
+
 class DockerCLIAdapter:
     """Small Docker CLI adapter that avoids SDK dependencies."""
 
@@ -161,7 +173,9 @@ class DockerCLIAdapter:
         self.docker_binary = docker_binary
         self.timeout_seconds = timeout_seconds
 
-    def inspect_workers(self, specs: Sequence[WorkerSpec]) -> Mapping[WorkerRole, ContainerSnapshot]:
+    def inspect_workers(
+        self, specs: Sequence[WorkerSpec]
+    ) -> Mapping[WorkerRole, ContainerSnapshot]:
         """Inspect configured containers through the Docker CLI."""
 
         if shutil.which(self.docker_binary) is None:
@@ -214,7 +228,11 @@ class DockerCLIAdapter:
 
         state_payload = container.get("State") if isinstance(container, dict) else {}
         config_payload = container.get("Config") if isinstance(container, dict) else {}
-        state = str(state_payload.get("Status") or "unknown") if isinstance(state_payload, dict) else "unknown"
+        state = (
+            str(state_payload.get("Status") or "unknown")
+            if isinstance(state_payload, dict)
+            else "unknown"
+        )
         running = bool(state_payload.get("Running")) if isinstance(state_payload, dict) else False
         health_payload = state_payload.get("Health") if isinstance(state_payload, dict) else None
         health = None
@@ -294,7 +312,7 @@ class DockerRuntimeManager:
     ) -> None:
         self.adapter = adapter or DockerCLIAdapter()
         self.worker_specs = tuple(worker_specs or default_worker_specs())
-        self._accepting_by_role = {spec.role: True for spec in self.worker_specs}
+        self._accepting_by_role: dict[WorkerRole, bool] = {}
         self._last_status: RuntimeStatus | None = None
 
     def status(self) -> RuntimeStatus:
@@ -305,7 +323,10 @@ class DockerRuntimeManager:
         try:
             snapshots = self.adapter.inspect_workers(self.worker_specs)
         except DockerUnavailableError as exc:
-            logger.warning("docker_runtime_unavailable", extra={"error": str(exc)})
+            logger.warning(
+                "docker_runtime_unavailable",
+                extra={"error_type": type(exc).__name__},
+            )
             docker_available = False
             snapshots = {
                 spec.role: ContainerSnapshot(
@@ -350,13 +371,23 @@ class DockerRuntimeManager:
 
         specs = self._selected_specs(role)
         for spec in specs:
-            self._accepting_by_role[spec.role] = False
             try:
                 self.adapter.drain_worker(spec)
             except DockerUnavailableError as exc:
-                logger.warning("docker_worker_drain_unavailable", extra={"worker": spec.role.value, "error": str(exc)})
+                logger.warning(
+                    "docker_worker_drain_unavailable",
+                    extra={"worker": spec.role.value, "error_type": type(exc).__name__},
+                )
+                raise DockerRuntimeOperationError(
+                    operation="drain", role=spec.role, retryable=True
+                ) from exc
             except Exception as exc:  # noqa: BLE001
-                logger.warning("docker_worker_drain_failed", extra={"worker": spec.role.value, "error": str(exc)})
+                logger.warning(
+                    "docker_worker_drain_failed",
+                    extra={"worker": spec.role.value, "error_type": type(exc).__name__},
+                )
+                raise DockerRuntimeOperationError(operation="drain", role=spec.role) from exc
+            self._accepting_by_role[spec.role] = False
         return self.status()
 
     def resume(self, role: WorkerRole | str | None = None) -> RuntimeStatus:
@@ -364,13 +395,23 @@ class DockerRuntimeManager:
 
         specs = self._selected_specs(role)
         for spec in specs:
-            self._accepting_by_role[spec.role] = True
             try:
                 self.adapter.resume_worker(spec)
             except DockerUnavailableError as exc:
-                logger.warning("docker_worker_resume_unavailable", extra={"worker": spec.role.value, "error": str(exc)})
+                logger.warning(
+                    "docker_worker_resume_unavailable",
+                    extra={"worker": spec.role.value, "error_type": type(exc).__name__},
+                )
+                raise DockerRuntimeOperationError(
+                    operation="resume", role=spec.role, retryable=True
+                ) from exc
             except Exception as exc:  # noqa: BLE001
-                logger.warning("docker_worker_resume_failed", extra={"worker": spec.role.value, "error": str(exc)})
+                logger.warning(
+                    "docker_worker_resume_failed",
+                    extra={"worker": spec.role.value, "error_type": type(exc).__name__},
+                )
+                raise DockerRuntimeOperationError(operation="resume", role=spec.role) from exc
+            self._accepting_by_role[spec.role] = True
         return self.status()
 
     def health_metadata(self) -> dict[str, int | str | bool]:
@@ -408,7 +449,7 @@ class DockerRuntimeManager:
                 message="No Docker snapshot returned for worker",
             )
         health = _classify_health(snapshot, docker_available)
-        desired_accepting = self._accepting_by_role.get(spec.role, True)
+        desired_accepting = self._accepting_by_role.get(spec.role, snapshot.state != "paused")
         accepting = bool(desired_accepting and snapshot.running and health == WorkerHealth.HEALTHY)
         metrics: dict[str, int | str | bool] = {
             "running": snapshot.running,
@@ -451,7 +492,9 @@ class DockerRuntimeManager:
             "healthy_count": healthy_count,
             "accepting_count": accepting_count,
             "drained_count": len(workers) - accepting_count,
-            "last_checked_at": (self._last_status.checked_at.isoformat() if self._last_status else "never"),
+            "last_checked_at": (
+                self._last_status.checked_at.isoformat() if self._last_status else "never"
+            ),
         }
 
 
@@ -467,7 +510,7 @@ class WorkerHealthLoop:
     async def run_once(self) -> RuntimeStatus:
         """Poll worker health once."""
 
-        return self.manager.status()
+        return await asyncio.to_thread(self.manager.status)
 
     async def start(self) -> None:
         """Start the background health loop if it is not already running."""
@@ -499,7 +542,7 @@ class WorkerHealthLoop:
 
     async def _run(self) -> None:
         while self._running:
-            self.manager.status()
+            await self.run_once()
             await asyncio.sleep(self.interval_seconds)
 
 

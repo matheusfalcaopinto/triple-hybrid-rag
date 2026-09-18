@@ -25,6 +25,7 @@ _SENSITIVE_TEXT_KEYS = {
     "text",
 }
 _ABSOLUTE_PATH_PATTERN = re.compile(r"(?P<path>(?:/[\w.\-]+){2,}|[A-Za-z]:\\[^\s,;:)\]}]+)")
+_INLINE_SECRET_PATTERN = re.compile(r"(?i)\b(?:password|passwd|pwd|credential)\s*[:=]\s*[^\s,;}]+")
 
 
 def redact_governance_value(value: Any) -> Any:
@@ -51,13 +52,24 @@ def _redact_governance_value(value: Any, *, key: str) -> Any:
     if isinstance(value, str) and lowered in _MESSAGE_KEYS:
         return _redact_message(value)
     if _is_sensitive_text_key(lowered):
-        return _redact_paths(redact_payload({key: value})[key])
-    return _redact_paths(redact_payload(value))
+        return _redact_paths(_redact_inline_secrets(redact_payload({key: value})[key]))
+    return _redact_paths(_redact_inline_secrets(redact_payload(value)))
 
 
-def _redact_message(value: str) -> Any:
-    redacted = SECRET_PATTERN.sub("[REDACTED_SECRET]", value)
+def _redact_message(value: str) -> str:
+    redacted = _redact_inline_secrets(value)
     return _ABSOLUTE_PATH_PATTERN.sub(_redact_path_match, redacted)
+
+
+def _redact_inline_secrets(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {str(key): _redact_inline_secrets(item) for key, item in value.items()}
+    if isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray)):
+        return [_redact_inline_secrets(item) for item in value]
+    if isinstance(value, str):
+        redacted = SECRET_PATTERN.sub("[REDACTED_SECRET]", value)
+        return _INLINE_SECRET_PATTERN.sub("[REDACTED_SECRET]", redacted)
+    return value
 
 
 def _is_sensitive_text_key(key: str) -> bool:

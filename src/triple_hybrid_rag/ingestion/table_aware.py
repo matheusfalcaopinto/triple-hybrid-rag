@@ -223,7 +223,9 @@ class TableAwareIngestor:
                     )
                 )
 
-        html_tables = _extract_html_tables(text, source_format=source_format, page_number=page_number)
+        html_tables = _extract_html_tables(
+            text, source_format=source_format, page_number=page_number
+        )
         for table, start_char, end_char, raw_text in html_tables:
             tables.append(
                 self._detected_table(
@@ -388,7 +390,9 @@ class TableAwareIngestor:
         for chunk in chunks:
             table_text = chunk.table.searchable_text() if chunk.table else ""
             searchable = "\n".join(
-                part for part in [chunk.text, table_text, str(chunk.metadata.get("table_context", ""))] if part
+                part
+                for part in [chunk.text, table_text, str(chunk.metadata.get("table_context", ""))]
+                if part
             )
             text_terms = _tokenize(searchable)
             matched_terms = sorted(query_terms & text_terms)
@@ -570,7 +574,10 @@ def _extract_csv_like_table(
     delimiter = "\t" if "\t" in stripped and stripped.count("\t") >= stripped.count(",") else ","
     if delimiter not in stripped:
         return None
-    rows = [[_clean_cell(cell) for cell in row] for row in csv.reader(StringIO(stripped), delimiter=delimiter)]
+    rows = [
+        [_clean_cell(cell) for cell in row]
+        for row in csv.reader(StringIO(stripped), delimiter=delimiter)
+    ]
     rows = [row for row in rows if any(cell for cell in row)]
     if len(rows) < 2 or max(len(row) for row in rows) < 2:
         return None
@@ -693,6 +700,8 @@ def _table_chunk(
             "structured_json": table_json,
             "table_context": table.table_context,
             "table_id": table.table_id,
+            "start_char": table.start_char,
+            "end_char": table.end_char,
             "table_json": table.table.to_json_dict(),
         },
         table=table.table,

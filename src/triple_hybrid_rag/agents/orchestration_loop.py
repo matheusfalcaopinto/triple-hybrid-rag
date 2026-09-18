@@ -66,7 +66,9 @@ class OrchestrationPlan:
         _validate_required_text(self.objective, "objective")
         if not self.steps:
             raise ValueError("steps are required")
-        object.__setattr__(self, "steps", tuple(step.strip() for step in self.steps if step.strip()))
+        object.__setattr__(
+            self, "steps", tuple(step.strip() for step in self.steps if step.strip())
+        )
         if not self.steps:
             raise ValueError("steps are required")
         object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
@@ -97,12 +99,13 @@ class OrchestrationGap:
     def to_work_item(self, parent: OrchestrationWorkItem, index: int) -> OrchestrationWorkItem:
         """Convert the gap into a deterministic follow-up work item."""
 
-        tenant_id = self.tenant_id or parent.tenant_id
-        item_id = stable_work_item_id(tenant_id, self.objective, parent.item_id, index)
+        if self.tenant_id != parent.tenant_id:
+            raise ValueError("gap tenant_id must match parent work item tenant_id")
+        item_id = stable_work_item_id(parent.tenant_id, self.objective, parent.item_id, index)
         return OrchestrationWorkItem(
             item_id=item_id,
             objective=self.objective,
-            tenant_id=tenant_id,
+            tenant_id=parent.tenant_id,
             source="gap_detector",
             metadata={"parent_item_id": parent.item_id, **dict(self.metadata)},
         )
@@ -245,9 +248,13 @@ class InvestigationQueueProtocol(Protocol):
         ...
 
 
-type PlannerCallable = Callable[[OrchestrationWorkItem], OrchestrationPlan | Mapping[str, Any] | Awaitable[Any]]
+type PlannerCallable = Callable[
+    [OrchestrationWorkItem], OrchestrationPlan | Mapping[str, Any] | Awaitable[Any]
+]
 type FetcherCallable = Callable[[OrchestrationWorkItem, OrchestrationPlan], Any | Awaitable[Any]]
-type ExtractorCallable = Callable[[OrchestrationWorkItem, OrchestrationPlan, Any], Any | Awaitable[Any]]
+type ExtractorCallable = Callable[
+    [OrchestrationWorkItem, OrchestrationPlan, Any], Any | Awaitable[Any]
+]
 type WriterCallable = Callable[
     [OrchestrationWorkItem, OrchestrationPlan, Any],
     OrchestrationWriteResult | Mapping[str, Any] | bool | Awaitable[Any],
@@ -257,6 +264,10 @@ type GapDetectorCallable = Callable[
     Sequence[OrchestrationGap | OrchestrationWorkItem | Mapping[str, Any] | str] | Awaitable[Any],
 ]
 type SleeperCallable = Callable[[float], None | Awaitable[None]]
+type IterationCallback = Callable[
+    [OrchestrationIterationResult, Sequence[OrchestrationWorkItem], OrchestrationLoopStatus],
+    None | Awaitable[None],
+]
 
 
 class InMemoryOrchestrationQueue:
@@ -345,6 +356,7 @@ class AutonomousOrchestrationLoop:
         extractor: ExtractorCallable | None = None,
         writer: WriterCallable | None = None,
         gap_detector: GapDetectorCallable | None = None,
+        on_iteration_result: IterationCallback | None = None,
         sleeper: SleeperCallable | None = None,
         sleep_seconds: float = 0.0,
     ) -> None:
@@ -356,6 +368,7 @@ class AutonomousOrchestrationLoop:
         self._extractor = extractor or _default_extractor
         self._writer = writer or _default_writer
         self._gap_detector = gap_detector or _default_gap_detector
+        self._on_iteration_result = on_iteration_result
         self._sleeper = sleeper or asyncio.sleep
         self._sleep_seconds = sleep_seconds
         self._status = OrchestrationLoopStatus(queue_depth=self._queue.depth())
@@ -444,6 +457,7 @@ class AutonomousOrchestrationLoop:
                 last_error=last_error,
                 queue_depth=self._queue.depth(),
             )
+            await self._notify_iteration(result)
             await self._sleep()
 
         if self._status.stop_requested:
@@ -453,7 +467,9 @@ class AutonomousOrchestrationLoop:
             state=LoopLifecycleState.STOPPED,
             queue_depth=self._queue.depth(),
         )
-        return OrchestrationLoopRunResult(status=self._status, results=tuple(results), reason=reason)
+        return OrchestrationLoopRunResult(
+            status=self._status, results=tuple(results), reason=reason
+        )
 
     async def _process_item(self, item: OrchestrationWorkItem) -> OrchestrationIterationResult:
         plan: OrchestrationPlan | None = None
@@ -467,7 +483,9 @@ class AutonomousOrchestrationLoop:
             write_result = _coerce_write_result(
                 await _call_maybe_async(self._writer, item, plan, extracted), item
             )
-            raw_gaps = await _call_maybe_async(self._gap_detector, item, plan, extracted, write_result)
+            raw_gaps = await _call_maybe_async(
+                self._gap_detector, item, plan, extracted, write_result
+            )
             follow_ups = _coerce_follow_ups(raw_gaps, item)
             for follow_up in follow_ups:
                 self._queue.enqueue(follow_up)
@@ -490,6 +508,22 @@ class AutonomousOrchestrationLoop:
                 error=f"{type(exc).__name__}: {exc}"[:500],
             )
 
+    async def _notify_iteration(self, result: OrchestrationIterationResult) -> None:
+        if self._on_iteration_result is None:
+            return
+        snapshot = self._queue_snapshot()
+        callback_result = self._on_iteration_result(result, snapshot, self._status)
+        if inspect.isawaitable(callback_result):
+            await callback_result
+
+    def _queue_snapshot(self) -> tuple[OrchestrationWorkItem, ...]:
+        snapshot = getattr(self._queue, "snapshot", None)
+        if callable(snapshot):
+            value = snapshot()
+            if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
+                return tuple(item for item in value if isinstance(item, OrchestrationWorkItem))
+        return ()
+
     async def _sleep(self) -> None:
         if self._sleep_seconds <= 0:
             return
@@ -498,7 +532,9 @@ class AutonomousOrchestrationLoop:
             await result
 
 
-def stable_work_item_id(tenant_id: str, objective: str, parent_item_id: str = "", index: int = 0) -> str:
+def stable_work_item_id(
+    tenant_id: str, objective: str, parent_item_id: str = "", index: int = 0
+) -> str:
     """Return a stable UUIDv5 work-item id."""
 
     return str(uuid5(NAMESPACE_URL, ":".join((tenant_id, objective, parent_item_id, str(index)))))
@@ -521,7 +557,9 @@ def work_item_from_investigation_pop(pop_result: Any) -> OrchestrationWorkItem |
     tenant_id = str(item_record.get("tenant_id", getattr(item, "tenant_id", "default")))
     objective = str(item_record.get("topic", getattr(item, "topic", "investigation")))
     dispatch_id = dispatch_record.get("dispatch_id")
-    work_item_id = str(dispatch_id) if isinstance(dispatch_id, str) and dispatch_id else queue_item_id
+    work_item_id = (
+        str(dispatch_id) if isinstance(dispatch_id, str) and dispatch_id else queue_item_id
+    )
     metadata: dict[str, Any] = {
         "queue_item_id": queue_item_id,
         "dispatch_id": dispatch_id,
@@ -590,12 +628,8 @@ def _default_planner(item: OrchestrationWorkItem) -> OrchestrationPlan:
 
 
 def _default_fetcher(item: OrchestrationWorkItem, plan: OrchestrationPlan) -> Mapping[str, Any]:
-    return {
-        "item_id": item.item_id,
-        "objective": item.objective,
-        "steps": plan.steps,
-        "source": "deterministic_default",
-    }
+    del item, plan
+    raise RuntimeError("dependency_unavailable: orchestration fetcher is not configured")
 
 
 def _default_extractor(
@@ -603,8 +637,8 @@ def _default_extractor(
     plan: OrchestrationPlan,
     fetched: Any,
 ) -> Mapping[str, Any]:
-    del plan
-    return {"item_id": item.item_id, "evidence": _json_safe(fetched)}
+    del item, plan, fetched
+    raise RuntimeError("dependency_unavailable: orchestration extractor is not configured")
 
 
 def _default_writer(
@@ -612,12 +646,8 @@ def _default_writer(
     plan: OrchestrationPlan,
     extracted: Any,
 ) -> OrchestrationWriteResult:
-    del plan, extracted
-    return OrchestrationWriteResult(
-        success=True,
-        record_id=stable_work_item_id(item.tenant_id, item.objective, item.item_id, 0),
-        metadata={"source": "deterministic_default"},
-    )
+    del item, plan, extracted
+    raise RuntimeError("dependency_unavailable: orchestration writer is not configured")
 
 
 def _default_gap_detector(
@@ -647,7 +677,9 @@ def _coerce_plan(raw_plan: Any, item: OrchestrationWorkItem) -> OrchestrationPla
         return OrchestrationPlan(
             objective=str(objective),
             steps=step_values,
-            metadata=dict(cast(Mapping[str, Any], metadata)) if isinstance(metadata, Mapping) else {},
+            metadata=dict(cast(Mapping[str, Any], metadata))
+            if isinstance(metadata, Mapping)
+            else {},
         )
     if isinstance(raw_plan, str) and raw_plan.strip():
         return OrchestrationPlan(objective=item.objective, steps=(raw_plan.strip(),))
@@ -664,7 +696,9 @@ def _coerce_write_result(raw_result: Any, item: OrchestrationWorkItem) -> Orches
         return OrchestrationWriteResult(
             success=bool(raw_result.get("success", True)),
             record_id=cast(str | None, raw_result.get("record_id")),
-            metadata=dict(cast(Mapping[str, Any], metadata)) if isinstance(metadata, Mapping) else {},
+            metadata=dict(cast(Mapping[str, Any], metadata))
+            if isinstance(metadata, Mapping)
+            else {},
         )
     return OrchestrationWriteResult(
         success=True,
@@ -673,7 +707,9 @@ def _coerce_write_result(raw_result: Any, item: OrchestrationWorkItem) -> Orches
     )
 
 
-def _coerce_follow_ups(raw_gaps: Any, parent: OrchestrationWorkItem) -> tuple[OrchestrationWorkItem, ...]:
+def _coerce_follow_ups(
+    raw_gaps: Any, parent: OrchestrationWorkItem
+) -> tuple[OrchestrationWorkItem, ...]:
     if raw_gaps is None:
         return ()
     if isinstance(raw_gaps, str):
@@ -686,11 +722,15 @@ def _coerce_follow_ups(raw_gaps: Any, parent: OrchestrationWorkItem) -> tuple[Or
     follow_ups: list[OrchestrationWorkItem] = []
     for index, gap in enumerate(gap_values, start=1):
         if isinstance(gap, OrchestrationWorkItem):
+            if gap.tenant_id != parent.tenant_id:
+                raise ValueError("follow-up work item tenant_id must match parent tenant_id")
             follow_ups.append(gap)
         elif isinstance(gap, OrchestrationGap):
             follow_ups.append(gap.to_work_item(parent, index))
         elif isinstance(gap, str) and gap.strip():
-            follow_ups.append(OrchestrationGap(gap.strip(), parent.tenant_id).to_work_item(parent, index))
+            follow_ups.append(
+                OrchestrationGap(gap.strip(), parent.tenant_id).to_work_item(parent, index)
+            )
         elif isinstance(gap, Mapping):
             objective = str(gap.get("objective", "")).strip()
             if not objective:
@@ -701,7 +741,9 @@ def _coerce_follow_ups(raw_gaps: Any, parent: OrchestrationWorkItem) -> tuple[Or
                 OrchestrationGap(
                     objective=objective,
                     tenant_id=tenant_id,
-                    metadata=dict(cast(Mapping[str, Any], metadata)) if isinstance(metadata, Mapping) else {},
+                    metadata=dict(cast(Mapping[str, Any], metadata))
+                    if isinstance(metadata, Mapping)
+                    else {},
                 ).to_work_item(parent, index)
             )
     return tuple(follow_ups)
@@ -734,6 +776,7 @@ __all__ = [
     "OrchestrationIterationResult",
     "OrchestrationLoopRunResult",
     "OrchestrationLoopStatus",
+    "IterationCallback",
     "OrchestrationPlan",
     "OrchestrationQueueProtocol",
     "OrchestrationWorkItem",

@@ -12,22 +12,27 @@ Reference:
 from __future__ import annotations
 
 import asyncio
-import importlib
+import importlib.util
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, List, Optional, Union
+from typing import Any
 from typing import Protocol as TypingProtocol
 
-from triple_hybrid_rag.policy import ToolPolicy, ToolPolicyContext, ToolResourceLimits
+from triple_hybrid_rag.policy import ToolPolicy, ToolPolicyContext
 
 logger = logging.getLogger(__name__)
 
 
+class AgentGenerationError(RuntimeError):
+    """The configured LLM failed to produce an executable action or answer."""
+
+
 class ToolType(Enum):
     """Types of tools available to the agent."""
+
     SEARCH = "search"
     RETRIEVE = "retrieve"
     CALCULATE = "calculate"
@@ -40,10 +45,11 @@ class ToolType(Enum):
 @dataclass
 class ToolResult:
     """Result from tool execution."""
+
     tool_name: str
     success: bool
     result: Any
-    error: Optional[str] = None
+    error: str | None = None
     execution_time_ms: float = 0.0
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -51,6 +57,7 @@ class ToolResult:
 @dataclass
 class AgentAction:
     """An action the agent decides to take."""
+
     thought: str
     action: str
     action_input: str
@@ -59,9 +66,10 @@ class AgentAction:
 @dataclass
 class AgentStep:
     """A step in the agent's reasoning."""
+
     action: AgentAction
     observation: str
-    tool_result: Optional[ToolResult] = None
+    tool_result: ToolResult | None = None
 
 
 class CheckpointStore(TypingProtocol):
@@ -74,6 +82,7 @@ class CheckpointStore(TypingProtocol):
 @dataclass
 class AgentEvent:
     """Event emitted during agent execution."""
+
     event_type: str
     message: str = ""
     payload: dict[str, Any] | None = None
@@ -95,6 +104,7 @@ class AgenticRAGConfig:
     # Tool settings
     parallel_tools: bool = False
     tool_timeout_seconds: float = 30.0
+    require_tool_observation: bool = False
 
     # Generation
     max_tokens: int = 1000
@@ -111,18 +121,22 @@ class AgenticRAGConfig:
 @dataclass
 class AgenticRAGResult:
     """Result from agentic RAG."""
+
     query: str
     answer: str
-    steps: List[AgentStep] = field(default_factory=list)
-    tools_used: List[str] = field(default_factory=list)
+    steps: list[AgentStep] = field(default_factory=list)
+    tools_used: list[str] = field(default_factory=list)
     total_iterations: int = 0
     success: bool = True
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     @property
     def tool_audit(self) -> list[dict[str, Any]]:
         """Return the tool-level audit trail from metadata."""
-        return self.metadata.get("tool_audit", [])
+        audit = self.metadata.get("tool_audit")
+        if not isinstance(audit, list):
+            return []
+        return [entry for entry in audit if isinstance(entry, dict)]
 
 
 class Tool(ABC):
@@ -148,6 +162,7 @@ class SearchTool(Tool):
 
     async def execute(self, input_text: str) -> ToolResult:
         import time
+
         start = time.time()
         try:
             results = await self.search_fn(input_text)
@@ -175,6 +190,7 @@ class CalculateTool(Tool):
 
     async def execute(self, input_text: str) -> ToolResult:
         import time
+
         start = time.time()
         try:
             # Safe evaluation (limited operations)
@@ -197,8 +213,9 @@ class CalculateTool(Tool):
     def _safe_eval(self, expr: str) -> float:
         """Safely evaluate a mathematical expression."""
         import re
+
         # Only allow numbers and basic operators
-        if not re.match(r'^[\d\s\+\-\*\/\.\(\)]+$', expr):
+        if not re.match(r"^[\d\s\+\-\*\/\.\(\)]+$", expr):
             raise ValueError("Invalid expression")
         return float(eval(expr))  # noqa: S307
 
@@ -214,6 +231,7 @@ class SummarizeTool(Tool):
 
     async def execute(self, input_text: str) -> ToolResult:
         import time
+
         start = time.time()
         try:
             prompt = f"Summarize the following text concisely:\n\n{input_text[:2000]}"
@@ -256,10 +274,10 @@ class AgenticRAG:
     def __init__(
         self,
         llm_fn: Callable,
-        tools: Optional[List[Tool]] = None,
-        config: Optional[AgenticRAGConfig] = None,
-        tool_policy: Optional[ToolPolicy] = None,
-        checkpoint_store: Optional[CheckpointStore] = None,
+        tools: list[Tool] | None = None,
+        config: AgenticRAGConfig | None = None,
+        tool_policy: ToolPolicy | None = None,
+        checkpoint_store: CheckpointStore | None = None,
     ):
         """Initialize Agentic RAG."""
         self.llm_fn = llm_fn
@@ -285,6 +303,7 @@ class AgenticRAG:
         *,
         tenant_id: str = "default",
         collection: str = "general",
+        subject_id: str | None = None,
         on_event: Callable[[AgentEvent], None] | None = None,
         thread_id: str | None = None,
         collection_is_sensitive: bool = False,
@@ -296,6 +315,7 @@ class AgenticRAG:
             query: User query
             tenant_id: Tenant identifier for policy evaluation
             collection: Collection name for policy evaluation
+            subject_id: Subject identifier resolved by the server for policy evaluation
             on_event: Optional callback for streaming events
             thread_id: Optional thread identifier for checkpointing
             collection_is_sensitive: Whether the collection is classified sensitive
@@ -304,8 +324,13 @@ class AgenticRAG:
             AgenticRAGResult with answer and reasoning steps
         """
         result = AgenticRAGResult(query=query, answer="")
+        resolved_subject_id = (
+            subject_id.strip() if subject_id and subject_id.strip() else "anonymous"
+        )
         result.metadata["tenant_id"] = tenant_id
         result.metadata["collection"] = collection
+        result.metadata["subject_id"] = resolved_subject_id
+        result.metadata["collection_is_sensitive"] = collection_is_sensitive
         result.metadata["tool_audit"] = []
         result.metadata["tool_sandbox"] = {
             "allowed_tools": sorted(self._tool_policy.allowed_tools),
@@ -318,23 +343,13 @@ class AgenticRAG:
 
         langgraph_available = True
         try:
-            langgraph_available = (
-                importlib.util.find_spec("langgraph") is not None
-            )
+            langgraph_available = importlib.util.find_spec("langgraph") is not None
         except Exception:
             langgraph_available = False
 
         checkpointing_enabled = (
-            self.config.langgraph_checkpointing_enabled
-            and thread_id is not None
+            self.config.langgraph_checkpointing_enabled and thread_id is not None
         )
-
-        if (
-            checkpointing_enabled
-            and self.config.require_langgraph_checkpoint_dependency
-            and not langgraph_available
-        ):
-            checkpointing_enabled = False
 
         result.metadata["langgraph_checkpointing"] = {
             "enabled": checkpointing_enabled,
@@ -343,7 +358,21 @@ class AgenticRAG:
             "resumed": False,
         }
 
-        steps: List[AgentStep] = []
+        checkpoint_error = None
+        if self.config.langgraph_checkpointing_enabled:
+            if self.config.require_langgraph_checkpoint_dependency and not langgraph_available:
+                checkpoint_error = "langgraph_dependency_unavailable"
+            elif not store_configured:
+                checkpoint_error = "checkpoint_store_unavailable"
+            elif not thread_id or not thread_id.strip():
+                checkpoint_error = "checkpoint_thread_required"
+        if checkpoint_error:
+            result.success = False
+            result.metadata["error_code"] = checkpoint_error
+            result.metadata["langgraph_checkpointing"]["enabled"] = False
+            return result
+
+        steps: list[AgentStep] = []
         iteration = 0
         tool_calls = 0
 
@@ -371,6 +400,30 @@ class AgenticRAG:
                     state = checkpoint.state
                 elif isinstance(checkpoint, dict):
                     state = checkpoint
+
+            if state:
+                scope_matches = (
+                    state.get("tenant_id") == tenant_id
+                    and state.get("collection") == collection
+                    and state.get("subject_id") == resolved_subject_id
+                    and state.get("collection_is_sensitive") is collection_is_sensitive
+                )
+                if not scope_matches:
+                    result.success = False
+                    result.metadata["error_code"] = "checkpoint_scope_mismatch"
+                    return result
+                saved_tools = state.get("allowed_tools")
+                if saved_tools is not None and saved_tools != sorted(
+                    self._tool_policy.allowed_tools
+                ):
+                    result.success = False
+                    result.metadata["error_code"] = "checkpoint_tool_policy_changed"
+                    return result
+                if state.get("query") != query:
+                    # A new conversational turn starts fresh; observations from
+                    # a previous question are not execution results for this one.
+                    state = None
+                    result.metadata["langgraph_checkpointing"]["new_query"] = True
 
             if state and state.get("steps"):
                 result.metadata["langgraph_checkpointing"]["resumed"] = True
@@ -400,9 +453,7 @@ class AgenticRAG:
 
                 iteration = len(steps)
                 tool_calls = len([s for s in steps if s.tool_result])
-                result.tools_used = [
-                    s.action.action for s in steps if s.tool_result
-                ]
+                result.tools_used = [s.action.action for s in steps if s.tool_result]
 
         # ------------------------------------------------------------------
         # Main ReAct loop
@@ -411,13 +462,30 @@ class AgenticRAG:
             iteration += 1
 
             # Generate next action
-            action = await self._generate_action(query, steps)
-
-            if action is None:
+            try:
+                next_action = await self._generate_action(query, steps)
+            except AgentGenerationError:
+                result.success = False
+                result.metadata["error_code"] = "agent_action_generation_failed"
                 break
+
+            if next_action is None:
+                break
+            action = next_action
 
             # Check if agent wants to finish
             if action.action.lower() in ["finish", "final answer", "answer"]:
+                if self.config.require_tool_observation and not any(
+                    step.tool_result is not None and step.tool_result.success for step in steps
+                ):
+                    steps.append(
+                        AgentStep(
+                            action=action,
+                            observation="Finish rejected: this task requires a successful tool observation. "
+                            "Choose an available tool and supply its input before answering.",
+                        )
+                    )
+                    continue
                 result.answer = action.action_input
                 break
 
@@ -425,6 +493,7 @@ class AgenticRAG:
             context = ToolPolicyContext(
                 tenant_id=tenant_id,
                 collection=collection,
+                subject_id=resolved_subject_id,
                 collection_is_sensitive=collection_is_sensitive,
             )
             decision = self._tool_policy.evaluate(
@@ -447,10 +516,12 @@ class AgenticRAG:
                         error=decision.reason,
                     )
                     observation = f"Tool error: {decision.reason}"
-                    result.metadata["tool_audit"].append({
-                        "outcome": "denied",
-                        "policy_decision": decision.to_dict(),
-                    })
+                    result.metadata["tool_audit"].append(
+                        {
+                            "outcome": "denied",
+                            "policy_decision": decision.to_dict(),
+                        }
+                    )
                 else:
                     tool = self.tools[action.action.lower()]
                     tool_result = None
@@ -465,33 +536,29 @@ class AgenticRAG:
                         # Output size truncation
                         if tool_result.success:
                             result_str = (
-                                str(tool_result.result)
-                                if tool_result.result is not None
-                                else ""
+                                str(tool_result.result) if tool_result.result is not None else ""
                             )
                             max_chars = decision.limits.max_output_chars
                             if len(result_str) > max_chars:
-                                truncated = (
-                                    result_str[:max_chars] + "...[truncated]"
-                                )
+                                truncated = result_str[:max_chars] + "...[truncated]"
                                 observation = truncated
                                 tool_result.metadata["output_truncated"] = True
                             else:
-                                observation = self._format_result(
-                                    tool_result.result
-                                )
+                                observation = self._format_result(tool_result.result)
                         else:
                             observation = f"Tool error: {tool_result.error}"
 
-                        result.metadata["tool_audit"].append({
-                            "outcome": "executed",
-                            "policy_decision": decision.to_dict(),
-                            "output_truncated": tool_result.metadata.get(
-                                "output_truncated", False
-                            ),
-                        })
+                        result.metadata["tool_audit"].append(
+                            {
+                                "outcome": "executed",
+                                "policy_decision": decision.to_dict(),
+                                "output_truncated": tool_result.metadata.get(
+                                    "output_truncated", False
+                                ),
+                            }
+                        )
 
-                    except asyncio.TimeoutError:
+                    except TimeoutError:
                         tool_calls += 1
                         tool_result = ToolResult(
                             tool_name=action.action,
@@ -501,10 +568,12 @@ class AgenticRAG:
                         )
                         observation = "Tool error: tool_timeout_exceeded"
                         result.tools_used.append(action.action)
-                        result.metadata["tool_audit"].append({
-                            "outcome": "timeout",
-                            "policy_decision": decision.to_dict(),
-                        })
+                        result.metadata["tool_audit"].append(
+                            {
+                                "outcome": "timeout",
+                                "policy_decision": decision.to_dict(),
+                            }
+                        )
 
                         # Save checkpoint on timeout
                         step = AgentStep(
@@ -513,14 +582,8 @@ class AgenticRAG:
                             tool_result=tool_result,
                         )
                         steps.append(step)
-                        if (
-                            checkpointing_enabled
-                            and self._checkpoint_store
-                            and thread_id
-                        ):
-                            await self._save_checkpoint(
-                                thread_id, tenant_id, steps, result, query
-                            )
+                        if checkpointing_enabled and self._checkpoint_store and thread_id:
+                            await self._save_checkpoint(thread_id, tenant_id, steps, result, query)
                         continue
             else:
                 observation = f"Unknown action: {action.action}"
@@ -553,16 +616,23 @@ class AgenticRAG:
                 and thread_id
                 and tool_result is not None
             ):
-                await self._save_checkpoint(
-                    thread_id, tenant_id, steps, result, query
-                )
+                await self._save_checkpoint(thread_id, tenant_id, steps, result, query)
 
         result.steps = steps
         result.total_iterations = iteration
+        if self.config.require_tool_observation and not any(
+            step.tool_result is not None and step.tool_result.success for step in steps
+        ):
+            result.success = False
+            result.metadata["error_code"] = "required_tool_observation_missing"
 
         # If no explicit answer, generate one from observations
-        if not result.answer:
-            result.answer = await self._generate_final_answer(query, steps)
+        if not result.answer and result.success:
+            try:
+                result.answer = await self._generate_final_answer(query, steps)
+            except AgentGenerationError:
+                result.success = False
+                result.metadata["error_code"] = "agent_answer_generation_failed"
 
         # Final on_event
         if on_event:
@@ -579,9 +649,7 @@ class AgenticRAG:
 
         # Final checkpoint save
         if checkpointing_enabled and self._checkpoint_store and thread_id:
-            await self._save_checkpoint(
-                thread_id, tenant_id, steps, result, query, reason="final"
-            )
+            await self._save_checkpoint(thread_id, tenant_id, steps, result, query, reason="final")
 
         return result
 
@@ -589,7 +657,7 @@ class AgenticRAG:
         self,
         thread_id: str,
         tenant_id: str,
-        steps: List[AgentStep],
+        steps: list[AgentStep],
         result: AgenticRAGResult,
         query: str,
         *,
@@ -622,6 +690,10 @@ class AgenticRAG:
         state = {
             "thread_id": thread_id,
             "tenant_id": tenant_id,
+            "collection": result.metadata.get("collection", "general"),
+            "subject_id": result.metadata.get("subject_id", "anonymous"),
+            "collection_is_sensitive": bool(result.metadata.get("collection_is_sensitive", False)),
+            "allowed_tools": sorted(self._tool_policy.allowed_tools),
             "steps": serialized_steps,
             "answer": result.answer,
             "query": query,
@@ -645,7 +717,7 @@ class AgenticRAG:
                     thread_id, state
                 )
             except Exception:
-                pass
+                raise RuntimeError("checkpoint persistence failed") from None
 
     async def chat(
         self,
@@ -680,9 +752,7 @@ class AgenticRAG:
         self._chat_history = ""  # type: ignore[assignment]
         return result
 
-    async def run_events(
-        self, query: str, **kwargs: Any
-    ) -> AsyncGenerator[AgentEvent, None]:
+    async def run_events(self, query: str, **kwargs: Any) -> AsyncGenerator[AgentEvent, None]:
         """
         Stream AgentEvents as an async generator.
 
@@ -711,14 +781,13 @@ class AgenticRAG:
     async def _generate_action(
         self,
         query: str,
-        steps: List[AgentStep],
-    ) -> Optional[AgentAction]:
+        steps: list[AgentStep],
+    ) -> AgentAction | None:
         """Generate next action using LLM."""
         # Build prompt
-        tool_descriptions = "\n".join([
-            f"- {name}: {tool.description}"
-            for name, tool in self.tools.items()
-        ])
+        tool_descriptions = "\n".join(
+            [f"- {name}: {tool.description}" for name, tool in self.tools.items()]
+        )
 
         history = ""
         for step in steps:
@@ -749,12 +818,14 @@ Action Input: [input to the tool or final answer]
 
         try:
             response = await self.llm_fn(prompt)
+            if not isinstance(response, str) or not response.strip():
+                raise ValueError("Empty or invalid LLM action response")
             return self._parse_action(response)
         except Exception as e:
-            logger.error(f"Action generation failed: {e}")
-            return None
+            logger.error("Action generation failed: %s", type(e).__name__)
+            raise AgentGenerationError("Action generation failed") from e
 
-    def _parse_action(self, response: str) -> Optional[AgentAction]:
+    def _parse_action(self, response: str) -> AgentAction | None:
         """Parse LLM response into action (text, JSON, or XML)."""
         import json
         import re
@@ -784,18 +855,10 @@ Action Input: [input to the tool or final answer]
 
         # --- XML format ---
         if stripped.startswith("<"):
-            thought_xml = re.search(
-                r"<thought>(.*?)</thought>", response, re.DOTALL
-            )
-            final_answer_xml = re.search(
-                r"<final_answer>(.*?)</final_answer>", response, re.DOTALL
-            )
-            action_xml = re.search(
-                r"<action>(.*?)</action>", response, re.DOTALL
-            )
-            input_xml = re.search(
-                r"<action_input>(.*?)</action_input>", response, re.DOTALL
-            )
+            thought_xml = re.search(r"<thought>(.*?)</thought>", response, re.DOTALL)
+            final_answer_xml = re.search(r"<final_answer>(.*?)</final_answer>", response, re.DOTALL)
+            action_xml = re.search(r"<action>(.*?)</action>", response, re.DOTALL)
+            input_xml = re.search(r"<action_input>(.*?)</action_input>", response, re.DOTALL)
 
             thought = thought_xml.group(1).strip() if thought_xml else ""
             if final_answer_xml:
@@ -808,44 +871,28 @@ Action Input: [input to the tool or final answer]
                 return AgentAction(
                     thought=thought,
                     action=action_xml.group(1).strip(),
-                    action_input=(
-                        input_xml.group(1).strip() if input_xml else ""
-                    ),
+                    action_input=(input_xml.group(1).strip() if input_xml else ""),
                 )
 
         # --- Text format ---
         # Final Answer detection (before generic Action)
-        final_match = re.search(
-            r"Final Answer:\s*(.+?)$", response, re.DOTALL
-        )
+        final_match = re.search(r"Final Answer:\s*(.+?)$", response, re.DOTALL)
         if final_match:
-            thought_match = re.search(
-                r"Thought:\s*(.+?)(?=Action:|$)", response, re.DOTALL
-            )
-            thought = (
-                thought_match.group(1).strip() if thought_match else ""
-            )
+            thought_match = re.search(r"Thought:\s*(.+?)(?=Action:|$)", response, re.DOTALL)
+            thought = thought_match.group(1).strip() if thought_match else ""
             return AgentAction(
                 thought=thought,
                 action="finish",
                 action_input=final_match.group(1).strip(),
             )
 
-        thought_match = re.search(
-            r"Thought:\s*(.+?)(?=Action:|$)", response, re.DOTALL
-        )
-        action_match = re.search(
-            r"Action:\s*(.+?)(?=Action Input:|$)", response, re.DOTALL
-        )
-        input_match = re.search(
-            r"Action Input:\s*(.+?)$", response, re.DOTALL
-        )
+        thought_match = re.search(r"Thought:\s*(.+?)(?=Action:|$)", response, re.DOTALL)
+        action_match = re.search(r"Action:\s*(.+?)(?=Action Input:|$)", response, re.DOTALL)
+        input_match = re.search(r"Action Input:\s*(.+?)$", response, re.DOTALL)
 
         thought = thought_match.group(1).strip() if thought_match else ""
         action = action_match.group(1).strip() if action_match else "finish"
-        action_input = (
-            input_match.group(1).strip() if input_match else response
-        )
+        action_input = input_match.group(1).strip() if input_match else response
 
         return AgentAction(
             thought=thought,
@@ -861,24 +908,20 @@ Action Input: [input to the tool or final answer]
             # Format list of results
             formatted = []
             for i, item in enumerate(result[:5]):  # Limit to 5
-                if hasattr(item, 'text'):
-                    formatted.append(f"[{i+1}] {item.text[:200]}")
+                if hasattr(item, "text"):
+                    formatted.append(f"[{i + 1}] {item.text[:200]}")
                 else:
-                    formatted.append(f"[{i+1}] {str(item)[:200]}")
+                    formatted.append(f"[{i + 1}] {str(item)[:200]}")
             return "\n".join(formatted)
         return str(result)[:500]
 
     async def _generate_final_answer(
         self,
         query: str,
-        steps: List[AgentStep],
+        steps: list[AgentStep],
     ) -> str:
         """Generate final answer from observations."""
-        observations = "\n".join([
-            f"- {step.observation}"
-            for step in steps
-            if step.observation
-        ])
+        observations = "\n".join([f"- {step.observation}" for step in steps if step.observation])
 
         prompt = f"""Based on the following observations, provide a comprehensive answer to the question.
 
@@ -890,10 +933,13 @@ Observations:
 Answer:"""
 
         try:
-            return await self.llm_fn(prompt)
+            answer = await self.llm_fn(prompt)
+            if not isinstance(answer, str) or not answer.strip():
+                raise ValueError("Empty or invalid LLM answer response")
+            return answer
         except Exception as e:
-            logger.error(f"Final answer generation failed: {e}")
-            return "Unable to generate an answer."
+            logger.error("Final answer generation failed: %s", type(e).__name__)
+            raise AgentGenerationError("Answer generation failed") from e
 
 
 class StreamingRAG:
@@ -919,7 +965,7 @@ class StreamingRAG:
         self,
         retrieve_fn: Callable,
         generate_fn: Callable,
-        stream_fn: Optional[Callable] = None,
+        stream_fn: Callable | None = None,
     ):
         """Initialize Streaming RAG."""
         self.retrieve = retrieve_fn
@@ -976,15 +1022,15 @@ Answer:"""
             except Exception as e:
                 yield f"[Error generating response: {e}]"
 
-    def _build_context(self, documents: List[Any]) -> str:
+    def _build_context(self, documents: list[Any]) -> str:
         """Build context from documents."""
         if not documents:
             return "No relevant documents found."
 
         parts = []
         for i, doc in enumerate(documents[:5]):
-            text = getattr(doc, 'text', str(doc))
-            parts.append(f"[{i+1}] {text[:400]}")
+            text = getattr(doc, "text", str(doc))
+            parts.append(f"[{i + 1}] {text[:400]}")
 
         return "\n\n".join(parts)
 
@@ -992,7 +1038,7 @@ Answer:"""
         self,
         query: str,
         top_k: int = 5,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Non-streaming retrieve and generate.
 
@@ -1018,10 +1064,10 @@ Answer:"""
         response = await self.generate(prompt)
 
         return {
-            'query': query,
-            'response': response,
-            'documents': documents,
-            'context': context,
+            "query": query,
+            "response": response,
+            "documents": documents,
+            "context": context,
         }
 
 
@@ -1040,10 +1086,10 @@ class RAGOrchestrator:
 
     def __init__(
         self,
-        simple_rag: Optional[Callable] = None,
-        agentic_rag: Optional[AgenticRAG] = None,
-        streaming_rag: Optional[StreamingRAG] = None,
-        classify_fn: Optional[Callable] = None,
+        simple_rag: Callable | None = None,
+        agentic_rag: AgenticRAG | None = None,
+        streaming_rag: StreamingRAG | None = None,
+        classify_fn: Callable | None = None,
     ):
         """Initialize orchestrator."""
         self.simple_rag = simple_rag
@@ -1054,7 +1100,7 @@ class RAGOrchestrator:
     async def run(
         self,
         query: str,
-        strategy: Optional[str] = None,
+        strategy: str | None = None,
         stream: bool = False,
     ):
         """
@@ -1087,17 +1133,18 @@ class RAGOrchestrator:
     async def _select_strategy(self, query: str) -> str:
         """Select strategy based on query complexity."""
         if self.classify:
-            return await self.classify(query)
+            strategy = await self.classify(query)
+            return str(strategy)
 
         # Simple heuristics
         query_lower = query.lower()
 
         # Complex queries benefit from agentic
-        if any(w in query_lower for w in ['compare', 'analyze', 'calculate', 'find all']):
+        if any(w in query_lower for w in ["compare", "analyze", "calculate", "find all"]):
             return "agentic"
 
         # Simple queries use basic retrieval
-        if any(w in query_lower for w in ['what is', 'who is', 'define']):
+        if any(w in query_lower for w in ["what is", "who is", "define"]):
             return "simple"
 
         return "simple"

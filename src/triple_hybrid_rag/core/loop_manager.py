@@ -172,7 +172,7 @@ class LoopManager:
                     timeout=interval,
                 )
                 break
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 continue
 
     @property

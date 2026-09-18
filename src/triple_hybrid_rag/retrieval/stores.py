@@ -19,9 +19,10 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 import asyncpg
 
-from triple_hybrid_rag.capabilities import GateStatus, resolve_capability
+from triple_hybrid_rag.capabilities import GateEvidenceValue, resolve_capability
 from triple_hybrid_rag.config import RAGConfig, get_settings
 from triple_hybrid_rag.contracts import EmbeddingArtifact
+from triple_hybrid_rag.evaluation.gate_binding import EvalGateBinding
 from triple_hybrid_rag.types import Modality, SearchChannel, SearchResult
 
 logger = logging.getLogger(__name__)
@@ -258,16 +259,20 @@ class BM25LexicalStore:
         *,
         documents: Sequence[SearchResult | Mapping[str, Any]] = (),
         config: RAGConfig | None = None,
-        eval_gate_status: Mapping[str, GateStatus | str] | None = None,
+        eval_gate_status: Mapping[str, GateEvidenceValue] | None = None,
         bm25_factory: Any | None = None,
+        eval_gate_binding: EvalGateBinding | None = None,
     ) -> None:
         self.config = config or get_settings()
         self.eval_gate_status = eval_gate_status
         self._bm25_factory = bm25_factory
+        self.eval_gate_binding = eval_gate_binding
         self._documents = [_bm25_document(document) for document in documents]
         self._ranker: Any | None = None
 
-    async def replace_documents(self, documents: Sequence[SearchResult | Mapping[str, Any]]) -> None:
+    async def replace_documents(
+        self, documents: Sequence[SearchResult | Mapping[str, Any]]
+    ) -> None:
         """Replace the in-memory BM25 corpus used by subsequent searches."""
 
         self._documents = [_bm25_document(document) for document in documents]
@@ -294,6 +299,7 @@ class BM25LexicalStore:
             "bm25",
             config=self.config,
             eval_gate_status=self.eval_gate_status,
+            eval_gate_binding=self.eval_gate_binding,
         )
         if not resolution.enabled:
             logger.info(
@@ -337,7 +343,9 @@ class BM25LexicalStore:
         try:
             self._ranker = factory([document.tokens for document in self._documents])
         except Exception as exc:
-            logger.error("BM25 index creation failed; falling back to empty results: %s", _safe_error(exc))
+            logger.error(
+                "BM25 index creation failed; falling back to empty results: %s", _safe_error(exc)
+            )
             self._ranker = None
         return self._ranker
 

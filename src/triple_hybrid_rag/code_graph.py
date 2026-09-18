@@ -223,12 +223,12 @@ class AsyncPGCodeGraphStore:
                             language, parse_status, content_hash, size_bytes, metadata
                         )
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb)
-                        ON CONFLICT (file_id) DO UPDATE SET
+                        ON CONFLICT (tenant_id, file_id) DO UPDATE SET
                             parse_status = EXCLUDED.parse_status,
                             content_hash = EXCLUDED.content_hash,
                             size_bytes = EXCLUDED.size_bytes,
                             metadata = EXCLUDED.metadata,
-                            updated_at = TIMEZONE('utc', NOW())
+                            updated_at = CURRENT_TIMESTAMP
                         """,
                         file_record.file_id,
                         file_record.tenant_id,
@@ -248,7 +248,7 @@ class AsyncPGCodeGraphStore:
                             module_id, tenant_id, file_id, module_name, metadata
                         )
                         VALUES ($1, $2, $3, $4, $5::jsonb)
-                        ON CONFLICT (module_id) DO UPDATE SET metadata = EXCLUDED.metadata
+                        ON CONFLICT (tenant_id, module_id) DO UPDATE SET metadata = EXCLUDED.metadata
                         """,
                         module_record.module_id,
                         module_record.tenant_id,
@@ -264,7 +264,7 @@ class AsyncPGCodeGraphStore:
                             qualified_name, symbol_kind, start_line, end_line, metadata
                         )
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb)
-                        ON CONFLICT (symbol_id) DO UPDATE SET metadata = EXCLUDED.metadata
+                        ON CONFLICT (tenant_id, symbol_id) DO UPDATE SET metadata = EXCLUDED.metadata
                         """,
                         symbol_record.symbol_id,
                         symbol_record.tenant_id,
@@ -285,7 +285,7 @@ class AsyncPGCodeGraphStore:
                             source_node_id, target_node_type, target_node_id, confidence, metadata
                         )
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb)
-                        ON CONFLICT (edge_id) DO UPDATE SET
+                        ON CONFLICT (tenant_id, edge_id) DO UPDATE SET
                             confidence = EXCLUDED.confidence,
                             metadata = EXCLUDED.metadata
                         """,
@@ -527,7 +527,9 @@ def _build_edges(
     for module in modules:
         source_text = _decode_file_content(file_contents[module.relative_path])
         source_module_chunk = module_chunk_by_path[module.relative_path]
-        imports = _code_imports(source_text, module.module_path, file_by_path[module.relative_path].language)
+        imports = _code_imports(
+            source_text, module.module_path, file_by_path[module.relative_path].language
+        )
         for import_record in imports:
             target = _resolve_internal_module(import_record, module_by_name)
             if target is None or target.module_id == module.module_id:
@@ -637,9 +639,7 @@ def _javascript_like_imports(source_text: str, current_module: str) -> list[_Imp
                 span=_span_from_offsets(source_text, match.start(), match.end()),
             )
         )
-    for match in re.finditer(
-        r"(?m)require\(\s*['\"](?P<module>[^'\"]+)['\"]\s*\)", source_text
-    ):
+    for match in re.finditer(r"(?m)require\(\s*['\"](?P<module>[^'\"]+)['\"]\s*\)", source_text):
         module_name = match.group("module")
         imports.append(
             _ImportRecord(

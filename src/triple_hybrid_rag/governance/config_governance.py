@@ -55,11 +55,7 @@ class ConfigGovernance:
 
     def suggest(self, config: RAGConfig) -> list[str]:
         """Return actionable improvement suggestions (info-level only)."""
-        return [
-            issue.message
-            for issue in self.validate(config)
-            if issue.level == "info"
-        ]
+        return [issue.message for issue in self.validate(config) if issue.level == "info"]
 
     # ------------------------------------------------------------------
     # Internal: rule implementations
@@ -355,8 +351,7 @@ def _check_dims_store_positive(config: RAGConfig) -> ConfigIssue | None:
         return ConfigIssue(
             level="error",
             field="rag_embed_dim_store",
-            message=f"Storage embedding dimension ({config.rag_embed_dim_store}) "
-            "must be positive.",
+            message=f"Storage embedding dimension ({config.rag_embed_dim_store}) must be positive.",
         )
     return None
 

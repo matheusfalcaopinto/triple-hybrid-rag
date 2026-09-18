@@ -99,6 +99,8 @@ class WebSearchURLPolicy:
             )
         if not parsed.hostname:
             raise WebSearchSecurityError(f"{purpose} must include a hostname")
+        if parsed.username is not None or parsed.password is not None:
+            raise WebSearchSecurityError(f"{purpose} must not contain credentials")
 
         host = parsed.hostname.rstrip(".").lower()
         self._validate_host(host, purpose=purpose)
@@ -236,7 +238,9 @@ class SafeSearXNGWebSearchProvider:
         self._owns_client = http_client is None
         self.capabilities = _capabilities("searxng", requires_network=True)
         self.last_audit: WebSearchAudit | None = None
-        self.allowed_tenant_ids = frozenset(tenant_id for tenant_id in allowed_tenant_ids if tenant_id)
+        self.allowed_tenant_ids = frozenset(
+            tenant_id for tenant_id in allowed_tenant_ids if tenant_id
+        )
 
     async def search(self, query: str, *, tenant_id: str, top_k: int = 3) -> list[WebSearchResult]:
         start = time.perf_counter()
@@ -383,7 +387,9 @@ class BraveWebSearchProvider:
         self.api_key = api_key
         self.capabilities = _capabilities("brave", requires_network=True)
         self.last_audit: WebSearchAudit | None = None
-        self.allowed_tenant_ids = frozenset(tenant_id for tenant_id in allowed_tenant_ids if tenant_id)
+        self.allowed_tenant_ids = frozenset(
+            tenant_id for tenant_id in allowed_tenant_ids if tenant_id
+        )
 
     async def search(self, query: str, *, tenant_id: str, top_k: int = 3) -> list[WebSearchResult]:
         start = time.perf_counter()
@@ -625,7 +631,11 @@ class ExaWebSearchProvider(BraveWebSearchProvider):
         safe_urls = [
             validated_url
             for url in urls
-            if (validated_url := _safe_result_url(self.policy, str(url), self.capabilities.provider_name))
+            if (
+                validated_url := _safe_result_url(
+                    self.policy, str(url), self.capabilities.provider_name
+                )
+            )
             is not None
         ]
         bounded_urls = safe_urls[: self.result_cap]
@@ -651,7 +661,9 @@ class ExaWebSearchProvider(BraveWebSearchProvider):
                 headers={"Accept": "application/json", "Authorization": f"Bearer {self.api_key}"},
             )
             _raise_for_provider_status(response, provider=self.capabilities.provider_name)
-            records = self._parse_content_results(_json_mapping(response).get("results", []), tenant_id)
+            records = self._parse_content_results(
+                _json_mapping(response).get("results", []), tenant_id
+            )
             self.last_audit = WebSearchAudit(
                 provider=self.capabilities.provider_name,
                 query_hash=query_hash,
@@ -939,9 +951,7 @@ class WebSearcher:
             | None
         ) = None
 
-    async def search(
-        self, query: str, *, tenant_id: str, top_k: int = 3
-    ) -> list[WebSearchResult]:
+    async def search(self, query: str, *, tenant_id: str, top_k: int = 3) -> list[WebSearchResult]:
         """Execute a web search through the resolved provider.
 
         Args:
@@ -992,9 +1002,7 @@ class WebSearcher:
 
         if not self._config.rag_web_search_enabled:
             self._provider = DisabledWebSearchProvider()
-            logger.info(
-                "web_search provider_selected=disabled reason=rag_web_search_enabled_false"
-            )
+            logger.info("web_search provider_selected=disabled reason=rag_web_search_enabled_false")
             return self._provider
 
         provider_choice = self._config.rag_web_search_provider.strip().lower()
@@ -1008,7 +1016,9 @@ class WebSearcher:
         elif provider_choice == "searxng":
             self._provider = self._try_init_searxng(policy) or DisabledWebSearchProvider()
         else:
-            logger.warning("web_search unknown_provider=%s falling back to disabled", provider_choice)
+            logger.warning(
+                "web_search unknown_provider=%s falling back to disabled", provider_choice
+            )
             self._provider = DisabledWebSearchProvider()
 
         logger.info(
@@ -1017,7 +1027,9 @@ class WebSearcher:
         )
         return self._provider
 
-    def _auto_select(self, policy: WebSearchURLPolicy) -> (
+    def _auto_select(
+        self, policy: WebSearchURLPolicy
+    ) -> (
         BraveWebSearchProvider
         | ExaWebSearchProvider
         | SafeSearXNGWebSearchProvider
@@ -1063,9 +1075,7 @@ class WebSearcher:
             logger.warning("web_search exa_init_failed error=%s", exc)
             return None
 
-    def _try_init_searxng(
-        self, policy: WebSearchURLPolicy
-    ) -> SafeSearXNGWebSearchProvider | None:
+    def _try_init_searxng(self, policy: WebSearchURLPolicy) -> SafeSearXNGWebSearchProvider | None:
         """Attempt to initialise SearXNG provider. Returns None on failure."""
         try:
             return SafeSearXNGWebSearchProvider(

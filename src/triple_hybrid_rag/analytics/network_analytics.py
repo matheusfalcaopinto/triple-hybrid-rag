@@ -112,7 +112,11 @@ class NetworkGraph:
                     raise ValueError("edge sequences must contain exactly source and target")
                 source, target = edge
             normalized_edges.append((str(source), str(target)))
-        return cls(nodes=tuple(str(node) for node in nodes), edges=tuple(normalized_edges), directed=directed)
+        return cls(
+            nodes=tuple(str(node) for node in nodes),
+            edges=tuple(normalized_edges),
+            directed=directed,
+        )
 
     @property
     def node_count(self) -> int:
@@ -281,7 +285,9 @@ def simulate_sir(
         raise ValueError("initial_infected_count cannot exceed graph node count")
 
     rng = Random(simulation_config.seed)
-    initial_infected = tuple(sorted(rng.sample(list(graph.nodes), simulation_config.initial_infected_count)))
+    initial_infected = tuple(
+        sorted(rng.sample(list(graph.nodes), simulation_config.initial_infected_count))
+    )
     susceptible = set(graph.nodes) - set(initial_infected)
     infected = set(initial_infected)
     recovered: set[str] = set()
@@ -295,7 +301,10 @@ def simulate_sir(
         newly_recovered: set[str] = set()
         for node in sorted(infected):
             for neighbor in graph.out_neighbors(node):
-                if neighbor in susceptible and rng.random() < simulation_config.infection_probability:
+                if (
+                    neighbor in susceptible
+                    and rng.random() < simulation_config.infection_probability
+                ):
                     newly_infected.add(neighbor)
             if rng.random() < simulation_config.recovery_probability:
                 newly_recovered.add(node)
@@ -395,7 +404,9 @@ def _pagerank(
                 out_degree = len(graph.out_neighbors(predecessor))
                 if out_degree:
                     inbound_score += scores[predecessor] / out_degree
-            next_scores[node] = teleport + damping * (inbound_score + dangling_share / graph.node_count)
+            next_scores[node] = teleport + damping * (
+                inbound_score + dangling_share / graph.node_count
+            )
         next_scores = _normalize(next_scores)
         if _l1_delta(scores, next_scores) < tolerance:
             return next_scores, iteration
@@ -451,6 +462,55 @@ def _rounded_mapping(values: Mapping[str, float]) -> dict[str, float]:
 
 def _rounded(value: float) -> float:
     return round(float(value), 10)
+
+
+class NetworkCentrality:
+    """Compatibility facade for centrality and SIR network analytics."""
+
+    def __init__(
+        self,
+        graph: NetworkGraph,
+        sir_config: SIRSimulationConfig | None = None,
+        *,
+        enabled: bool = True,
+    ) -> None:
+        self.graph = graph
+        self.sir_config = sir_config or SIRSimulationConfig()
+        self.enabled = enabled
+
+    def betweenness(self) -> dict[str, float]:
+        if not self.enabled:
+            return {}
+        return compute_centrality(self.graph).betweenness
+
+    def eigenvector(self) -> dict[str, float]:
+        if not self.enabled:
+            return {}
+        return compute_centrality(self.graph).eigenvector
+
+    def pagerank(self) -> dict[str, float]:
+        if not self.enabled:
+            return {}
+        return compute_centrality(self.graph).pagerank
+
+    def sir_contagion(self) -> dict[str, Any]:
+        if not self.enabled:
+            return self._degraded()
+        return simulate_sir(self.graph, self.sir_config).to_record()
+
+    def compute_all_centrality(self) -> dict[str, Any]:
+        if not self.enabled:
+            return self._degraded()
+        return compute_centrality(self.graph).to_record()
+
+    def run_full_analysis(self) -> dict[str, Any]:
+        if not self.enabled:
+            return self._degraded()
+        return run_network_analytics(self.graph, self.sir_config).to_record()
+
+    @staticmethod
+    def _degraded() -> dict[str, Any]:
+        return {"status": "degraded", "empty": True, "external_services_used": False}
 
 
 class GraphEventType(Enum):

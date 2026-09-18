@@ -78,16 +78,21 @@ def run_governance_command(
 
     return GovernanceReport(
         command=command,
-        status="pass",
+        status="error",
         tenant=tenant,
         collection=collection,
         summary={
-            "passed": True,
-            "finding_count": 0,
-            "message": "governance framework placeholder; command checks not implemented yet",
+            "passed": False,
+            "finding_count": 1,
+            "message": "governance command has no dispatcher implementation",
         },
+        findings=[],
         dependencies=[],
-        metadata={"framework_version": "governance.v1", "read_only": True},
+        metadata={
+            "framework_version": "governance.v1",
+            "read_only": True,
+            "missing_dispatcher": command,
+        },
     )
 
 

@@ -8,6 +8,7 @@ add, remove, list, and query helpers.
 from __future__ import annotations
 
 import logging
+from inspect import isawaitable
 from typing import Literal, cast
 
 import asyncpg
@@ -159,24 +160,31 @@ class MembershipService:
             ValueError: If removing the last owner of the tenant.
         """
         async with self._pool.acquire() as conn:
-            async with conn.transaction():
+            transaction = conn.transaction()
+            if isawaitable(transaction):
+                transaction = await transaction
+            async with transaction:
                 # Owner check — runs inside the transaction alongside the DELETE
                 # to prevent TOCTOU race between the auth check and removal.
-                role = await conn.fetchval(
+                actor_row = await conn.fetchrow(
                     "SELECT role FROM rag_user_tenant_memberships "
                     "WHERE user_id = $1::uuid AND tenant_id = $2",
                     removed_by_user_id,
                     tenant_id,
                 )
+                role = actor_row["role"] if actor_row is not None else None
                 if role != "owner" and removed_by_user_id != user_id:
                     raise PermissionError(f"Only owners can remove members in tenant {tenant_id!r}")
 
-                target_role = await conn.fetchval(
-                    "SELECT role FROM rag_user_tenant_memberships "
-                    "WHERE user_id = $1::uuid AND tenant_id = $2",
-                    user_id,
-                    tenant_id,
-                )
+                target_row = actor_row
+                if removed_by_user_id != user_id:
+                    target_row = await conn.fetchrow(
+                        "SELECT role FROM rag_user_tenant_memberships "
+                        "WHERE user_id = $1::uuid AND tenant_id = $2",
+                        user_id,
+                        tenant_id,
+                    )
+                target_role = target_row["role"] if target_row is not None else None
 
                 if target_role == "owner":
                     owner_count = await conn.fetchval(

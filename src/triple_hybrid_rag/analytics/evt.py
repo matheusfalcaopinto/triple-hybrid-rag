@@ -130,9 +130,9 @@ class EVTTailRiskResult:
         if abs(self.fit.shape) < GPD_SHAPE_EPSILON:
             exceedance_level = self.fit.scale * log(scaled_period)
         else:
-            exceedance_level = float((self.fit.scale / self.fit.shape) * (
-                scaled_period**self.fit.shape - 1.0
-            ))
+            exceedance_level = float(
+                (self.fit.scale / self.fit.shape) * (scaled_period**self.fit.shape - 1.0)
+            )
         return self.config.threshold + exceedance_level
 
     @property
@@ -196,7 +196,9 @@ def analyze_tail_risk(config: EVTTailRiskConfig) -> EVTTailRiskResult:
     """Run peaks-over-threshold EVT tail-risk analysis."""
 
     samples = np.asarray(config.samples, dtype=np.float64)
-    exceedances = np.asarray(samples[samples > config.threshold] - config.threshold, dtype=np.float64)
+    exceedances = np.asarray(
+        samples[samples > config.threshold] - config.threshold, dtype=np.float64
+    )
     fit = fit_gpd(exceedances)
     return EVTTailRiskResult(config=config, exceedances=exceedances, fit=fit)
 
@@ -220,7 +222,9 @@ def run_evt_tail_risk(
     )
 
 
-def _as_float_array(values: Sequence[float] | npt.NDArray[np.float64], name: str) -> npt.NDArray[np.float64]:
+def _as_float_array(
+    values: Sequence[float] | npt.NDArray[np.float64], name: str
+) -> npt.NDArray[np.float64]:
     if isinstance(values, np.ndarray):
         array = np.asarray(values, dtype=np.float64)
     else:
@@ -265,3 +269,109 @@ def _period_key(period: float) -> str:
 
 def _rounded(value: float) -> float:
     return round(float(value), 10)
+
+
+@dataclass(frozen=True)
+class GeneralizedParetoDistribution:
+    """Compatibility wrapper for enhanced peaks-over-threshold GPD analytics."""
+
+    result: EVTTailRiskResult
+
+    @classmethod
+    def fit_from_samples(
+        cls,
+        samples: Sequence[float],
+        *,
+        threshold_quantile: float = 0.9,
+        min_exceedances: int = DEFAULT_MIN_EXCEEDANCES,
+        return_periods: Sequence[float] = (10.0, 25.0, 50.0, 100.0),
+    ) -> GeneralizedParetoDistribution:
+        values = _as_float_array(samples, "samples")
+        if not 0.0 < float(threshold_quantile) < 1.0:
+            raise ValueError("threshold_quantile must be between 0.0 and 1.0")
+
+        quantile = float(threshold_quantile)
+        threshold = float(np.quantile(values, quantile))
+        exceedance_count = int(np.sum(values > threshold))
+        while exceedance_count < min_exceedances and quantile > 0.0:
+            quantile = max(0.0, quantile - 0.05)
+            threshold = float(np.quantile(values, quantile))
+            exceedance_count = int(np.sum(values > threshold))
+            if quantile == 0.0:
+                break
+        if exceedance_count < min_exceedances:
+            raise ValueError(
+                f"Insufficient exceedances for GPD fit: required {min_exceedances}, found {exceedance_count}"
+            )
+        return cls(
+            run_evt_tail_risk(
+                values.tolist(),
+                threshold,
+                return_periods=return_periods,
+                min_exceedances=min_exceedances,
+            )
+        )
+
+    @property
+    def sample_count(self) -> int:
+        return self.result.sample_count
+
+    @property
+    def exceedance_count(self) -> int:
+        return self.result.exceedance_count
+
+    @property
+    def threshold(self) -> float:
+        return self.result.config.threshold
+
+    @property
+    def exceedance_rate(self) -> float:
+        return self.result.exceedance_rate
+
+    @property
+    def return_levels(self) -> dict[str, float]:
+        return self.result.return_levels
+
+    def return_level(self, period: float) -> float:
+        return self.result.return_level(period)
+
+    def black_swan_probability(self, level: float | None = None) -> float:
+        cutoff = float(level) if level is not None else self.return_level(100.0)
+        if cutoff <= self.threshold:
+            return min(1.0, self.exceedance_rate)
+        exceedance = cutoff - self.threshold
+        fit = self.result.fit
+        if abs(fit.shape) < GPD_SHAPE_EPSILON:
+            conditional_tail = np.exp(-exceedance / fit.scale)
+        else:
+            base = 1.0 + fit.shape * exceedance / fit.scale
+            conditional_tail = 0.0 if base <= 0.0 else base ** (-1.0 / fit.shape)
+        return max(0.0, min(1.0, float(self.exceedance_rate * conditional_tail)))
+
+    def tail_var(self, probability: float) -> float:
+        if not 0.0 < float(probability) < 1.0:
+            raise ValueError("probability must be between 0.0 and 1.0")
+        conditional_probability = max(0.0, 1.0 - (1.0 - float(probability)) / self.exceedance_rate)
+        conditional_probability = min(1.0 - GPD_SHAPE_EPSILON, conditional_probability)
+        return self.threshold + self.result.fit.quantile(conditional_probability)
+
+    def to_record(self) -> dict[str, object]:
+        record = self.result.to_record()
+        record["model"] = "enhanced_peaks_over_threshold_gpd"
+        record["black_swan_probability"] = _rounded(self.black_swan_probability())
+        record["tail_var_95"] = _rounded(self.tail_var(0.95))
+        record["tail_var_99"] = _rounded(self.tail_var(0.99))
+        return record
+
+
+def run_enhanced_evt_tail_risk(
+    samples: Sequence[float],
+    *,
+    threshold_quantile: float = 0.9,
+    min_exceedances: int = DEFAULT_MIN_EXCEEDANCES,
+) -> GeneralizedParetoDistribution:
+    return GeneralizedParetoDistribution.fit_from_samples(
+        samples,
+        threshold_quantile=threshold_quantile,
+        min_exceedances=min_exceedances,
+    )

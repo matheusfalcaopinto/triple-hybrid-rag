@@ -90,11 +90,7 @@ class InMemoryDisputeRegistry:
 
     async def list_disputed(self, tenant_id: str) -> list[DisputedFact]:
         """Return all disputed facts for a tenant."""
-        return [
-            fact
-            for fact in self._disputed_facts.values()
-            if fact.tenant_id == tenant_id
-        ]
+        return [fact for fact in self._disputed_facts.values() if fact.tenant_id == tenant_id]
 
     async def remove_resolved(self, fact_id: str) -> bool:
         """Remove a disputed fact once the underlying conflict is resolved."""

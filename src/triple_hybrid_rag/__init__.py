@@ -26,20 +26,36 @@ __author__ = "Triple-Hybrid-RAG Team"
 
 # Core exports
 from triple_hybrid_rag.config import RAGConfig, get_settings
-from triple_hybrid_rag.rag import RAG
+from triple_hybrid_rag.core import EntityRelationExtractor, GraphEntityStore
+from triple_hybrid_rag.session_backends import (
+    SessionBackendConfigurationError,
+    SessionRecord,
+    SessionStoreProtocol,
+    SQLiteSessionStore,
+    SupabaseSessionStore,
+    create_session_store,
+)
 
 # Type exports
 from triple_hybrid_rag.types import (
-    Document,
-    ParentChunk,
     ChildChunk,
+    Document,
     Entity,
-    Relation,
-    SearchResult,
-    RetrievalResult,
+    ParentChunk,
     QueryPlan,
+    Relation,
+    RetrievalResult,
+    SearchResult,
 )
-from triple_hybrid_rag.core import EntityRelationExtractor, GraphEntityStore
+
+
+def __getattr__(name: str):
+    if name == "RAG":
+        from triple_hybrid_rag.rag import RAG
+
+        return RAG
+    raise AttributeError(name)
+
 
 __all__ = [
     # Version
@@ -59,4 +75,10 @@ __all__ = [
     "QueryPlan",
     "EntityRelationExtractor",
     "GraphEntityStore",
+    "SessionBackendConfigurationError",
+    "SessionRecord",
+    "SessionStoreProtocol",
+    "SQLiteSessionStore",
+    "SupabaseSessionStore",
+    "create_session_store",
 ]

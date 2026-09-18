@@ -14,13 +14,14 @@ from triple_hybrid_rag.config import RAGConfig, get_settings
 
 MCP_CONTRACT_VERSION = "thr-mcp-readonly/v1"
 MCP_SDK_DECISION = (
-    "dependency-free contract for Task 35; a future implementation may use the official "
-    "Python MCP SDK only after package/license review"
+    "Dependency-free tool contracts with optional official MIT Python MCP SDK v1 transports; "
+    "install the mcp extra and explicitly enable the selected transport."
 )
 
 APPROVED_MCP_TOOL_NAMES: tuple[str, ...] = (
     "thr_query",
     "thr_get_chunk",
+    "thr_get_chunk_image",
     "thr_multi_get",
     "thr_graph_neighbors",
     "thr_schema_validate",
@@ -62,6 +63,7 @@ class MCPContractCaps:
 
     max_top_k: int
     max_chunk_bytes: int
+    max_image_bytes: int
     max_multi_get_count: int
     max_graph_depth: int
     max_graph_nodes: int
@@ -75,6 +77,7 @@ class MCPContractCaps:
         return {
             "max_top_k": self.max_top_k,
             "max_chunk_bytes": self.max_chunk_bytes,
+            "max_image_bytes": self.max_image_bytes,
             "max_multi_get_count": self.max_multi_get_count,
             "max_graph_depth": self.max_graph_depth,
             "max_graph_nodes": self.max_graph_nodes,
@@ -183,6 +186,7 @@ def get_mcp_limits(config: RAGConfig | None = None) -> MCPContractCaps:
     return MCPContractCaps(
         max_top_k=settings.rag_mcp_max_top_k,
         max_chunk_bytes=settings.rag_mcp_max_chunk_bytes,
+        max_image_bytes=settings.rag_mcp_max_image_bytes,
         max_multi_get_count=settings.rag_mcp_max_multi_get_count,
         max_graph_depth=settings.rag_mcp_max_graph_depth,
         max_graph_nodes=settings.rag_mcp_max_graph_nodes,
@@ -270,8 +274,32 @@ def _build_tool_contracts(caps: dict[str, int]) -> list[MCPToolContract]:
     chunk_ref: JsonSchema = {
         "type": "string",
         "minLength": 1,
-        "description": "Tenant-scoped chunk ID.",
+        "description": "Tenant-scoped public chunk ID. Query results may also include evidence_chunk_id when the readable evidence chunk differs from the public parent chunk reference.",
     }
+    optional_chunk_scope: dict[str, JsonSchema] = {
+        "evidence_chunk_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional readable evidence child chunk ID returned by thr_query metadata expansion.",
+        },
+        "occurrence_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional occurrence scope. When omitted and a scoped chunk matches multiple occurrences, top-level occurrence fields remain null and all matching occurrences are returned.",
+        },
+        "document_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional document scope checked against tenant-owned provenance rows.",
+        },
+        "collection": {
+            "type": "string",
+            "description": "Optional collection scope checked through persisted tenant document membership.",
+        },
+    }
+    chunk_ref_object: JsonSchema = _object_schema(
+        {"chunk_id": chunk_ref, **optional_chunk_scope}, required=("chunk_id",)
+    )
     common_optional_tenant: dict[str, JsonSchema] = {"tenant_id": _tenant_scope_property()}
     collection: dict[str, JsonSchema] = {
         "collection": {
@@ -307,6 +335,13 @@ def _build_tool_contracts(caps: dict[str, int]) -> list[MCPToolContract]:
                         "items": _object_schema(
                             {
                                 "chunk_id": {"type": "string"},
+                                "evidence_chunk_id": {
+                                    "type": ["string", "null"],
+                                    "description": "Readable evidence child chunk ID when chunk_id is an expanded parent reference.",
+                                },
+                                "document_id": {"type": ["string", "null"]},
+                                "occurrence_id": {"type": ["string", "null"]},
+                                "parent_id": {"type": ["string", "null"]},
                                 "score": {"type": "number"},
                                 "source_channel": {"type": "string"},
                                 "document_content": text_output,
@@ -327,12 +362,29 @@ def _build_tool_contracts(caps: dict[str, int]) -> list[MCPToolContract]:
             input_schema=_object_schema(
                 {
                     "chunk_id": chunk_ref,
+                    **optional_chunk_scope,
                     "max_bytes": _max_bytes_property(caps),
                     **common_optional_tenant,
                 },
                 required=("chunk_id",),
             ),
             output_schema=_chunk_output_schema(text_output),
+            limits=caps,
+        ),
+        MCPToolContract(
+            name="thr_get_chunk_image",
+            description="Return one tenant-scoped chunk image as bounded base64 with explicit MIME type.",
+            canonical_surface="canonical read-only provenance image lookup",
+            input_schema=_object_schema(
+                {
+                    "chunk_id": chunk_ref,
+                    **optional_chunk_scope,
+                    "max_bytes": _max_image_bytes_property(caps),
+                    **common_optional_tenant,
+                },
+                required=("chunk_id",),
+            ),
+            output_schema=_image_output_schema(),
             limits=caps,
         ),
         MCPToolContract(
@@ -346,16 +398,29 @@ def _build_tool_contracts(caps: dict[str, int]) -> list[MCPToolContract]:
                         "items": chunk_ref,
                         "minItems": 1,
                         "maxItems": caps["max_multi_get_count"],
+                        "description": "Legacy list of chunk IDs without occurrence scoping.",
+                    },
+                    "chunk_refs": {
+                        "type": "array",
+                        "items": chunk_ref_object,
+                        "minItems": 1,
+                        "maxItems": caps["max_multi_get_count"],
+                        "description": "Scoped chunk references preserving optional occurrence, document, collection, and evidence child IDs.",
+                    },
+                    "collection": {
+                        "type": "string",
+                        "description": "Default collection scope applied to chunk_refs that omit collection.",
                     },
                     "max_bytes_per_chunk": _max_bytes_property(caps),
                     **common_optional_tenant,
                 },
-                required=("chunk_ids",),
             ),
             output_schema=_object_schema(
                 {
                     "items": {"type": "array", "items": _chunk_output_schema(text_output)},
                     "errors": {"type": "array", "items": {"type": "object"}},
+                    "warnings": {"type": "array", "items": {"type": "object"}},
+                    "caps": {"type": "object"},
                 }
             ),
             limits=caps,
@@ -507,7 +572,11 @@ def _build_tool_contracts(caps: dict[str, int]) -> list[MCPToolContract]:
             canonical_surface="GET /export",
             input_schema=_object_schema(
                 {
-                    "format": {"type": "string", "default": "json"},
+                    "format": {
+                        "type": "string",
+                        "enum": ["json", "markdown", "zip"],
+                        "default": "json",
+                    },
                     **common_optional_tenant,
                 }
             ),
@@ -517,6 +586,10 @@ def _build_tool_contracts(caps: dict[str, int]) -> list[MCPToolContract]:
                     "tenant_id": {"type": "string"},
                     "format": {"type": "string"},
                     "exported_at": {"type": "string"},
+                    "files": {"type": "array", "items": {"type": "object"}},
+                    "media_type": {"type": "string"},
+                    "encoding": {"type": "string"},
+                    "content": {"type": "string"},
                     "caps": {"type": "object"},
                 }
             ),
@@ -563,14 +636,55 @@ def _max_bytes_property(caps: dict[str, int]) -> JsonSchema:
     return {"type": "integer", "minimum": 1, "maximum": caps["max_chunk_bytes"]}
 
 
+def _max_image_bytes_property(caps: dict[str, int]) -> JsonSchema:
+    response_bound = max(1, (caps["max_response_bytes"] - 4096) * 3 // 4)
+    return {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": min(caps["max_image_bytes"], response_bound),
+    }
+
+
 def _chunk_output_schema(document_content: JsonSchema) -> JsonSchema:
     return _object_schema(
         {
             "chunk_id": {"type": "string"},
-            "document_id": {"type": "string"},
+            "evidence_chunk_id": {"type": ["string", "null"]},
+            "document_id": {"type": ["string", "null"]},
+            "occurrence_id": {"type": ["string", "null"]},
+            "parent_id": {"type": ["string", "null"]},
+            "page": {"type": ["integer", "null"]},
+            "modality": {"type": ["string", "null"]},
+            "source_uri": {"type": ["string", "null"]},
+            "source_uris": {"type": "array", "items": {"type": "string"}},
+            "occurrences": {"type": "array", "items": {"type": "object"}},
             "document_content": document_content,
             "metadata": {"type": "object"},
             "provenance": {"type": "object"},
+            "error": {"type": "object"},
+        }
+    )
+
+
+def _image_output_schema() -> JsonSchema:
+    return _object_schema(
+        {
+            "chunk_id": {"type": "string"},
+            "evidence_chunk_id": {"type": ["string", "null"]},
+            "document_id": {"type": ["string", "null"]},
+            "occurrence_id": {"type": ["string", "null"]},
+            "parent_id": {"type": ["string", "null"]},
+            "mime_type": {"type": "string"},
+            "image_base64": {"type": "string", "contentEncoding": "base64"},
+            "bytes": {"type": "integer"},
+            "stored_bytes": {"type": "integer"},
+            "stored_image_sha256": {"type": "string"},
+            "delivered_image_sha256": {"type": "string"},
+            "delivery_transform": {"type": "object"},
+            "metadata": {"type": "object"},
+            "provenance": {"type": "object"},
+            "warnings": {"type": "array", "items": {"type": "object"}},
+            "caps": {"type": "object"},
             "error": {"type": "object"},
         }
     )

@@ -46,6 +46,7 @@ async def run_export_wiki_async(
 
     try:
         from triple_hybrid_rag.export import WikiExportService
+        from triple_hybrid_rag.export.wiki import exported_file_paths
 
         service = WikiExportService()
         bundle = await service.export(tenant_id=tenant, collection=collection)
@@ -118,6 +119,8 @@ async def run_export_wiki_async(
         )
 
     output_written = written_path is not None
+    serialized_paths = exported_file_paths(bundle.files, format=format)
+    written_paths = list(serialized_paths) if output_written else []
     summary: dict[str, Any] = {
         "passed": True,
         "finding_count": 0,
@@ -125,6 +128,8 @@ async def run_export_wiki_async(
         "content_hash": bundle.content_hash,
         "file_count": len(bundle.files),
         "logical_paths": [file.path for file in bundle.files],
+        "written_file_count": len(written_paths),
+        "written_paths": written_paths,
         "output_written": output_written,
     }
     if output_written:

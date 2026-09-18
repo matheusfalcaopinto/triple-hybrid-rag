@@ -110,7 +110,7 @@ class AsyncDBOntologySuggestionRepository:
                     examples, confidence, status, source, source_chunk_id,
                     ontology_version, metadata, domain, updated_at
                 ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, $12,
-                          $13::jsonb, $14, TIMEZONE('utc', NOW()))
+                          $13::jsonb, $14, CURRENT_TIMESTAMP)
                 ON CONFLICT (tenant_id, label_kind, normalized_label) DO UPDATE SET
                     label = EXCLUDED.label,
                     definition = COALESCE(EXCLUDED.definition, rag_ontology_suggestions.definition),
@@ -214,7 +214,7 @@ class AsyncDBOntologySuggestionRepository:
                 UPDATE rag_ontology_suggestions
                 SET status = $3,
                     metadata = $4::jsonb,
-                    updated_at = TIMEZONE('utc', NOW())
+                    updated_at = CURRENT_TIMESTAMP
                 WHERE tenant_id = $1 AND id = $2
                 RETURNING id, tenant_id, label, label_kind, normalized_label, definition,
                           examples, confidence, status, source, source_chunk_id,

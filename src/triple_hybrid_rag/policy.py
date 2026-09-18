@@ -36,7 +36,8 @@ if TYPE_CHECKING:
 
 
 class _TenantRecordProtocol(Protocol):
-    config: Mapping[str, Any]
+    @property
+    def config(self) -> Mapping[str, Any]: ...
 
 
 class _TenantServiceProtocol(Protocol):
@@ -153,7 +154,9 @@ class ToolPolicy:
         collection_tool_allowlists: Mapping[str, Sequence[str]] | None = None,
         denied_collections: Sequence[str] = (),
     ) -> None:
-        self.allowed_tools: frozenset[str] = frozenset(_normalize_tool_name(tool) for tool in allowed_tools)
+        self.allowed_tools: frozenset[str] = frozenset(
+            _normalize_tool_name(tool) for tool in allowed_tools
+        )
         self.default_limits: ToolResourceLimits = default_limits or ToolResourceLimits()
         self.per_tool_limits: dict[str, ToolResourceLimits] = {
             _normalize_tool_name(tool): limits for tool, limits in (per_tool_limits or {}).items()
@@ -163,7 +166,9 @@ class ToolPolicy:
             for tenant_id, tools in (tenant_tool_allowlists or {}).items()
         }
         self.collection_tool_allowlists: dict[str, frozenset[str]] = {
-            _normalize_collection(collection): frozenset(_normalize_tool_name(tool) for tool in tools)
+            _normalize_collection(collection): frozenset(
+                _normalize_tool_name(tool) for tool in tools
+            )
             for collection, tools in (collection_tool_allowlists or {}).items()
         }
         self.denied_collections: frozenset[str] = frozenset(
@@ -573,7 +578,9 @@ class BudgetEnforcer:
     def finish_query(self, usage: BudgetUsage) -> dict[str, Any]:
         """Finalize usage, writing an audit snapshot only for exhausted budgets."""
 
-        usage.latency_ms = max(usage.latency_ms, (float(self._clock()) - usage.started_monotonic) * 1000)
+        usage.latency_ms = max(
+            usage.latency_ms, (float(self._clock()) - usage.started_monotonic) * 1000
+        )
         snapshot = {
             "event_type": "budget_exhausted" if usage.budget_exhausted else "budget_usage",
             "timestamp": datetime.now(UTC).isoformat(),
@@ -1293,10 +1300,23 @@ def _redact_security_metadata(value: Any, *, key_path: tuple[str, ...] = ()) -> 
 
 def _redact_security_string(value: str, key: str) -> Any:
     lowered = key.lower()
-    if any(part in lowered for part in ("api_key", "apikey", "authorization", "password", "secret", "token")):
-        return {"redacted": True, "type": "secret", "hash": stable_hash(value), "length": len(value)}
+    if any(
+        part in lowered
+        for part in ("api_key", "apikey", "authorization", "password", "secret", "token")
+    ):
+        return {
+            "redacted": True,
+            "type": "secret",
+            "hash": stable_hash(value),
+            "length": len(value),
+        }
     if _is_sensitive_path_key(lowered) and SENSITIVE_PATH_PATTERN.match(value):
-        return {"redacted": True, "type": "path", "hash": stable_hash(value), "basename": _basename(value)}
+        return {
+            "redacted": True,
+            "type": "path",
+            "hash": stable_hash(value),
+            "basename": _basename(value),
+        }
     if any(part in lowered for part in ("content", "document", "prompt", "query", "text")):
         return {"redacted": True, "type": "text", "hash": stable_hash(value), "length": len(value)}
     from triple_hybrid_rag.observability import redact_payload
@@ -1305,7 +1325,9 @@ def _redact_security_string(value: str, key: str) -> Any:
 
 
 def _is_sensitive_path_key(key: str) -> bool:
-    return any(part == key or key.endswith(f"_{part}") or part in key for part in SECURITY_PATH_KEY_PARTS)
+    return any(
+        part == key or key.endswith(f"_{part}") or part in key for part in SECURITY_PATH_KEY_PARTS
+    )
 
 
 def _basename(value: str) -> str:

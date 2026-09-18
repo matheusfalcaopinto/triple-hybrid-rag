@@ -36,6 +36,15 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Print the equivalent backend/frontend start commands without running services.",
     )
+    parser.add_argument(
+        "--serve",
+        action="store_true",
+        help="Serve the prebuilt UI and API without starting infrastructure",
+    )
+    parser.add_argument("--host", default="127.0.0.1", help="Host for the packaged server")
+    parser.add_argument("--port", default=8009, type=int, help="Port for the packaged server")
+    parser.add_argument("--ssl-certfile", type=Path, help="PEM certificate for the packaged server")
+    parser.add_argument("--ssl-keyfile", type=Path, help="PEM private key for the packaged server")
     return parser
 
 
@@ -46,6 +55,7 @@ def _print_start_commands() -> None:
     print("  Backend: uv run python -m dashboard.backend.main")
     print("  Frontend: cd dashboard/frontend && npm run dev")
     print("  Combined: uv run thr-dashboard")
+    print("  Packaged: thr-dashboard --serve --host 127.0.0.1 --port 8009")
 
 
 def _ensure_command_exists(command: str) -> None:
@@ -196,6 +206,25 @@ def main(argv: list[str] | None = None) -> int:
         _print_start_commands()
         return 0
 
+    if args.serve or not (FRONTEND_DIR / "package.json").is_file():
+        from triple_hybrid_rag.dashboard_server import serve
+
+        if bool(args.ssl_certfile) != bool(args.ssl_keyfile):
+            raise ValueError("Both --ssl-certfile and --ssl-keyfile are required for TLS")
+        if args.ssl_certfile:
+            serve(
+                host=args.host,
+                port=args.port,
+                ssl_certfile=args.ssl_certfile,
+                ssl_keyfile=args.ssl_keyfile,
+            )
+        else:
+            serve(host=args.host, port=args.port)
+        return 0
+
+    if args.ssl_certfile or args.ssl_keyfile:
+        raise ValueError("Use --serve with --ssl-certfile and --ssl-keyfile")
+
     processes: dict[str, subprocess.Popen[str]] = {}
     try:
         _ensure_command_exists("npm")
@@ -208,14 +237,15 @@ def main(argv: list[str] | None = None) -> int:
             [sys.executable, "-m", "dashboard.backend.main"],
             PROJECT_ROOT,
         )
+        processes["backend"] = backend
         frontend = _start_process("frontend", ["npm", "run", "dev"], FRONTEND_DIR)
+        processes["frontend"] = frontend
 
         print("\n✅ Dashboard is starting")
         print("   Frontend: https://localhost:5173 or http://localhost:5173")
         print("   Backend:  https://localhost:8009 or http://localhost:8009")
         print("   Press Ctrl+C to stop both servers.\n")
 
-        processes = {"backend": backend, "frontend": frontend}
         return _wait_for_processes(processes)
     except KeyboardInterrupt:
         print("\nReceived Ctrl+C, shutting down dashboard...")

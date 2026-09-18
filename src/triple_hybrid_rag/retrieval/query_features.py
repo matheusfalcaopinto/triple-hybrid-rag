@@ -95,7 +95,9 @@ def extract_query_features(query: str) -> QueryFeatures:
     has_sentence_shape = token_count >= 6 and bool(
         re.search(r"\b(the|a|an|to|of|for|with|in)\b", normalized_query, re.IGNORECASE)
     )
-    is_natural_language = normalized_query.endswith("?") or starts_like_question or has_sentence_shape
+    is_natural_language = (
+        normalized_query.endswith("?") or starts_like_question or has_sentence_shape
+    )
 
     conceptual_hits = len(lower_tokens.intersection(_CONCEPTUAL_TERMS))
     conceptual_score = min(

@@ -7,6 +7,7 @@ dependency test environments while preserving existing runtime providers.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import importlib
 import importlib.util
@@ -19,14 +20,18 @@ import sys
 import tempfile
 import uuid
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
+from contextlib import contextmanager, nullcontext
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
+from math import isfinite
 from pathlib import Path
 from typing import Any, Protocol, cast
 
 from pydantic import BaseModel
 
+from triple_hybrid_rag.agents.budgeted_provider import LLMGenerationResult, LLMGenerationUsage
 from triple_hybrid_rag.config import (
     CONFIG_ENV_FIELD_MAP,
     RAGConfig,
@@ -167,6 +172,9 @@ FACTORY_WORKFLOW = "workflow"
 FACTORY_OBSERVABILITY = "observability"
 
 DEFAULT_TENANT_ID = "default"
+_STRUCTURED_OUTPUT_CONTEXT: ContextVar[tuple[str, tuple[str, ...]]] = ContextVar(
+    "structured_output_context", default=(DEFAULT_TENANT_ID, ())
+)
 DEFAULT_CONTEXT_ID = "provider-factory"
 FAKE_PROVIDER_VERSION = "factory-fake-v1"
 
@@ -217,6 +225,15 @@ PROVIDER_POSTURE_ENTRIES: tuple[ProviderRegistryEntry, ...] = (
         capabilities=("text_embeddings", "image_embeddings"),
         config_field="rag_embed_provider",
         notes="OpenAI-compatible local embedding endpoint; configured via rag_embed_api_base.",
+    ),
+    ProviderRegistryEntry(
+        provider_id="embedding.openai",
+        provider_kind=FACTORY_EMBEDDING,
+        provider_name="openai",
+        category=ProviderCategory.OPTIONAL_EXTERNAL,
+        capabilities=("text_embeddings",),
+        config_field="rag_embed_provider",
+        notes="OpenAI-compatible embeddings via rag_embed_api_base and rag_embed_model.",
     ),
     ProviderRegistryEntry(
         provider_id="embedding.local_vrag",
@@ -344,6 +361,36 @@ PROVIDER_POSTURE_ENTRIES: tuple[ProviderRegistryEntry, ...] = (
         notes="Scaffold-only graph adapter; not enabled by default posture detection.",
     ),
     ProviderRegistryEntry(
+        provider_id="graph_store.puppygraph",
+        provider_kind=FACTORY_GRAPH_STORE,
+        provider_name="puppygraph",
+        category=ProviderCategory.OPTIONAL_EXTERNAL,
+        capabilities=("graph_search", "federated_graph_query"),
+        config_field="rag_graph_store_provider",
+        package_specs=("neo4j",),
+        env_vars=("PUPPYGRAPH_BOLT_URL",),
+        notes="Optional PuppyGraph query adapter; mutations remain through canonical PostgreSQL.",
+    ),
+    ProviderRegistryEntry(
+        provider_id="graph_store.tigergraph",
+        provider_kind=FACTORY_GRAPH_STORE,
+        provider_name="tigergraph",
+        category=ProviderCategory.OPTIONAL_EXTERNAL,
+        capabilities=("graph_search",),
+        config_field="rag_graph_store_provider",
+        env_vars=("TIGERGRAPH_BASE_URL", "TIGERGRAPH_GRAPH_NAME"),
+        notes="Optional TigerGraph REST++ adapter with explicit tenant-scoped GSQL queries.",
+    ),
+    ProviderRegistryEntry(
+        provider_id="graph_store.networkx",
+        provider_kind=FACTORY_GRAPH_STORE,
+        provider_name="networkx",
+        category=ProviderCategory.OPTIONAL_LOCAL,
+        capabilities=("graph_search", "graph_traversal"),
+        config_field="rag_graph_store_provider",
+        notes="Optional in-process NetworkX traversal adapter for injected tenant-scoped records.",
+    ),
+    ProviderRegistryEntry(
         provider_id="vector_store.qdrant",
         provider_kind=FACTORY_VECTOR_STORE,
         provider_name="qdrant",
@@ -449,38 +496,314 @@ SECRET_PREFIXES = ("sk-", "jina_")
 def resolve_profile_uuid(uuid_or_legacy: str, kind: str, config: RAGConfig) -> dict[str, object]:
     """Resolve a provider profile UUID to its config override values.
 
-    Falls back to legacy provider strings (``"jina"``, ``"local"``) which
-    return an empty dict so the caller uses the raw *config* defaults.
+    Legacy provider strings (``"jina"``, ``"local"``) return an empty dict so
+    the caller uses the raw *config* defaults. Profile UUIDs must have been
+    resolved by the tenant-aware server path and materialized into the supplied
+    config; unresolved UUIDs fail explicitly instead of falling back to defaults.
 
     Args:
         uuid_or_legacy: Provider string — a UUID, ``"jina"``, ``"local"``, etc.
         kind: ``"embedding"`` or ``"reranker"``.
-        config: Current ``RAGConfig`` (unused by stub; provided for future DB lookups).
+        config: Current ``RAGConfig`` carrying materialized profile overrides.
 
     Returns:
-        Dict with zero or more of:
-        ``api_key``, ``api_base``, ``model``, ``dimensions``,
-        ``task_query``, ``task_passage``, ``top_n``.
-        Returns an empty dict for legacy strings or when the DB pool is unavailable.
+        Dict with normalized override values: ``provider_name``, ``api_key``,
+        ``api_base``, ``model``, ``dimensions``, ``task_query``,
+        ``task_passage`` and ``top_n`` when present.
     """
     from triple_hybrid_rag.config import is_profile_uuid
 
     if not is_profile_uuid(uuid_or_legacy):
-        # Legacy string — caller uses config defaults
         return {}
 
-    # TODO: When DB pool is available, query rag_llm_provider_profiles for the UUID.
-    # SELECT api_key, base_url, model, dimensions, task_query, task_passage, top_n
-    # WHERE id = uuid AND provider_kind = kind AND is_active = TRUE
-    #   AND deleted_at IS NULL AND readiness_status = 'ready'
-    # AND tenant_id = config.rag_tenant_id
+    requested_kind = _normalize_key(kind)
+    profile = _profile_override_for_uuid(config, uuid_or_legacy, requested_kind)
+    if profile is None:
+        raise ProviderConfigurationError(
+            provider_kind=requested_kind,
+            configured_value=uuid_or_legacy,
+            allowed_values=[],
+            tenant_id=str(getattr(config, "rag_tenant_id", DEFAULT_TENANT_ID)),
+            context_id="provider-profile-resolution",
+            reason=(
+                "provider profile UUID was selected but no tenant-scoped profile "
+                "override was materialized into the runtime config"
+            ),
+        )
 
-    logger.warning(
-        "Profile UUID %s (kind=%s) could not be resolved (DB pool not available). Using defaults.",
-        uuid_or_legacy,
-        kind,
+    profile_kind = _profile_kind(profile)
+    if profile_kind and profile_kind != requested_kind:
+        raise ProviderConfigurationError(
+            provider_kind=requested_kind,
+            configured_value=uuid_or_legacy,
+            allowed_values=[profile_kind],
+            tenant_id=str(getattr(config, "rag_tenant_id", DEFAULT_TENANT_ID)),
+            context_id="provider-profile-resolution",
+            reason=f"provider profile belongs to kind '{profile_kind}', not '{requested_kind}'",
+        )
+
+    resolved = _normalize_profile_override(uuid_or_legacy, requested_kind, profile)
+    if "provider_name" not in resolved:
+        raise ProviderConfigurationError(
+            provider_kind=requested_kind,
+            configured_value=uuid_or_legacy,
+            allowed_values=[],
+            tenant_id=str(getattr(config, "rag_tenant_id", DEFAULT_TENANT_ID)),
+            context_id="provider-profile-resolution",
+            reason="provider profile override is missing provider_name/provider_type",
+        )
+    return resolved
+
+
+def _profile_override_for_uuid(
+    config: RAGConfig, profile_uuid: str, requested_kind: str
+) -> Mapping[str, object] | None:
+    profile_sources = (
+        getattr(config, "provider_profile_overrides", None),
+        getattr(config, "rag_provider_profile_overrides", None),
+        getattr(config, "resolved_provider_profiles", None),
     )
-    return {}
+    for source in profile_sources:
+        profile = _lookup_profile_override(source, profile_uuid, requested_kind)
+        if profile is not None:
+            return profile
+    return None
+
+
+def _lookup_profile_override(
+    source: object, profile_uuid: str, requested_kind: str
+) -> Mapping[str, object] | None:
+    if not isinstance(source, Mapping):
+        return None
+    uuid_profile = source.get(profile_uuid)
+    if isinstance(uuid_profile, Mapping):
+        return cast(Mapping[str, object], uuid_profile)
+    kind_profiles = source.get(requested_kind)
+    if isinstance(kind_profiles, Mapping):
+        kind_profile = kind_profiles.get(profile_uuid)
+        if isinstance(kind_profile, Mapping):
+            return cast(Mapping[str, object], kind_profile)
+    profiles = source.get("profiles")
+    if isinstance(profiles, Mapping):
+        nested = profiles.get(profile_uuid)
+        if isinstance(nested, Mapping):
+            return cast(Mapping[str, object], nested)
+    return None
+
+
+def _profile_kind(profile: Mapping[str, object]) -> str:
+    raw = profile.get("provider_kind") or profile.get("kind")
+    if raw is None:
+        return ""
+    return _normalize_key(str(raw))
+
+
+def _normalize_profile_override(
+    profile_uuid: str, requested_kind: str, profile: Mapping[str, object]
+) -> dict[str, object]:
+    provider_name = (
+        profile.get("provider_name")
+        or profile.get("provider_type")
+        or profile.get("provider")
+        or profile.get("name")
+    )
+    resolved: dict[str, object] = {
+        "profile_id": profile_uuid,
+        "provider_kind": requested_kind,
+    }
+    if provider_name is not None and str(provider_name).strip():
+        resolved["provider_name"] = _normalize_key(str(provider_name))
+    for output_key, input_keys in {
+        "provider_type": ("provider_type", "type"),
+        "api_key": ("api_key", "token"),
+        "api_base": ("api_base", "base_url", "url", "endpoint"),
+        "model": ("model", "model_name"),
+        "dimensions": ("dimensions", "dimension", "embedding_dimensions"),
+        "task_query": ("task_query", "query_task"),
+        "task_passage": ("task_passage", "passage_task"),
+        "top_n": ("top_n", "rerank_top_n"),
+    }.items():
+        value = _first_present(profile, input_keys)
+        if value is not None:
+            resolved[output_key] = value
+    return resolved
+
+
+def _first_present(profile: Mapping[str, object], keys: Sequence[str]) -> object | None:
+    for key in keys:
+        value = profile.get(key)
+        if value is not None:
+            return value
+    return None
+
+
+def config_with_profile_overrides(
+    config: RAGConfig, kind: str, resolved_profile: Mapping[str, object]
+) -> RAGConfig:
+    """Return a config copy where a resolved profile selects its concrete provider.
+
+    Profile lookup is intentionally separate from database access: the
+    tenant-authorized server path materializes profile fields first, then this
+    helper adapts existing provider constructors without mutating global config.
+    """
+
+    provider_name = str(resolved_profile.get("provider_name") or "").strip()
+    if not provider_name:
+        return config
+    provider_name = _normalize_key(provider_name)
+    normalized_kind = _normalize_key(kind)
+    updates: dict[str, object] = {}
+    provider_field = CONFIG_FIELD_BY_KIND.get(normalized_kind)
+    if provider_field:
+        updates[provider_field] = provider_name
+
+    api_key = resolved_profile.get("api_key")
+    api_base = resolved_profile.get("api_base")
+    model = resolved_profile.get("model")
+    dimensions = resolved_profile.get("dimensions")
+    task_query = resolved_profile.get("task_query")
+    task_passage = resolved_profile.get("task_passage")
+    top_n = resolved_profile.get("top_n")
+
+    if provider_name == "jina":
+        if api_key is not None:
+            updates["jina_api_key"] = api_key
+        if api_base is not None:
+            updates["jina_api_base"] = api_base
+        if normalized_kind == FACTORY_EMBEDDING:
+            if model is not None:
+                updates["jina_embed_model"] = model
+            if dimensions is not None:
+                updates["jina_embed_dimensions"] = dimensions
+            if task_query is not None:
+                updates["jina_embed_task_query"] = task_query
+            if task_passage is not None:
+                updates["jina_embed_task_passage"] = task_passage
+        elif normalized_kind == FACTORY_RERANKER:
+            if model is not None:
+                updates["jina_rerank_model"] = model
+            if top_n is not None:
+                updates["jina_rerank_top_n"] = top_n
+    elif provider_name in {"openai", "openai_compatible", "openai-compatible"}:
+        if normalized_kind == FACTORY_LLM:
+            if api_key is not None:
+                updates["openai_api_key"] = api_key
+            if api_base is not None:
+                updates["openai_base_url"] = api_base
+            if model is not None:
+                updates["openai_model"] = model
+        elif normalized_kind == FACTORY_EMBEDDING:
+            if api_key is not None:
+                updates["rag_embed_api_key"] = api_key
+            if api_base is not None:
+                updates["rag_embed_api_base"] = api_base
+            if model is not None:
+                updates["rag_embed_model"] = model
+            if dimensions is not None:
+                updates["rag_embed_dim_store"] = dimensions
+    elif provider_name == "local_vrag":
+        if normalized_kind == FACTORY_EMBEDDING:
+            if api_base is not None:
+                updates["rag_embed_api_base"] = api_base
+            if model is not None:
+                updates["rag_embed_model"] = model
+            if dimensions is not None:
+                updates["rag_embed_dim_store"] = dimensions
+        elif normalized_kind == FACTORY_RERANKER:
+            if api_base is not None:
+                updates["rag_rerank_api_base"] = api_base
+            if model is not None:
+                updates["rag_rerank_model"] = model
+        elif normalized_kind == FACTORY_OCR:
+            if api_base is not None:
+                updates["rag_ocr_api_base"] = api_base
+            if model is not None:
+                updates["rag_ocr_model"] = model
+        elif normalized_kind == FACTORY_LLM:
+            if api_base is not None:
+                updates["openai_base_url"] = api_base
+            if model is not None:
+                updates["local_vrag_llm_model"] = model
+    elif provider_name == "local":
+        if normalized_kind == FACTORY_EMBEDDING:
+            if api_base is not None:
+                updates["rag_embed_api_base"] = api_base
+            if model is not None:
+                updates["rag_embed_model"] = model
+            if dimensions is not None:
+                updates["rag_embed_dim_store"] = dimensions
+        elif normalized_kind == FACTORY_RERANKER:
+            if api_base is not None:
+                updates["rag_rerank_api_base"] = api_base
+            if model is not None:
+                updates["rag_rerank_model"] = model
+            if top_n is not None:
+                updates["rag_rerank_top_n"] = top_n
+    elif provider_name == "ollama":
+        if api_base is not None:
+            updates["rag_ollama_base_url"] = api_base
+        if model is not None:
+            if normalized_kind == FACTORY_EMBEDDING:
+                updates["rag_ollama_embed_model"] = model
+            elif normalized_kind == FACTORY_LLM:
+                updates["rag_ollama_model"] = model
+            else:
+                updates["rag_ollama_model"] = model
+
+    return config.model_copy(update=updates) if updates else config
+
+
+def _profile_llm_factory_name(provider_type: str, provider_name: str) -> str:
+    """Map profile metadata to a registered LLM factory name."""
+
+    for candidate in (provider_name, provider_type):
+        normalized = _normalize_key(candidate)
+        if normalized in {"openai", "local_vrag", "ollama", "anthropic", "fake"}:
+            return normalized
+        if normalized in {"openai_compatible", "openai-compatible"}:
+            return "openai"
+    return _normalize_key(provider_name or provider_type)
+
+
+def _llm_profile_config(
+    config: RAGConfig,
+    *,
+    provider_type: str,
+    provider_name: str,
+    base_url: str,
+    model: str,
+    api_key: str | None,
+    profile_config: Mapping[str, Any] | None = None,
+) -> RAGConfig:
+    """Materialize explicit LLM profile fields into a config copy."""
+
+    resolved_profile: dict[str, object] = dict(profile_config or {})
+    resolved_profile.update(
+        {
+            "provider_kind": FACTORY_LLM,
+            "provider_name": _profile_llm_factory_name(provider_type, provider_name),
+        }
+    )
+    if base_url:
+        resolved_profile["api_base"] = base_url
+        resolved_profile["base_url"] = base_url
+    if model:
+        resolved_profile["model"] = model
+    if api_key is not None:
+        resolved_profile["api_key"] = api_key
+
+    settings = config_with_profile_overrides(config, FACTORY_LLM, resolved_profile)
+    if resolved_profile["provider_name"] == "anthropic":
+        updates: dict[str, object] = {}
+        if base_url:
+            updates["openai_base_url"] = base_url
+        if model:
+            updates["openai_model"] = model
+        if api_key is not None:
+            updates["openai_api_key"] = api_key
+        if updates:
+            settings = settings.model_copy(update=updates)
+    return settings
 
 
 @dataclass(frozen=True)
@@ -550,7 +873,14 @@ class LegacyEmbeddingProviderAdapter:
         created_at = datetime.utcnow()
         artifacts = []
         for index, vector in enumerate(vectors):
-            vector_list = [float(value) for value in vector]
+            vector_list: list[float] = []
+            for value in vector:
+                if isinstance(value, bool) or not isinstance(value, (int, float)):
+                    raise ValueError("embedding vectors must contain finite numeric values")
+                numeric = float(value)
+                if not isfinite(numeric):
+                    raise ValueError("embedding vectors must contain finite numeric values")
+                vector_list.append(numeric)
             content_hash = _hash_text(tenant_id, index, texts[index])
             owner_id = f"chunk-{content_hash[:12]}"
             artifacts.append(
@@ -611,12 +941,174 @@ class OpenAICompatibleLLMProvider:
         self.base_url: str = normalize_local_llm_api_base(base_url or config.openai_base_url)
         self.model: str = model or config.openai_model
         self.api_key: str = api_key if api_key is not None else config.openai_api_key
-        self._structured_tenant_id: str = DEFAULT_TENANT_ID
-        self._structured_context: tuple[str, ...] = ()
+        self.temperature: float | None = None
+        self.send_metadata: bool = True
+        self.reasoning_format: str | None = None
 
     async def generate(self, prompt: str, *, tenant_id: str, context: Sequence[str] = ()) -> str:
+        payload = await self._chat_completion_payload(
+            prompt,
+            tenant_id=tenant_id,
+            context=context,
+            max_output_tokens=None,
+        )
+        text = _openai_compatible_content(payload)
+        if self.reasoning_format == "qwen3":
+            text = _strip_reasoning_envelope(text)
+        return text
+
+    async def stream_generate(
+        self,
+        prompt: str | None = None,
+        *,
+        query: str | None = None,
+        tenant_id: str,
+        context: Sequence[str] = (),
+        max_output_tokens: int | None = None,
+    ) -> AsyncIterator[str]:
+        """Return a text-delta stream from an OpenAI-compatible chat endpoint.
+
+        ``prompt`` is the library-first positional name. ``query`` is accepted
+        for dashboard SSE callers that already use ``stream_generate(query=...)``.
+        The provider keeps the same base URL, model, timeout, TLS and tenant
+        metadata behavior as non-streaming chat completions.
+        """
+
+        if prompt is None:
+            prompt = query
+        elif query is not None and query != prompt:
+            raise ValueError("prompt and query must match when both are provided")
+        if not isinstance(prompt, str) or not prompt.strip():
+            raise ValueError("prompt or query is required for streaming generation")
+        if max_output_tokens is not None and (
+            type(max_output_tokens) is not int or max_output_tokens <= 0
+        ):
+            raise ValueError("max_output_tokens must be a positive integer")
+        if not isinstance(tenant_id, str) or not tenant_id.strip():
+            raise ValueError("tenant_id is required for streaming generation")
+
+        messages = []
+        if context:
+            messages.append({"role": "system", "content": "\n\n".join(context)})
+        messages.append({"role": "user", "content": prompt})
+        headers = {"Accept": "text/event-stream"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        request_json: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "stream": True,
+        }
+        if self.send_metadata:
+            request_json["metadata"] = {"tenant_id": tenant_id}
+        if max_output_tokens is not None:
+            request_json["max_tokens"] = max_output_tokens
+        stream = self._stream_chat_completion(headers=headers, request_json=request_json)
+        if self.reasoning_format == "qwen3":
+            return self._stream_without_reasoning_envelope(stream)
+        return stream
+
+    async def _stream_without_reasoning_envelope(
+        self, stream: AsyncIterator[str]
+    ) -> AsyncIterator[str]:
+        """Yield streamed deltas without a leading ``<think>...</think>`` block.
+
+        Providers that expose an explicit reasoning envelope must not leak that
+        reasoning into answer streaming. Deltas are buffered only while the
+        opening envelope is undecided; an envelope that never closes is dropped
+        so callers fail closed instead of streaming raw reasoning.
+        """
+
+        buffered = ""
+        deciding = True
+        async for delta in stream:
+            if not deciding:
+                yield delta
+                continue
+            buffered += delta
+            stripped = buffered.lstrip()
+            if stripped.startswith("<think>"):
+                _, separator, answer = stripped.partition("</think>")
+                if not separator:
+                    continue
+                deciding = False
+                buffered = answer.lstrip("\n")
+                if buffered:
+                    yield buffered
+                    buffered = ""
+                continue
+            deciding = False
+            if buffered:
+                yield buffered
+                buffered = ""
+        if deciding and buffered and not buffered.lstrip().startswith("<think>"):
+            yield buffered
+
+    async def _stream_chat_completion(
+        self, *, headers: Mapping[str, str], request_json: Mapping[str, Any]
+    ) -> AsyncIterator[str]:
         import httpx
 
+        saw_terminal_marker = False
+        async with httpx.AsyncClient(
+            timeout=self.config.rag_runtime_provider_timeout_ms / 1000,
+            verify=should_verify_tls_for_url(self.base_url),
+        ) as client:
+            async with client.stream(
+                "POST",
+                f"{self.base_url.rstrip('/')}/chat/completions",
+                headers=headers,
+                json=request_json,
+            ) as response:
+                response.raise_for_status()
+                async for line in response.aiter_lines():
+                    chunk = _openai_compatible_stream_delta(line)
+                    if chunk is _OPENAI_STREAM_DONE:
+                        saw_terminal_marker = True
+                        break
+                    if isinstance(chunk, str) and chunk:
+                        yield chunk
+        if not saw_terminal_marker:
+            raise ValueError("OpenAI-compatible stream ended before terminal marker")
+
+    async def generate_with_usage(
+        self,
+        prompt: str,
+        *,
+        tenant_id: str,
+        context: Sequence[str] = (),
+        max_output_tokens: int,
+        json_schema: Mapping[str, Any] | None = None,
+    ) -> LLMGenerationResult:
+        payload = await self._chat_completion_payload(
+            prompt,
+            tenant_id=tenant_id,
+            context=context,
+            max_output_tokens=max_output_tokens,
+            json_schema=json_schema,
+        )
+        text = _openai_compatible_content(payload)
+        usage = _openai_compatible_usage(
+            payload, model=self.model, provider=self.capabilities.provider_name
+        )
+        return LLMGenerationResult(text=text, usage=usage, raw_usage=_raw_usage(payload))
+
+    async def _chat_completion_payload(
+        self,
+        prompt: str,
+        *,
+        tenant_id: str,
+        context: Sequence[str],
+        max_output_tokens: int | None,
+        json_schema: Mapping[str, Any] | None = None,
+        structured_output_retry: int | None = None,
+    ) -> Mapping[str, Any]:
+        import httpx
+
+        if max_output_tokens is not None and (
+            type(max_output_tokens) is not int or max_output_tokens <= 0
+        ):
+            raise ValueError("max_output_tokens must be a positive integer")
         messages = []
         if context:
             messages.append({"role": "system", "content": "\n\n".join(context)})
@@ -624,6 +1116,24 @@ class OpenAICompatibleLLMProvider:
         headers = {"Accept": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
+        metadata: dict[str, Any] = {"tenant_id": tenant_id}
+        if structured_output_retry is not None:
+            metadata["structured_output_retry"] = structured_output_retry
+        request_json: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+        }
+        if self.send_metadata:
+            request_json["metadata"] = metadata
+        if max_output_tokens is not None:
+            request_json["max_tokens"] = max_output_tokens
+        if json_schema is not None:
+            structured_output = _load_structured_output_module()
+            request_json["response_format"] = structured_output.openai_json_schema_response_format(
+                json_schema
+            )
+        if self.temperature is not None:
+            request_json["temperature"] = self.temperature
         async with httpx.AsyncClient(
             timeout=self.config.rag_runtime_provider_timeout_ms / 1000,
             verify=should_verify_tls_for_url(self.base_url),
@@ -631,19 +1141,13 @@ class OpenAICompatibleLLMProvider:
             response = await client.post(
                 f"{self.base_url.rstrip('/')}/chat/completions",
                 headers=headers,
-                json={
-                    "model": self.model,
-                    "messages": messages,
-                    "metadata": {"tenant_id": tenant_id},
-                },
+                json=request_json,
             )
             response.raise_for_status()
         payload = response.json()
-        choices = payload.get("choices") or []
-        if not choices:
-            return ""
-        message = choices[0].get("message") or {}
-        return str(message.get("content") or choices[0].get("text") or "")
+        if not isinstance(payload, Mapping):
+            raise ValueError("OpenAI-compatible chat response must be an object")
+        return payload
 
     async def generate_structured[ResponseModelT: BaseModel](
         self,
@@ -667,17 +1171,19 @@ class OpenAICompatibleLLMProvider:
             A validated Pydantic model instance.
         """
 
-        self._structured_tenant_id = tenant_id
-        self._structured_context = tuple(context)
-        structured_output = _load_structured_output_module()
-        structured_mixin = structured_output.StructuredOutputMixin
-        result = await structured_mixin.generate_structured(
-            self,
-            prompt,
-            response_model,
-            max_retries=max_retries,
-        )
-        return cast(ResponseModelT, result)
+        token = _STRUCTURED_OUTPUT_CONTEXT.set((tenant_id, tuple(context)))
+        try:
+            structured_output = _load_structured_output_module()
+            structured_mixin = structured_output.StructuredOutputMixin
+            result = await structured_mixin.generate_structured(
+                self,
+                prompt,
+                response_model,
+                max_retries=max_retries,
+            )
+            return cast(ResponseModelT, result)
+        finally:
+            _STRUCTURED_OUTPUT_CONTEXT.reset(token)
 
     async def generate_partial[ResponseModelT: BaseModel](
         self,
@@ -689,12 +1195,14 @@ class OpenAICompatibleLLMProvider:
     ) -> AsyncIterator[ResponseModelT]:
         """Stream validated partial structured objects from this provider."""
 
-        self._structured_tenant_id = tenant_id
-        self._structured_context = tuple(context)
-        structured_output = _load_structured_output_module()
-        structured_mixin = structured_output.StructuredOutputMixin
-        async for item in structured_mixin.generate_partial(self, prompt, response_model):
-            yield item
+        token = _STRUCTURED_OUTPUT_CONTEXT.set((tenant_id, tuple(context)))
+        try:
+            structured_output = _load_structured_output_module()
+            structured_mixin = structured_output.StructuredOutputMixin
+            async for item in structured_mixin.generate_partial(self, prompt, response_model):
+                yield item
+        finally:
+            _STRUCTURED_OUTPUT_CONTEXT.reset(token)
 
     async def _try_generate_with_instructor[ResponseModelT: BaseModel](
         self,
@@ -712,10 +1220,15 @@ class OpenAICompatibleLLMProvider:
         attempt: int,
         previous_error: str | None,
     ) -> str:
-        del response_model, previous_error
-        tenant_id = getattr(self, "_structured_tenant_id", DEFAULT_TENANT_ID)
-        context = getattr(self, "_structured_context", ())
-        return await self._generate_json_mode(prompt, str(tenant_id), tuple(context), attempt)
+        del previous_error
+        tenant_id, context = _STRUCTURED_OUTPUT_CONTEXT.get()
+        structured_output = _load_structured_output_module()
+        response_format = structured_output.openai_json_schema_response_format(
+            response_model.model_json_schema(), name=response_model.__name__
+        )
+        return await self._generate_json_mode(
+            prompt, str(tenant_id), tuple(context), attempt, response_format=response_format
+        )
 
     async def _stream_structured_output_llm(
         self,
@@ -737,40 +1250,147 @@ class OpenAICompatibleLLMProvider:
         tenant_id: str,
         context: Sequence[str],
         attempt: int,
+        *,
+        response_format: Mapping[str, Any],
     ) -> str:
-        import httpx
+        payload = await self._chat_completion_payload(
+            prompt,
+            tenant_id=tenant_id,
+            context=context,
+            max_output_tokens=None,
+            json_schema=response_format["json_schema"]["schema"],
+            structured_output_retry=attempt,
+        )
+        return _openai_compatible_content(payload)
 
-        messages = []
-        if context:
-            messages.append({"role": "system", "content": "\n\n".join(context)})
-        messages.append({"role": "user", "content": prompt})
-        headers = {"Accept": "application/json"}
-        if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
-        async with httpx.AsyncClient(
-            timeout=self.config.rag_runtime_provider_timeout_ms / 1000,
-            verify=should_verify_tls_for_url(self.base_url),
-        ) as client:
-            response = await client.post(
-                f"{self.base_url.rstrip('/')}/chat/completions",
-                headers=headers,
-                json={
-                    "model": self.model,
-                    "messages": messages,
-                    "metadata": {"tenant_id": tenant_id, "structured_output_retry": attempt},
-                    "response_format": {"type": "json_object"},
-                },
-            )
-            response.raise_for_status()
-        payload = response.json()
-        choices = payload.get("choices") or []
-        if not choices:
-            return ""
-        message = choices[0].get("message") or {}
-        return str(message.get("content") or choices[0].get("text") or "")
+    async def generate_json_schema(
+        self,
+        prompt: str,
+        schema: Mapping[str, Any],
+        *,
+        tenant_id: str,
+        context: Sequence[str] = (),
+        max_output_tokens: int | None = None,
+    ) -> Mapping[str, Any]:
+        structured_output = _load_structured_output_module()
+        normalized_schema = structured_output.validate_json_schema(schema)
+        if self.reasoning_format == "qwen3":
+            prompt = f"{prompt}\n/no_think"
+        payload = await self._chat_completion_payload(
+            prompt,
+            tenant_id=tenant_id,
+            context=context,
+            max_output_tokens=max_output_tokens,
+            json_schema=normalized_schema,
+        )
+        text = _openai_compatible_content(payload)
+        if self.reasoning_format == "qwen3" and text.lstrip().startswith("<think>"):
+            reasoning, separator, answer = text.lstrip().partition("</think>")
+            if not separator or "<think>" in reasoning.removeprefix("<think>"):
+                raise ValueError("Incomplete Qwen reasoning envelope in structured response")
+            text = answer.strip()
+        return cast(
+            Mapping[str, Any],
+            structured_output.validate_json_schema_output(text, normalized_schema),
+        )
 
     async def close(self) -> None:
         return None
+
+
+_OPENAI_STREAM_DONE = object()
+
+
+def _openai_compatible_stream_delta(line: str) -> str | object | None:
+    stripped = line.strip()
+    if not stripped or stripped.startswith(":"):
+        return None
+    if not stripped.startswith("data:"):
+        return None
+    data = stripped.removeprefix("data:").strip()
+    if data == "[DONE]":
+        return _OPENAI_STREAM_DONE
+    try:
+        payload = json.loads(data)
+    except json.JSONDecodeError as exc:
+        raise ValueError("malformed OpenAI-compatible stream chunk") from exc
+    if not isinstance(payload, Mapping):
+        raise ValueError("OpenAI-compatible stream chunk must be an object")
+    error = payload.get("error")
+    if error is not None:
+        raise ValueError("OpenAI-compatible stream reported a provider error")
+    choices = payload.get("choices")
+    if choices == []:
+        return None
+    if not isinstance(choices, Sequence) or isinstance(choices, (str, bytes)):
+        raise ValueError("OpenAI-compatible stream choices must be an array")
+    first = choices[0] if choices else None
+    if not isinstance(first, Mapping):
+        raise ValueError("OpenAI-compatible stream choice must be an object")
+    delta = first.get("delta", {})
+    if not isinstance(delta, Mapping):
+        raise ValueError("OpenAI-compatible stream delta must be an object")
+    content = delta.get("content")
+    if content is None or content == "":
+        return None
+    if not isinstance(content, str):
+        raise ValueError("OpenAI-compatible stream content must be a string")
+    return content
+
+
+def _strip_reasoning_envelope(text: str) -> str:
+    """Drop a leading ``<think>...</think>`` reasoning block from provider text."""
+
+    stripped = text.lstrip()
+    if not stripped.startswith("<think>"):
+        return text
+    _, separator, answer = stripped.partition("</think>")
+    if not separator:
+        return text
+    return answer.strip() or text
+
+
+def _openai_compatible_content(payload: Mapping[str, Any]) -> str:
+    choices = payload.get("choices") or []
+    if not choices:
+        return ""
+    first = choices[0]
+    if not isinstance(first, Mapping):
+        raise ValueError("OpenAI-compatible choice must be an object")
+    message = first.get("message") or {}
+    if not isinstance(message, Mapping):
+        raise ValueError("OpenAI-compatible message must be an object")
+    content = message.get("content") or first.get("text") or ""
+    if not isinstance(content, str):
+        raise ValueError("OpenAI-compatible response content must be a string")
+    return content
+
+
+def _openai_compatible_usage(
+    payload: Mapping[str, Any], *, model: str, provider: str
+) -> LLMGenerationUsage:
+    usage = payload.get("usage")
+    if not isinstance(usage, Mapping):
+        raise ValueError("OpenAI-compatible chat response must include usage")
+    return LLMGenerationUsage(
+        prompt_tokens=_usage_int(usage, "prompt_tokens"),
+        completion_tokens=_usage_int(usage, "completion_tokens"),
+        total_tokens=_usage_int(usage, "total_tokens"),
+        model=str(payload.get("model") or model),
+        provider=provider,
+    )
+
+
+def _usage_int(usage: Mapping[str, Any], key: str) -> int:
+    value = usage.get(key)
+    if type(value) is not int or value < 0:
+        raise ValueError(f"provider usage.{key} must be a nonnegative integer")
+    return value
+
+
+def _raw_usage(payload: Mapping[str, Any]) -> Mapping[str, object] | None:
+    usage = payload.get("usage")
+    return usage if isinstance(usage, Mapping) else None
 
 
 class AnthropicLLMProvider:
@@ -832,15 +1452,17 @@ class LocalVraGOCRProvider:
     """OCR provider backed by the configured Local Visual RAG server."""
 
     def __init__(self, config: RAGConfig, capabilities: ProviderCapabilities) -> None:
-        from triple_hybrid_rag.core.local_vrag_ocr import LocalVisualRAGOCR
+        from triple_hybrid_rag.ingestion.ocr import create_ocr_backend
 
-        self._processor = LocalVisualRAGOCR(config)
+        self._processor = create_ocr_backend(config.rag_ocr_backend, config=config)
         self.capabilities = capabilities
 
     async def ocr_image(
         self, image: bytes, *, tenant_id: str, document_id: str = "doc-local-vrag"
     ) -> PageArtifact:
-        result = await self._processor.process_image(image)
+        result = await self._processor.extract(image)
+        if result.error:
+            raise RuntimeError("local_vrag_ocr_failed")
         image_hash = _hash_text(tenant_id, document_id, image.hex())[:12]
         return PageArtifact(
             artifact_id=f"page-{image_hash}",
@@ -853,7 +1475,11 @@ class LocalVraGOCRProvider:
             ocr_confidence=float(result.confidence),
             text_ref=f"ocr://local_vrag/{image_hash}",
             created_at=datetime.utcnow(),
-            metadata={"tables": result.tables, "mode_used": result.mode_used},
+            metadata={
+                **dict(result.metadata or {}),
+                "tables": result.tables,
+                "mode_used": result.mode_used,
+            },
         )
 
     async def close(self) -> None:
@@ -943,6 +1569,32 @@ class DocumentLoaderParserProvider:
         return None
 
 
+def _tenant_scoped_observability_pool(pool: Any, tenant_id: str) -> Any:
+    from triple_hybrid_rag.tenant import TenantScopedPool
+
+    if isinstance(pool, TenantScopedPool):
+        return pool.for_tenant(tenant_id)
+    return TenantScopedPool(pool, tenant_id)
+
+
+async def _existing_query_trace_id(conn: Any, *, tenant_id: str, trace_id: str) -> Any | None:
+    if not hasattr(conn, "fetchval"):
+        return None
+    trace_key = f"{tenant_id}:{trace_id}"
+    await conn.fetchval("SELECT pg_advisory_xact_lock(hashtext($1))", trace_key)
+    return await conn.fetchval(
+        """
+        SELECT id
+        FROM rag_query_traces
+        WHERE tenant_id = $1 AND trace_id = $2
+        ORDER BY created_at DESC, id DESC
+        LIMIT 1
+        """,
+        tenant_id,
+        trace_id,
+    )
+
+
 class DBOTelObservabilityProvider:
     """Redacted query-trace sink backed by Postgres with OTel-compatible metadata."""
 
@@ -960,21 +1612,42 @@ class DBOTelObservabilityProvider:
         payload = query_trace_to_dict(redacted)
         metadata = dict(payload.get("metadata") or {})
         metadata.setdefault("observability_provider", self.capabilities.provider_name)
-        async with self.pool.acquire() as conn:
+        results_payload = {
+            "steps": payload.get("steps", []),
+            "citations": payload.get("citations", []),
+            "created_at": payload.get("created_at"),
+        }
+        trace_pool = _tenant_scoped_observability_pool(self.pool, redacted.tenant_id)
+        async with trace_pool.acquire() as conn:
+            existing_id = await _existing_query_trace_id(
+                conn, tenant_id=redacted.tenant_id, trace_id=redacted.trace_id
+            )
+            if existing_id is not None:
+                await conn.execute(
+                    """
+                    UPDATE rag_query_traces
+                    SET query_text = $2,
+                        results_json = $3::jsonb,
+                        provider_metadata = $4::jsonb
+                    WHERE id = $1
+                    """,
+                    existing_id,
+                    redacted.query,
+                    json.dumps(results_payload),
+                    json.dumps(metadata),
+                )
+                return
             await conn.execute(
                 """
-                INSERT INTO rag_query_traces (trace_id, tenant_id, query, steps, metadata)
+                INSERT INTO rag_query_traces (
+                    trace_id, tenant_id, query_text, results_json, provider_metadata
+                )
                 VALUES ($1, $2, $3, $4::jsonb, $5::jsonb)
-                ON CONFLICT (trace_id) DO UPDATE SET
-                    tenant_id = EXCLUDED.tenant_id,
-                    query = EXCLUDED.query,
-                    steps = EXCLUDED.steps,
-                    metadata = EXCLUDED.metadata
                 """,
                 redacted.trace_id,
                 redacted.tenant_id,
                 redacted.query,
-                json.dumps(payload.get("steps", [])),
+                json.dumps(results_payload),
                 json.dumps(metadata),
             )
 
@@ -1014,6 +1687,8 @@ class LangfuseObservabilityProvider:
         batch_size: int = 50,
         flush_at: int = 10,
         flush_interval: float = 1.0,
+        require_delivery_confirmation: bool = False,
+        delivery_verifier: Callable[[], bool] | None = None,
     ) -> None:
         self.host = host.rstrip("/")
         self.public_key = public_key
@@ -1026,6 +1701,8 @@ class LangfuseObservabilityProvider:
         self.batch_size = batch_size
         self.flush_at = flush_at
         self.flush_interval = flush_interval
+        self.require_delivery_confirmation = require_delivery_confirmation
+        self._delivery_verifier = delivery_verifier
         self.exported_payloads: list[dict[str, Any]] = []
         self.export_errors: list[str] = []
 
@@ -1033,7 +1710,7 @@ class LangfuseObservabilityProvider:
     def configured(self) -> bool:
         return bool(self.host and self.public_key and self.secret_key)
 
-    async def record_query_trace(self, trace: QueryTrace) -> None:
+    async def record_query_trace(self, trace: QueryTrace) -> bool:
         from triple_hybrid_rag.observability import (
             RedactedObservabilityService,
             query_trace_to_dict,
@@ -1043,26 +1720,28 @@ class LangfuseObservabilityProvider:
         if self.local_sink is not None:
             await self.local_sink.record_query_trace(redacted)
         payload = query_trace_to_dict(redacted)
-        await self._export_payload("trace", payload)
+        return await self._export_payload("trace", payload)
 
-    async def record_trace_payload(self, payload: Mapping[str, Any]) -> None:
+    async def record_trace_payload(self, payload: Mapping[str, Any]) -> bool:
         from triple_hybrid_rag.observability import redact_payload
 
-        await self._export_payload("trace", redact_payload(dict(payload)))
+        return await self._export_payload("trace", redact_payload(dict(payload)))
 
-    async def record_span(self, span: Any) -> None:
+    async def record_span(self, span: Any) -> bool:
         from triple_hybrid_rag.observability import redact_payload
 
         if hasattr(span, "to_dict"):
             payload = span.to_dict()
         else:
             payload = dict(span)
-        await self._export_payload("span", redact_payload(payload))
+        return await self._export_payload("span", redact_payload(payload))
 
     async def record_metric(
         self, name: str, value: float, *, labels: Mapping[str, str] | None = None
-    ) -> None:
-        await self.record_score(name=name, value=value, trace_id=None, metadata=dict(labels or {}))
+    ) -> bool:
+        return await self.record_score(
+            name=name, value=value, trace_id=None, metadata=dict(labels or {})
+        )
 
     async def record_score(
         self,
@@ -1071,13 +1750,13 @@ class LangfuseObservabilityProvider:
         value: float,
         trace_id: str | None = None,
         metadata: Mapping[str, Any] | None = None,
-    ) -> None:
+    ) -> bool:
         from triple_hybrid_rag.observability import redact_payload
 
         payload = redact_payload(
             {"name": name, "value": value, "trace_id": trace_id, "metadata": dict(metadata or {})}
         )
-        await self._export_payload("score", payload)
+        return await self._export_payload("score", payload)
 
     async def record_feedback(
         self,
@@ -1088,7 +1767,7 @@ class LangfuseObservabilityProvider:
         outcome: str | None = None,
         comment: str | None = None,
         metadata: Mapping[str, Any] | None = None,
-    ) -> None:
+    ) -> bool:
         from triple_hybrid_rag.observability import redact_payload
 
         payload = redact_payload(
@@ -1101,7 +1780,7 @@ class LangfuseObservabilityProvider:
                 "metadata": dict(metadata or {}),
             }
         )
-        await self._export_payload("feedback", payload)
+        return await self._export_payload("feedback", payload)
 
     def span(self, name: str, *, provider: str = "langfuse") -> QueryTraceStep:
         return QueryTraceStep(
@@ -1140,7 +1819,7 @@ class LangfuseObservabilityProvider:
         if self.local_sink is not None:
             await self.local_sink.close()
 
-    async def _export_payload(self, payload_type: str, payload: Mapping[str, Any]) -> None:
+    async def _export_payload(self, payload_type: str, payload: Mapping[str, Any]) -> bool:
         from triple_hybrid_rag.observability import redact_payload
 
         safe_payload = dict(redact_payload(dict(payload)))
@@ -1150,7 +1829,10 @@ class LangfuseObservabilityProvider:
         try:
             client = await self._get_client()
             if client is None:
-                return
+                self.export_errors.append(
+                    _hash_text("langfuse_export_error", "client_not_configured")
+                )
+                return False
             if payload_type == "trace":
                 await self._send_trace(client, safe_payload)
             elif payload_type == "span":
@@ -1159,79 +1841,110 @@ class LangfuseObservabilityProvider:
                 await self._send_score(client, safe_payload)
             elif payload_type == "feedback":
                 await self._send_feedback(client, safe_payload)
+            else:
+                raise RuntimeError(f"Unsupported Langfuse payload type: {payload_type}")
+            if self.require_delivery_confirmation:
+                await _maybe_call_client(client, "flush")
+                if not await _confirm_langfuse_delivery(self._delivery_verifier):
+                    raise RuntimeError("Langfuse delivery was not confirmed after SDK flush")
         except Exception as exc:
             self.export_errors.append(_hash_text("langfuse_export_error", str(exc)))
             logger.warning("Langfuse export failed nonfatally")
+            return False
+        return True
 
     async def _send_trace(self, client: Any, payload: Mapping[str, Any]) -> None:
         metadata = dict(payload.get("metadata") or {})
-        metadata.setdefault("steps", payload.get("steps", []))
         metadata.setdefault("citations", payload.get("citations", []))
-        await _maybe_call_client(
+        metadata.setdefault("tenant_hash", _hash_text("tenant", str(payload.get("tenant_id", ""))))
+        trace_id = _langfuse_trace_id(client, payload.get("trace_id"))
+        span_id = _langfuse_span_id(payload.get("trace_id"), "root")
+        with _langfuse_observation(
             client,
-            "trace",
-            id=payload.get("trace_id"),
+            trace_context={"trace_id": trace_id, "parent_span_id": span_id},
             name="triple_hybrid_rag.query",
-            user_id=payload.get("tenant_id"),
+            as_type="span",
             input=payload.get("query"),
+            output={"citation_count": len(payload.get("citations", []) or [])},
             metadata=metadata,
-        )
-        for step in payload.get("steps", []) or []:
-            if isinstance(step, Mapping):
-                await _maybe_call_client(
-                    client,
-                    "span",
-                    id=step.get("step_id"),
-                    trace_id=payload.get("trace_id"),
-                    name=step.get("name"),
-                    input=step.get("inputs"),
-                    output=step.get("outputs"),
-                    metadata={
+        ) as root:
+            for step in payload.get("steps", []) or []:
+                if isinstance(step, Mapping):
+                    step_metadata = {
                         "status": step.get("status"),
                         "provider": step.get("provider"),
                         "duration_ms": step.get("duration_ms"),
                         "error": step.get("error"),
-                    },
-                )
+                        "step_id": step.get("step_id"),
+                    }
+                    with _langfuse_child_observation(
+                        root or client,
+                        name=str(step.get("name") or "retrieval_step"),
+                        as_type="retriever",
+                        input=step.get("inputs"),
+                        output=step.get("outputs"),
+                        metadata=step_metadata,
+                    ):
+                        pass
 
     async def _send_span(self, client: Any, payload: Mapping[str, Any]) -> None:
-        await _maybe_call_client(
+        with _langfuse_observation(
             client,
-            "span",
-            id=payload.get("span_id"),
-            trace_id=payload.get("trace_id"),
-            name=payload.get("name"),
+            trace_context={
+                "trace_id": _langfuse_trace_id(client, payload.get("trace_id")),
+                "parent_span_id": _langfuse_span_id(payload.get("parent_span_id"), "parent"),
+            },
+            name=str(payload.get("name") or "triple_hybrid_rag.span"),
+            as_type="span",
             input=payload.get("attributes"),
             metadata={
+                "span_id": payload.get("span_id"),
                 "request_id": payload.get("request_id"),
-                "parent_span_id": payload.get("parent_span_id"),
-                "tenant_id": payload.get("tenant_id"),
+                "tenant_hash": _hash_text("tenant", str(payload.get("tenant_id", ""))),
                 "span_type": payload.get("span_type"),
                 "status": payload.get("status"),
                 "duration_ms": payload.get("duration_ms"),
                 "started_at": payload.get("started_at"),
                 "ended_at": payload.get("ended_at"),
             },
-        )
+        ):
+            pass
 
     async def _send_score(self, client: Any, payload: Mapping[str, Any]) -> None:
-        await _maybe_call_client(
+        trace_id = payload.get("trace_id")
+        if trace_id:
+            await _maybe_call_client(
+                client,
+                "create_score",
+                required=True,
+                trace_id=_langfuse_trace_id(client, trace_id),
+                name=str(payload.get("name") or "score"),
+                value=payload.get("value"),
+                metadata=payload.get("metadata"),
+            )
+            return
+        with _langfuse_observation(
             client,
-            "score",
-            trace_id=payload.get("trace_id"),
-            name=payload.get("name"),
-            value=payload.get("value"),
-            comment=payload.get("metadata"),
-        )
+            name=str(payload.get("name") or "metric"),
+            as_type="evaluator",
+            output={"value": payload.get("value")},
+            metadata=payload.get("metadata"),
+        ):
+            pass
 
     async def _send_feedback(self, client: Any, payload: Mapping[str, Any]) -> None:
         await _maybe_call_client(
             client,
-            "score",
-            trace_id=payload.get("trace_id"),
+            "create_score",
+            required=True,
+            trace_id=_langfuse_trace_id(client, payload.get("trace_id")),
             name="feedback",
-            value=payload.get("rating"),
-            comment=payload,
+            value=payload.get("rating")
+            if payload.get("rating") is not None
+            else payload.get("outcome"),
+            score_id=payload.get("feedback_id"),
+            comment=payload.get("comment"),
+            metadata=payload,
         )
 
     async def _get_client(self) -> Any | None:
@@ -1267,9 +1980,65 @@ def _load_langfuse_client_factory() -> Callable[..., Any]:
     return langfuse_factory
 
 
-async def _maybe_call_client(client: Any, method_name: str, **kwargs: Any) -> Any:
+async def _confirm_langfuse_delivery(verifier: Callable[[], bool] | None) -> bool:
+    if verifier is None:
+        return False
+    for attempt in range(11):
+        if verifier():
+            return True
+        if attempt < 10:
+            await asyncio.sleep(0.05)
+    return False
+
+
+def _langfuse_trace_id(client: Any, raw_trace_id: Any) -> str:
+    raw = str(raw_trace_id or uuid.uuid4().hex)
+    method = getattr(client, "create_trace_id", None)
+    if callable(method):
+        created = method(seed=raw)
+        if isinstance(created, str) and len(created) == 32:
+            return created
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
+
+
+def _langfuse_span_id(raw_trace_id: Any, suffix: str) -> str:
+    raw = f"{raw_trace_id or ''}:{suffix}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+
+@contextmanager
+def _langfuse_observation(target: Any, **kwargs: Any):
+    method = getattr(target, "start_as_current_observation", None)
+    if method is None:
+        method = getattr(target, "start_observation", None)
+    if method is None:
+        raise RuntimeError(
+            "Langfuse client does not support observation export; expected "
+            "start_as_current_observation or start_observation"
+        )
+    observation = method(**kwargs)
+    manager = observation if hasattr(observation, "__enter__") else nullcontext(observation)
+    with manager as active:
+        try:
+            yield active
+        finally:
+            if not hasattr(observation, "__enter__"):
+                end = getattr(active, "end", None)
+                if callable(end):
+                    end()
+
+
+def _langfuse_child_observation(target: Any, **kwargs: Any):
+    return _langfuse_observation(target, **kwargs)
+
+
+async def _maybe_call_client(
+    client: Any, method_name: str, *, required: bool = False, **kwargs: Any
+) -> Any:
     method = getattr(client, method_name, None)
     if method is None:
+        if required:
+            raise RuntimeError(f"Langfuse client does not support required method {method_name}")
         return None
     result = method(**kwargs)
     if inspect.isawaitable(result):
@@ -1326,9 +2095,18 @@ class ProviderFactoryRegistry:
     ) -> object:
         settings = config or get_settings()
         normalized_kind = _normalize_key(provider_kind)
-        selected = _normalize_key(provider_name or _configured_provider(settings, normalized_kind))
+        configured_value = provider_name or _configured_provider(settings, normalized_kind)
+        selected = _normalize_key(configured_value)
         allowed = self.allowed_values(normalized_kind)
         spec = self._specs.get(normalized_kind, {}).get(selected)
+        if spec is None:
+            resolved_profile = resolve_profile_uuid(configured_value, normalized_kind, settings)
+            if resolved_profile:
+                settings = config_with_profile_overrides(
+                    settings, normalized_kind, resolved_profile
+                )
+                selected = _normalize_key(str(resolved_profile["provider_name"]))
+                spec = self._specs.get(normalized_kind, {}).get(selected)
         if spec is None:
             raise ProviderConfigurationError(
                 provider_kind=normalized_kind,
@@ -2012,31 +2790,77 @@ def create_llm_provider_for_profile(
     tenant_id: str = DEFAULT_TENANT_ID,
     context_id: str = DEFAULT_CONTEXT_ID,
     profile_config: Mapping[str, Any] | None = None,
+    provider_kind: str = FACTORY_LLM,
+    http_client_factory: Any | None = None,
 ) -> object:
     """Create an LLM provider from explicit profile fields without mutating settings."""
 
     active_config = config or get_settings()
     registry = get_default_provider_registry()
-    capabilities = registry.capabilities_for(FACTORY_LLM, provider_name)
-    del tenant_id, context_id, profile_config
-    if provider_type == "anthropic":
+    normalized_kind = _normalize_key(provider_kind)
+    if normalized_kind != FACTORY_LLM:
+        raise ProviderConfigurationError(
+            provider_kind=normalized_kind,
+            configured_value=_redact_config_value(provider_type),
+            allowed_values=registry.allowed_values(FACTORY_LLM),
+            tenant_id=tenant_id,
+            context_id=context_id,
+            reason="profile kind is not compatible with LLM answer generation",
+        )
+
+    normalized_provider_type = _normalize_key(provider_type)
+    normalized_provider_name = _normalize_key(provider_name)
+    supported_names = set(registry.allowed_values(FACTORY_LLM))
+    if normalized_provider_name not in supported_names:
+        normalized_provider_name = _profile_llm_factory_name(
+            normalized_provider_type, normalized_provider_name
+        )
+
+    capabilities = registry.capabilities_for(FACTORY_LLM, normalized_provider_name)
+    settings = _llm_profile_config(
+        active_config,
+        provider_type=normalized_provider_type,
+        provider_name=normalized_provider_name,
+        base_url=base_url,
+        model=model,
+        api_key=api_key,
+        profile_config=profile_config,
+    )
+
+    if normalized_provider_type == "anthropic":
         return AnthropicLLMProvider(
-            active_config,
+            settings,
             capabilities,
             base_url=base_url,
             model=model,
             api_key=api_key or "",
         )
-    endpoint = base_url
-    if provider_type == "local_vrag":
-        endpoint = f"{normalize_local_vrag_api_base(base_url).rstrip('/')}/v1"
-    return OpenAICompatibleLLMProvider(
-        active_config,
-        capabilities,
-        base_url=endpoint,
-        model=model,
-        api_key=api_key or "",
+
+    provider = create_provider(
+        FACTORY_LLM,
+        provider_name=normalized_provider_name,
+        config=settings,
+        tenant_id=tenant_id,
+        context_id=context_id,
+        no_network=False,
     )
+    if http_client_factory is not None and hasattr(provider, "_http_client_factory"):
+        provider._http_client_factory = http_client_factory  # type: ignore[attr-defined]
+    if isinstance(provider, OpenAICompatibleLLMProvider) and profile_config:
+        reasoning_format = profile_config.get("reasoning_format")
+        if reasoning_format not in {None, "qwen3"}:
+            raise ValueError("Unsupported profile reasoning_format")
+        provider.reasoning_format = reasoning_format
+        if "send_metadata" in profile_config:
+            if not isinstance(profile_config["send_metadata"], bool):
+                raise ValueError("Profile send_metadata must be boolean")
+            provider.send_metadata = profile_config["send_metadata"]
+        if "temperature" in profile_config:
+            temperature = float(profile_config["temperature"])
+            if not 0 <= temperature <= 2:
+                raise ValueError("Profile temperature must be between 0 and 2")
+            provider.temperature = temperature
+    return provider
 
 
 def create_ocr_provider(**kwargs: Any) -> object:
@@ -2100,6 +2924,20 @@ def create_observability_provider(**kwargs: Any) -> object:
 
 
 def _register_embedding_factories(registry: ProviderFactoryRegistry) -> None:
+    for name in ("openai", "openai_compatible"):
+        registry.register_factory(
+            provider_kind=FACTORY_EMBEDDING,
+            provider_name=name,
+            capabilities=_capabilities(
+                name,
+                ProviderKind.EMBEDDING,
+                input_modalities=["text"],
+                output_modalities=["embedding"],
+                supports_batch=True,
+                requires_network=True,
+            ),
+            factory=_create_local_embedding_provider,
+        )
     registry.register_factory(
         provider_kind=FACTORY_EMBEDDING,
         provider_name="local",
@@ -2383,6 +3221,36 @@ def _register_retrieval_store_factories(registry: ProviderFactoryRegistry) -> No
         ),
         factory=_create_neo4j_graph_store,
     )
+    for provider_name, factory in {
+        "puppygraph": _create_puppygraph_graph_store,
+        "tigergraph": _create_tigergraph_graph_store,
+    }.items():
+        registry.register_factory(
+            provider_kind=FACTORY_GRAPH_STORE,
+            provider_name=provider_name,
+            capabilities=_capabilities(
+                provider_name,
+                ProviderKind.STORE,
+                input_modalities=["text", "entity_id"],
+                output_modalities=["search_result", "evidence_link", "graph_edge", "graph_path"],
+                requires_network=True,
+                requires_configuration=True,
+                metadata={"backend": provider_name, "network_scope": "external_or_local"},
+            ),
+            factory=factory,
+        )
+    registry.register_factory(
+        provider_kind=FACTORY_GRAPH_STORE,
+        provider_name="networkx",
+        capabilities=_capabilities(
+            "networkx",
+            ProviderKind.STORE,
+            input_modalities=["text", "entity_id"],
+            output_modalities=["search_result", "evidence_link", "graph_edge", "graph_path"],
+            metadata={"backend": "networkx", "local_only": "true"},
+        ),
+        factory=_create_networkx_graph_store,
+    )
 
 
 def _register_memory_store_factories(registry: ProviderFactoryRegistry) -> None:
@@ -2401,6 +3269,7 @@ def _register_memory_store_factories(registry: ProviderFactoryRegistry) -> None:
     for provider_name, factory in {
         "graphiti": _create_graphiti_memory_store,
         "mem0": _create_mem0_memory_store,
+        "zep": _create_zep_memory_store,
     }.items():
         registry.register_factory(
             provider_kind=FACTORY_MEMORY_STORE,
@@ -2654,7 +3523,8 @@ def _create_local_embedding_provider(
     from triple_hybrid_rag.core.embedder import MultimodalEmbedder
 
     capabilities = context_capabilities(context, ProviderKind.EMBEDDING)
-    return LegacyEmbeddingProviderAdapter(MultimodalEmbedder(context.config), capabilities)
+    config = context.config.model_copy(update={"rag_embed_provider": context.provider_name})
+    return LegacyEmbeddingProviderAdapter(MultimodalEmbedder(config), capabilities)
 
 
 def _create_local_vrag_embedding_provider(
@@ -2680,7 +3550,9 @@ def _create_ollama_embedding_provider(
 ) -> LegacyEmbeddingProviderAdapter:
     capabilities = context_capabilities(context, ProviderKind.EMBEDDING)
     ollama_adapter = _load_ollama_adapter_module()
-    return LegacyEmbeddingProviderAdapter(ollama_adapter.OllamaAdapter(context.config), capabilities)
+    return LegacyEmbeddingProviderAdapter(
+        ollama_adapter.OllamaAdapter(context.config), capabilities
+    )
 
 
 def _create_local_reranker_provider(context: ProviderFactoryContext) -> LegacyRerankProviderAdapter:
@@ -2757,7 +3629,7 @@ def _create_local_object_storage_provider(context: ProviderFactoryContext) -> ob
     from triple_hybrid_rag.object_storage import LocalFileObjectStorage
 
     root = context.metadata.get("root", ".thr_objects")
-    return LocalFileObjectStorage(str(root))
+    return LocalFileObjectStorage(str(root), tenant_id=context.tenant_id)
 
 
 def _create_s3_object_storage_provider(context: ProviderFactoryContext) -> object:
@@ -2778,6 +3650,7 @@ def _create_s3_object_storage_provider(context: ProviderFactoryContext) -> objec
         prefix=str(context.metadata.get("prefix", "")),
         endpoint_url=context.metadata.get("endpoint_url"),
         client_factory=context.metadata.get("client_factory"),
+        tenant_id=context.tenant_id,
     )
 
 
@@ -2794,7 +3667,9 @@ def _create_db_workflow_provider(context: ProviderFactoryContext) -> object:
             context_id=context.context_id,
             reason="DB workflow provider requires metadata['pool'] with an asyncpg-compatible pool",
         )
-    return LocalDBWorkflowRunner(job_store=AsyncDBWorkflowJobStore(pool))
+    return LocalDBWorkflowRunner(
+        job_store=AsyncDBWorkflowJobStore(_tenant_scoped_pool(pool, context.tenant_id))
+    )
 
 
 def _create_temporal_workflow_provider(context: ProviderFactoryContext) -> object:
@@ -2825,7 +3700,7 @@ def _create_temporal_workflow_provider(context: ProviderFactoryContext) -> objec
             reason="Temporal workflow provider requires temporal_address or an injected client/client_factory",
         )
     return TemporalWorkflowAdapter(
-        job_store=AsyncDBWorkflowJobStore(pool),
+        job_store=AsyncDBWorkflowJobStore(_tenant_scoped_pool(pool, context.tenant_id)),
         client=context.metadata.get("client"),
         client_factory=context.metadata.get("client_factory"),
         address=address,
@@ -2851,6 +3726,41 @@ def _create_temporal_workflow_provider(context: ProviderFactoryContext) -> objec
             )
         ),
     )
+
+
+def _tenant_scoped_pool(pool: Any, tenant_id: str) -> Any:
+    from triple_hybrid_rag.tenant import TenantScopedPool
+
+    if isinstance(pool, TenantScopedPool):
+        return pool.for_tenant(tenant_id)
+    return TenantScopedPool(pool, tenant_id)
+
+
+def _metadata_bool(metadata: Mapping[str, Any], key: str, default: bool) -> bool:
+    raw = metadata.get(key, default)
+    if isinstance(raw, str):
+        return raw.strip().lower() in {"1", "true", "yes", "on"}
+    return bool(raw)
+
+
+def _metadata_mapping(
+    context: ProviderFactoryContext,
+    key: str,
+    default: Mapping[str, Any],
+) -> dict[str, Any]:
+    raw = context.metadata.get(key, default)
+    if raw is None:
+        return {}
+    if not isinstance(raw, Mapping):
+        raise ProviderConfigurationError(
+            provider_kind=context.provider_kind,
+            configured_value=context.provider_name,
+            allowed_values=["mapping"],
+            tenant_id=context.tenant_id,
+            context_id=context.context_id,
+            reason=f"metadata['{key}'] must be a mapping",
+        )
+    return dict(raw)
 
 
 def _create_db_otel_observability_provider(context: ProviderFactoryContext) -> object:
@@ -2920,6 +3830,12 @@ def _create_langfuse_observability_provider(context: ProviderFactoryContext) -> 
         flush_interval=float(
             context.metadata.get("flush_interval", context.config.langfuse_flush_interval)
         ),
+        require_delivery_confirmation=bool(
+            context.metadata.get("require_delivery_confirmation", False)
+        ),
+        delivery_verifier=cast(
+            Callable[[], bool] | None, context.metadata.get("delivery_verifier")
+        ),
     )
 
 
@@ -2974,7 +3890,11 @@ def _create_postgres_graph_store(context: ProviderFactoryContext) -> object:
             context_id=context.context_id,
             reason="Postgres graph store requires metadata['pool'] with an asyncpg-compatible pool",
         )
-    return SQLGraphStoreAdapter(pool)
+    return SQLGraphStoreAdapter(
+        pool,
+        temporal_decay_policy=context.metadata.get("temporal_decay_policy"),
+        config=context.config,
+    )
 
 
 def _create_neo4j_graph_store(context: ProviderFactoryContext) -> object:
@@ -2988,6 +3908,58 @@ def _create_neo4j_graph_store(context: ProviderFactoryContext) -> object:
         database=str(context.metadata.get("database") or context.config.neo4j_database),
         timeout=float(context.metadata.get("timeout", context.config.neo4j_timeout)),
     )
+
+
+def _create_puppygraph_graph_store(context: ProviderFactoryContext) -> object:
+    from triple_hybrid_rag.graph.backends import PuppyGraphStoreAdapter, SQLGraphStoreAdapter
+    from triple_hybrid_rag.graph.puppygraph import PuppyGraphClient
+    from triple_hybrid_rag.graph.queued_writer import create_canonical_graph_writer
+    from triple_hybrid_rag.tenant import TenantScopedPool
+
+    pool = context.metadata.get("pool")
+    writer_pool = pool
+    if pool is not None and context.tenant_id and not isinstance(pool, TenantScopedPool):
+        writer_pool = TenantScopedPool(pool, context.tenant_id)
+    writer = (
+        create_canonical_graph_writer(writer_pool, context.config)
+        if writer_pool is not None
+        else None
+    )
+    fallback_store = SQLGraphStoreAdapter(writer_pool) if writer_pool is not None else None
+    client = context.metadata.get("client") or PuppyGraphClient(
+        context.config,
+        session_factory=context.metadata.get("session_factory"),
+        canonical_writer=writer,
+    )
+    return PuppyGraphStoreAdapter(client, fallback_store=fallback_store)
+
+
+def _create_tigergraph_graph_store(context: ProviderFactoryContext) -> object:
+    from triple_hybrid_rag.graph.backends import SQLGraphStoreAdapter, TigerGraphStoreAdapter
+    from triple_hybrid_rag.graph.tigergraph import TigerGraphClient
+
+    client = context.metadata.get("client") or TigerGraphClient(
+        context.config,
+        http_client=context.metadata.get("http_client"),
+        client_factory=context.metadata.get("client_factory"),
+    )
+    query_name = str(context.metadata.get("query_name") or "search_chunks_by_text")
+    pool = context.metadata.get("pool")
+    fallback_store = SQLGraphStoreAdapter(pool) if pool is not None else None
+    return TigerGraphStoreAdapter(
+        client, search_query_name=query_name, fallback_store=fallback_store
+    )
+
+
+def _create_networkx_graph_store(context: ProviderFactoryContext) -> object:
+    from triple_hybrid_rag.graph.backends import NetworkXGraphStoreAdapter
+    from triple_hybrid_rag.graph.networkx_traversal import NetworkXGraphTraversal
+
+    traversal = context.metadata.get("traversal") or NetworkXGraphTraversal(
+        entities=context.metadata.get("entities"),
+        relations=context.metadata.get("relations"),
+    )
+    return NetworkXGraphStoreAdapter(traversal)
 
 
 def _create_postgres_memory_store(context: ProviderFactoryContext) -> object:
@@ -3011,9 +3983,15 @@ def _create_graphiti_memory_store(context: ProviderFactoryContext) -> object:
 
     return memory_graphiti.GraphitiMemoryStore(
         client=context.metadata.get("client"),
+        client_factory=context.metadata.get("client_factory"),
         base_url=str(context.metadata.get("base_url") or context.config.graphiti_base_url),
         api_key=str(context.metadata.get("api_key") or context.config.graphiti_api_key),
         timeout=float(context.metadata.get("timeout", context.config.graphiti_timeout)),
+        use_sdk=_metadata_bool(context.metadata, "use_sdk", context.config.graphiti_use_sdk),
+        sdk_config=_metadata_mapping(context, "sdk_config", context.config.graphiti_sdk_config),
+        allow_cloud_sdk=_metadata_bool(
+            context.metadata, "allow_cloud_sdk", context.config.graphiti_allow_cloud_sdk
+        ),
     )
 
 
@@ -3022,9 +4000,27 @@ def _create_mem0_memory_store(context: ProviderFactoryContext) -> object:
 
     return memory_mem0.Mem0MemoryStore(
         client=context.metadata.get("client"),
+        client_factory=context.metadata.get("client_factory"),
         base_url=str(context.metadata.get("base_url") or context.config.mem0_base_url),
         api_key=str(context.metadata.get("api_key") or context.config.mem0_api_key),
         timeout=float(context.metadata.get("timeout", context.config.mem0_timeout)),
+        use_sdk=_metadata_bool(context.metadata, "use_sdk", context.config.mem0_use_sdk),
+        sdk_config=_metadata_mapping(context, "sdk_config", context.config.mem0_sdk_config),
+        allow_cloud_sdk=_metadata_bool(
+            context.metadata, "allow_cloud_sdk", context.config.mem0_allow_cloud_sdk
+        ),
+    )
+
+
+def _create_zep_memory_store(context: ProviderFactoryContext) -> object:
+    zep_adapter = importlib.import_module("triple_hybrid_rag.memory.zep_adapter")
+
+    return zep_adapter.ZepMemoryStore(
+        config=context.config,
+        client=context.metadata.get("client"),
+        client_factory=context.metadata.get("client_factory"),
+        tenant_id=str(context.metadata.get("tenant_id") or context.tenant_id),
+        subject_id=context.metadata.get("subject_id"),
     )
 
 
@@ -3126,13 +4122,19 @@ def _create_qdrant_vector_store(context: ProviderFactoryContext) -> object:
 
     return QdrantVectorStore(
         client=context.metadata.get("client"),
-        url=str(context.metadata.get("url") or context.config.qdrant_url),
-        api_key=str(context.metadata.get("api_key") or context.config.qdrant_api_key),
-        collection=str(context.metadata.get("collection") or context.config.qdrant_collection),
+        url=str(context.metadata.get("url") or getattr(context.config, "qdrant_url", "")),
+        api_key=str(
+            context.metadata.get("api_key") or getattr(context.config, "qdrant_api_key", "")
+        ),
+        collection=str(
+            context.metadata.get("collection") or getattr(context.config, "qdrant_collection", "")
+        ),
         expected_dimensions=context.config.rag_embed_dim_store,
         expected_model_id=str(context.metadata.get("model_id") or "") or None,
         timeout=float(
-            context.metadata.get("timeout", context.config.rag_runtime_provider_timeout_ms / 1000)
+            context.metadata.get(
+                "timeout", getattr(context.config, "rag_runtime_provider_timeout_ms", 30000) / 1000
+            )
         ),
     )
 
@@ -3142,13 +4144,19 @@ def _create_weaviate_vector_store(context: ProviderFactoryContext) -> object:
 
     return WeaviateVectorStore(
         client=context.metadata.get("client"),
-        url=str(context.metadata.get("url") or context.config.weaviate_url),
-        api_key=str(context.metadata.get("api_key") or context.config.weaviate_api_key),
-        collection=str(context.metadata.get("collection") or context.config.weaviate_collection),
+        url=str(context.metadata.get("url") or getattr(context.config, "weaviate_url", "")),
+        api_key=str(
+            context.metadata.get("api_key") or getattr(context.config, "weaviate_api_key", "")
+        ),
+        collection=str(
+            context.metadata.get("collection") or getattr(context.config, "weaviate_collection", "")
+        ),
         expected_dimensions=context.config.rag_embed_dim_store,
         expected_model_id=str(context.metadata.get("model_id") or "") or None,
         timeout=float(
-            context.metadata.get("timeout", context.config.rag_runtime_provider_timeout_ms / 1000)
+            context.metadata.get(
+                "timeout", getattr(context.config, "rag_runtime_provider_timeout_ms", 30000) / 1000
+            )
         ),
     )
 
@@ -3184,6 +4192,12 @@ def _configured_provider(config: RAGConfig, provider_kind: str) -> str:
     field_name = CONFIG_FIELD_BY_KIND.get(provider_kind)
     if field_name and hasattr(config, field_name):
         configured = str(getattr(config, field_name)).strip().lower()
+        if (
+            provider_kind == FACTORY_WEB_SEARCH
+            and configured == "auto"
+            and not config.rag_web_search_enabled
+        ):
+            return "disabled"
         if configured and configured != "fake":
             return configured
     return DEFAULT_PROVIDER_BY_KIND.get(provider_kind, "")
@@ -3235,6 +4249,12 @@ def _provider_status(
 def _configured_provider_value(entry: ProviderRegistryEntry, config: RAGConfig) -> str:
     if entry.config_field and hasattr(config, entry.config_field):
         value = str(getattr(config, entry.config_field)).strip().lower()
+        if (
+            entry.provider_kind == FACTORY_WEB_SEARCH
+            and value == "auto"
+            and not config.rag_web_search_enabled
+        ):
+            return "disabled"
         if value:
             return value
     return DEFAULT_PROVIDER_BY_KIND.get(entry.provider_kind, "")
@@ -3324,6 +4344,13 @@ def _normalize_key(value: str) -> str:
 
 def _network_disabled() -> bool:
     return os.getenv("NO_NETWORK", "").strip().lower() in NO_NETWORK_VALUES
+
+
+def _local_vrag_service_base(value: str) -> str:
+    base = str(normalize_local_vrag_api_base(value)).rstrip("/")
+    while base.endswith("/v1"):
+        base = base.removesuffix("/v1").rstrip("/")
+    return base
 
 
 def _has_injected_network_transport(metadata: Mapping[str, Any] | None) -> bool:

@@ -60,6 +60,7 @@ class SourceSpan:
     text: str
     content_hash: str | None = None
     metadata: dict[str, Any] | None = None
+    occurrence_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-compatible source span payload."""
@@ -68,6 +69,7 @@ class SourceSpan:
             "tenant_id": self.tenant_id,
             "document_id": self.document_id,
             "chunk_id": self.chunk_id,
+            "occurrence_id": self.occurrence_id,
             "span_offsets": {
                 "page_start": self.span_offsets.page_start,
                 "page_end": self.span_offsets.page_end,
@@ -166,6 +168,7 @@ def format_citations(
                 evidence_links=[labeled_evidence],
                 document_id=evidence.document_id,
                 chunk_id=evidence.chunk_id,
+                occurrence_id=evidence.occurrence_id,
                 page_range=_page_range_from_span(evidence.span_offsets),
                 quoted_text=_quoted_text_from_evidence(evidence),
                 title=_optional_string(evidence.metadata.get("title")),
@@ -323,6 +326,7 @@ def source_spans_from_citations(citations: Sequence[Citation]) -> dict[str, Sour
                 text=_quoted_text_from_citation(citation, evidence),
                 content_hash=_optional_string(evidence.metadata.get("content_hash")),
                 metadata=dict(evidence.metadata),
+                occurrence_id=evidence.occurrence_id,
             )
     return spans
 
@@ -353,6 +357,15 @@ def _verify_citation(
         ]
 
     for linked_evidence in citation.evidence_links:
+        if citation.occurrence_id != linked_evidence.occurrence_id:
+            issues.append(
+                CitationVerificationIssue(
+                    code="stale_span",
+                    message="Citation occurrence differs from its linked evidence.",
+                    label=citation.label,
+                    evidence_id=linked_evidence.evidence_id,
+                )
+            )
         current = evidence_map.get(linked_evidence.evidence_id)
         if current is None:
             issues.append(
@@ -515,12 +528,18 @@ def _optional_string(value: object) -> str | None:
     return None
 
 
-def _evidence_signature(evidence: EvidenceLink) -> tuple[str, str, str, SpanOffsets]:
-    return (evidence.tenant_id, evidence.document_id, evidence.chunk_id, evidence.span_offsets)
+def _evidence_signature(evidence: EvidenceLink) -> tuple[str, str, str, str | None, SpanOffsets]:
+    return (
+        evidence.tenant_id,
+        evidence.document_id,
+        evidence.chunk_id,
+        evidence.occurrence_id,
+        evidence.span_offsets,
+    )
 
 
-def _source_span_signature(span: SourceSpan) -> tuple[str, str, str, SpanOffsets]:
-    return (span.tenant_id, span.document_id, span.chunk_id, span.span_offsets)
+def _source_span_signature(span: SourceSpan) -> tuple[str, str, str, str | None, SpanOffsets]:
+    return (span.tenant_id, span.document_id, span.chunk_id, span.occurrence_id, span.span_offsets)
 
 
 def _coerce_source_span(value: SourceSpan | Mapping[str, Any] | None) -> SourceSpan | None:
@@ -539,6 +558,7 @@ def _coerce_source_span(value: SourceSpan | Mapping[str, Any] | None) -> SourceS
         tenant_id=str(value.get("tenant_id", "")),
         document_id=str(value.get("document_id", "")),
         chunk_id=str(value.get("chunk_id", "")),
+        occurrence_id=_optional_string(value.get("occurrence_id")),
         span_offsets=offsets,
         text=str(value.get("text", "")),
         content_hash=_optional_string(value.get("content_hash")),

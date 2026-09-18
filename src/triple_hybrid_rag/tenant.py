@@ -41,9 +41,7 @@ except ModuleNotFoundError:
     def _stop_after_attempt(attempts: int) -> None:
         return None
 
-    def _wait_exponential(
-        *, multiplier: float, min: float, max: float
-    ) -> None:
+    def _wait_exponential(*, multiplier: float, min: float, max: float) -> None:
         return None
 else:
     _retry = _tenacity.retry
@@ -105,9 +103,15 @@ class TenantContext:
         """Set ``app.tenant_id`` and bind request scope for connection work."""
 
         token = set_current_tenant_id(self.tenant_id)
-        await self.set_app_tenant_id(connection, local=local)
         try:
-            yield connection
+            if not local:
+                raise ValueError("Tenant context must be transaction-local")
+            if not hasattr(connection, "transaction"):
+                yield connection
+                return
+            async with connection.transaction():
+                await self.set_app_tenant_id(connection)
+                yield connection
         finally:
             reset_current_tenant_id(token)
 
@@ -134,7 +138,9 @@ def assert_tenant_scope(tenant_id: str, *, current_tenant_id: str | None = None)
     """Return ``tenant_id`` unless it conflicts with the active request scope."""
 
     requested = _normalize_tenant_id(tenant_id)
-    current = _normalize_tenant_id(current_tenant_id) if current_tenant_id else get_current_tenant_id()
+    current = (
+        _normalize_tenant_id(current_tenant_id) if current_tenant_id else get_current_tenant_id()
+    )
     if current is not None and requested != current:
         raise TenantScopeError(current, requested)
     return requested
@@ -145,6 +151,96 @@ def _normalize_tenant_id(tenant_id: str) -> str:
     if not normalized:
         raise ValueError("tenant_id must be non-empty")
     return normalized
+
+
+async def validate_content_role(connection: Any) -> None:
+    """Reject credentials that can bypass the content isolation policy."""
+    unsafe = await connection.fetchval("""
+        SELECT r.rolsuper OR r.rolbypassrls
+        OR has_table_privilege(current_user,'rag_users','INSERT,UPDATE,DELETE')
+        OR has_table_privilege(current_user,'rag_tenants','INSERT,UPDATE,DELETE')
+        OR has_table_privilege(current_user,'rag_user_tenant_memberships','INSERT,UPDATE,DELETE')
+        OR EXISTS (
+            SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname IN ('public','thr_langgraph') AND c.relrowsecurity
+            AND pg_has_role(current_user,c.relowner,'MEMBER')
+        ) FROM pg_roles r WHERE r.rolname=current_user
+    """)
+    if unsafe:
+        raise PermissionError(
+            "Content database role must not own tables, bypass row-level security, or administer identities"
+        )
+
+
+class ConnectionBoundPool:
+    """Reuse an acquired connection without taking ownership of its transaction.
+
+    Nested tenant-scoped stores can share one outer graph mutation transaction.
+    Acquiring this facade never commits, releases, or closes the connection.
+    """
+
+    def __init__(self, connection: Any) -> None:
+        self.connection = connection
+
+    @asynccontextmanager
+    async def acquire(self, **_kwargs: Any) -> AsyncIterator[Any]:
+        yield self.connection
+
+
+class TenantScopedPool:
+    """Pool facade binding every content operation to one tenant transaction.
+
+    Authentication and membership discovery use the original pool. A scoped
+    pool neither owns nor closes it; the application retains its lifecycle.
+    """
+
+    tenant_id: str | None
+
+    def __init__(self, pool: Any, tenant_id: str | None = None) -> None:
+        if isinstance(pool, TenantScopedPool) and pool.tenant_id is not None:
+            if tenant_id is not None and _normalize_tenant_id(tenant_id) != pool.tenant_id:
+                raise TenantScopeError(pool.tenant_id, tenant_id)
+            tenant_id = pool.tenant_id
+        self.raw_pool: Any = pool.raw_pool if isinstance(pool, TenantScopedPool) else pool
+        self.tenant_id = _normalize_tenant_id(tenant_id) if tenant_id is not None else None
+
+    def for_tenant(self, tenant_id: str) -> TenantScopedPool:
+        tenant_id = assert_tenant_scope(tenant_id)
+        if self.tenant_id and self.tenant_id != tenant_id:
+            raise TenantScopeError(self.tenant_id, tenant_id)
+        return TenantScopedPool(self.raw_pool, tenant_id)
+
+    @asynccontextmanager
+    async def acquire(self, **kwargs: Any) -> AsyncIterator[Any]:
+        tenant_id = self.tenant_id or get_current_tenant_id()
+        if tenant_id is None:
+            raise PermissionError("Content database access requires a tenant context")
+        assert_tenant_scope(tenant_id)
+        async with self.raw_pool.acquire(**kwargs) as connection:
+            async with TenantContext(tenant_id).bind_connection(connection):
+                if hasattr(connection, "fetchval"):
+                    await validate_content_role(connection)
+                yield connection
+
+    async def execute(self, query: str, *args: Any, **kwargs: Any) -> Any:
+        async with self.acquire() as connection:
+            return await connection.execute(query, *args, **kwargs)
+
+    async def executemany(self, query: str, args: Any, **kwargs: Any) -> Any:
+        async with self.acquire() as connection:
+            return await connection.executemany(query, args, **kwargs)
+
+    async def fetch(self, query: str, *args: Any, **kwargs: Any) -> Any:
+        async with self.acquire() as connection:
+            return await connection.fetch(query, *args, **kwargs)
+
+    async def fetchrow(self, query: str, *args: Any, **kwargs: Any) -> Any:
+        async with self.acquire() as connection:
+            return await connection.fetchrow(query, *args, **kwargs)
+
+    async def fetchval(self, query: str, *args: Any, **kwargs: Any) -> Any:
+        async with self.acquire() as connection:
+            return await connection.fetchval(query, *args, **kwargs)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

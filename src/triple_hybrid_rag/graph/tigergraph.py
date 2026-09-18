@@ -160,7 +160,9 @@ class TigerGraphClient:
         self.password = self.config.tigergraph_password or os.getenv("TIGERGRAPH_PASSWORD", "")
         self.secret = self.config.tigergraph_secret or os.getenv("TIGERGRAPH_SECRET", "")
         self.token = self.config.tigergraph_token or os.getenv("TIGERGRAPH_TOKEN", "")
-        self.timeout = float(self.config.tigergraph_timeout or os.getenv("TIGERGRAPH_TIMEOUT", "10"))
+        self.timeout = float(
+            self.config.tigergraph_timeout or os.getenv("TIGERGRAPH_TIMEOUT", "10")
+        )
         retry_attempts = self.config.tigergraph_retry_attempts or int(
             os.getenv("TIGERGRAPH_RETRY_ATTEMPTS", "3")
         )
@@ -168,7 +170,9 @@ class TigerGraphClient:
             1,
             retry_attempts,
         )
-        self.enabled = self.config.rag_graph_enabled and self.config.rag_graph_store_provider == "tigergraph"
+        self.enabled = (
+            self.config.rag_graph_enabled and self.config.rag_graph_store_provider == "tigergraph"
+        )
 
         self._http_client = http_client
         self._client_factory = client_factory
@@ -190,7 +194,9 @@ class TigerGraphClient:
     def is_connected(self) -> bool:
         """Return whether an HTTP client or factory is ready for operations."""
 
-        return self._connected and (self._http_client is not None or self._client_factory is not None)
+        return self._connected and (
+            self._http_client is not None or self._client_factory is not None
+        )
 
     async def connect(self) -> bool:
         """Validate opt-in configuration and authenticate lazily when needed."""
@@ -243,7 +249,9 @@ class TigerGraphClient:
 
         try:
             response = await self._raw_request("GET", "/echo", authenticated=True)
-            return TigerGraphHealth(ok=response.status_code < 400, status_code=response.status_code, message="ok")
+            return TigerGraphHealth(
+                ok=response.status_code < 400, status_code=response.status_code, message="ok"
+            )
         except Exception as exc:
             return TigerGraphHealth(ok=False, status_code=None, message=_safe_error(exc))
 
@@ -373,10 +381,14 @@ class TigerGraphClient:
     async def _upsert_edges(self, edges: list[TigerGraphEdge]) -> dict[str, Any]:
         graph_payload: dict[str, Any] = {"edges": {}}
         for edge in edges:
-            source_edges = graph_payload["edges"].setdefault(edge.from_vertex_type, {}).setdefault(
-                edge.from_vertex_id, {}
+            source_edges = (
+                graph_payload["edges"]
+                .setdefault(edge.from_vertex_type, {})
+                .setdefault(edge.from_vertex_id, {})
             )
-            edge_bucket = source_edges.setdefault(edge.edge_type, {}).setdefault(edge.to_vertex_type, {})
+            edge_bucket = source_edges.setdefault(edge.edge_type, {}).setdefault(
+                edge.to_vertex_type, {}
+            )
             edge_bucket[edge.to_vertex_id] = {"attributes": edge.to_attributes()}
         return await self._request(
             "POST",
@@ -438,7 +450,10 @@ class TigerGraphClient:
                 )
                 if response.status_code < 400:
                     return response
-                if response.status_code not in {408, 429, 500, 502, 503, 504} or attempt == self.max_attempts:
+                if (
+                    response.status_code not in {408, 429, 500, 502, 503, 504}
+                    or attempt == self.max_attempts
+                ):
                     raise TigerGraphError(
                         f"TigerGraph HTTP {response.status_code} for {method.upper()} {path}"
                     )
@@ -453,7 +468,9 @@ class TigerGraphClient:
         if self._http_client is not None:
             return self._http_client
         if self._client_factory is not None:
-            self._http_client = cast(_AsyncHttpClientLike, await _maybe_await(self._client_factory()))
+            self._http_client = cast(
+                _AsyncHttpClientLike, await _maybe_await(self._client_factory())
+            )
             return self._http_client
         try:
             import httpx
@@ -546,7 +563,9 @@ def _safe_error(exc: BaseException | None) -> str:
         if secret:
             text = text.replace(secret, "[redacted]")
     text = re.sub(r"(Bearer\s+)(\S+)", r"\1[redacted]", text, flags=re.IGNORECASE)
-    return re.sub(r"(token|secret|password)(=|\s+)\S+", r"\1\2[redacted]", text, flags=re.IGNORECASE)
+    return re.sub(
+        r"(token|secret|password)(=|\s+)\S+", r"\1\2[redacted]", text, flags=re.IGNORECASE
+    )
 
 
 __all__ = [

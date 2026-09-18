@@ -13,10 +13,12 @@ from __future__ import annotations
 
 import logging
 import re
+from importlib import resources
 from pathlib import Path
 from typing import Any
 
 from triple_hybrid_rag.config import RAGConfig, get_settings
+from triple_hybrid_rag.export.vault_export import safe_vault_path
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +29,25 @@ GovernanceIssue = dict[str, Any]
 PolicyReport = dict[str, Any]
 
 DEFAULT_REQUIRED_FRONTMATTER: list[str] = ["title", "created", "tags"]
+ALLOWED_POLICY_RULE_KEYS = frozenset(
+    {
+        "required_frontmatter",
+        "forbidden_tags",
+        "forbidden_tag_patterns",
+        "check_links",
+        "check_frontmatter",
+        "check_tags",
+    }
+)
+AGENT_SCHEMA_FILENAME = "AGENT_SCHEMA.md"
+AGENT_SCHEMA_START = "<!-- thr:agent-schema:start -->"
+AGENT_SCHEMA_END = "<!-- thr:agent-schema:end -->"
+AGENT_SCHEMA_CONTRACT_VERSION = "thr-vault-agent-schema-v1"
+AGENT_SCHEMA_REQUIRED_PHRASES = (
+    "Preserve human edits outside generated sections.",
+    "Do not auto-resolve contradictory claims or relation disputes.",
+    "Refuse symlinked vault paths and directory traversal.",
+)
 
 
 def _parse_frontmatter_simple(text: str) -> dict[str, Any]:
@@ -142,6 +163,36 @@ def _build_link_resolution_map(vault_dir: Path) -> dict[str, Path]:
     return resolution
 
 
+def load_agent_schema_policy() -> str:
+    """Load the packaged AGENT_SCHEMA.md policy document."""
+
+    return (
+        resources.files("triple_hybrid_rag.resources")
+        .joinpath(AGENT_SCHEMA_FILENAME)
+        .read_text(encoding="utf-8")
+    )
+
+
+def _governed_vault_path(vault_dir: str | Path) -> Path:
+    path = safe_vault_path(Path(vault_dir))
+    if path.exists() and not path.is_dir():
+        raise ValueError("Vault governance path must be a directory")
+    if path.exists() and any(entry.is_symlink() for entry in path.rglob("*")):
+        raise ValueError("Vault governance refuses symbolic links inside the vault")
+    return path
+
+
+def _agent_schema_block(policy_text: str, *, tenant_id: str | None = None) -> str:
+    lines = [
+        AGENT_SCHEMA_START,
+        f"contract_version: {AGENT_SCHEMA_CONTRACT_VERSION}",
+    ]
+    if tenant_id:
+        lines.append(f"tenant_id: {tenant_id}")
+    lines.extend(("", policy_text.strip(), AGENT_SCHEMA_END, ""))
+    return "\n".join(lines)
+
+
 class VaultGovernance:
     """Policy enforcement and rule-based linting for Obsidian vault exports.
 
@@ -166,11 +217,13 @@ class VaultGovernance:
         Skips content inside ````` code-fenced blocks.
         Returns a list of issue dicts for broken links.
         """
-        vault_path = Path(vault_dir)
+        vault_path = _governed_vault_path(vault_dir)
         resolution = _build_link_resolution_map(vault_path)
         issues: list[GovernanceIssue] = []
 
         for md_file in vault_path.rglob("*.md"):
+            if md_file.name == AGENT_SCHEMA_FILENAME:
+                continue
             try:
                 text = md_file.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError):
@@ -195,13 +248,15 @@ class VaultGovernance:
                     target_lower = target.lower()
 
                     if target_lower not in resolution:
-                        issues.append({
-                            "file": rel_path,
-                            "line": line_idx,
-                            "type": "broken_link",
-                            "message": f"Wiki-link [[{target}]] points to non-existent file",
-                            "target": target,
-                        })
+                        issues.append(
+                            {
+                                "file": rel_path,
+                                "line": line_idx,
+                                "type": "broken_link",
+                                "message": f"Wiki-link [[{target}]] points to non-existent file",
+                                "target": target,
+                            }
+                        )
 
         return issues
 
@@ -227,11 +282,13 @@ class VaultGovernance:
         Returns:
             List of governance issue dicts.
         """
-        vault_path = Path(vault_dir)
+        vault_path = _governed_vault_path(vault_dir)
         fields = required_fields if required_fields is not None else DEFAULT_REQUIRED_FRONTMATTER
         issues: list[GovernanceIssue] = []
 
         for md_file in vault_path.rglob("*.md"):
+            if md_file.name == AGENT_SCHEMA_FILENAME:
+                continue
             try:
                 text = md_file.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError):
@@ -243,23 +300,27 @@ class VaultGovernance:
             if not fm:
                 # No frontmatter at all — flag each required field as missing
                 for field in fields:
-                    issues.append({
-                        "file": rel_path,
-                        "line": 1,
-                        "type": "missing_frontmatter",
-                        "message": f"File has no frontmatter — missing required field: {field}",
-                        "field": field,
-                    })
+                    issues.append(
+                        {
+                            "file": rel_path,
+                            "line": 1,
+                            "type": "missing_frontmatter",
+                            "message": f"File has no frontmatter — missing required field: {field}",
+                            "field": field,
+                        }
+                    )
             else:
                 for field in fields:
                     if field not in fm or fm[field] in (None, "", []):
-                        issues.append({
-                            "file": rel_path,
-                            "line": 1,
-                            "type": "missing_field",
-                            "message": f"Required frontmatter field '{field}' is missing or empty",
-                            "field": field,
-                        })
+                        issues.append(
+                            {
+                                "file": rel_path,
+                                "line": 1,
+                                "type": "missing_field",
+                                "message": f"Required frontmatter field '{field}' is missing or empty",
+                                "field": field,
+                            }
+                        )
 
         return issues
 
@@ -288,16 +349,16 @@ class VaultGovernance:
         Returns:
             List of governance issue dicts.
         """
-        vault_path = Path(vault_dir)
+        vault_path = _governed_vault_path(vault_dir)
         forbidden = set(forbidden_tags) if forbidden_tags else set()
         forbidden_re = (
-            [re.compile(p, re.IGNORECASE) for p in forbidden_patterns]
-            if forbidden_patterns
-            else []
+            [re.compile(p, re.IGNORECASE) for p in forbidden_patterns] if forbidden_patterns else []
         )
         issues: list[GovernanceIssue] = []
 
         for md_file in vault_path.rglob("*.md"):
+            if md_file.name == AGENT_SCHEMA_FILENAME:
+                continue
             try:
                 text = md_file.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError):
@@ -336,26 +397,30 @@ class VaultGovernance:
 
                 # Forbidden tag
                 if tag in forbidden:
-                    issues.append({
-                        "file": rel_path,
-                        "line": 1,
-                        "type": "forbidden_tag",
-                        "message": f"Tag '{tag}' is forbidden by policy",
-                        "tag": tag,
-                    })
+                    issues.append(
+                        {
+                            "file": rel_path,
+                            "line": 1,
+                            "type": "forbidden_tag",
+                            "message": f"Tag '{tag}' is forbidden by policy",
+                            "tag": tag,
+                        }
+                    )
                     continue
 
                 # Forbidden pattern match
                 matched_pattern = False
                 for pat in forbidden_re:
                     if pat.search(tag):
-                        issues.append({
-                            "file": rel_path,
-                            "line": 1,
-                            "type": "forbidden_tag_pattern",
-                            "message": f"Tag '{tag}' matches forbidden pattern /{pat.pattern}/",
-                            "tag": tag,
-                        })
+                        issues.append(
+                            {
+                                "file": rel_path,
+                                "line": 1,
+                                "type": "forbidden_tag_pattern",
+                                "message": f"Tag '{tag}' matches forbidden pattern /{pat.pattern}/",
+                                "tag": tag,
+                            }
+                        )
                         matched_pattern = True
                         break
                 if matched_pattern:
@@ -363,13 +428,15 @@ class VaultGovernance:
 
                 # Tag format check: no spaces, no uppercase
                 if " " in tag:
-                    issues.append({
-                        "file": rel_path,
-                        "line": 1,
-                        "type": "tag_format",
-                        "message": f"Tag '{tag}' contains spaces",
-                        "tag": tag,
-                    })
+                    issues.append(
+                        {
+                            "file": rel_path,
+                            "line": 1,
+                            "type": "tag_format",
+                            "message": f"Tag '{tag}' contains spaces",
+                            "tag": tag,
+                        }
+                    )
 
         return issues
 
@@ -406,12 +473,18 @@ class VaultGovernance:
             - ``summary``: dict with ``total_issues`` and
               ``issues_by_type`` breakdown.
         """
-        vault_path = Path(vault_dir)
+        vault_path = _governed_vault_path(vault_dir)
         rules = rules or {}
+        unsupported = set(rules) - ALLOWED_POLICY_RULE_KEYS
+        if unsupported:
+            raise ValueError(
+                f"Unsupported vault governance rule(s): {', '.join(sorted(unsupported))}"
+            )
 
         if not self._enabled:
             return {
-                "passed": True,
+                "passed": None,
+                "status": "disabled",
                 "rules_applied": [],
                 "violations": {},
                 "summary": {"total_issues": 0, "issues_by_type": {}},
@@ -450,6 +523,11 @@ class VaultGovernance:
             if tag_issues:
                 violations["check_tags"] = tag_issues
 
+        rules_applied.append("check_agent_schema")
+        schema_issues = self.check_agent_schema(vault_path)
+        if schema_issues:
+            violations["check_agent_schema"] = schema_issues
+
         all_issues = [i for issues_list in violations.values() for i in issues_list]
         issues_by_type: dict[str, int] = {}
         for issue in all_issues:
@@ -464,4 +542,118 @@ class VaultGovernance:
                 "total_issues": len(all_issues),
                 "issues_by_type": issues_by_type,
             },
+        }
+
+    def check_agent_schema(self, vault_dir: str | Path) -> list[GovernanceIssue]:
+        """Validate the vault-local AGENT_SCHEMA.md contract."""
+
+        vault_path = _governed_vault_path(vault_dir)
+        schema_path = safe_vault_path(vault_path, AGENT_SCHEMA_FILENAME)
+        if not schema_path.exists():
+            return [
+                {
+                    "file": AGENT_SCHEMA_FILENAME,
+                    "line": 1,
+                    "type": "missing_agent_schema",
+                    "message": "Vault governance contract AGENT_SCHEMA.md is missing",
+                }
+            ]
+        try:
+            text = schema_path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            return [
+                {
+                    "file": AGENT_SCHEMA_FILENAME,
+                    "line": 1,
+                    "type": "unreadable_agent_schema",
+                    "message": f"Vault governance contract could not be read: {exc}",
+                }
+            ]
+
+        issues: list[GovernanceIssue] = []
+        if AGENT_SCHEMA_START not in text or AGENT_SCHEMA_END not in text:
+            issues.append(
+                {
+                    "file": AGENT_SCHEMA_FILENAME,
+                    "line": 1,
+                    "type": "missing_agent_schema_markers",
+                    "message": "AGENT_SCHEMA.md must preserve the generated policy marker block",
+                }
+            )
+        for phrase in AGENT_SCHEMA_REQUIRED_PHRASES:
+            if phrase not in text:
+                issues.append(
+                    {
+                        "file": AGENT_SCHEMA_FILENAME,
+                        "line": 1,
+                        "type": "agent_schema_contract_drift",
+                        "message": f"AGENT_SCHEMA.md is missing required policy text: {phrase}",
+                    }
+                )
+        unsafe_auto_resolve = re.search(r"auto[- ]resolve", text, flags=re.IGNORECASE)
+        if unsafe_auto_resolve and "Do not auto-resolve" not in text:
+            issues.append(
+                {
+                    "file": AGENT_SCHEMA_FILENAME,
+                    "line": 1,
+                    "type": "unsafe_dispute_resolution",
+                    "message": "AGENT_SCHEMA.md must not permit automatic dispute resolution",
+                }
+            )
+        return issues
+
+    def materialize_agent_schema(
+        self,
+        vault_dir: str | Path,
+        *,
+        tenant_id: str | None = None,
+        note_bundle: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Materialize AGENT_SCHEMA.md without overwriting human-owned text."""
+
+        if not self._enabled:
+            return {"enabled": False, "written": False, "reason": "vault_governance_disabled"}
+
+        vault_path = _governed_vault_path(vault_dir)
+        vault_path.mkdir(parents=True, exist_ok=True)
+        schema_path = safe_vault_path(vault_path, AGENT_SCHEMA_FILENAME)
+        policy = load_agent_schema_policy()
+        if note_bundle:
+            bundle_note = note_bundle.get("note") or note_bundle.get("summary")
+            if isinstance(bundle_note, str) and bundle_note.strip():
+                policy = f"{policy.rstrip()}\n\n## Local Note Bundle\n\n{bundle_note.strip()}\n"
+        generated = _agent_schema_block(policy, tenant_id=tenant_id)
+
+        if not schema_path.exists():
+            schema_path.write_text(generated, encoding="utf-8")
+            return {
+                "enabled": True,
+                "written": True,
+                "created": True,
+                "path": str(schema_path),
+                "contract_version": AGENT_SCHEMA_CONTRACT_VERSION,
+            }
+
+        existing = schema_path.read_text(encoding="utf-8")
+        if AGENT_SCHEMA_START not in existing or AGENT_SCHEMA_END not in existing:
+            return {
+                "enabled": True,
+                "written": False,
+                "created": False,
+                "path": str(schema_path),
+                "reason": "human_agent_schema_preserved",
+                "contract_version": AGENT_SCHEMA_CONTRACT_VERSION,
+            }
+
+        start = existing.index(AGENT_SCHEMA_START)
+        end = existing.index(AGENT_SCHEMA_END, start) + len(AGENT_SCHEMA_END)
+        updated = existing[:start] + generated.rstrip("\n") + existing[end:]
+        if updated != existing:
+            schema_path.write_text(updated, encoding="utf-8")
+        return {
+            "enabled": True,
+            "written": updated != existing,
+            "created": False,
+            "path": str(schema_path),
+            "contract_version": AGENT_SCHEMA_CONTRACT_VERSION,
         }

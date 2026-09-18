@@ -17,7 +17,7 @@ import asyncio
 import logging
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import httpx
 
@@ -26,16 +26,18 @@ from triple_hybrid_rag.types import SearchResult
 
 logger = logging.getLogger(__name__)
 
+
 class RelevanceLevel(Enum):
     """Graded relevance levels."""
+
     NOT_RELEVANT = 0
     MARGINALLY_RELEVANT = 1
     RELEVANT = 2
     HIGHLY_RELEVANT = 3
     PERFECT = 4
-    
+
     @classmethod
-    def from_score(cls, score: float) -> "RelevanceLevel":
+    def from_score(cls, score: float) -> RelevanceLevel:
         """Convert numeric score to relevance level."""
         if score < 0.2:
             return cls.NOT_RELEVANT
@@ -48,43 +50,47 @@ class RelevanceLevel(Enum):
         else:
             return cls.PERFECT
 
+
 @dataclass
 class JudgmentResult:
     """Result of LLM judgment."""
-    
+
     query: str
     document_text: str
     relevance_score: float  # 0.0 to 1.0
     relevance_level: RelevanceLevel = RelevanceLevel.NOT_RELEVANT
     reasoning: str = ""
     confidence: float = 1.0
-    error: Optional[str] = None
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    error: str | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
+
 
 @dataclass
 class FaithfulnessResult:
     """Result of faithfulness assessment."""
-    
+
     answer: str
     context: str
     faithfulness_score: float  # 0.0 to 1.0
     supported_claims: int = 0
     unsupported_claims: int = 0
     reasoning: str = ""
-    error: Optional[str] = None
+    error: str | None = None
 
-@dataclass 
+
+@dataclass
 class PairwiseResult:
     """Result of pairwise comparison."""
-    
+
     query: str
     winner: str  # "A", "B", or "tie"
     confidence: float = 1.0
     reasoning: str = ""
-    error: Optional[str] = None
+    error: str | None = None
+
 
 # Relevance judgment prompt
-RELEVANCE_PROMPT = """You are an expert relevance assessor. Given a query and a document passage, 
+RELEVANCE_PROMPT = """You are an expert relevance assessor. Given a query and a document passage,
 rate the relevance of the passage to the query on a scale of 0-4:
 
 0 - NOT RELEVANT: The passage has no connection to the query
@@ -138,22 +144,23 @@ WINNER: [A/B/tie]
 CONFIDENCE: [0.0-1.0]
 REASONING: [brief explanation]"""
 
+
 class LLMJudge:
     """
     LLM-based relevance judge for retrieval evaluation.
-    
+
     Uses LLMs to automatically assess document relevance,
     answer faithfulness, and compare retrieval results.
-    
+
     Usage:
         judge = LLMJudge()
         result = await judge.judge_relevance(query, document_text)
         print(f"Relevance: {result.relevance_level.name}")
     """
-    
+
     def __init__(
         self,
-        config: Optional[RAGConfig] = None,
+        config: RAGConfig | None = None,
         model: str = "gpt-4o-mini",
         timeout: float = 30.0,
     ):
@@ -161,23 +168,23 @@ class LLMJudge:
         self.config = config or get_settings()
         self.model = model
         self.timeout = timeout
-        
+
         self.api_key = self.config.openai_api_key
         self.api_base = self.config.openai_base_url.rstrip("/")
-        
-        self._client: Optional[httpx.AsyncClient] = None
-    
+
+        self._client: httpx.AsyncClient | None = None
+
     async def _get_client(self) -> httpx.AsyncClient:
         """Get or create HTTP client."""
         if self._client is None or self._client.is_closed:
             self._client = httpx.AsyncClient(timeout=self.timeout)
         return self._client
-    
+
     async def close(self):
         """Close HTTP client."""
         if self._client and not self._client.is_closed:
             await self._client.aclose()
-    
+
     async def judge_relevance(
         self,
         query: str,
@@ -185,11 +192,11 @@ class LLMJudge:
     ) -> JudgmentResult:
         """
         Judge the relevance of a document to a query.
-        
+
         Args:
             query: User query
             document_text: Document passage text
-            
+
         Returns:
             JudgmentResult with relevance assessment
         """
@@ -197,14 +204,14 @@ class LLMJudge:
             query=query,
             passage=document_text[:2000],  # Truncate for context limits
         )
-        
+
         try:
             response_text = await self._call_llm(prompt)
-            
+
             # Parse response
             score = 2  # Default to relevant
             reasoning = ""
-            
+
             for line in response_text.strip().split("\n"):
                 if line.startswith("SCORE:"):
                     try:
@@ -214,10 +221,10 @@ class LLMJudge:
                         pass
                 elif line.startswith("REASONING:"):
                     reasoning = line.split(":", 1)[1].strip() if ":" in line else ""
-            
+
             # Normalize to 0-1
             relevance_score = score / 4.0
-            
+
             return JudgmentResult(
                 query=query,
                 document_text=document_text,
@@ -226,7 +233,7 @@ class LLMJudge:
                 reasoning=reasoning,
                 metadata={"model": self.model},
             )
-            
+
         except Exception as e:
             logger.error(f"Relevance judgment failed: {e}")
             return JudgmentResult(
@@ -235,33 +242,33 @@ class LLMJudge:
                 relevance_score=0.0,
                 error=str(e),
             )
-    
+
     async def judge_relevance_batch(
         self,
         query: str,
-        documents: List[str],
+        documents: list[str],
         max_concurrent: int = 5,
-    ) -> List[JudgmentResult]:
+    ) -> list[JudgmentResult]:
         """
         Judge relevance for multiple documents.
-        
+
         Args:
             query: User query
             documents: List of document texts
             max_concurrent: Maximum concurrent judgments
-            
+
         Returns:
             List of JudgmentResults
         """
         semaphore = asyncio.Semaphore(max_concurrent)
-        
+
         async def judge_one(doc: str) -> JudgmentResult:
             async with semaphore:
                 return await self.judge_relevance(query, doc)
-        
+
         tasks = [judge_one(doc) for doc in documents]
         return await asyncio.gather(*tasks)
-    
+
     async def judge_faithfulness(
         self,
         answer: str,
@@ -269,11 +276,11 @@ class LLMJudge:
     ) -> FaithfulnessResult:
         """
         Assess whether an answer is faithful to the provided context.
-        
+
         Args:
             answer: Generated answer
             context: Source context used to generate answer
-            
+
         Returns:
             FaithfulnessResult with assessment
         """
@@ -281,16 +288,16 @@ class LLMJudge:
             context=context[:3000],
             answer=answer[:1000],
         )
-        
+
         try:
             response_text = await self._call_llm(prompt)
-            
+
             # Parse response
             faithfulness_score = 0.5
             supported = 0
             unsupported = 0
             reasoning = ""
-            
+
             for line in response_text.strip().split("\n"):
                 if line.startswith("FAITHFULNESS_SCORE:"):
                     try:
@@ -310,7 +317,7 @@ class LLMJudge:
                         pass
                 elif line.startswith("REASONING:"):
                     reasoning = line.split(":", 1)[1].strip() if ":" in line else ""
-            
+
             return FaithfulnessResult(
                 answer=answer,
                 context=context,
@@ -319,7 +326,7 @@ class LLMJudge:
                 unsupported_claims=unsupported,
                 reasoning=reasoning,
             )
-            
+
         except Exception as e:
             logger.error(f"Faithfulness judgment failed: {e}")
             return FaithfulnessResult(
@@ -328,7 +335,7 @@ class LLMJudge:
                 faithfulness_score=0.0,
                 error=str(e),
             )
-    
+
     async def pairwise_compare(
         self,
         query: str,
@@ -337,12 +344,12 @@ class LLMJudge:
     ) -> PairwiseResult:
         """
         Compare two retrieval results head-to-head.
-        
+
         Args:
             query: User query
             result_a: First retrieval result
             result_b: Second retrieval result
-            
+
         Returns:
             PairwiseResult indicating winner
         """
@@ -351,15 +358,15 @@ class LLMJudge:
             result_a=result_a[:1500],
             result_b=result_b[:1500],
         )
-        
+
         try:
             response_text = await self._call_llm(prompt)
-            
+
             # Parse response
             winner = "tie"
             confidence = 0.5
             reasoning = ""
-            
+
             for line in response_text.strip().split("\n"):
                 if line.startswith("WINNER:"):
                     w = line.split(":")[1].strip().upper()
@@ -373,14 +380,14 @@ class LLMJudge:
                         pass
                 elif line.startswith("REASONING:"):
                     reasoning = line.split(":", 1)[1].strip() if ":" in line else ""
-            
+
             return PairwiseResult(
                 query=query,
                 winner=winner,
                 confidence=confidence,
                 reasoning=reasoning,
             )
-            
+
         except Exception as e:
             logger.error(f"Pairwise comparison failed: {e}")
             return PairwiseResult(
@@ -388,21 +395,21 @@ class LLMJudge:
                 winner="tie",
                 error=str(e),
             )
-    
+
     async def auto_label_results(
         self,
         query: str,
-        results: List[SearchResult],
-    ) -> Dict[str, float]:
+        results: list[SearchResult],
+    ) -> dict[str, float]:
         """
         Automatically generate relevance labels for search results.
-        
+
         Useful for creating evaluation datasets without manual labeling.
-        
+
         Args:
             query: User query
             results: List of SearchResult objects
-            
+
         Returns:
             Dict mapping chunk_id to relevance score
         """
@@ -410,17 +417,17 @@ class LLMJudge:
             query,
             [r.text or "" for r in results],
         )
-        
+
         labels = {}
-        for result, judgment in zip(results, judgments):
+        for result, judgment in zip(results, judgments, strict=False):
             labels[str(result.chunk_id)] = judgment.relevance_score
-        
+
         return labels
-    
+
     async def _call_llm(self, prompt: str) -> str:
         """Call LLM and return response text."""
         client = await self._get_client()
-        
+
         response = await client.post(
             f"{self.api_base}/chat/completions",
             json={
@@ -441,21 +448,22 @@ class LLMJudge:
             },
         )
         response.raise_for_status()
-        
+
         data = response.json()
-        return data["choices"][0]["message"]["content"]
+        return str(data["choices"][0]["message"]["content"])
+
 
 class SyntheticQueryGenerator:
     """
     Generate synthetic queries for evaluation.
-    
+
     Creates test queries from document content to enable
     automated evaluation without manual query creation.
     """
-    
+
     def __init__(
         self,
-        config: Optional[RAGConfig] = None,
+        config: RAGConfig | None = None,
         model: str = "gpt-4o-mini",
     ):
         """Initialize query generator."""
@@ -463,34 +471,34 @@ class SyntheticQueryGenerator:
         self.model = model
         self.api_key = self.config.openai_api_key
         self.api_base = self.config.openai_base_url.rstrip("/")
-        self._client: Optional[httpx.AsyncClient] = None
-    
+        self._client: httpx.AsyncClient | None = None
+
     async def _get_client(self) -> httpx.AsyncClient:
         if self._client is None or self._client.is_closed:
             self._client = httpx.AsyncClient(timeout=30.0)
         return self._client
-    
+
     async def generate_queries(
         self,
         document_text: str,
         num_queries: int = 3,
-        query_types: Optional[List[str]] = None,
-    ) -> List[str]:
+        query_types: list[str] | None = None,
+    ) -> list[str]:
         """
         Generate synthetic queries for a document.
-        
+
         Args:
             document_text: Source document text
             num_queries: Number of queries to generate
             query_types: Types of queries to generate
-            
+
         Returns:
             List of generated queries
         """
         query_types = query_types or ["factual", "procedural", "comparative"]
-        
+
         prompt = f"""Generate {num_queries} diverse search queries that this document passage would answer.
-Include different query types: {', '.join(query_types)}.
+Include different query types: {", ".join(query_types)}.
 
 Document passage:
 {document_text[:2000]}
@@ -516,10 +524,10 @@ Generate {num_queries} queries, one per line:"""
                 },
             )
             response.raise_for_status()
-            
+
             data = response.json()
             content = data["choices"][0]["message"]["content"]
-            
+
             # Parse queries
             queries = []
             for line in content.strip().split("\n"):
@@ -527,16 +535,17 @@ Generate {num_queries} queries, one per line:"""
                 if line and not line.startswith(("#", "-", "*", "Query")):
                     # Remove numbering
                     import re
-                    line = re.sub(r'^[\d\.\)\-]+\s*', '', line)
+
+                    line = re.sub(r"^[\d\.\)\-]+\s*", "", line)
                     if line:
                         queries.append(line)
-            
+
             return queries[:num_queries]
-            
+
         except Exception as e:
             logger.error(f"Query generation failed: {e}")
             return []
-    
+
     async def close(self):
         if self._client and not self._client.is_closed:
             await self._client.aclose()

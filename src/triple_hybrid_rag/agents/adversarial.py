@@ -17,7 +17,7 @@ import inspect
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from enum import Enum
-from typing import Any, Protocol, cast, override
+from typing import Any, Protocol, cast
 
 
 class AdversarialPhase(str, Enum):
@@ -135,7 +135,7 @@ class BaseAdversarialAgent:
             metadata=dict(metadata or {}),
         )
         if self._callable_agent is None:
-            return self._fallback_output(phase_input, reason="deterministic_default")
+            return self._fallback_output(phase_input, reason="missing_callable")
 
         try:
             raw_output = self._callable_agent(phase_input)
@@ -163,14 +163,10 @@ class BaseAdversarialAgent:
             phase=self.phase,
             role=self.role,
             input=phase_input.content,
-            content=self._default_content(phase_input),
+            content="",
             metadata=metadata,
-            success=error is None,
+            success=False,
         )
-
-    def _default_content(self, phase_input: AdversarialPhaseInput) -> str:
-        del phase_input
-        raise NotImplementedError
 
 
 class PresenterAgent(BaseAdversarialAgent):
@@ -179,23 +175,12 @@ class PresenterAgent(BaseAdversarialAgent):
     role: str = "presenter"
     phase: AdversarialPhase = AdversarialPhase.PRESENT
 
-    @override
-    def _default_content(self, phase_input: AdversarialPhaseInput) -> str:
-        return f"Initial position for '{phase_input.query}': {phase_input.content}".strip()
-
 
 class ChallengerAgent(BaseAdversarialAgent):
     """CHALLENGE phase agent that audits weaknesses in the presentation."""
 
     role: str = "challenger"
     phase: AdversarialPhase = AdversarialPhase.CHALLENGE
-
-    @override
-    def _default_content(self, phase_input: AdversarialPhaseInput) -> str:
-        return (
-            "Challenge: verify assumptions, missing evidence, and edge cases in "
-            f"the presented answer to '{phase_input.query}'."
-        )
 
 
 class BridgerAgent(BaseAdversarialAgent):
@@ -204,23 +189,12 @@ class BridgerAgent(BaseAdversarialAgent):
     role: str = "bridger"
     phase: AdversarialPhase = AdversarialPhase.BRIDGE
 
-    @override
-    def _default_content(self, phase_input: AdversarialPhaseInput) -> str:
-        return (
-            "Bridge: keep claims supported by the presentation while addressing "
-            f"the challenge constraints for '{phase_input.query}'."
-        )
-
 
 class SynthesizerAgent(BaseAdversarialAgent):
     """SYNTHESIZE phase agent that emits the final answer."""
 
     role: str = "synthesizer"
     phase: AdversarialPhase = AdversarialPhase.SYNTHESIZE
-
-    @override
-    def _default_content(self, phase_input: AdversarialPhaseInput) -> str:
-        return f"Synthesis for '{phase_input.query}': {phase_input.content}".strip()
 
 
 class AdversarialSynthesisProtocol:
@@ -273,15 +247,20 @@ class AdversarialSynthesisProtocol:
                 metadata=metadata,
             )
             trace.append(step)
-            current_content = step.content
+            if step.success and step.content:
+                current_content = step.content
+
+        success = all(step.success for step in trace)
 
         return AdversarialSynthesisResult(
             query=cleaned_query,
-            answer=trace[-1].content,
+            answer=trace[-1].content if success else "",
             steps=tuple(trace),
             metadata={
                 "protocol": "present_challenge_bridge_synthesize",
                 "phase_count": len(trace),
+                "success": success,
+                "failed_phases": [step.phase.value for step in trace if not step.success],
             },
         )
 
@@ -317,12 +296,18 @@ def _coerce_phase_output(
                 input=phase_input.content,
                 content=content.strip(),
                 metadata={
-                    **(dict(cast(Mapping[str, Any], metadata)) if isinstance(metadata, Mapping) else {}),
+                    **(
+                        dict(cast(Mapping[str, Any], metadata))
+                        if isinstance(metadata, Mapping)
+                        else {}
+                    ),
                     "source": "callable_mapping",
                 },
                 success=bool(raw_output.get("success", True)),
             )
-    return fallback_factory(phase_input, reason="malformed_callable_output", error="missing content")
+    return fallback_factory(
+        phase_input, reason="malformed_callable_output", error="missing content"
+    )
 
 
 __all__ = [

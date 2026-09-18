@@ -1,8 +1,8 @@
-"""Deterministic multi-agent workforce orchestration.
+"""Multi-agent workforce orchestration with explicit execution dependencies.
 
 The workforce routes local tasks to specialized agents that each expose their
 own structured-tool subset from :mod:`triple_hybrid_rag.agents.tool_registry`.
-All execution is dependency-light, provider-free, and deterministic by default.
+Execution requires a configured callable; schemas alone cannot complete work.
 """
 
 from __future__ import annotations
@@ -168,7 +168,7 @@ class BaseWorkforceAgent:
         return self._registry.visible_tools(self.agent_id)
 
     async def run(self, task: WorkforceTask) -> WorkforceAgentResult:
-        """Run the task using an injected callable or deterministic fallback."""
+        """Run the task using the configured callable and validate its result."""
 
         task_type = _coerce_task_type(task.task_type)
         tools = self.visible_tools()
@@ -181,7 +181,9 @@ class BaseWorkforceAgent:
 
         agent_input = WorkforceAgentInput(agent_id=self.agent_id, task=task, tools=tools)
         if self._callable_agent is None:
-            return self._fallback_result(agent_input, source="deterministic_default")
+            return self._failure_result(
+                task, tools, error="dependency_unavailable: agent executor is not configured"
+            )
 
         try:
             raw_output = self._callable_agent(agent_input)
@@ -190,7 +192,10 @@ class BaseWorkforceAgent:
         except Exception as exc:
             return self._failure_result(task, tools, error=str(exc))
 
-        return _coerce_agent_result(raw_output, agent_input, self._fallback_result)
+        try:
+            return _coerce_agent_result(raw_output, agent_input)
+        except (ValueError, TypeError) as exc:
+            return self._failure_result(task, tools, error=str(exc))
 
     def _fallback_result(
         self,
@@ -290,11 +295,15 @@ class WorkforceOrchestrator:
         *,
         agents: Sequence[WorkforceAgentProtocol] | None = None,
     ) -> None:
-        selected_agents: tuple[WorkforceAgentProtocol, ...] = tuple(agents or default_workforce_agents())
+        selected_agents: tuple[WorkforceAgentProtocol, ...] = tuple(
+            agents or default_workforce_agents()
+        )
         self._agents_by_type: dict[WorkforceTaskType, WorkforceAgentProtocol] = {}
         for agent in selected_agents:
             if agent.task_type in self._agents_by_type:
-                raise ValueError(f"Duplicate workforce agent for task type: {agent.task_type.value}")
+                raise ValueError(
+                    f"Duplicate workforce agent for task type: {agent.task_type.value}"
+                )
             self._agents_by_type[agent.task_type] = agent
 
     async def run(self, tasks: Sequence[WorkforceTask]) -> WorkforceRunResult:
@@ -307,6 +316,11 @@ class WorkforceOrchestrator:
             Aggregated result with deterministic ordering and summary metadata.
         """
 
+        if not tasks:
+            raise ValueError("at least one workforce task is required")
+        task_ids = [task.normalized_task_id for task in tasks]
+        if len(set(task_ids)) != len(task_ids):
+            raise ValueError("workforce task ids must be unique")
         indexed_tasks = tuple(enumerate(tasks))
         gathered = await asyncio.gather(
             *(self._dispatch(index, task) for index, task in indexed_tasks),
@@ -365,7 +379,9 @@ def default_workforce_tool_registry() -> ToolRegistry:
     return registry
 
 
-def default_workforce_agents(registry: ToolRegistry | None = None) -> tuple[WorkforceAgentProtocol, ...]:
+def default_workforce_agents(
+    registry: ToolRegistry | None = None,
+) -> tuple[WorkforceAgentProtocol, ...]:
     """Return the standard specialized workforce agents."""
 
     shared_registry = registry or default_workforce_tool_registry()
@@ -401,7 +417,8 @@ def _register_default_tools(registry: ToolRegistry) -> None:
 
 def _deterministic_tool_handler(name: str) -> Callable[[str], str]:
     def handler(input_text: str) -> str:
-        return f"{name}:{input_text.strip()}"
+        del input_text
+        raise RuntimeError(f"dependency_unavailable: workforce tool {name!r} is not configured")
 
     return handler
 
@@ -432,9 +449,16 @@ def _format_output(prefix: str, task: WorkforceTask, tools: Sequence[RegisteredT
 def _coerce_agent_result(
     raw_output: Any,
     agent_input: WorkforceAgentInput,
-    fallback_factory: Callable[..., WorkforceAgentResult],
 ) -> WorkforceAgentResult:
     if isinstance(raw_output, WorkforceAgentResult):
+        if (
+            raw_output.task_id != agent_input.task.normalized_task_id
+            or raw_output.agent_id != agent_input.agent_id
+            or _task_type_value(raw_output.task_type) != agent_input.task.normalized_type.value
+        ):
+            raise ValueError("workforce result identity does not match the dispatched task")
+        if raw_output.success and not raw_output.output.strip():
+            raise ValueError("successful workforce result requires non-empty output")
         return raw_output
     task = agent_input.task
     tool_names = tuple(tool.schema.name for tool in agent_input.tools)
@@ -448,8 +472,14 @@ def _coerce_agent_result(
             metadata={"source": "callable_text", "tool_count": len(tool_names)},
         )
     if isinstance(raw_output, Mapping):
+        success = raw_output.get("success", True)
+        if not isinstance(success, bool):
+            raise ValueError("workforce success must be a boolean")
+        error = raw_output.get("error")
+        if error is not None and not isinstance(error, str):
+            raise ValueError("workforce error must be text")
         output = raw_output.get("output", raw_output.get("content", raw_output.get("text")))
-        if isinstance(output, str) and output.strip():
+        if isinstance(output, str) and (output.strip() or not success):
             metadata = raw_output.get("metadata", {})
             return WorkforceAgentResult(
                 task_id=task.normalized_task_id,
@@ -458,14 +488,18 @@ def _coerce_agent_result(
                 output=output.strip(),
                 tool_names=tool_names,
                 metadata={
-                    **(dict(cast(Mapping[str, Any], metadata)) if isinstance(metadata, Mapping) else {}),
+                    **(
+                        dict(cast(Mapping[str, Any], metadata))
+                        if isinstance(metadata, Mapping)
+                        else {}
+                    ),
                     "source": "callable_mapping",
                     "tool_count": len(tool_names),
                 },
-                success=bool(raw_output.get("success", True)),
-                error=cast(str | None, raw_output.get("error")),
+                success=success,
+                error=error,
             )
-    return fallback_factory(agent_input, source="malformed_callable_output")
+    raise ValueError("workforce executor returned malformed output")
 
 
 __all__ = [

@@ -7,7 +7,8 @@ import html
 import json
 import zipfile
 from collections import deque
-from collections.abc import Mapping, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -27,6 +28,12 @@ from triple_hybrid_rag.code_graph import (
     CodeSymbolRecord,
 )
 from triple_hybrid_rag.config import RAGConfig, get_settings
+from triple_hybrid_rag.tenant import (
+    TenantContext,
+    TenantScopedPool,
+    assert_tenant_scope,
+    validate_content_role,
+)
 
 from .wiki_contract import (
     BUNDLE_SCHEMA_VERSION,
@@ -55,6 +62,18 @@ WIKI_EXPORT_MEDIA_TYPES: Mapping[str, str] = {
 WikiExportFormat = Literal["markdown", "json", "zip"]
 
 
+def exported_file_paths(files: Sequence[WikiLogicalFile], *, format: str) -> tuple[str, ...]:
+    """Return the logical paths serialized for the requested export format."""
+
+    if format == "zip" or format == "json":
+        return tuple(file.path for file in files)
+    if format == "markdown":
+        return tuple(
+            file.path for file in files if file.path.endswith(".md") or file.path == "manifest.json"
+        )
+    raise ValueError(f"unsupported wiki export format: {format}")
+
+
 @dataclass(frozen=True)
 class WikiDocumentSnapshot:
     """Persisted document fields used by wiki export."""
@@ -67,6 +86,9 @@ class WikiDocumentSnapshot:
     chunk_ids: tuple[str, ...] = ()
     evidence_ids: tuple[str, ...] = ()
     claim_ids: tuple[str, ...] = ()
+    occurrence_ids: tuple[str, ...] = ()
+    source_ids: tuple[str, ...] = ()
+    source_uris: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -81,6 +103,7 @@ class WikiChunkSnapshot:
     page: int | None = None
     start_char_offset: int | None = None
     end_char_offset: int | None = None
+    occurrence_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -107,6 +130,11 @@ class WikiRelationSnapshot:
     object_entity_id: str
     confidence: float | None = None
     authority: str = "authoritative"
+    document_id: str | None = None
+    source_parent_id: str | None = None
+    chunk_id: str | None = None
+    occurrence_ids: tuple[str, ...] = ()
+    provenance_status: str = "missing"
     candidate_fact_ids: tuple[str, ...] = ()
     claim_ids: tuple[str, ...] = ()
     evidence_ids: tuple[str, ...] = ()
@@ -127,6 +155,7 @@ class WikiEvidenceSnapshot:
     page_end: int | None = None
     char_start: int | None = None
     char_end: int | None = None
+    occurrence_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -159,6 +188,7 @@ class WikiClaimSnapshot:
     evidence_ids: tuple[str, ...] = ()
     supersedes_claim_id: str | None = None
     contradicts_claim_id: str | None = None
+    occurrence_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -189,6 +219,7 @@ class WikiCitationSnapshot:
     label: str
     evidence_ids: tuple[str, ...] = ()
     claim_ids: tuple[str, ...] = ()
+    occurrence_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -279,13 +310,12 @@ class WikiExportBundle:
         """Write the bundle to the requested output target."""
 
         output = output.expanduser()
+        exported_paths = frozenset(exported_file_paths(self.files, format=format))
         if format == "zip":
             return self.write_zip(output)
         output.mkdir(parents=True, exist_ok=True)
         for file in self.files:
-            if format == "markdown" and not (
-                file.path.endswith(".md") or file.path == "manifest.json"
-            ):
+            if file.path not in exported_paths:
                 continue
             target = output / file.path
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -320,22 +350,45 @@ class WikiExportSnapshotRepository(Protocol):
 class AsyncPGWikiExportSnapshotRepository:
     """AsyncPG implementation of the read-only wiki snapshot repository."""
 
-    def __init__(self, config: RAGConfig | None = None) -> None:
+    def __init__(self, config: RAGConfig | None = None, *, pool: Any = None) -> None:
         self.config: RAGConfig = config or get_settings()
+        self.pool = pool
+
+    @asynccontextmanager
+    async def _connection(self, tenant_id: str) -> AsyncIterator[Any]:
+        if self.pool is not None:
+            pool = self.pool
+            if isinstance(pool, TenantScopedPool):
+                pool = pool.for_tenant(tenant_id).raw_pool
+            async with pool.acquire() as connection:
+                yield connection
+            return
+        connection = await asyncpg.connect(self.config.database_url)
+        try:
+            yield connection
+        finally:
+            await connection.close()
 
     async def load_snapshot(self, tenant_id: str, collection: str | None) -> WikiExportSnapshot:
         """Load tenant-scoped persisted rows for the export service."""
 
-        connection = await asyncpg.connect(self.config.database_url)
-        try:
+        tenant_id = assert_tenant_scope(tenant_id)
+        async with self._connection(tenant_id) as connection:
             async with connection.transaction(isolation="repeatable_read", readonly=True):
+                await TenantContext(tenant_id).set_app_tenant_id(connection)
+                await validate_content_role(connection)
                 document_rows = await connection.fetch(
                     """
-                    SELECT id::text AS document_id, tenant_id, title, file_name, hash_sha256,
-                           collection
-                    FROM rag_documents
-                    WHERE tenant_id = $1 AND ($2::text IS NULL OR collection = $2)
-                    ORDER BY id::text
+                    SELECT d.id::text AS document_id, d.tenant_id, d.title, d.file_name, d.hash_sha256,
+                           d.collection, ARRAY(SELECT source_id FROM rag_document_sources ds
+                             WHERE ds.tenant_id=d.tenant_id AND ds.document_id=d.id ORDER BY source_id) AS source_ids,
+                           ARRAY(SELECT canonical_source FROM rag_document_sources ds
+                             WHERE ds.tenant_id=d.tenant_id AND ds.document_id=d.id ORDER BY source_id) AS source_uris
+                    FROM rag_documents d
+                    WHERE d.tenant_id = $1 AND ($2::text IS NULL OR EXISTS(
+                        SELECT 1 FROM rag_document_collections dc WHERE dc.tenant_id=d.tenant_id
+                        AND dc.document_id=d.id AND dc.collection=$2))
+                    ORDER BY d.id::text
                     """,
                     tenant_id,
                     collection,
@@ -386,6 +439,13 @@ class AsyncPGWikiExportSnapshotRepository:
                         chunk_ids=chunk_ids_by_document.get(str(row["document_id"]), ()),
                         evidence_ids=evidence_ids_by_document.get(str(row["document_id"]), ()),
                         claim_ids=claim_ids_by_document.get(str(row["document_id"]), ()),
+                        occurrence_ids=tuple(
+                            chunk.occurrence_id
+                            for chunk in chunks
+                            if chunk.document_id == str(row["document_id"]) and chunk.occurrence_id
+                        ),
+                        source_ids=tuple(row.get("source_ids") or ()),
+                        source_uris=tuple(row.get("source_uris") or ()),
                     )
                     for row in document_rows
                 )
@@ -413,19 +473,43 @@ class AsyncPGWikiExportSnapshotRepository:
                     code_symbols=code_symbols,
                     code_edges=code_edges,
                 )
-        finally:
-            await connection.close()
 
     async def _load_chunks(
         self, connection: asyncpg.Connection, tenant_id: str, document_ids: tuple[str, ...]
     ) -> tuple[WikiChunkSnapshot, ...]:
         rows = await connection.fetch(
             """
-            SELECT id::text AS chunk_id, tenant_id, document_id::text AS document_id, text,
-                   index_in_parent, page, start_char_offset, end_char_offset
-            FROM rag_child_chunks
-            WHERE tenant_id = $1 AND document_id::text = ANY($2::text[])
-            ORDER BY document_id::text, index_in_parent, id::text
+            WITH requested_documents AS (
+                SELECT unnest($2::text[])::uuid AS document_id
+            ), positions AS (
+                SELECT c.id AS child_id, o.tenant_id, o.id AS occurrence_id,
+                       o.document_id, c.text, o.page, o.index_in_document,
+                       o.index_in_parent, o.start_char_offset, o.end_char_offset
+                FROM rag_chunk_occurrences o
+                JOIN requested_documents rd ON rd.document_id = o.document_id
+                JOIN rag_child_chunks c
+                  ON c.tenant_id = o.tenant_id AND c.id = o.chunk_id
+                WHERE o.tenant_id = $1
+                UNION ALL
+                SELECT c.id, c.tenant_id, NULL::uuid, c.document_id, c.text, c.page,
+                       c.index_in_parent, c.index_in_parent,
+                       c.start_char_offset, c.end_char_offset
+                FROM rag_child_chunks c
+                JOIN requested_documents rd ON rd.document_id = c.document_id
+                WHERE c.tenant_id = $1
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM rag_chunk_occurrences o
+                      WHERE o.tenant_id = c.tenant_id
+                        AND o.chunk_id = c.id
+                        AND o.document_id = c.document_id
+                  )
+            )
+            SELECT child_id::text AS chunk_id, tenant_id, document_id::text AS document_id,
+                   text, index_in_document, index_in_parent, page,
+                   start_char_offset, end_char_offset, occurrence_id
+            FROM positions
+            ORDER BY document_id::text, index_in_document, occurrence_id, child_id::text
             """,
             tenant_id,
             list(document_ids),
@@ -436,7 +520,8 @@ class AsyncPGWikiExportSnapshotRepository:
                 tenant_id=str(row["tenant_id"]),
                 document_id=str(row["document_id"]),
                 text=str(row["text"]),
-                index_in_document=int(row["index_in_parent"] or 0),
+                index_in_document=int(row.get("index_in_document", row["index_in_parent"]) or 0),
+                occurrence_id=str(row["occurrence_id"]) if row.get("occurrence_id") else None,
                 page=cast(int | None, row["page"]),
                 start_char_offset=cast(int | None, row["start_char_offset"]),
                 end_char_offset=cast(int | None, row["end_char_offset"]),
@@ -475,27 +560,55 @@ class AsyncPGWikiExportSnapshotRepository:
     ) -> tuple[WikiRelationSnapshot, ...]:
         rows = await connection.fetch(
             """
-            SELECT id::text AS relation_id, tenant_id, relation_type,
-                   subject_entity_id::text AS subject_entity_id,
-                   object_entity_id::text AS object_entity_id, confidence
-            FROM rag_relations
-            WHERE tenant_id = $1 AND document_id::text = ANY($2::text[])
-            ORDER BY subject_entity_id::text, relation_type, object_entity_id::text, id::text
+            SELECT r.id::text AS relation_id, r.tenant_id, r.relation_type,
+                   r.subject_entity_id::text AS subject_entity_id,
+                   r.object_entity_id::text AS object_entity_id, r.confidence,
+                   r.document_id::text AS document_id,
+                   r.source_parent_id::text AS source_parent_id, r.metadata,
+                   array_remove(array_agg(DISTINCT rel.evidence_id)
+                     FILTER (WHERE rel.evidence_id IS NOT NULL), NULL) AS relation_evidence_ids,
+                   array_remove(array_agg(DISTINCT rel.occurrence_id::text)
+                     FILTER (WHERE rel.occurrence_id IS NOT NULL), NULL) AS relation_occurrence_ids,
+                   array_remove(array_agg(DISTINCT cf.fact_id::text)
+                     FILTER (WHERE cf.fact_id IS NOT NULL), NULL) AS resolved_candidate_fact_ids,
+                   array_remove(array_agg(DISTINCT cfel.evidence_id)
+                     FILTER (WHERE cfel.evidence_id IS NOT NULL), NULL) AS candidate_evidence_ids,
+                   array_remove(array_agg(DISTINCT cfel.occurrence_id::text)
+                     FILTER (WHERE cfel.occurrence_id IS NOT NULL), NULL) AS candidate_occurrence_ids
+            FROM rag_relations r
+            LEFT JOIN rag_evidence_links rel
+              ON rel.tenant_id = r.tenant_id
+             AND rel.document_id::text = ANY($2::text[])
+             AND rel.owner_type = 'relation'
+             AND (rel.owner_public_id = r.id::text OR rel.owner_id::text = r.id::text)
+            LEFT JOIN rag_candidate_facts cf
+              ON cf.tenant_id = r.tenant_id
+             AND cf.document_id::text = ANY($2::text[])
+             AND cf.promoted_relation_id = r.id
+             AND cf.deleted_at IS NULL
+            LEFT JOIN rag_evidence_links cfel
+              ON cfel.tenant_id = r.tenant_id
+             AND cfel.owner_type = 'relation'
+             AND cfel.document_id::text = ANY($2::text[])
+             AND cfel.evidence_id = ANY(cf.evidence_ids)
+             AND (
+                 cfel.owner_public_id = cf.fact_id::text
+                 OR cfel.owner_id::text = cf.fact_id::text
+                 OR (cfel.owner_public_id IS NULL AND cfel.owner_id IS NULL)
+             )
+            WHERE r.tenant_id = $1
+              AND (r.document_id::text = ANY($2::text[])
+                   OR rel.id IS NOT NULL OR cfel.id IS NOT NULL)
+              AND COALESCE(r.metadata #>> '{obsidian,stale}', 'false') != 'true'
+            GROUP BY r.id, r.tenant_id, r.relation_type, r.subject_entity_id,
+                     r.object_entity_id, r.confidence, r.document_id,
+                     r.source_parent_id, r.metadata
+            ORDER BY r.subject_entity_id::text, r.relation_type, r.object_entity_id::text, r.id::text
             """,
             tenant_id,
             list(document_ids),
         )
-        return tuple(
-            WikiRelationSnapshot(
-                relation_id=str(row["relation_id"]),
-                tenant_id=str(row["tenant_id"]),
-                relation_type=str(row["relation_type"]),
-                subject_entity_id=str(row["subject_entity_id"]),
-                object_entity_id=str(row["object_entity_id"]),
-                confidence=float(row["confidence"]) if row["confidence"] is not None else None,
-            )
-            for row in rows
-        )
+        return tuple(_relation_snapshot_from_row(row) for row in rows)
 
     async def _load_mentions(
         self, connection: asyncpg.Connection, tenant_id: str, document_ids: tuple[str, ...]
@@ -519,9 +632,9 @@ class AsyncPGWikiExportSnapshotRepository:
     ) -> tuple[WikiEvidenceSnapshot, ...]:
         rows = await connection.fetch(
             """
-            SELECT evidence_id, tenant_id, owner_type, owner_id, document_id::text AS document_id,
+            SELECT evidence_id, tenant_id, owner_type, COALESCE(owner_public_id,owner_id::text) AS owner_id, document_id::text AS document_id,
                    chunk_id::text AS chunk_id, citation_label, page_start, page_end,
-                   char_start, char_end
+                   char_start, char_end, occurrence_id
             FROM rag_evidence_links
             WHERE tenant_id = $1 AND document_id::text = ANY($2::text[])
             ORDER BY evidence_id
@@ -542,6 +655,7 @@ class AsyncPGWikiExportSnapshotRepository:
                 page_end=cast(int | None, row["page_end"]),
                 char_start=cast(int | None, row["char_start"]),
                 char_end=cast(int | None, row["char_end"]),
+                occurrence_id=str(row["occurrence_id"]) if row.get("occurrence_id") else None,
             )
             for row in rows
         )
@@ -551,7 +665,8 @@ class AsyncPGWikiExportSnapshotRepository:
     ) -> tuple[WikiCandidateFactSnapshot, ...]:
         rows = await connection.fetch(
             """
-            SELECT fact_id, tenant_id, document_id::text AS document_id, owner_id, fact_text,
+            SELECT fact_id, tenant_id, document_id::text AS document_id, owner_id,
+                   COALESCE(fact_text,concat_ws(' ',subject,predicate,object_value)) AS fact_text,
                    status, reviewed_by, reviewed_at::text AS reviewed_at,
                    promoted_relation_id::text AS promoted_relation_id
             FROM rag_candidate_facts
@@ -586,7 +701,7 @@ class AsyncPGWikiExportSnapshotRepository:
             SELECT claim_id, tenant_id, claim_text, normalized_claim_text,
                    review_status, source_document_id::text AS source_document_id,
                    source_chunk_id::text AS source_chunk_id, source_span_id, evidence_ids,
-                   supersedes_claim_id, contradicts_claim_id
+                   supersedes_claim_id, contradicts_claim_id, occurrence_id
             FROM rag_claims
             WHERE tenant_id = $1 AND source_document_id::text = ANY($2::text[])
             ORDER BY normalized_claim_text, claim_id
@@ -604,6 +719,7 @@ class AsyncPGWikiExportSnapshotRepository:
                 source_document_id=str(row["source_document_id"]),
                 source_chunk_id=str(row["source_chunk_id"]),
                 source_span_id=str(row["source_span_id"]),
+                occurrence_id=str(row["occurrence_id"]) if row.get("occurrence_id") else None,
                 evidence_ids=tuple(sorted(str(item) for item in row["evidence_ids"] or [])),
                 supersedes_claim_id=str(row["supersedes_claim_id"])
                 if row["supersedes_claim_id"] is not None
@@ -659,11 +775,18 @@ class AsyncPGWikiExportSnapshotRepository:
     ) -> tuple[WikiCitationSnapshot, ...]:
         rows = await connection.fetch(
             """
-            SELECT citation_id, tenant_id, trace_id, document_id::text AS document_id,
-                   chunk_id::text AS chunk_id, label, evidence_ids, metadata
-            FROM rag_answer_citations
-            WHERE tenant_id = $1 AND document_id::text = ANY($2::text[])
-            ORDER BY citation_id
+            SELECT c.citation_id, c.tenant_id, COALESCE(c.trace_id,c.query_trace_id) AS trace_id,
+                   COALESCE(c.document_id,e.document_id)::text AS document_id,
+                   COALESCE(c.chunk_id,e.chunk_id)::text AS chunk_id,
+                   COALESCE(c.label,c.citation_label) AS label,
+                   CASE WHEN cardinality(c.evidence_ids) > 0 THEN c.evidence_ids
+                        WHEN e.evidence_id IS NOT NULL THEN ARRAY[e.evidence_id]
+                        ELSE ARRAY[]::text[] END AS evidence_ids,
+                   c.metadata, COALESCE(c.occurrence_id,e.occurrence_id) AS occurrence_id
+            FROM rag_answer_citations c
+            LEFT JOIN rag_evidence_links e ON e.id=c.evidence_id AND e.tenant_id=c.tenant_id
+            WHERE c.tenant_id = $1 AND COALESCE(c.document_id,e.document_id)::text = ANY($2::text[])
+            ORDER BY c.citation_id
             """,
             tenant_id,
             list(document_ids),
@@ -678,6 +801,7 @@ class AsyncPGWikiExportSnapshotRepository:
                 label=str(row["label"]),
                 evidence_ids=tuple(sorted(str(item) for item in row["evidence_ids"] or [])),
                 claim_ids=_tuple_from_json_array(_metadata(row).get("claim_ids")),
+                occurrence_id=str(row["occurrence_id"]) if row.get("occurrence_id") else None,
             )
             for row in rows
         )
@@ -695,7 +819,7 @@ class AsyncPGWikiExportSnapshotRepository:
             return ()
         rows = await connection.fetch(
             """
-            SELECT trace_id, tenant_id, query, steps, metadata, created_at::text AS created_at
+            SELECT trace_id, tenant_id, query_text AS query, results_json->'steps' AS steps, provider_metadata AS metadata, created_at::text AS created_at
             FROM rag_query_traces
             WHERE tenant_id = $1 AND trace_id = ANY($2::text[])
             ORDER BY created_at, trace_id
@@ -1476,6 +1600,9 @@ def _render_relation(relation: WikiRelationSnapshot) -> str:
             "## Authority",
             f'authority="{relation.authority}" for unreviewed candidates',
             "",
+            "## Provenance",
+            *_relation_provenance_lines(relation),
+            "",
             "## Evidence",
             *_bullet_ids(relation.evidence_ids),
             "",
@@ -1533,6 +1660,9 @@ def _document_record(document: WikiDocumentSnapshot) -> dict[str, JsonValue]:
         "summary_status": WIKI_EXPORT_MISSING_SUMMARY_STATUS,
         "summary_generation_policy": WIKI_EXPORT_SUMMARY_POLICY,
         "chunk_ids": list(document.chunk_ids),
+        "occurrence_ids": list(document.occurrence_ids),
+        "source_ids": list(document.source_ids),
+        "source_uris": [_redacted_json_value(uri) for uri in document.source_uris],
         "evidence_ids": list(document.evidence_ids),
         "claim_ids": list(document.claim_ids),
         "redaction_profile": REDACTION_PROFILE.profile_id,
@@ -1563,11 +1693,27 @@ def _relation_record(relation: WikiRelationSnapshot) -> dict[str, JsonValue]:
         "object_entity_id": relation.object_entity_id,
         "confidence": relation.confidence,
         "authority": relation.authority,
+        "document_id": relation.document_id,
+        "source_parent_id": relation.source_parent_id,
+        "chunk_id": relation.chunk_id,
+        "occurrence_ids": list(relation.occurrence_ids),
+        "provenance_status": relation.provenance_status,
         "candidate_fact_ids": list(relation.candidate_fact_ids),
         "claim_ids": list(relation.claim_ids),
         "evidence_ids": list(relation.evidence_ids),
         "redaction_profile": REDACTION_PROFILE.profile_id,
     }
+
+
+def _relation_provenance_lines(relation: WikiRelationSnapshot) -> tuple[str, ...]:
+    occurrence_ids = ", ".join(relation.occurrence_ids) if relation.occurrence_ids else ""
+    return (
+        f"- document_id: {relation.document_id or ''}",
+        f"- source_parent_id: {relation.source_parent_id or ''}",
+        f"- chunk_id: {relation.chunk_id or ''}",
+        f"- occurrence_ids: {occurrence_ids}",
+        f"- provenance_status: {relation.provenance_status}",
+    )
 
 
 def _claim_record(
@@ -1587,6 +1733,7 @@ def _claim_record(
         "chain_summary": chain_summary,
         "source_document_id": claim.source_document_id,
         "source_chunk_id": claim.source_chunk_id,
+        "occurrence_id": claim.occurrence_id,
         "source_span_id": claim.source_span_id,
         "evidence_ids": list(claim.evidence_ids),
         "supersedes_claim_id": claim.supersedes_claim_id,
@@ -1941,7 +2088,7 @@ def _format_chunk(chunk: WikiChunkSnapshot) -> str:
     text = chunk.text.replace("\n", " ").strip()
     if len(text) > 240:
         text = f"{text[:237]}..."
-    return f"- `{chunk.chunk_id}` page={chunk.page or ''} chars={chunk.start_char_offset or ''}-{chunk.end_char_offset or ''}: {_markdown_text(text)}"
+    return f"- `{chunk.chunk_id}` occurrence={chunk.occurrence_id or 'legacy'} page={chunk.page or ''} chars={chunk.start_char_offset or ''}-{chunk.end_char_offset or ''}: {_markdown_text(text)}"
 
 
 def _markdown_text(value: str) -> str:
@@ -2091,6 +2238,96 @@ def _tuple_from_json_array(value: JsonValue) -> tuple[str, ...]:
     if not isinstance(value, list):
         return ()
     return tuple(sorted(str(item) for item in value))
+
+
+def _relation_snapshot_from_row(row: Mapping[str, Any]) -> WikiRelationSnapshot:
+    metadata = _metadata(row)
+    document_id = _explicit_relation_handle(
+        row.get("document_id"), metadata.get("document_id"), field_name="document_id"
+    )
+    source_parent_id = _explicit_relation_handle(
+        row.get("source_parent_id"),
+        metadata.get("source_parent_id"),
+        metadata.get("parent_id"),
+        field_name="source_parent_id",
+    )
+    chunk_id = _explicit_relation_handle(
+        metadata.get("chunk_id"), metadata.get("child_chunk_id"), field_name="chunk_id"
+    )
+    resolved_candidate_fact_ids = _unique_string_tuple(row.get("resolved_candidate_fact_ids"))
+    evidence_ids = _unique_string_tuple(
+        row.get("relation_evidence_ids"),
+        row.get("candidate_evidence_ids"),
+    )
+    occurrence_ids = _unique_string_tuple(
+        row.get("relation_occurrence_ids"),
+        row.get("candidate_occurrence_ids"),
+    )
+    provenance_status = _relation_provenance_status(
+        document_id=document_id,
+        source_parent_id=source_parent_id,
+        chunk_id=chunk_id,
+        evidence_ids=evidence_ids,
+        occurrence_ids=occurrence_ids,
+    )
+    return WikiRelationSnapshot(
+        relation_id=str(row["relation_id"]),
+        tenant_id=str(row["tenant_id"]),
+        relation_type=str(row["relation_type"]),
+        subject_entity_id=str(row["subject_entity_id"]),
+        object_entity_id=str(row["object_entity_id"]),
+        confidence=float(row["confidence"]) if row["confidence"] is not None else None,
+        document_id=document_id,
+        source_parent_id=source_parent_id,
+        chunk_id=chunk_id,
+        occurrence_ids=occurrence_ids,
+        provenance_status=provenance_status,
+        candidate_fact_ids=resolved_candidate_fact_ids,
+        claim_ids=_tuple_from_json_array(metadata.get("claim_ids")),
+        evidence_ids=evidence_ids,
+    )
+
+
+def _relation_provenance_status(
+    *,
+    document_id: str | None,
+    source_parent_id: str | None,
+    chunk_id: str | None,
+    evidence_ids: tuple[str, ...],
+    occurrence_ids: tuple[str, ...],
+) -> str:
+    if evidence_ids or occurrence_ids:
+        return "linked"
+    if document_id or source_parent_id or chunk_id:
+        return "metadata_only"
+    return "missing"
+
+
+def _explicit_relation_handle(*values: object, field_name: str) -> str | None:
+    candidates = _unique_string_tuple(*values)
+    if len(candidates) > 1:
+        joined = ", ".join(candidates)
+        raise ValueError(f"ambiguous relation provenance {field_name}: {joined}")
+    return candidates[0] if candidates else None
+
+
+def _unique_string_tuple(*values: object) -> tuple[str, ...]:
+    items: set[str] = set()
+    for value in values:
+        if value is None:
+            continue
+        if isinstance(value, str):
+            if value:
+                items.add(value)
+            continue
+        if isinstance(value, Sequence) and not isinstance(value, bytes | bytearray):
+            for item in value:
+                if item is not None and str(item):
+                    items.add(str(item))
+            continue
+        if str(value):
+            items.add(str(value))
+    return tuple(sorted(items))
 
 
 def _candidate_review_metadata(fact: WikiCandidateFactSnapshot) -> Mapping[str, JsonValue]:

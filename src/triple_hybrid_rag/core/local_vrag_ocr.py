@@ -14,9 +14,11 @@ import asyncio
 import io
 import logging
 import math
+import re
 import time
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
+from importlib.resources import files
 from typing import Any
 
 import httpx
@@ -29,6 +31,24 @@ from triple_hybrid_rag.config import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _explicit_config_value(config: RAGConfig, field_name: str) -> str | None:
+    fields_set: set[str] = set(getattr(config, "model_fields_set", set()))
+    if field_name not in fields_set:
+        return None
+    value = getattr(config, field_name, None)
+    if value is None:
+        return None
+    value_text = str(value).strip()
+    return value_text or None
+
+
+def _local_vrag_service_base(value: str) -> str:
+    base = normalize_local_vrag_api_base(value).rstrip("/")
+    while base.endswith("/v1"):
+        base = base.removesuffix("/v1").rstrip("/")
+    return base
 
 
 @dataclass
@@ -69,7 +89,12 @@ class LocalVisualRAGOCR:
         print(result.text)
     """
 
-    def __init__(self, config: RAGConfig | None = None):
+    def __init__(
+        self,
+        config: RAGConfig | None = None,
+        *,
+        expected_models: frozenset[str] | None = None,
+    ):
         """
         Initialize the Local Visual RAG OCR processor.
 
@@ -77,9 +102,15 @@ class LocalVisualRAGOCR:
             config: RAG configuration with OCR settings
         """
         self.config = config or get_settings()
-        self.api_base = normalize_local_vrag_api_base(self.config.local_vrag_api_base)
+        fallback_base = getattr(self.config, "local_vrag_api_base", "https://localhost:9443")
+        api_base = _explicit_config_value(self.config, "rag_ocr_api_base")
+        if api_base is None:
+            api_base = str(fallback_base or "https://localhost:9443")
+        self.api_base = _local_vrag_service_base(api_base)
         self.timeout = self.config.local_vrag_timeout
         self.verify_tls = should_verify_tls_for_url(self.api_base)
+        self.model = self.config.rag_ocr_model
+        self.expected_models = expected_models
 
         # Gundam Tiling configuration
         self.tiling_enabled = self.config.rag_gundam_tiling_enabled
@@ -94,6 +125,33 @@ class LocalVisualRAGOCR:
         self._total_pages = 0
         self._total_retries = 0
         self._total_latency = 0.0
+
+    async def health_check(self) -> dict[str, Any]:
+        """Verify the OCR endpoint can read a packaged synthetic text image."""
+        try:
+            image = files("triple_hybrid_rag.resources").joinpath("ocr_readiness.png").read_bytes()
+            result = await self._call_ocr(image, max_tokens=32)
+            if result.error:
+                raise RuntimeError(result.error)
+            if not result.text.strip():
+                raise RuntimeError("ocr_readiness_empty_text")
+            return {
+                "status": "ready",
+                "ready": True,
+                "inference": {
+                    "ok": True,
+                    "operation": "ocr",
+                    "text_length": len(result.text),
+                },
+            }
+        except Exception as exc:
+            logger.error("Local Visual RAG OCR readiness failed: %s", exc)
+            return {
+                "status": "unhealthy",
+                "ready": False,
+                "error": str(exc),
+                "inference": {"ok": False, "operation": "ocr"},
+            }
 
     async def process_image(
         self,
@@ -141,22 +199,55 @@ class LocalVisualRAGOCR:
 
         while retry_count < max_retries:
             try:
-                async with httpx.AsyncClient(timeout=self.timeout, verify=self.verify_tls) as client:
+                async with httpx.AsyncClient(
+                    timeout=self.timeout, verify=self.verify_tls
+                ) as client:
                     response = await client.post(
                         f"{self.api_base}/v1/ocr",
                         files={"file": ("image.png", image_data, "image/png")},
-                        data={"max_new_tokens": str(max_tokens)},
+                        data={"max_new_tokens": str(max_tokens), "model": self.model},
                     )
                     response.raise_for_status()
                     result = response.json()
 
-                text = result.get("text", "")
+                if not isinstance(result, dict):
+                    raise ValueError("Local Visual RAG OCR response was not a JSON object")
+                if result.get("error") or result.get("status") in {"error", "failed"}:
+                    raise ValueError(
+                        f"Local Visual RAG OCR response reported an error for model {self.model!r}"
+                    )
+                text = result.get("text")
+                if not isinstance(text, str):
+                    raise ValueError(
+                        f"Local Visual RAG OCR response for model {self.model!r} "
+                        "must include a text string"
+                    )
+                if self.expected_models and result.get("model") not in self.expected_models:
+                    raise ValueError("Local Visual RAG OCR response model is missing or mismatched")
+
+                # LightOn emits generated Markdown image references for figures.
+                # The bytes are preserved by ingestion; these are not recognized text
+                # or resolvable source images, and must not poison quality validation.
+                placeholders_removed = 0
+                if self.model in {"lightonai/LightOnOCR-2-1B", "ocr_lighton", "lighton-ocr"}:
+                    text, placeholders_removed = re.subn(
+                        r"!\[(?:image)?\]\(image_\d+\.(?:png|jpe?g|webp)\)",
+                        "",
+                        text,
+                        flags=re.IGNORECASE,
+                    )
+                    text = text.strip()
 
                 # Estimate confidence based on text quality
                 confidence = self._estimate_confidence(text)
 
                 # Extract tables if present
                 tables = self._extract_tables(text)
+                metadata = {"api": "local_vrag", "max_tokens": max_tokens, "model": self.model}
+                if isinstance(result.get("model"), str):
+                    metadata["response_model"] = result["model"]
+                if placeholders_removed:
+                    metadata["image_placeholders_removed"] = placeholders_removed
 
                 return OCRResult(
                     text=text,
@@ -165,7 +256,7 @@ class LocalVisualRAGOCR:
                     tables=tables,
                     mode_used="local_vrag",
                     retry_count=retry_count,
-                    metadata={"api": "local_vrag", "max_tokens": max_tokens},
+                    metadata=metadata,
                 )
 
             except httpx.TimeoutException:
@@ -185,14 +276,21 @@ class LocalVisualRAGOCR:
                 await asyncio.sleep(1.0 * retry_count)
 
             except httpx.HTTPStatusError as e:
-                logger.error(f"OCR HTTP error: {e}")
+                logger.error(
+                    "OCR HTTP error for model %r: HTTP %s",
+                    self.model,
+                    e.response.status_code,
+                )
                 return OCRResult(
                     text="",
                     confidence=0.0,
                     has_tables=False,
                     tables=[],
                     mode_used="local_vrag",
-                    error=f"HTTP error: {e.response.status_code}",
+                    error=(
+                        "Local Visual RAG OCR request failed for "
+                        f"model {self.model!r}: HTTP {e.response.status_code}"
+                    ),
                     retry_count=retry_count,
                 )
 
@@ -378,6 +476,46 @@ class LocalVisualRAGOCR:
                 error="No tile results",
             )
 
+        failed_tiles = [index for index, result in enumerate(results) if result.error]
+        if failed_tiles:
+            return OCRResult(
+                text="",
+                confidence=0.0,
+                has_tables=False,
+                tables=[],
+                mode_used="local_vrag_gundam",
+                error="OCR tile failed",
+                tiles_processed=len(results),
+                tile_confidences=[result.confidence for result in results],
+                retry_count=sum(result.retry_count for result in results),
+                metadata={"failed_tiles": failed_tiles},
+            )
+
+        provenance: dict[str, str] = {}
+        mismatched_provenance = []
+        for key in ("api", "model", "response_model", "backend"):
+            values = [(result.metadata or {}).get(key) for result in results]
+            if all(value is None for value in values):
+                continue
+            first = values[0]
+            if not isinstance(first, str) or not first or any(value != first for value in values):
+                mismatched_provenance.append(key)
+            else:
+                provenance[key] = first
+        if mismatched_provenance:
+            return OCRResult(
+                text="",
+                confidence=0.0,
+                has_tables=False,
+                tables=[],
+                mode_used="local_vrag_gundam",
+                error="OCR tile provenance mismatch",
+                tiles_processed=len(results),
+                tile_confidences=[result.confidence for result in results],
+                retry_count=sum(result.retry_count for result in results),
+                metadata={"mismatched_provenance": mismatched_provenance},
+            )
+
         if self.merge_strategy == "concat":
             merged_text = self._merge_concat(results)
         elif self.merge_strategy == "vote":
@@ -405,6 +543,7 @@ class LocalVisualRAGOCR:
             tile_confidences=[r.confidence for r in results],
             retry_count=total_retries,
             metadata={
+                **provenance,
                 "gundam_tiles": len(tiles),
                 "image_size": f"{width}x{height}",
                 "merge_strategy": self.merge_strategy,

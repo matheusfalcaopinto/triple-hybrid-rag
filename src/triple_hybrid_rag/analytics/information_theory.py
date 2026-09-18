@@ -84,7 +84,9 @@ class InformationTheoryResult:
 
         if self.paired_distribution is None or self.joint_distribution is None:
             return None
-        return mutual_information(self.joint_distribution, self.label_distribution, self.paired_distribution)
+        return mutual_information(
+            self.joint_distribution, self.label_distribution, self.paired_distribution
+        )
 
     @property
     def kl_divergence(self) -> float | None:
@@ -130,7 +132,9 @@ def analyze_information_metrics(config: InformationTheoryConfig) -> InformationT
     joint_distribution: dict[str, dict[str, float]] | None = None
     if config.paired_observations is not None:
         paired_distribution = empirical_distribution(config.paired_observations)
-        joint_distribution = empirical_joint_distribution(config.observations, config.paired_observations)
+        joint_distribution = empirical_joint_distribution(
+            config.observations, config.paired_observations
+        )
     return InformationTheoryResult(
         config=config,
         label_distribution=label_distribution,
@@ -182,7 +186,9 @@ def empirical_joint_distribution(
 
     total = float(len(labels))
     return {
-        label: {paired_label: count / total for paired_label, count in sorted(paired_counts.items())}
+        label: {
+            paired_label: count / total for paired_label, count in sorted(paired_counts.items())
+        }
         for label, paired_counts in sorted(counts.items())
     }
 
@@ -208,10 +214,14 @@ def mutual_information(
     score = 0.0
     for left_label, right_values in normalized_joint.items():
         if left_label not in normalized_left:
-            raise ValueError(f"joint_distribution label {left_label!r} missing from left_distribution")
+            raise ValueError(
+                f"joint_distribution label {left_label!r} missing from left_distribution"
+            )
         for right_label, joint_probability in right_values.items():
             if right_label not in normalized_right:
-                raise ValueError(f"joint_distribution label {right_label!r} missing from right_distribution")
+                raise ValueError(
+                    f"joint_distribution label {right_label!r} missing from right_distribution"
+                )
             denominator = normalized_left[left_label] * normalized_right[right_label]
             score += joint_probability * log2(joint_probability / denominator)
     return score
@@ -226,7 +236,9 @@ def kl_divergence(distribution: Distribution, reference_distribution: Distributi
     if missing_labels:
         missing = ", ".join(sorted(missing_labels))
         raise ValueError(f"reference_distribution missing distribution labels: {missing}")
-    return sum(probability * log2(probability / right[label]) for label, probability in left.items())
+    return sum(
+        probability * log2(probability / right[label]) for label, probability in left.items()
+    )
 
 
 def _normalize_labels(observations: Sequence[Label], name: str) -> tuple[str, ...]:
@@ -272,7 +284,9 @@ def _normalize_distribution(distribution: Distribution, name: str) -> dict[str, 
     return {label: probability / total for label, probability in sorted(normalized.items())}
 
 
-def _normalize_joint_distribution(joint_distribution: Mapping[str, Distribution]) -> dict[str, dict[str, float]]:
+def _normalize_joint_distribution(
+    joint_distribution: Mapping[str, Distribution],
+) -> dict[str, dict[str, float]]:
     if not joint_distribution:
         raise ValueError("joint_distribution must contain at least one label")
     normalized: dict[str, dict[str, float]] = {}
@@ -289,7 +303,9 @@ def _normalize_joint_distribution(joint_distribution: Mapping[str, Distribution]
                 raise ValueError("joint_distribution probabilities must be finite")
             if probability <= 0.0:
                 raise ValueError("joint_distribution probabilities must be greater than 0.0")
-            normalized[left_label][right_label] = normalized[left_label].get(right_label, 0.0) + probability
+            normalized[left_label][right_label] = (
+                normalized[left_label].get(right_label, 0.0) + probability
+            )
             total += probability
     if total <= 0.0:
         raise ValueError("joint_distribution probabilities must sum to greater than 0.0")
@@ -309,3 +325,136 @@ def _rounded_distribution(distribution: Distribution) -> dict[str, float]:
 def _rounded(value: float) -> float:
     rounded = round(float(value), 10)
     return 0.0 if rounded == -0.0 else rounded
+
+
+@dataclass(frozen=True)
+class AgentDisagreement:
+    """Compatibility facade for pairwise agent disagreement metrics."""
+
+    distributions: dict[str, dict[str, float]]
+
+    @classmethod
+    def from_signals(cls, agent_signals: Mapping[str, Sequence[Label]]) -> AgentDisagreement:
+        if not agent_signals:
+            raise ValueError("agent_signals must contain at least one agent")
+        distributions = {
+            str(agent): empirical_distribution(signals)
+            for agent, signals in sorted(agent_signals.items())
+        }
+        return cls(distributions)
+
+    @property
+    def agents(self) -> tuple[str, ...]:
+        return tuple(self.distributions)
+
+    @property
+    def entropies(self) -> dict[str, float]:
+        return {
+            agent: _rounded(shannon_entropy(dist)) for agent, dist in self.distributions.items()
+        }
+
+    @property
+    def pairwise_kl(self) -> dict[str, dict[str, float]]:
+        return {
+            left: {
+                right: 0.0 if left == right else _rounded(_kl_with_smoothing(left_dist, right_dist))
+                for right, right_dist in self.distributions.items()
+            }
+            for left, left_dist in self.distributions.items()
+        }
+
+    @property
+    def pairwise_js(self) -> dict[str, dict[str, float]]:
+        return {
+            left: {
+                right: 0.0 if left == right else _rounded(_js_divergence(left_dist, right_dist))
+                for right, right_dist in self.distributions.items()
+            }
+            for left, left_dist in self.distributions.items()
+        }
+
+    @property
+    def mean_pairwise_disagreement(self) -> float:
+        values = [
+            self.pairwise_js[left][right]
+            for index, left in enumerate(self.agents)
+            for right in self.agents[index + 1 :]
+        ]
+        return _rounded(sum(values) / len(values)) if values else 0.0
+
+    @property
+    def disagreement_ranking(self) -> list[dict[str, Any]]:
+        pairs: list[dict[str, Any]] = [
+            {
+                "agents": (left, right),
+                "jensen_shannon": self.pairwise_js[left][right],
+            }
+            for index, left in enumerate(self.agents)
+            for right in self.agents[index + 1 :]
+        ]
+        pairs.sort(key=lambda item: float(item["jensen_shannon"]), reverse=True)
+        for rank, item in enumerate(pairs, start=1):
+            item["rank"] = rank
+        return pairs
+
+    def entropy(self, agent: str) -> float:
+        if agent not in self.distributions:
+            raise KeyError(agent)
+        return _rounded(shannon_entropy(self.distributions[agent]))
+
+    def kl_divergence(self, left_agent: str, right_agent: str) -> float:
+        self._require_agent(left_agent)
+        self._require_agent(right_agent)
+        if left_agent == right_agent:
+            return 0.0
+        return _rounded(
+            _kl_with_smoothing(self.distributions[left_agent], self.distributions[right_agent])
+        )
+
+    def jensen_shannon_divergence(self, left_agent: str, right_agent: str) -> float:
+        self._require_agent(left_agent)
+        self._require_agent(right_agent)
+        if left_agent == right_agent:
+            return 0.0
+        return _rounded(
+            _js_divergence(self.distributions[left_agent], self.distributions[right_agent])
+        )
+
+    def to_record(self) -> dict[str, Any]:
+        return {
+            "model": "enhanced_agent_disagreement_information_theory",
+            "agents": list(self.agents),
+            "entropies": self.entropies,
+            "pairwise_kl_divergence": self.pairwise_kl,
+            "pairwise_jensen_shannon": self.pairwise_js,
+            "mean_pairwise_disagreement": self.mean_pairwise_disagreement,
+            "disagreement_ranking": self.disagreement_ranking,
+            "external_services_used": False,
+        }
+
+    def _require_agent(self, agent: str) -> None:
+        if agent not in self.distributions:
+            raise KeyError(agent)
+
+
+def run_enhanced_information_metrics(
+    agent_signals: Mapping[str, Sequence[Label]],
+) -> AgentDisagreement:
+    return AgentDisagreement.from_signals(agent_signals)
+
+
+def _kl_with_smoothing(left: Distribution, right: Distribution) -> float:
+    labels = sorted(set(left).union(right))
+    epsilon = 1.0e-12
+    left_values = {label: float(left.get(label, 0.0)) + epsilon for label in labels}
+    right_values = {label: float(right.get(label, 0.0)) + epsilon for label in labels}
+    return kl_divergence(left_values, right_values)
+
+
+def _js_divergence(left: Distribution, right: Distribution) -> float:
+    labels = sorted(set(left).union(right))
+    midpoint = {
+        label: (float(left.get(label, 0.0)) + float(right.get(label, 0.0))) / 2.0
+        for label in labels
+    }
+    return (_kl_with_smoothing(left, midpoint) + _kl_with_smoothing(right, midpoint)) / 2.0

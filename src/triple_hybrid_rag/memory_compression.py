@@ -116,10 +116,16 @@ class MemoryCompressor:
             )
 
         reference_time = now or datetime.utcnow()
-        stale_cutoff = cutoff or reference_time - timedelta(days=self.config.rag_memory_max_age_days)
-        active_records, pruned_records = self._prune_stale(input_records, stale_cutoff, reference_time)
+        stale_cutoff = cutoff or reference_time - timedelta(
+            days=self.config.rag_memory_max_age_days
+        )
+        active_records, pruned_records = self._prune_stale(
+            input_records, stale_cutoff, reference_time
+        )
         compressed_records = self._merge_groups(active_records, reference_time)
-        summary_count = sum(1 for record in compressed_records if record.scope == MemoryScope.COMPRESSION)
+        summary_count = sum(
+            1 for record in compressed_records if record.scope == MemoryScope.COMPRESSION
+        )
 
         return MemoryCompressionResult(
             records=compressed_records,
@@ -216,20 +222,29 @@ class MemoryCompressor:
             grouped.setdefault(self._group_key(record), []).append(record)
 
         for group_records in grouped.values():
-            ordered_records = sorted(group_records, key=lambda record: (record.created_at, record.memory_id))
+            ordered_records = sorted(
+                group_records, key=lambda record: (record.created_at, record.memory_id)
+            )
             if len(ordered_records) < self.min_merge_records:
                 output.extend(ordered_records)
                 continue
             output.append(self.summarize_group(ordered_records, now=now))
         return sorted(
             output,
-            key=lambda record: (record.tenant_id, record.subject_id, record.created_at, record.memory_id),
+            key=lambda record: (
+                record.tenant_id,
+                record.subject_id,
+                record.created_at,
+                record.memory_id,
+            ),
         )
 
     def _summarize_text(self, records: Sequence[MemoryRecord]) -> str:
         original_chars = sum(len(record.text) for record in records)
         target_chars = min(self.max_summary_chars, max(40, original_chars - 1))
-        facts = [self._fact_line(record) for record in records if record.fact_key and record.fact_value]
+        facts = [
+            self._fact_line(record) for record in records if record.fact_key and record.fact_value
+        ]
         sentences: list[str] = []
         for record in records:
             sentences.extend(self._sentences(record.text))

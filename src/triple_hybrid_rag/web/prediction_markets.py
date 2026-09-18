@@ -9,7 +9,9 @@ Supports:
 
 from __future__ import annotations
 
-import logging
+import asyncio
+import json
+import math
 import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -20,11 +22,11 @@ from urllib.parse import urlparse
 import httpx
 
 from triple_hybrid_rag.config import RAGConfig, get_settings
-
-logger = logging.getLogger(__name__)
+from triple_hybrid_rag.web.fetcher import _validate_fetch_dns, _validate_fetch_url
 
 _POLYMARKET_API_BASE = "https://gamma-api.polymarket.com"
-_KALSHI_API_BASE = "https://trading-api.kalshi.com"
+_KALSHI_API_BASE = "https://external-api.kalshi.com/trade-api/v2"
+_MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 
 _ALLOWED_SCHEMES = frozenset({"https"})
 _SSRF_SAFE_HOST_PATTERN = re.compile(
@@ -93,17 +95,17 @@ def _validate_ssrf_safe_url(url: str) -> str:
     """
     parsed = urlparse(url)
     if parsed.scheme not in _ALLOWED_SCHEMES:
-        raise ValueError(
-            f"Prediction market API scheme must be https, got {parsed.scheme!r}"
-        )
+        raise ValueError(f"Prediction market API scheme must be https, got {parsed.scheme!r}")
     hostname = parsed.hostname
     if not hostname:
         raise ValueError(f"Prediction market URL must include a hostname: {url}")
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError(
+            "Prediction market endpoint must not contain credentials, query or fragment"
+        )
     host = hostname.rstrip(".").lower()
     if not _SSRF_SAFE_HOST_PATTERN.fullmatch(host):
-        raise ValueError(
-            f"Prediction market hostname looks unsafe: {host!r}"
-        )
+        raise ValueError(f"Prediction market hostname looks unsafe: {host!r}")
     import ipaddress
 
     try:
@@ -112,18 +114,9 @@ def _validate_ssrf_safe_url(url: str) -> str:
         pass
     else:
         if address.is_loopback or address.is_private or address.is_link_local:
-            raise ValueError(
-                f"Prediction market hostname resolves to a blocked address: {host!r}"
-            )
-    return url
-
-
-@dataclass
-class _PolymarketPrice:
-    """Raw Polymarket token price data."""
-
-    price: float
-    outcome: str
+            raise ValueError(f"Prediction market hostname resolves to a blocked address: {host!r}")
+    _validate_fetch_url(url)
+    return url.rstrip("/")
 
 
 class PredictionMarketClient:
@@ -152,9 +145,7 @@ class PredictionMarketClient:
         self._polymarket_api_base = _validate_ssrf_safe_url(
             polymarket_api_base or _POLYMARKET_API_BASE
         )
-        self._kalshi_api_base = _validate_ssrf_safe_url(
-            kalshi_api_base or _KALSHI_API_BASE
-        )
+        self._kalshi_api_base = _validate_ssrf_safe_url(kalshi_api_base or _KALSHI_API_BASE)
         self._transport = transport
         self._client: httpx.AsyncClient | None = None
 
@@ -165,8 +156,35 @@ class PredictionMarketClient:
 
     async def _ensure_client(self) -> httpx.AsyncClient:
         if self._client is None or self._client.is_closed:
-            self._client = httpx.AsyncClient(transport=self._transport)
+            self._client = httpx.AsyncClient(
+                transport=self._transport, timeout=15.0, follow_redirects=False, trust_env=False
+            )
         return self._client
+
+    async def _request_json(self, url: str, params: dict[str, str | int]) -> Any:
+        """Bound response size and retries; an unavailable feed must not look empty."""
+        _validate_fetch_url(url)
+        client = await self._ensure_client()
+        for attempt in range(3):
+            if self._transport is None:
+                await _validate_fetch_dns(url)
+            try:
+                async with client.stream("GET", url, params=params) as response:
+                    response.raise_for_status()
+                    chunks = bytearray()
+                    async for chunk in response.aiter_bytes():
+                        if len(chunks) + len(chunk) > _MAX_RESPONSE_BYTES:
+                            raise ValueError("Prediction market response exceeds size limit")
+                        chunks.extend(chunk)
+                    return json.loads(chunks)
+            except (httpx.TransportError, httpx.HTTPStatusError) as error:
+                retryable = not isinstance(error, httpx.HTTPStatusError) or (
+                    error.response.status_code in {408, 429, 500, 502, 503, 504}
+                )
+                if not retryable or attempt == 2:
+                    raise
+                await asyncio.sleep(0.1 * 2**attempt)
+        raise RuntimeError("Prediction market request exhausted retries")
 
     async def aclose(self) -> None:
         """Close the underlying HTTP client."""
@@ -196,6 +214,10 @@ class PredictionMarketClient:
         """
         if not self.enabled:
             raise ValueError("Prediction market fetching is disabled in configuration")
+        if source not in {"all", "polymarket", "kalshi"}:
+            raise ValueError("Prediction market source must be all, polymarket or kalshi")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+            raise ValueError("Prediction market limit must be an integer between 1 and 100")
 
         results: list[MarketOdds] = []
         now = datetime.now(UTC)
@@ -216,23 +238,32 @@ class PredictionMarketClient:
         limit: int,
         timestamp: datetime,
     ) -> list[MarketOdds]:
-        client = await self._ensure_client()
-        try:
-            params: dict[str, str | int] = {"limit": min(limit, 100), "closed": "false"}
-            if query:
-                params["title"] = query
-            response = await client.get(
-                f"{self._polymarket_api_base}/markets",
-                params=params,
+        if query.strip():
+            payload = await self._request_json(
+                f"{self._polymarket_api_base}/public-search",
+                {"q": query.strip(), "limit_per_type": limit, "events_status": "active"},
             )
-            response.raise_for_status()
-            raw_markets: list[dict[str, Any]] = response.json()
-        except httpx.HTTPError as exc:
-            logger.warning("Polymarket API request failed: %s", exc)
-            return []
+            if not isinstance(payload, dict) or not isinstance(payload.get("events", []), list):
+                raise ValueError("Polymarket search response must contain an events list")
+            raw_markets = []
+            for event in payload.get("events", []):
+                if isinstance(event, dict) and isinstance(event.get("markets", []), list):
+                    raw_markets.extend(event.get("markets", []))
+        else:
+            raw_markets = await self._request_json(
+                f"{self._polymarket_api_base}/markets", {"limit": limit, "closed": "false"}
+            )
+            if not isinstance(raw_markets, list):
+                raise ValueError("Polymarket markets response must be a list")
 
         results: list[MarketOdds] = []
+        seen: set[str] = set()
         for raw in raw_markets:
+            if not isinstance(raw, dict) or not raw.get("id") or raw.get("closed") is True:
+                continue
+            if str(raw["id"]) in seen:
+                continue
+            seen.add(str(raw["id"]))
             outcomes = self._extract_polymarket_outcomes(raw)
             if not outcomes:
                 continue
@@ -245,7 +276,8 @@ class PredictionMarketClient:
                 metadata={
                     "volume": str(raw.get("volume", "")),
                     "liquidity": str(raw.get("liquidity", "")),
-                    "end_date": str(raw.get("end_date", "")),
+                    "end_date": str(raw.get("endDate") or raw.get("end_date", "")),
+                    "source_url": f"{self._polymarket_api_base}/markets/{raw['id']}",
                 },
             )
             results.append(market)
@@ -257,27 +289,23 @@ class PredictionMarketClient:
         limit: int,
         timestamp: datetime,
     ) -> list[MarketOdds]:
-        client = await self._ensure_client()
-        try:
-            params: dict[str, str | int] = {
-                "limit": min(limit, 100),
-                "status": "open",
-            }
-            if query:
-                params["title"] = query
-            response = await client.get(
-                f"{self._kalshi_api_base}/trade-api/v2/markets",
-                params=params,
-            )
-            response.raise_for_status()
-            payload: dict[str, Any] = response.json()
-            raw_markets: list[dict[str, Any]] = payload.get("markets", [])
-        except httpx.HTTPError as exc:
-            logger.warning("Kalshi API request failed: %s", exc)
-            return []
+        base = self._kalshi_api_base
+        if not urlparse(base).path.rstrip("/"):
+            # Keep existing callers that configured only the service origin working.
+            base += "/trade-api/v2"
+        payload = await self._request_json(
+            f"{base}/markets", {"limit": 100 if query.strip() else limit, "status": "open"}
+        )
+        if not isinstance(payload, dict) or not isinstance(payload.get("markets"), list):
+            raise ValueError("Kalshi response must contain a markets list")
+        raw_markets = payload["markets"]
 
         results: list[MarketOdds] = []
         for raw in raw_markets:
+            if not isinstance(raw, dict) or not raw.get("ticker"):
+                continue
+            if query.strip() and query.casefold() not in str(raw.get("title", "")).casefold():
+                continue
             outcomes = self._extract_kalshi_outcomes(raw)
             if not outcomes:
                 continue
@@ -288,9 +316,12 @@ class PredictionMarketClient:
                 source=MarketSource.KALSHI,
                 timestamp=timestamp,
                 metadata={
-                    "volume": str(raw.get("volume", "")),
+                    "volume": str(raw.get("volume_fp", raw.get("volume", ""))),
                     "category": str(raw.get("category", "")),
                     "close_time": str(raw.get("close_time", "")),
+                    "source_url": f"{base}/markets/{raw['ticker']}",
+                    "next_cursor": str(payload.get("cursor") or ""),
+                    "query_scope": "current_page_title_filter" if query.strip() else "current_page",
                 },
             )
             results.append(market)
@@ -300,70 +331,61 @@ class PredictionMarketClient:
     def _extract_polymarket_outcomes(
         raw: dict[str, Any],
     ) -> list[OutcomeOdds]:
-        token_prices: list[_PolymarketPrice] = []
-        clob_token_ids_raw = raw.get("clob_token_ids")
-        outcomes_raw = raw.get("outcomes")
-        if isinstance(clob_token_ids_raw, list) and isinstance(outcomes_raw, list):
-            outcomes_list: list[str] = [str(o) for o in outcomes_raw]
-            clob_ids: list[str] = [str(c) for c in clob_token_ids_raw]
-            if len(clob_ids) == len(outcomes_list):
-                for idx, price_raw in enumerate(clob_ids):
-                    try:
-                        price = float(price_raw)
-                        if 0.0 <= price <= 1.0:
-                            token_prices.append(
-                                _PolymarketPrice(price=price, outcome=outcomes_list[idx])
-                            )
-                    except (ValueError, TypeError):
-                        continue
-        if not token_prices:
-            outcomes_str = raw.get("outcomes")
-            outcome_prices_str = raw.get("outcome_prices")
-            if isinstance(outcomes_str, list) and isinstance(outcome_prices_str, list):
-                outcomes_list_str = [str(o) for o in outcomes_str]
-                for idx, outcome_label in enumerate(outcomes_list_str):
-                    try:
-                        price_str = str(outcome_prices_str[idx])
-                        price = float(price_str)
-                        if 0.0 <= price <= 1.0:
-                            token_prices.append(
-                                _PolymarketPrice(price=price, outcome=outcome_label)
-                            )
-                    except (IndexError, ValueError, TypeError):
-                        continue
-        token_prices.sort(key=lambda p: p.price, reverse=True)
-        total = sum(p.price for p in token_prices)
+        labels = _json_array(raw.get("outcomes"))
+        prices = _json_array(raw.get("outcomePrices", raw.get("outcome_prices")))
+        # clobTokenIds identify outcome tokens; they are never market prices.
+        if not labels or len(labels) != len(prices):
+            return []
+        values = [_safe_float(price) for price in prices]
+        if any(price is None or not 0 <= price <= 1 for price in values):
+            return []
+        valid = [
+            (str(label), price)
+            for label, price in zip(labels, values, strict=True)
+            if price is not None
+        ]
+        total = sum(price for _, price in valid)
         if total <= 0:
             return []
         return [
-            OutcomeOdds(label=p.outcome, probability=p.price / total)
-            for p in token_prices
+            OutcomeOdds(label=label, probability=price / total)
+            for label, price in sorted(valid, key=lambda pair: pair[1], reverse=True)
         ]
 
     @staticmethod
-    def _extract_kalshi_outcomes(
-        raw: dict[str, Any],
-    ) -> list[OutcomeOdds]:
-        yes_bid = _safe_float(raw.get("yes_bid"))
-        yes_ask = _safe_float(raw.get("yes_ask"))
-        last_price = _safe_float(raw.get("last_price"))
-        mid_price: float | None = None
-        if yes_bid is not None and yes_ask is not None:
-            mid_price = (yes_bid + yes_ask) / 2.0
-        price = mid_price if mid_price is not None and mid_price > 0 else (last_price or 0.5)
+    def _extract_kalshi_outcomes(raw: dict[str, Any]) -> list[OutcomeOdds]:
+        def price_value(name: str) -> float | None:
+            dollars = _safe_float(raw.get(f"{name}_dollars"))
+            if f"{name}_dollars" in raw:
+                return dollars if dollars is not None and 0 <= dollars <= 1 else None
+            cents = _safe_float(raw.get(name))
+            return cents / 100 if cents is not None and 0 <= cents <= 100 else None
 
-        price_clamped = max(0.0, min(price, 1.0))
-        outcomes: list[OutcomeOdds] = [
-            OutcomeOdds(label="Yes", probability=price_clamped),
+        bid, ask, last = (price_value(name) for name in ("yes_bid", "yes_ask", "last_price"))
+        mid = (bid + ask) / 2 if bid is not None and ask is not None and bid <= ask else None
+        price = mid if mid is not None else last
+        if price is None:
+            return []
+        return [
+            OutcomeOdds(label="Yes", probability=price),
+            OutcomeOdds(label="No", probability=1 - price),
         ]
-        no_probability = 1.0 - price_clamped
-        if no_probability > 0:
-            outcomes.append(OutcomeOdds(label="No", probability=no_probability))
-        return outcomes
+
+
+def _json_array(value: Any) -> list[Any]:
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError:
+            return []
+    return value if isinstance(value, list) else []
 
 
 def _safe_float(value: Any) -> float | None:
+    if isinstance(value, bool):
+        return None
     try:
-        return float(value)
+        result = float(value)
     except (ValueError, TypeError):
         return None
+    return result if math.isfinite(result) else None

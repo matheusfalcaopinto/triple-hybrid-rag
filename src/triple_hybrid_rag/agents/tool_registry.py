@@ -8,11 +8,18 @@ and exposes a small adapter seam for the existing ``AgenticRAG`` tool protocol.
 from __future__ import annotations
 
 import inspect
+import json
 import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from enum import Enum
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
+
+from triple_hybrid_rag.tool_validator import (
+    ToolArgumentValidationError,
+    provider_tool_schemas,
+    validate_tool_arguments,
+)
 
 
 class ToolCategory(str, Enum):
@@ -62,6 +69,19 @@ class ToolSchema:
             "capabilities": list(self.capabilities),
             "metadata": dict(self.metadata),
         }
+
+    def provider_schemas(self, *, strict_description: bool = False) -> dict[str, dict[str, Any]]:
+        """Return MCP/OpenAI/Anthropic projections for this registry schema."""
+
+        return cast(
+            dict[str, dict[str, Any]],
+            provider_tool_schemas(
+                name=self.name,
+                description=self.description,
+                parameters_schema=dict(self.parameters_schema),
+                strict_description=strict_description,
+            ),
+        )
 
 
 @dataclass(frozen=True)
@@ -194,7 +214,41 @@ class ToolRegistry:
     ) -> list[dict[str, Any]]:
         """Return stable schema dictionaries visible to one agent."""
 
-        return [tool.schema.to_dict() for tool in self.visible_tools(agent_id, capability_gate=capability_gate)]
+        return [
+            tool.schema.to_dict()
+            for tool in self.visible_tools(agent_id, capability_gate=capability_gate)
+        ]
+
+    async def invoke(
+        self,
+        name: str,
+        arguments: Mapping[str, Any] | str,
+        *,
+        agent_id: str | None = None,
+        capability_gate: CapabilityGate = None,
+    ) -> Any:
+        """Validate and execute a registered tool with structured arguments.
+
+        ``arguments`` should be a mapping for structured callers. A string is
+        accepted for the legacy AgenticRAG seam only when the schema has a
+        single ``input`` or ``query`` string property; that path keeps existing
+        string handlers working.
+        """
+
+        tool = self.get(name)
+        gate = self._capability_gate if capability_gate is None else capability_gate
+        if agent_id is not None:
+            visible_names = {
+                visible.schema.name
+                for visible in self.visible_tools(agent_id, capability_gate=capability_gate)
+            }
+            if tool.schema.name not in visible_names:
+                raise PermissionError(f"Tool is not visible to agent: {tool.schema.name}")
+        elif not self._is_visible(tool, gate):
+            raise PermissionError(f"Tool capability gate is disabled: {tool.schema.name}")
+
+        invocation = _prepare_invocation(tool, arguments)
+        return await _call_handler(tool.handler, invocation)
 
     def to_agentic_tools(
         self,
@@ -231,6 +285,113 @@ class ToolRegistry:
             raise ValueError("Tool handler is required")
         if schema.parameters_schema.get("type") != "object":
             raise ValueError("Tool parameters schema root must be type=object")
+        schema.provider_schemas(strict_description=False)
+
+
+@dataclass(frozen=True)
+class _PreparedInvocation:
+    arguments: dict[str, Any]
+    legacy_input: str | None = None
+
+
+def _prepare_invocation(
+    registered_tool: RegisteredTool, arguments: Mapping[str, Any] | str
+) -> _PreparedInvocation:
+    schema = dict(registered_tool.schema.parameters_schema)
+    legacy_input: str | None = None
+    if isinstance(arguments, str):
+        property_name = _legacy_text_property(schema)
+        if property_name is None:
+            raise ToolArgumentValidationError(
+                f"Tool {registered_tool.schema.name!r} does not accept legacy string input"
+            )
+        legacy_input = arguments
+        raw_arguments: dict[str, Any] = {property_name: arguments}
+    elif isinstance(arguments, Mapping):
+        raw_arguments = dict(arguments)
+    else:
+        raise ToolArgumentValidationError("Tool arguments must be a mapping or string")
+
+    return _PreparedInvocation(
+        arguments=validate_tool_arguments(schema, raw_arguments),
+        legacy_input=legacy_input,
+    )
+
+
+def _legacy_text_property(schema: Mapping[str, Any]) -> str | None:
+    properties = schema.get("properties")
+    if not isinstance(properties, Mapping):
+        return None
+    candidates = [name for name in ("input", "query") if name in properties]
+    if len(candidates) != 1 or len(properties) != 1:
+        return None
+    property_schema = properties[candidates[0]]
+    if isinstance(property_schema, Mapping) and property_schema.get("type") == "string":
+        return candidates[0]
+    return None
+
+
+async def _call_handler(handler: ToolHandler, invocation: _PreparedInvocation) -> Any:
+    if invocation.legacy_input is not None and _accepts_single_positional(handler):
+        result = handler(invocation.legacy_input)
+    elif _accepts_keyword_arguments(handler, invocation.arguments):
+        result = handler(**invocation.arguments)
+    elif _accepts_single_positional(handler):
+        result = handler(invocation.arguments)
+    else:
+        raise ToolArgumentValidationError("Tool handler cannot accept validated arguments")
+    if inspect.isawaitable(result):
+        result = await result
+    return result
+
+
+def _accepts_keyword_arguments(handler: ToolHandler, arguments: Mapping[str, Any]) -> bool:
+    try:
+        signature = inspect.signature(handler)
+    except (TypeError, ValueError):
+        return False
+    names: set[str] = set()
+    required_names: set[str] = set()
+    accepts_var_keyword = False
+    for parameter in signature.parameters.values():
+        if parameter.kind is inspect.Parameter.VAR_KEYWORD:
+            accepts_var_keyword = True
+            continue
+        if parameter.kind is inspect.Parameter.POSITIONAL_ONLY:
+            if parameter.default is inspect.Parameter.empty:
+                return False
+            continue
+        if parameter.kind in (
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            inspect.Parameter.KEYWORD_ONLY,
+        ):
+            names.add(parameter.name)
+            if parameter.default is inspect.Parameter.empty:
+                required_names.add(parameter.name)
+    argument_names = set(arguments)
+    if not required_names.issubset(argument_names):
+        return False
+    return accepts_var_keyword or argument_names.issubset(names)
+
+
+def _accepts_single_positional(handler: ToolHandler) -> bool:
+    try:
+        signature = inspect.signature(handler)
+    except (TypeError, ValueError):
+        return True
+    positional = [
+        parameter
+        for parameter in signature.parameters.values()
+        if parameter.kind
+        in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
+    required_keyword_only = [
+        parameter
+        for parameter in signature.parameters.values()
+        if parameter.kind is inspect.Parameter.KEYWORD_ONLY
+        and parameter.default is inspect.Parameter.empty
+    ]
+    return len(positional) == 1 and not required_keyword_only
 
 
 class _RegistryAgenticTool:
@@ -240,15 +401,29 @@ class _RegistryAgenticTool:
         self._registered_tool = registered_tool
         self.name = registered_tool.schema.name
         self.description = registered_tool.schema.description
+        if _legacy_text_property(registered_tool.schema.parameters_schema) is None:
+            self.description += " Action Input must be a JSON object matching: " + json.dumps(
+                dict(registered_tool.schema.parameters_schema), sort_keys=True
+            )
 
     async def execute(self, input_text: str) -> Any:
         from triple_hybrid_rag.retrieval.agentic_rag import ToolResult
 
         started = time.perf_counter()
         try:
-            result = self._registered_tool.handler(input_text)
-            if inspect.isawaitable(result):
-                result = await result
+            arguments: Mapping[str, Any] | str = input_text
+            if _legacy_text_property(self._registered_tool.schema.parameters_schema) is None:
+                try:
+                    decoded = json.loads(input_text)
+                except json.JSONDecodeError as exc:
+                    raise ToolArgumentValidationError(
+                        "Tool does not accept legacy string input; provide a JSON object"
+                    ) from exc
+                if not isinstance(decoded, dict):
+                    raise ToolArgumentValidationError("Tool Action Input must be a JSON object")
+                arguments = decoded
+            invocation = _prepare_invocation(self._registered_tool, arguments)
+            result = await _call_handler(self._registered_tool.handler, invocation)
             return ToolResult(
                 tool_name=self.name,
                 success=True,

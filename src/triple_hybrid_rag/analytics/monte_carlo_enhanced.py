@@ -241,9 +241,7 @@ class MonteCarloEnhanced:
             from triple_hybrid_rag.config import get_settings
 
             settings = get_settings()
-            self._enabled = bool(
-                getattr(settings, "rag_monte_carlo_enhanced_enabled", False)
-            )
+            self._enabled = bool(getattr(settings, "rag_monte_carlo_enhanced_enabled", False))
         return self._enabled
 
     async def run(self) -> MonteCarloEnhancedResult | dict[str, Any]:
@@ -255,9 +253,7 @@ class MonteCarloEnhanced:
             When disabled: degraded response dict ``{"enabled": false, ...}``.
         """
         if not self.enabled:
-            logger.info(
-                "MonteCarloEnhanced is disabled; returning degraded response"
-            )
+            logger.info("MonteCarloEnhanced is disabled; returning degraded response")
             return dict(self.DEFAULT_DISABLED_RESPONSE)
 
         config = self._config
