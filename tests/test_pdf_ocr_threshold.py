@@ -3,18 +3,22 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import sys
 from pathlib import Path
 from types import ModuleType
 from typing import Protocol, cast
 
 import pytest
+from PIL import Image
 
 from triple_hybrid_rag.config import RAGConfig
 
 
 def _load_loaders_module() -> ModuleType:
-    module_path = Path(__file__).parents[1] / "src" / "triple_hybrid_rag" / "ingestion" / "loaders.py"
+    module_path = (
+        Path(__file__).parents[1] / "src" / "triple_hybrid_rag" / "ingestion" / "loaders.py"
+    )
     spec = importlib.util.spec_from_file_location("test_pdf_threshold_loaders_module", module_path)
     assert spec is not None
     assert spec.loader is not None
@@ -54,13 +58,18 @@ class FakePDFPage:
         self.text: str = text
         self.page_number: int = page_number
         self.render_calls: int = 0
+        self.rendered_bytes: bytes | None = None
 
     def get_text(self) -> str:
         return self.text
 
     def get_pixmap(self, *, dpi: int) -> FakePixmap:
+        assert dpi == 144
         self.render_calls += 1
-        return FakePixmap(f"rendered-page-{self.page_number}-dpi-{dpi}".encode())
+        output = io.BytesIO()
+        Image.new("RGB", (16, 16)).save(output, format="PNG")
+        self.rendered_bytes = output.getvalue()
+        return FakePixmap(self.rendered_bytes)
 
     def find_tables(self) -> list[object]:
         return []
@@ -137,7 +146,7 @@ def test_empty_pdf_page_triggers_ocr_rendering(
     fake_document, loaded = _load_with_fake_fitz(monkeypatch, pdf_path, [""])
 
     assert loaded.error is None
-    assert loaded.pages[0].image_data == b"rendered-page-1-dpi-144"
+    assert loaded.pages[0].image_data == fake_document.pages[0].rendered_bytes
     assert loaded.pages[0].has_images is True
     assert loaded.pages[0].is_scanned is True
     assert fake_document.pages[0].render_calls == 1
@@ -151,7 +160,7 @@ def test_high_non_alpha_pdf_page_triggers_ocr_rendering(
     fake_document, loaded = _load_with_fake_fitz(monkeypatch, pdf_path, [garbled_text])
 
     assert loaded.error is None
-    assert loaded.pages[0].image_data == b"rendered-page-1-dpi-144"
+    assert loaded.pages[0].image_data == fake_document.pages[0].rendered_bytes
     assert loaded.pages[0].is_scanned is True
     assert fake_document.pages[0].render_calls == 1
 

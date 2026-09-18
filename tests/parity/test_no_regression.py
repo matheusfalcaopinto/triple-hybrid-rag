@@ -52,9 +52,7 @@ def test_no_regression_detects_retrieval_order_regression() -> None:
 
 def test_schema_migration_preserves_rows_and_existing_fields() -> None:
     before = {
-        "rag_documents": [
-            {"tenant_id": "default", "id": "doc-1", "title": "Policy", "version": 1}
-        ]
+        "rag_documents": [{"tenant_id": "default", "id": "doc-1", "title": "Policy", "version": 1}]
     }
 
     def migrate(snapshot: dict[str, list[dict[str, object]]]) -> dict[str, list[dict[str, object]]]:

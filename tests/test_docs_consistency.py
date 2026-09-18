@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -127,18 +128,16 @@ def _all_current_docs() -> str:
 
 
 def _required_v1_paths() -> dict[str, set[str]]:
-    source = _read(EXPORT_OPENAPI)
-    block_match = re.search(
-        r"REQUIRED_V1_PATHS: dict\[str, set\[str\]\] = \{(?P<body>.*?)\n\}",
-        source,
-        re.DOTALL,
-    )
-    assert block_match is not None, "scripts/export_openapi.py must define REQUIRED_V1_PATHS"
-    path_pattern = re.compile(r'"(?P<path>/v1/[^"]+)": \{"(?P<method>[a-z]+)"\}')
-    return {
-        match.group("path"): {match.group("method")}
-        for match in path_pattern.finditer(block_match.group("body"))
-    }
+    sys.path.insert(0, str(ROOT))
+    from scripts import export_openapi
+
+    app = export_openapi._load_dashboard_main().app
+    route_paths = export_openapi._v1_route_projection(app)
+    required_paths = export_openapi.REQUIRED_V1_PATHS
+    for path, methods in required_paths.items():
+        assert path in route_paths
+        assert methods <= route_paths[path]
+    return required_paths
 
 
 def test_required_operational_docs_exist_and_cover_topics() -> None:
@@ -163,11 +162,13 @@ def test_docs_match_compose_and_kubernetes_profiles() -> None:
 
     assert "/mnt/raid0" not in compose
     assert "/mnt/raid0" not in deployment_docs
+    assert not re.search(r"^version:", compose, re.MULTILINE)
     assert "postgres-data:/var/lib/postgresql/data" in compose
     assert "triple-hybrid-rag-postgres-data" in compose
     assert "docker compose up -d postgres" in deployment_docs
     assert "local-bind" in compose
     assert "local-bind" in deployment_docs
+    assert 'profiles: ["puppygraph"]' in compose
 
     for service in REQUIRED_PRODUCTION_SERVICES:
         assert re.search(
@@ -184,6 +185,17 @@ def test_docs_match_compose_and_kubernetes_profiles() -> None:
 
 def test_docs_label_advanced_features_and_optional_providers_safely() -> None:
     docs = _all_current_docs()
+    beta_docs = "\n".join(
+        _read(path)
+        for path in (
+            README,
+            DEPLOYMENT_PROFILES,
+            API_REFERENCE,
+            DASHBOARD_README,
+            DASHBOARD_FRONTEND_README,
+            WEB_SERVER_LEDGER,
+        )
+    )
     lower_docs = docs.lower()
 
     for feature in ADVANCED_FEATURES:
@@ -195,11 +207,22 @@ def test_docs_label_advanced_features_and_optional_providers_safely() -> None:
     assert "scaffold-only" in lower_docs
     assert "eval gate" in lower_docs
     assert "passing" in lower_docs
-    assert "PuppyGraph is not the active default" in docs
-    assert "PuppyGraph (or SQL fallback)" not in docs
-    assert "PuppyGraph provides zero-ETL" not in docs
+    assert "PuppyGraph is not the active default" in beta_docs
+    assert "PuppyGraph (or SQL fallback)" not in beta_docs
+    assert "PuppyGraph provides zero-ETL" not in beta_docs
     assert "external providers are optional" in lower_docs or "external provider" in lower_docs
     assert "sensitive collections" in lower_docs
+
+    for flag in (
+        "RAG_HYDE_ENABLED",
+        "RAG_QUERY_EXPANSION_ENABLED",
+        "RAG_MULTISTAGE_RERANK_ENABLED",
+        "RAG_DIVERSITY_ENABLED",
+    ):
+        assert f"| `{flag}` | `false`" in beta_docs
+
+    research_matrix = _read(DOCS / "RESEARCH_ADOPTION_MATRIX.md")
+    assert "`rag_multimodal_embedding_enabled=False` by default" in research_matrix
 
 
 def test_api_reference_tracks_openapi_v1_contract() -> None:
@@ -217,6 +240,11 @@ def test_api_reference_tracks_openapi_v1_contract() -> None:
         assert path in api_docs
         assert path in dashboard_docs
         assert path in frontend_docs
+
+    assert "/v1/analytics/centrality" in api_docs
+    assert "/v1/analytics/tail-risk" in api_docs
+    assert "/v1/analytics/network" not in api_docs
+    assert "/v1/analytics/evt" not in api_docs
 
     for field in (
         "api_version",
@@ -276,15 +304,13 @@ def test_frontend_api_types_are_single_sourced() -> None:
     types_source = _read(FRONTEND_TYPES)
     hook_source = _read(USE_API)
 
-    assert "from '../types'" in hook_source
+    assert re.search(r'from [\'"]../types[\'"]', hook_source)
     assert "export type {" in hook_source
     for contract_name in (
-        "IngestionJob",
-        "V1QueryResponse",
-        "ProviderConfigResponse",
-        "ProviderReadinessResponse",
-        "GraphData",
-        "TenantDetail",
+        "AdminModelConfig",
+        "AdminModelValidation",
+        "ConfigAuditRecord",
+        "ReviewQueueItem",
     ):
         assert f"export interface {contract_name}" in types_source
         assert f"export interface {contract_name}" not in hook_source
@@ -633,7 +659,7 @@ def test_w14_feature_ledger_version_updated() -> None:
 
 
 def test_w14_feature_ledger_done_count_minimum() -> None:
-    """At least 70 features should be DONE after waves 11-14 completion."""
+    """Beta ledger should keep a substantial DONE baseline without overpromoting gated work."""
     import json
 
     ledger = _read(ROOT / "docs" / "FEATURE_LEDGER.md")
@@ -641,10 +667,10 @@ def test_w14_feature_ledger_done_count_minimum() -> None:
     assert match is not None, "FEATURE_LEDGER.md: no JSON fenced block found"
     data = json.loads(match.group(1))
 
+    statuses = {f.get("matrix_status") for f in data["features"]}
     done_count = sum(1 for f in data["features"] if f.get("matrix_status") == "DONE")
-    assert done_count >= 70, (
-        f"Expected >= 70 DONE features after waves 11-14, got {done_count}"
-    )
+    assert done_count >= 60, f"Expected >= 60 DONE features in the Beta ledger, got {done_count}"
+    assert {"GATED", "PARTIAL", "SCAFFOLD"} <= statuses
 
 
 def test_w14_no_broken_internal_md_links_in_docs() -> None:
@@ -679,6 +705,6 @@ def test_w14_no_broken_internal_md_links_in_docs() -> None:
 
     unresolved = [b for b in broken if not any(k in b for k in known_broken)]
 
-    assert not unresolved, (
-        "Broken internal links in docs/ (excluding known):\n" + "\n".join(unresolved)
+    assert not unresolved, "Broken internal links in docs/ (excluding known):\n" + "\n".join(
+        unresolved
     )

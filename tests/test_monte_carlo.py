@@ -143,6 +143,22 @@ def test_monte_carlo_rejects_invalid_path_count() -> None:
         MonteCarloSimulationConfig(path_count=0)
 
 
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"initial_value": float("inf")},
+        {"drift": float("inf")},
+        {"volatility": float("nan")},
+        {"time_horizon": float("inf")},
+    ],
+)
+def test_monte_carlo_rejects_non_finite_numeric_config_before_simulation(
+    kwargs: dict[str, float],
+) -> None:
+    with pytest.raises(ValueError, match="finite"):
+        run_monte_carlo(MonteCarloSimulationConfig(path_count=2, steps=1, **kwargs))
+
+
 def test_monte_carlo_confidence_interval_is_ordered() -> None:
     result = run_monte_carlo(MonteCarloSimulationConfig(path_count=1_000, steps=24, seed=99))
     confidence_interval = result.confidence_interval
@@ -189,3 +205,25 @@ def test_dashboard_monte_carlo_endpoint_returns_v1_json_shape() -> None:
     assert "confidence_interval" in simulation
     assert sum(simulation["terminal_distribution"]["histogram"]["counts"]) == 64
     assert simulation["confidence_interval"]["lower"] <= simulation["confidence_interval"]["upper"]
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"steps": True},
+        {"path_count": True},
+        {"histogram_bins": True},
+        {"seed": True},
+        {"steps": 1.9},
+        {"path_count": 2.5},
+        {"histogram_bins": 3.5},
+        {"seed": 1.9},
+        {"seed": -1},
+    ],
+)
+def test_monte_carlo_rejects_invalid_integer_config_before_numpy(
+    kwargs: dict[str, object],
+) -> None:
+    config_kwargs: dict[str, object] = {"path_count": 2, "steps": 1, **kwargs}
+    with pytest.raises(ValueError, match="integer|seed"):
+        run_monte_carlo(MonteCarloSimulationConfig(**config_kwargs))

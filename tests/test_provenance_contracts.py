@@ -1,5 +1,6 @@
 import importlib.util
 import sys
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from types import ModuleType
@@ -223,6 +224,7 @@ async def test_mixed_embedding_dimensions_coexist_and_mismatches_fail_before_sca
         version="v1",
         created_at=CREATED_AT,
         vector=[1.0, 0.0, 0.0],
+        metadata={"modality": "text"},
     )
     large = EmbeddingArtifact(
         embedding_id="embedding-large",
@@ -238,6 +240,7 @@ async def test_mixed_embedding_dimensions_coexist_and_mismatches_fail_before_sca
         version="v2",
         created_at=CREATED_AT,
         vector=[0.0, 1.0, 0.0, 0.0, 0.0],
+        metadata={"modality": "text"},
     )
 
     await repository.upsert_embeddings([small, large])
@@ -253,6 +256,9 @@ async def test_mixed_embedding_dimensions_coexist_and_mismatches_fail_before_sca
         model_id="local-small",
         dimensions=3,
         top_k=5,
+        provider="fake",
+        model_revision="v1",
+        modality="text",
     )
     large_matches = await repository.search_embeddings(
         [0.0, 1.0, 0.0, 0.0, 0.0],
@@ -260,6 +266,9 @@ async def test_mixed_embedding_dimensions_coexist_and_mismatches_fail_before_sca
         model_id="local-large",
         dimensions=5,
         top_k=5,
+        provider="fake",
+        model_revision="v2",
+        modality="text",
     )
     scan_count_before_mismatch = repository.embedding_scan_count
 
@@ -270,6 +279,9 @@ async def test_mixed_embedding_dimensions_coexist_and_mismatches_fail_before_sca
             model_id="local-large",
             dimensions=5,
             top_k=5,
+            provider="fake",
+            model_revision="v2",
+            modality="text",
         )
 
     assert {embedding.embedding_id for embedding in owner_embeddings} == {
@@ -281,6 +293,75 @@ async def test_mixed_embedding_dimensions_coexist_and_mismatches_fail_before_sca
     assert large_matches[0].embedding == large
     assert large_matches[0].score == pytest.approx(1.0)
     assert repository.embedding_scan_count == scan_count_before_mismatch
+
+
+@pytest.mark.asyncio
+async def test_embedding_search_requires_full_identity_and_excludes_adjacent_spaces() -> None:
+    repository = ProvenanceRepository()
+    base = EmbeddingArtifact(
+        embedding_id="embedding-base",
+        owner_type=ArtifactKind.CHUNK,
+        owner_id="chunk-base",
+        tenant_id="tenant-a",
+        document_id="doc-base",
+        chunk_id="chunk-base",
+        model_id="shared-model",
+        dimensions=3,
+        normalized=True,
+        provider="provider-a",
+        version="rev-1",
+        created_at=CREATED_AT,
+        vector=[1.0, 0.0, 0.0],
+        metadata={"modality": "text"},
+    )
+    changed_provider = replace(
+        base,
+        embedding_id="embedding-provider-b",
+        owner_id="chunk-provider-b",
+        chunk_id="chunk-provider-b",
+        provider="provider-b",
+        vector=[0.0, 1.0, 0.0],
+    )
+    changed_revision = replace(
+        base,
+        embedding_id="embedding-rev-2",
+        owner_id="chunk-rev-2",
+        chunk_id="chunk-rev-2",
+        version="rev-2",
+        vector=[0.0, 0.0, 1.0],
+    )
+    changed_modality = replace(
+        base,
+        embedding_id="embedding-image",
+        owner_id="chunk-image",
+        chunk_id="chunk-image",
+        vector=[0.5, 0.5, 0.0],
+        metadata={"modality": "image"},
+    )
+
+    await repository.upsert_embeddings([base, changed_provider, changed_revision, changed_modality])
+
+    with pytest.raises(ValueError, match="provider, model_revision and modality"):
+        await repository.search_embeddings(
+            [1.0, 0.0, 0.0],
+            tenant_id="tenant-a",
+            model_id="shared-model",
+            dimensions=3,
+            top_k=10,
+        )
+
+    matches = await repository.search_embeddings(
+        [1.0, 0.0, 0.0],
+        tenant_id="tenant-a",
+        model_id="shared-model",
+        dimensions=3,
+        top_k=10,
+        provider="provider-a",
+        model_revision="rev-1",
+        modality="text",
+    )
+
+    assert [match.embedding.embedding_id for match in matches] == ["embedding-base"]
 
 
 def test_uncited_answer_abstains() -> None:

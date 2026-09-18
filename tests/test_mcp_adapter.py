@@ -6,6 +6,10 @@
 
 from __future__ import annotations
 
+import base64
+import io
+import json
+import zipfile
 from typing import Any
 
 import pytest
@@ -17,6 +21,7 @@ from triple_hybrid_rag.mcp_contract import (
     get_mcp_transport_selection,
     list_mcp_tool_contracts,
 )
+from triple_hybrid_rag.types import SearchChannel, SearchResult
 
 
 def _cfg(**kwargs: Any) -> RAGConfig:
@@ -140,14 +145,47 @@ async def test_thr_metrics_returns_valid_json() -> None:
 
 
 @pytest.mark.asyncio
-async def test_thr_export_returns_valid_json() -> None:
-    """Verify thr_export returns valid JSON with tenant scope."""
+async def test_thr_export_requires_configured_storage() -> None:
+    """Unconfigured export must not falsely report a completed artifact."""
     adapter = MCPReadOnlyAdapter(config=_cfg())
     result = await adapter.thr_export({"tenant_id": "test-tenant"}, _claims())
-    assert "error" not in result
-    assert result["status"] == "export_ready"
-    assert result["tenant_id"] == "test-tenant"
-    assert result["format"] == "json"
+    assert result["error"]["code"] == "storage_unavailable"
+
+
+@pytest.mark.parametrize("export_format", ["json", "markdown", "zip"])
+async def test_thr_export_returns_the_requested_artifact(monkeypatch, export_format):
+    from triple_hybrid_rag.export.wiki import (
+        AsyncPGWikiExportSnapshotRepository,
+        WikiDocumentSnapshot,
+        WikiExportSnapshot,
+    )
+
+    async def load_snapshot(self, tenant_id, collection):
+        return WikiExportSnapshot(
+            tenant_id=tenant_id,
+            documents=(
+                WikiDocumentSnapshot(
+                    document_id="synthetic",
+                    tenant_id=tenant_id,
+                    title="Synthetic source",
+                    source_checksum="synthetic-hash",
+                ),
+            ),
+        )
+
+    monkeypatch.setattr(AsyncPGWikiExportSnapshotRepository, "load_snapshot", load_snapshot)
+    adapter = MCPReadOnlyAdapter(config=_cfg(rag_mcp_max_response_bytes=100_000), pool=object())
+    result = await adapter.thr_export(
+        {"tenant_id": "test-tenant", "format": export_format}, _claims()
+    )
+    assert result["status"] == "exported"
+    assert result["format"] == export_format
+    if export_format == "zip":
+        with zipfile.ZipFile(io.BytesIO(base64.b64decode(result["content"]))) as archive:
+            assert "manifest.json" in archive.namelist()
+    else:
+        assert any(item["path"] == "manifest.json" for item in result["files"])
+        assert "Synthetic source" in json.dumps(result)
 
 
 @pytest.mark.asyncio
@@ -222,6 +260,45 @@ async def test_thr_provenance_check_returns_valid_json() -> None:
         {"tenant_id": "test-tenant", "chunk_id": "chunk-a"}, _claims()
     )
     assert isinstance(result, dict)
+
+
+def test_search_result_payload_preserves_full_score_contract() -> None:
+    adapter = MCPReadOnlyAdapter(config=_cfg())
+    result = SearchResult(
+        text="Orion Labs synthetic evidence",
+        lexical_score=0.0,
+        semantic_score=-0.25,
+        graph_score=0.5,
+        rrf_score=0.0,
+        rerank_score=0.0,
+        final_score=0.0,
+        source_channel=SearchChannel.GRAPH,
+        metadata={
+            "evidence_chunk_id": "evidence-a",
+            "parent_id": "parent-a",
+        },
+    )
+
+    payload = adapter._search_result_payload(result)
+
+    assert payload["score"] == 0.0
+    assert payload["final_score"] == 0.0
+    assert payload["rrf_score"] == 0.0
+    assert payload["lexical_score"] == 0.0
+    assert payload["semantic_score"] == -0.25
+    assert payload["graph_score"] == 0.5
+    assert payload["rerank_score"] == 0.0
+    assert payload["scores"] == {
+        "final": 0.0,
+        "rrf": 0.0,
+        "lexical": 0.0,
+        "semantic": -0.25,
+        "graph": 0.5,
+        "rerank": 0.0,
+    }
+    assert payload["source_channel"] == "graph"
+    assert payload["evidence_chunk_id"] == "evidence-a"
+    assert payload["parent_id"] == "parent-a"
 
 
 # ─── Simple name alias tests ──────────────────────────────────────────────────

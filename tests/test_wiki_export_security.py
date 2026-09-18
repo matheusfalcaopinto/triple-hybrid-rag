@@ -38,6 +38,7 @@ def _security_snapshot() -> WikiExportSnapshot:
                 collection="general",
                 chunk_ids=("chunk-safe",),
                 claim_ids=("claim-safe",),
+                source_uris=(RAW_PATH, f"https://example.invalid/file?token={RAW_SECRET}"),
             ),
         ),
         chunks=(

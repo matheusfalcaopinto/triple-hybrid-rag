@@ -152,6 +152,25 @@ def test_governance_exit_code_mapping_honors_thresholds_and_statuses() -> None:
     assert exit_code_for_report(error_report) == GovernanceExitCode.INTERNAL_ERROR
 
 
+def test_governance_framework_fails_if_command_is_registered_without_dispatcher(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import triple_hybrid_rag.governance.framework as framework
+
+    monkeypatch.setattr(framework, "GOVERNANCE_COMMANDS", (*GOVERNANCE_COMMANDS, "unhandled"))
+
+    report = framework.run_governance_command(
+        "unhandled",
+        tenant="tenant-a",
+        collection="docs",
+    )
+
+    assert report.status == "error"
+    assert report.summary["passed"] is False
+    assert report.summary["message"] == "governance command has no dispatcher implementation"
+    assert report.metadata["missing_dispatcher"] == "unhandled"
+
+
 def test_governance_renderers_redact_secrets_absolute_paths_prompts_and_text() -> None:
     report = GovernanceReport(
         command="doctor",

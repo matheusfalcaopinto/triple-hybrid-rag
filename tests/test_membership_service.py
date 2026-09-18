@@ -32,6 +32,16 @@ def _make_pool() -> MagicMock:
     pool.fetch = AsyncMock()
     pool.execute = AsyncMock()
     pool.fetchval = AsyncMock()
+
+    acquire_context = MagicMock()
+    acquire_context.__aenter__ = AsyncMock(return_value=pool)
+    acquire_context.__aexit__ = AsyncMock(return_value=None)
+    pool.acquire = MagicMock(return_value=acquire_context)
+
+    transaction_context = MagicMock()
+    transaction_context.__aenter__ = AsyncMock(return_value=None)
+    transaction_context.__aexit__ = AsyncMock(return_value=None)
+    pool.transaction = MagicMock(return_value=transaction_context)
     return pool
 
 
@@ -138,7 +148,9 @@ class TestAddMember:
         svc = _make_service(pool, user_svc)
 
         with pytest.raises(PermissionError, match="Only owners can add members"):
-            await svc.add_member(TENANT_ID, "new@example.com", "00000000-0000-0000-0000-00000000dddd")
+            await svc.add_member(
+                TENANT_ID, "new@example.com", "00000000-0000-0000-0000-00000000dddd"
+            )
 
     async def test_add_duplicate_member_is_idempotent(self):
         """Adding an existing member is idempotent (ON CONFLICT DO NOTHING)."""

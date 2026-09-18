@@ -104,7 +104,9 @@ async def test_all_backends_produce_text_with_injected_fakes(
     client = FakeOCRClient(f"{backend_name} extracted invoice text", confidence=0.91)
     backend = backend_class(config=RAGConfig(_env_file=None), client=client)
 
-    result = await backend.extract(b"fake-image", metadata={"document_type": "image"}, context="invoice")
+    result = await backend.extract(
+        b"fake-image", metadata={"document_type": "image"}, context="invoice"
+    )
 
     assert result.text == f"{backend_name} extracted invoice text"
     assert result.confidence == 0.91
@@ -182,9 +184,14 @@ async def test_missing_dep_behavior_is_graceful_without_client() -> None:
 
 def test_auto_select_picks_expected_backend_per_document_type() -> None:
     assert select_ocr_backend("auto", metadata={"document_type": "spreadsheet"}) == "nemotron"
-    assert select_ocr_backend("auto", metadata={"extension": ".pdf", "is_scanned": True}) == "lighton"
+    assert (
+        select_ocr_backend("auto", metadata={"extension": ".pdf", "is_scanned": True}) == "lighton"
+    )
     assert select_ocr_backend("auto", metadata={"document_type": "image", "width": 2400}) == "glm"
-    assert select_ocr_backend("auto", metadata={"document_type": "image", "width": 640}) == "local_vrag"
+    assert (
+        select_ocr_backend("auto", metadata={"document_type": "image", "width": 640})
+        == "local_vrag"
+    )
 
 
 def test_config_accepts_ocr_backend_and_quality_threshold() -> None:
@@ -225,4 +232,41 @@ async def test_quality_retry_reuses_backend_before_fallback() -> None:
     assert result.mode_used == "nemotron"
     result_metadata = cast(dict[str, Any], result.metadata)
     assert result_metadata["quality_attempt"] == 1
+    assert result.retry_count == 1
     assert client.calls == 2
+
+
+@pytest.mark.parametrize("retry_limit", [0, 1])
+async def test_switcher_returns_error_when_all_quality_attempts_rejected(retry_limit) -> None:
+    client = FakeOCRClient("private rejected OCR text", confidence=0.1)
+    switcher = OCRBackendSwitcher(
+        config=RAGConfig(_env_file=None, rag_ocr_backend="lighton", rag_ocr_quality_threshold=0.7),
+        clients={"lighton": client},
+        fallback_order=[],
+        retry_limit=retry_limit,
+    )
+    result = await switcher.extract(b"image")
+    assert result.error == "ocr_quality_validation_failed"
+    assert result.text == ""
+    assert result.tables == []
+    assert not result.has_tables
+    assert result.retry_count == retry_limit
+    assert len(client.calls) == retry_limit + 1
+    assert result.metadata["rejected_text_length"] == len(client.text)
+    assert result.metadata["quality_score"] < 0.7
+    assert result.metadata["quality_reasons"] == ["low_confidence:0.10"]
+    assert client.text not in str(result)
+
+
+async def test_switcher_accepts_valid_blank_page_without_quality_retry() -> None:
+    client = FakeOCRClient("", confidence=0.0)
+    switcher = OCRBackendSwitcher(
+        config=RAGConfig(_env_file=None, rag_ocr_backend="lighton"),
+        clients={"lighton": client},
+        retry_limit=1,
+    )
+    result = await switcher.extract(b"image")
+    assert result.error is None
+    assert result.text == ""
+    assert result.retry_count == 0
+    assert len(client.calls) == 1

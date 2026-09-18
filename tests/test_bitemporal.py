@@ -17,15 +17,9 @@ LEARNED_2026 = datetime(2026, 5, 15, 12, 0, 0)
 
 def _load_graph_schema_module() -> ModuleType:
     module_path = (
-        Path(__file__).resolve().parents[1]
-        / "src"
-        / "triple_hybrid_rag"
-        / "graph"
-        / "schema.py"
+        Path(__file__).resolve().parents[1] / "src" / "triple_hybrid_rag" / "graph" / "schema.py"
     )
-    spec = importlib.util.spec_from_file_location(
-        "triple_hybrid_rag.graph.schema", module_path
-    )
+    spec = importlib.util.spec_from_file_location("triple_hybrid_rag.graph.schema", module_path)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -170,21 +164,12 @@ def test_fact_validation_rejects_invalid_bitemporal_payloads() -> None:
         _fact("bad-valid-until", valid_until=datetime(2019, 1, 1))
 
 
-def test_schema_adds_additive_bitemporal_columns_and_indexes_to_fact_tables() -> None:
+def test_bitemporal_contract_does_not_mutate_beta_database_schema() -> None:
     schema = SCHEMA_PATH.read_text(encoding="utf-8")
 
-    for table_name in ("rag_relations", "rag_candidate_facts", "rag_claims", "rag_claim_chains"):
-        assert f"ALTER TABLE {table_name}" in schema
-        assert "ADD COLUMN IF NOT EXISTS t_valid TIMESTAMPTZ" in schema
-        assert "ADD COLUMN IF NOT EXISTS t_learned TIMESTAMPTZ" in schema
-
-    assert "CREATE INDEX IF NOT EXISTS rag_relations_bitemporal_idx" in schema
-    assert "CREATE INDEX IF NOT EXISTS rag_candidate_facts_bitemporal_idx" in schema
-    assert "CREATE INDEX IF NOT EXISTS rag_claims_bitemporal_idx" in schema
-    assert "CREATE INDEX IF NOT EXISTS rag_claim_chains_bitemporal_idx" in schema
-    assert schema.index("ALTER TABLE rag_relations") < schema.index(
-        "CREATE INDEX IF NOT EXISTS rag_relations_bitemporal_idx"
-    )
+    assert "ADD COLUMN IF NOT EXISTS t_valid TIMESTAMPTZ" not in schema
+    assert "ADD COLUMN IF NOT EXISTS t_learned TIMESTAMPTZ" not in schema
+    assert "rag_relations_bitemporal_idx" not in schema
 
 
 def _fact(

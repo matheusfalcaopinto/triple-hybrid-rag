@@ -14,6 +14,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
+from triple_hybrid_rag.config import reset_settings
 from triple_hybrid_rag.prometheus_metrics import (
     REGISTRY,
     Counter,
@@ -52,15 +53,29 @@ def _ensure_predefined_metrics() -> None:
 
 
 @pytest.fixture(autouse=True)
-def _clean_registry():
+def _clean_registry(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("RAG_METRICS_ENABLED", "true")
+    reset_settings()
     _reset_registry()
     _ensure_predefined_metrics()
     yield
     _reset_registry()
+    reset_settings()
+
+
+def _histogram_count(metrics: str) -> int:
+    match = re.search(
+        r"^triple_hybrid_rag_retrieval_latency_seconds_count (\d+)",
+        metrics,
+        re.MULTILINE,
+    )
+    assert match is not None
+    return int(match.group(1))
 
 
 def _load_dashboard_main() -> ModuleType:
     _install_optional_dependency_stubs()
+    reset_settings()
     module_path = Path(__file__).resolve().parents[1] / "dashboard" / "backend" / "main.py"
     module_name = f"dashboard_backend_metrics_under_test_{uuid4().hex}"
     spec = importlib.util.spec_from_file_location(module_name, module_path)
@@ -101,7 +116,7 @@ def _install_optional_dependency_stubs() -> None:
         fake_tenacity_any.stop_after_attempt = lambda *_args, **_kwargs: None
         fake_tenacity_any.wait_exponential = lambda *_args, **_kwargs: None
         sys.modules["tenacity"] = fake_tenacity
-    if "jinja2" not in sys.modules:
+    if "jinja2" not in sys.modules and importlib.util.find_spec("jinja2") is None:
         fake_jinja2 = ModuleType("jinja2")
         fake_jinja2_any = cast(Any, fake_jinja2)
         fake_jinja2_any.PassThrough = object
@@ -428,6 +443,55 @@ class TestPredefinedMetrics:
 # ──────────────────────────────────────────────────────────────────────────────
 
 
+def test_dashboard_config_marks_metrics_enabled_as_startup_only() -> None:
+    main = _load_dashboard_main()
+
+    metadata = main._filter_readable_config_metadata(main._build_config_metadata())
+
+    assert metadata["rag_metrics_enabled"]["mutable"] is False
+    assert (
+        "global Prometheus /metrics route at dashboard startup"
+        in metadata["rag_metrics_enabled"]["description"]
+    )
+
+
+def test_register_metrics_respects_disabled_flag() -> None:
+    from fastapi import FastAPI
+
+    from triple_hybrid_rag.prometheus_metrics import register_metrics
+
+    app = FastAPI()
+    register_metrics(app, enabled=False)
+    client = TestClient(app)
+
+    assert client.get("/metrics").status_code == 404
+
+
+def test_dashboard_metrics_route_respects_rag_metrics_enabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("RAG_METRICS_ENABLED", "false")
+    reset_settings()
+    main = _load_dashboard_main()
+    client = TestClient(main.app)
+
+    assert client.get("/metrics").status_code == 404
+
+
+def test_dashboard_metrics_route_is_available_when_enabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("RAG_METRICS_ENABLED", "true")
+    reset_settings()
+    main = _load_dashboard_main()
+    client = TestClient(main.app)
+
+    response = client.get("/metrics")
+
+    assert response.status_code == 200
+    assert "triple_hybrid_rag_requests_total" in response.text
+
+
 class TestMetricsEndpoint:
     def test_endpoint_returns_200(self) -> None:
         main = _load_dashboard_main()
@@ -571,6 +635,36 @@ class TestMiddlewareMetrics:
 
         assert "triple_hybrid_rag_retrieval_latency_seconds_sum" in after
         assert "triple_hybrid_rag_retrieval_latency_seconds_count" in after
+
+    def test_v1_query_records_retrieval_latency_without_counting_stream_headers(self) -> None:
+        from fastapi import FastAPI
+        from fastapi.responses import StreamingResponse
+
+        from triple_hybrid_rag.prometheus_metrics import register_metrics
+
+        app = FastAPI()
+        register_metrics(app)
+
+        @app.post("/v1/query")
+        async def query() -> dict[str, bool]:
+            return {"ok": True}
+
+        @app.get("/v1/query/stream")
+        async def stream() -> StreamingResponse:
+            async def events():
+                yield "event: done\ndata: {}\n\n"
+
+            return StreamingResponse(events(), media_type="text/event-stream")
+
+        client = TestClient(app)
+        baseline = _histogram_count(client.get("/metrics").text)
+
+        assert client.post("/v1/query", json={"query": "test"}).status_code == 200
+        after_query = _histogram_count(client.get("/metrics").text)
+        assert after_query == baseline + 1
+
+        assert client.get("/v1/query/stream", params={"query": "test"}).status_code == 200
+        assert _histogram_count(client.get("/metrics").text) == after_query
 
 
 # ──────────────────────────────────────────────────────────────────────────────

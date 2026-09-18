@@ -7,6 +7,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
 from typing import Any, cast
@@ -41,6 +42,29 @@ class FakeResponse:
 
 helpers = _load_module("tests_contracts_api_helpers", HELPERS_PATH)
 export_openapi = _load_module("scripts_export_openapi_for_contract_test", EXPORT_OPENAPI_PATH)
+
+
+def _iter_refs(value: Any) -> Iterator[str]:
+    if isinstance(value, dict):
+        ref = value.get("$ref")
+        if isinstance(ref, str):
+            yield ref
+        for nested in value.values():
+            yield from _iter_refs(nested)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _iter_refs(item)
+
+
+def _resolve_json_pointer(document: dict[str, Any], ref: str) -> Any:
+    assert ref.startswith("#/"), f"external OpenAPI ref is not supported in projection: {ref}"
+    current: Any = document
+    for raw_part in ref[2:].split("/"):
+        part = raw_part.replace("~1", "/").replace("~0", "~")
+        assert isinstance(current, dict), f"OpenAPI ref crosses non-object segment {part}: {ref}"
+        assert part in current, f"OpenAPI ref does not resolve: {ref}"
+        current = current[part]
+    return current
 
 
 def test_assert_status_and_json_shape_helpers() -> None:
@@ -131,3 +155,14 @@ def test_v1_projection_matches_app_routes() -> None:
     spec_projection = {path: set(paths) for path, paths in projection["paths"].items()}
 
     assert spec_projection == route_projection
+
+
+def test_v1_projection_preserves_components_for_internal_refs() -> None:
+    dashboard_main = export_openapi._load_dashboard_main()
+    projection = export_openapi._v1_projection(cast(dict[str, Any], dashboard_main.app.openapi()))
+    refs = sorted(set(_iter_refs(projection)))
+
+    assert refs
+    assert "components" in projection
+    for ref in refs:
+        _resolve_json_pointer(projection, ref)

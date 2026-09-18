@@ -142,6 +142,16 @@ def test_retrieval_l2_disabled_or_fallback_preserves_l1_behavior() -> None:
     assert [call[0] for call in failing_redis.calls] == ["get"]
 
 
+def test_retrieval_cache_scope_components_cannot_collide_at_delimiters() -> None:
+    redis = SyncRedisFake()
+    cache = MultiLevelCache(l2_backend=redis)
+    cache.set("query", ["private"], namespace="corpus:tenant", tenant="alpha")
+    assert cache.get("query", namespace="corpus", tenant="tenant:alpha") is None
+    cache.l1.invalidate()
+    assert cache.get("query", namespace="corpus", tenant="tenant:alpha") is None
+    assert cache.get("query", namespace="corpus:tenant", tenant="alpha") == ["private"]
+
+
 async def test_embedding_l2_hit_promotes_to_l1_with_tenant_key() -> None:
     l1 = InMemoryEmbeddingCache()
     redis = AsyncEmbeddingRedisFake()
@@ -154,7 +164,8 @@ async def test_embedding_l2_hit_promotes_to_l1_with_tenant_key() -> None:
 
     assert cached == {0: [0.1, 0.2]}
     assert missing == []
-    assert await l1.get(text_hash) == [0.1, 0.2]
+    assert await l1.get(text_hash) is None
+    assert await l1.get(l2_key) == [0.1, 0.2]
 
 
 async def test_embedding_l2_set_uses_distinct_ttl_from_retrieval() -> None:

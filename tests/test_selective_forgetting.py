@@ -10,6 +10,15 @@ from triple_hybrid_rag.memory.selective_forgetting import SelectiveForgettingMan
 NOW = datetime(2026, 5, 15, 12, 0, 0)
 
 
+class RecordingArchiveStore:
+    def __init__(self) -> None:
+        self.records: list[MemoryRecord] = []
+
+    async def put_memory(self, memory: MemoryRecord) -> MemoryRecord:
+        self.records.append(memory)
+        return memory
+
+
 def _memory(
     memory_id: str,
     tenant_id: str,
@@ -326,6 +335,41 @@ async def test_archive_cold_respects_subject_filter() -> None:
 # --------------------------------------------------------------------------- #
 #  6. Archive store
 # --------------------------------------------------------------------------- #
+
+
+async def test_archive_store_persists_expired_records_to_configured_sink() -> None:
+    config = RAGConfig(
+        _env_file=None,
+        rag_selective_forgetting_enabled=True,
+        rag_memory_max_age_days=30,
+    )
+    archive_store = RecordingArchiveStore()
+    manager = SelectiveForgettingManager(config=config, archive_store=archive_store)
+    records = [_memory("old", "tenant-a", "Old record", created_at=NOW - timedelta(days=90))]
+
+    result = await manager.prune_expired(records, now=NOW)
+
+    assert [record.memory_id for record in result.archived_records] == ["old"]
+    assert [record.memory_id for record in archive_store.records] == ["old"]
+    assert archive_store.records[0].tenant_id == "tenant-a"
+    assert archive_store.records[0].retention["archive_reason"] == "max_age_expired"
+
+
+async def test_archive_store_persists_cold_records_to_configured_sink() -> None:
+    config = RAGConfig(
+        _env_file=None,
+        rag_selective_forgetting_enabled=True,
+        rag_memory_cold_threshold_days=7,
+    )
+    archive_store = RecordingArchiveStore()
+    manager = SelectiveForgettingManager(config=config, archive_store=archive_store)
+    records = [_memory("cold", "tenant-a", "Cold record", created_at=NOW - timedelta(days=60))]
+
+    result = await manager.archive_cold(records, now=NOW)
+
+    assert [record.memory_id for record in result.archived_records] == ["cold"]
+    assert [record.memory_id for record in archive_store.records] == ["cold"]
+    assert archive_store.records[0].retention["archive_reason"] == "cold_access"
 
 
 async def test_archive_store_retrieval_and_count() -> None:

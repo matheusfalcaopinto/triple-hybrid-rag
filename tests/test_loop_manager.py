@@ -77,6 +77,7 @@ async def test_task_scheduling_multiple_tasks():
 @pytest.mark.asyncio
 async def test_health_check():
     """Health check returns expected structure and tracks successes."""
+
     async def my_task() -> None:
         await asyncio.sleep(0.01)
 
@@ -175,6 +176,7 @@ async def test_stop_when_not_running():
 @pytest.mark.asyncio
 async def test_start_stop_multiple():
     """Starting and stopping multiple times is safe."""
+
     async def my_task() -> None:
         await asyncio.sleep(0.01)
 

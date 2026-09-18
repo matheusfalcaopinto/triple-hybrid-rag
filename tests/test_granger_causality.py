@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import importlib.util
-import json
 import sys
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any, cast
 
 import pytest
@@ -119,7 +118,9 @@ def test_granger_validator_is_tenant_topic_scoped_and_deterministically_ordered(
     assert summary.validated_count == 2
 
 
-def test_granger_validator_returns_unavailable_when_statsmodels_is_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_granger_validator_returns_unavailable_when_statsmodels_is_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     real_import_module = granger.importlib.import_module
 
     def fake_import_module(name: str, package: str | None = None) -> ModuleType:
@@ -173,43 +174,80 @@ def test_granger_validator_rejects_missing_or_short_series_without_running_teste
     assert calls == 0
 
 
-def test_granger_p_value_persistence_is_additive() -> None:
+class _NoopAsyncContext:
+    async def __aenter__(self) -> None:
+        return None
+
+    async def __aexit__(self, exc_type: object, exc: object, tb: object) -> None:
+        return None
+
+
+class _AcquireConnection:
+    def __init__(self, connection: object) -> None:
+        self.connection = connection
+
+    async def __aenter__(self) -> object:
+        return self.connection
+
+    async def __aexit__(self, exc_type: object, exc: object, tb: object) -> None:
+        return None
+
+
+class _SingleConnectionPool:
+    def __init__(self, connection: object) -> None:
+        self.connection = connection
+
+    def acquire(self) -> _AcquireConnection:
+        return _AcquireConnection(self.connection)
+
+
+def test_granger_p_value_persistence_sql_is_available_but_not_in_beta_schema() -> None:
     schema_sql = (Path(__file__).resolve().parents[1] / "database" / "schema.sql").read_text(
         encoding="utf-8"
     )
 
-    assert "ADD COLUMN IF NOT EXISTS granger_p_value REAL" in schema_sql
+    assert "ADD COLUMN IF NOT EXISTS granger_p_value REAL" not in schema_sql
     assert granger.granger_persistence_sql() == (
         "ALTER TABLE rag_relations ADD COLUMN IF NOT EXISTS granger_p_value REAL;"
     )
 
 
 def test_statsmodels_optional_dependency_is_not_base_dependency() -> None:
-    pyproject = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(
-        encoding="utf-8"
+    pyproject = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+
+    # Beta keeps causal validation dependency-optional at runtime. The
+    # missing-provider behavior is covered above, so stabilization must not add
+    # statsmodels to the package dependency surface merely to exercise this adapter.
+    assert "statsmodels" not in pyproject
+
+
+@pytest.mark.asyncio
+async def test_graph_validate_granger_cli_reports_explicit_insufficient_data_empty_state() -> None:
+    from triple_hybrid_rag.cli_graph import graph_validate_granger_payload
+
+    class EmptyConnection:
+        def transaction(self) -> Any:
+            return _NoopAsyncContext()
+
+        async def execute(self, _query: str, *_args: Any) -> str:
+            return "SELECT 1"
+
+        async def fetch(self, _query: str, *_args: Any) -> list[dict[str, Any]]:
+            return []
+
+    payload = await graph_validate_granger_payload(
+        SimpleNamespace(
+            command="graph-validate-granger",
+            tenant="tenant-a",
+            topic="topic-a",
+            limit=100,
+            json=True,
+        ),
+        pool=_SingleConnectionPool(EmptyConnection()),
     )
-
-    assert "causality = [" in pyproject
-    assert '"statsmodels>=0.14.0"' in pyproject
-    assert "statsmodels" not in pyproject.split("[project.optional-dependencies]")[0]
-
-
-def test_graph_validate_granger_cli_reports_deterministic_no_infra_empty_state(
-    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from triple_hybrid_rag import cli
-
-    monkeypatch.setattr(
-        sys,
-        "argv",
-        ["thr", "graph-validate-granger", "--tenant", "tenant-a", "--topic", "topic-a", "--json"],
-    )
-
-    cli.main()
-    payload = json.loads(capsys.readouterr().out)
 
     assert payload["command"] == "graph-validate-granger"
-    assert payload["status"] == "pass"
+    assert payload["status"] == "insufficient_data"
     assert payload["tenant_id"] == "tenant-a"
     assert payload["topic_id"] == "topic-a"
     assert payload["edge_count"] == 0

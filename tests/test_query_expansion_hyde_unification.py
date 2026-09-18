@@ -60,7 +60,9 @@ class _FakeClient:
 
 
 def _config() -> types.SimpleNamespace:
-    return types.SimpleNamespace(openai_api_key="test-key", openai_base_url="https://localhost:8087/v1")
+    return types.SimpleNamespace(
+        openai_api_key="test-key", openai_base_url="https://localhost:8087/v1"
+    )
 
 
 @pytest.mark.asyncio
@@ -128,7 +130,9 @@ async def test_unified_generation_enforces_expansion_and_text_limits() -> None:
     )
     expander = QueryExpander(
         config=cast(Any, _config()),
-        expansion_config=QueryExpansionConfig(max_expansions=2, max_tokens=5, max_hypothetical_chars=100),
+        expansion_config=QueryExpansionConfig(
+            max_expansions=2, max_tokens=5, max_hypothetical_chars=100
+        ),
         client=client,
     )
 
@@ -192,7 +196,7 @@ async def test_missing_or_disabled_provider_uses_safe_local_fallback() -> None:
     assert hyde_result.metadata["hyde_disabled"] is True
 
 
-def test_capability_registry_marks_unified_generation_production_ready() -> None:
+def test_capability_registry_marks_unified_generation_gated() -> None:
     capabilities = _load_module(
         "triple_hybrid_rag.capabilities",
         "src/triple_hybrid_rag/capabilities.py",
@@ -200,7 +204,7 @@ def test_capability_registry_marks_unified_generation_production_ready() -> None
 
     for capability_id in ("hyde", "query_expansion"):
         definition = capabilities.CAPABILITY_REGISTRY[capability_id]
-        assert definition.lifecycle_state.value == "production_ready"
+        assert definition.lifecycle_state.value == "implemented_gated"
         assert definition.metadata["eval_gate_evidence_status"] == "passing"
         assert definition.metadata["eval_gate_evidence_source"] == (
             "tests/test_query_expansion_hyde_unification.py"

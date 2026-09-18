@@ -13,6 +13,19 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any, cast
 
+REQUIRED_V1_PATHS: dict[str, set[str]] = {
+    "/v1/documents": {"get"},
+    "/v1/evals": {"get"},
+    "/v1/feedback": {"post"},
+    "/v1/graphs": {"get"},
+    "/v1/providers": {"get"},
+    "/v1/providers/config": {"get"},
+    "/v1/providers/readiness": {"post"},
+    "/v1/query": {"post"},
+    "/v1/traces": {"get"},
+    "/v1/traces/{trace_id}": {"get"},
+}
+
 
 class _FakeEncoding:
     def encode(self, text: str) -> list[str]:
@@ -105,7 +118,7 @@ def _load_dashboard_main() -> ModuleType:
 
 
 def _v1_projection(schema: dict[str, Any]) -> dict[str, Any]:
-    return {
+    projection: dict[str, Any] = {
         "openapi": schema.get("openapi"),
         "info": schema.get("info", {}),
         "paths": {
@@ -114,6 +127,11 @@ def _v1_projection(schema: dict[str, Any]) -> dict[str, Any]:
             if path.startswith("/v1/")
         },
     }
+    for key in ("components", "security", "tags"):
+        value = schema.get(key)
+        if value:
+            projection[key] = value
+    return projection
 
 
 def _normalize_route_path(path: str) -> str:

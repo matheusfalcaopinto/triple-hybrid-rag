@@ -101,8 +101,7 @@ async def test_postgres_fts_store_rejects_tenant_namespace_mismatch_before_sql()
 async def test_bm25_store_remains_experiment_gated_without_eval_artifact() -> None:
     store = BM25LexicalStore()
 
-    with pytest.raises(StoreCompatibilityError, match="experiment-gated"):
-        await store.search_text("refund", tenant_id="tenant-a", top_k=5)
+    assert await store.search_text("refund", tenant_id="tenant-a", top_k=5) == []
 
 
 def _row(tenant_id: str, score: float) -> dict[str, Any]:

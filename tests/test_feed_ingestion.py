@@ -8,6 +8,7 @@ or installed optional dependencies are required.
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import sys
 import time
@@ -163,13 +164,20 @@ class _FakeFeedParserResult:
         self.bozo_exception = None if not bozo else Exception("parse error")
 
 
-def _fake_feedparser_parse(url: str) -> _FakeFeedParserResult:
-    """Simulate feedparser.parse() for known fixture URLs."""
-    if "rss" in url and "broken" in url:
+def _payload_text(payload: bytes | str) -> str:
+    if isinstance(payload, bytes):
+        return payload.decode("utf-8", errors="replace")
+    return payload
+
+
+def _fake_feedparser_parse(payload: bytes | str) -> _FakeFeedParserResult:
+    """Simulate feedparser.parse() for known fixture payloads."""
+    text = _payload_text(payload)
+    if "Broken" in text or "Incomplete" in text:
         return _FakeFeedParserResult([], bozo=True)
-    if "rss" in url and "empty" in url:
+    if "Empty" in text and "No items" in text:
         return _FakeFeedParserResult([], bozo=False)
-    if "dup" in url:
+    if "Dup Feed" in text or "Same GUID" in text:
         return _FakeFeedParserResult(
             [
                 {
@@ -193,7 +201,7 @@ def _fake_feedparser_parse(url: str) -> _FakeFeedParserResult:
             ],
             bozo=False,
         )
-    if "atom" in url:
+    if "Test Atom Feed" in text or "<feed" in text:
         return _FakeFeedParserResult(
             [
                 {
@@ -214,7 +222,7 @@ def _fake_feedparser_parse(url: str) -> _FakeFeedParserResult:
             ],
             bozo=False,
         )
-    if "content" in url:
+    if "Content Feed" in text or "HTML Post" in text:
         return _FakeFeedParserResult(
             [
                 {
@@ -253,6 +261,32 @@ def _fake_feedparser_parse(url: str) -> _FakeFeedParserResult:
         ],
         bozo=False,
     )
+
+
+class _FakeFetchResponse:
+    def __init__(self, url: str, body: bytes, status: int = 200) -> None:
+        self.url = url
+        self.status = status
+        self.headers: dict[str, str] = {}
+        self.body = body
+
+
+def _feed_fixture_bytes(url: str) -> bytes:
+    if "broken" in url:
+        return RSS_FEED_BROKEN.encode("utf-8")
+    if "empty" in url:
+        return RSS_FEED_EMPTY.encode("utf-8")
+    if "dup" in url:
+        return RSS_FEED_DUPLICATES.encode("utf-8")
+    if "content" in url:
+        return RSS_FEED_WITH_CONTENT.encode("utf-8")
+    if "atom" in url:
+        return ATOM_FEED_XML.encode("utf-8")
+    return RSS_FEED_XML.encode("utf-8")
+
+
+async def _fake_fetch_url(url: str, **kwargs: Any) -> _FakeFetchResponse:
+    return _FakeFetchResponse(url=url, body=_feed_fixture_bytes(url))
 
 
 def _install_fake_feedparser() -> None:
@@ -308,6 +342,8 @@ def _load_module():
     sys.modules["feed_ingestion_under_test"] = mod
     assert spec.loader is not None
     spec.loader.exec_module(mod)
+    if hasattr(mod, "fetch_url"):
+        mod.fetch_url = _fake_fetch_url
     return mod
 
 
@@ -381,7 +417,9 @@ class TestFeedSourceStore:
         mod = _load_module()
         store = mod.FeedSourceStore()
         s1 = store.add_source(tenant_id="default", url="https://example.com/rss", display_name="A")
-        s2 = store.add_source(tenant_id="default", url="https://example.com/rss", display_name="B", source_kind="atom")
+        s2 = store.add_source(
+            tenant_id="default", url="https://example.com/rss", display_name="B", source_kind="atom"
+        )
         assert s1.source_id != s2.source_id
         # Same inputs produce the same id
         s3 = store.add_source(tenant_id="other", url="https://example.com/rss", display_name="C")
@@ -410,7 +448,9 @@ class TestFeedSourceStore:
     def test_get_source_by_id(self) -> None:
         mod = _load_module()
         store = mod.FeedSourceStore()
-        source = store.add_source(tenant_id="default", url="https://example.com/rss", display_name="Test")
+        source = store.add_source(
+            tenant_id="default", url="https://example.com/rss", display_name="Test"
+        )
         found = store.get_source(source.source_id)
         assert found is not None
         assert found.source_id == source.source_id
@@ -424,7 +464,9 @@ class TestFeedSourceStore:
     def test_remove_source_removes_existing(self) -> None:
         mod = _load_module()
         store = mod.FeedSourceStore()
-        source = store.add_source(tenant_id="default", url="https://example.com/rss", display_name="Test")
+        source = store.add_source(
+            tenant_id="default", url="https://example.com/rss", display_name="Test"
+        )
         assert store.remove_source(source.source_id) is True
         assert store.get_source(source.source_id) is None
 
@@ -436,7 +478,9 @@ class TestFeedSourceStore:
     def test_update_source_modifies_fields(self) -> None:
         mod = _load_module()
         store = mod.FeedSourceStore()
-        source = store.add_source(tenant_id="default", url="https://example.com/rss", display_name="Old")
+        source = store.add_source(
+            tenant_id="default", url="https://example.com/rss", display_name="Old"
+        )
         updated = store.update_source(
             source.source_id,
             display_name="New",
@@ -519,7 +563,9 @@ class TestFeedIngestor:
         assert items == []
 
     @pytest.mark.asyncio
-    async def test_parse_broken_feed_with_no_entries_returns_empty(self, broken_feed_url: str) -> None:
+    async def test_parse_broken_feed_with_no_entries_returns_empty(
+        self, broken_feed_url: str
+    ) -> None:
         mod = _load_module()
         ingestor = mod.FeedIngestor()
         # Broken feeds with entries return items; bozo flag only logged
@@ -552,7 +598,7 @@ class TestFeedIngestor:
         _install_fake_feedparser()
         mod = _load_module()
 
-        def custom_parse(url: str) -> _FakeFeedParserResult:
+        def custom_parse(payload: bytes | str) -> _FakeFeedParserResult:
             return _FakeFeedParserResult(
                 [
                     {
@@ -566,6 +612,7 @@ class TestFeedIngestor:
 
         # Patch the imported feedparser reference inside the loaded module
         import feedparser as fp_module
+
         fp_module.parse = custom_parse  # type: ignore[attr-defined]
         ingestor = mod.FeedIngestor()
         items = await ingestor.parse_feed("https://example.com/any-url")
@@ -806,3 +853,129 @@ class TestOptionalDependencyFallback:
         cfg = RAGConfig(_env_file=None, rag_feed_ingestion_enabled=False)
         ingestor = mod.FeedIngestor(config=cfg)
         assert ingestor.enabled is False
+
+
+class TestFeedIngestorIngestItemsFullTextPreservation:
+    @pytest.mark.asyncio
+    async def test_ingest_items_exposes_existing_extracted_text_without_persisting(self) -> None:
+        mod = _load_module()
+        ingestor = mod.FeedIngestor()
+        item = mod.FeedItem(
+            external_id="https://example.com/full-text",
+            title="Full text item",
+            description="Short summary",
+            extracted_text="Already extracted body with library-visible-token",
+            checksum="legacy-id-1",
+        )
+
+        result = await ingestor.ingest_items([item], source_id="src-1", tenant_id="tenant-a")
+
+        ingested = result.ingested[0]
+        assert result.items_new == 1
+        assert ingested.status == "pending"
+        assert ingested.document_id is None
+        assert ingested.item_id == "legacy-id-1"
+        assert (
+            ingested.text == "Full text item\n\nAlready extracted body with library-visible-token"
+        )
+        assert ingested.summary == "Short summary"
+        assert ingested.content_source == "extracted_text"
+        assert ingested.content_hash
+
+    @pytest.mark.asyncio
+    async def test_ingest_items_exposes_html_extracted_text_without_persisting(self) -> None:
+        mod = _load_module()
+        ingestor = mod.FeedIngestor()
+        item = mod.FeedItem(
+            external_id="https://example.com/html-full-text",
+            title="HTML full text item",
+            description="Short fallback summary",
+            content_html="<html><body>Full HTML article with visible-token</body></html>",
+        )
+
+        result = await ingestor.ingest_items([item], source_id="src-1")
+
+        ingested = result.ingested[0]
+        assert result.items_new == 1
+        assert ingested.status == "pending"
+        assert ingested.document_id is None
+        assert "Extracted clean text from HTML content." in ingested.text
+        assert ingested.summary == "Short fallback summary"
+        assert ingested.content_source == "content_html"
+        assert ingested.extraction_error is None
+
+    @pytest.mark.asyncio
+    async def test_ingest_items_preserves_content_only_extracted_text_without_title_or_summary(
+        self,
+    ) -> None:
+        mod = _load_module()
+        item = mod.FeedItem(
+            external_id="https://example.com/content-only",
+            title="",
+            description=None,
+            extracted_text="Body-only article text with unique-content-token",
+        )
+
+        result = await mod.FeedIngestor().ingest_items(
+            [item], source_id="src-1", tenant_id="tenant-a"
+        )
+
+        ingested = result.ingested[0]
+        assert result.items_new == 1
+        assert result.items_skipped == 0
+        assert ingested.status == "pending"
+        assert ingested.document_id is None
+        assert ingested.item_id == item.compute_checksum()
+        assert ingested.title is None
+        assert ingested.text == "Body-only article text with unique-content-token"
+        assert ingested.summary is None
+        assert ingested.content_source == "extracted_text"
+        assert ingested.content_hash == hashlib.sha256(ingested.text.encode("utf-8")).hexdigest()
+
+    @pytest.mark.asyncio
+    async def test_ingest_items_extraction_failure_falls_back_to_summary(self) -> None:
+        mod = _load_module()
+        ingestor = mod.FeedIngestor()
+
+        async def fail_extract(html: str) -> str:
+            raise RuntimeError("extractor failed")
+
+        ingestor.extract_content = fail_extract  # type: ignore[method-assign]
+        item = mod.FeedItem(
+            external_id="https://example.com/extract-fails",
+            title="Fallback item",
+            description="Fallback summary remains available",
+            content_html="<article>body</article>",
+        )
+
+        result = await ingestor.ingest_items([item], source_id="src-1")
+
+        ingested = result.ingested[0]
+        assert result.items_new == 1
+        assert ingested.status == "pending"
+        assert ingested.document_id is None
+        assert ingested.text == "Fallback item\n\nFallback summary remains available"
+        assert ingested.content_source == "description"
+        assert ingested.extraction_error == "RuntimeError"
+
+    @pytest.mark.asyncio
+    async def test_ingest_items_without_trafilatura_falls_back_to_summary(self) -> None:
+        _uninstall_fake_trafilatura()
+        mod = _load_module()
+        ingestor = mod.FeedIngestor()
+        item = mod.FeedItem(
+            external_id="https://example.com/no-extractor",
+            title="No extractor item",
+            description="No extractor summary",
+            content_html="<article>unused</article>",
+        )
+
+        result = await ingestor.ingest_items([item], source_id="src-1")
+
+        ingested = result.ingested[0]
+        assert result.items_new == 1
+        assert ingested.status == "pending"
+        assert ingested.document_id is None
+        assert ingested.text == "No extractor item\n\nNo extractor summary"
+        assert ingested.content_source == "description"
+        assert ingested.extraction_error is None

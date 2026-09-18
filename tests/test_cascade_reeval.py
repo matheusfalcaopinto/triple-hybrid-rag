@@ -199,23 +199,21 @@ def test_store_is_tenant_scoped_and_filters_low_confidence_edges() -> None:
     )
 
     assert [record.fact_id for record in records] == ["kept"]
-    assert [dependency.downstream_fact_id for dependency in store.dependencies_for_tenant("tenant-a")] == [
+    assert [
+        dependency.downstream_fact_id for dependency in store.dependencies_for_tenant("tenant-a")
+    ] == [
         "filtered",
         "kept",
     ]
 
 
-def test_fact_dependencies_schema_is_additive_tenant_scoped_and_rls_enabled() -> None:
+def test_fact_dependencies_persistence_is_deferred_from_beta_schema() -> None:
     schema = (Path(__file__).resolve().parents[1] / "database" / "schema.sql").read_text()
 
-    assert "CREATE TABLE IF NOT EXISTS fact_dependencies" in schema
-    assert "tenant_id TEXT NOT NULL" in schema
-    assert "CHECK (upstream_fact_id <> downstream_fact_id)" in schema
-    assert "CREATE INDEX IF NOT EXISTS fact_dependencies_upstream_idx" in schema
-    assert "CREATE INDEX IF NOT EXISTS fact_dependencies_downstream_idx" in schema
-    assert "ALTER TABLE fact_dependencies ENABLE ROW LEVEL SECURITY" in schema
-    assert "CREATE POLICY fact_dependencies_tenant_isolation" in schema
-    assert "rag_tenant_matches_current(tenant_id)" in schema
+    assert "CREATE TABLE IF NOT EXISTS fact_dependencies" not in schema
+    assert "fact_dependencies_upstream_idx" not in schema
+    assert "fact_dependencies_downstream_idx" not in schema
+    assert "fact_dependencies_tenant_isolation" not in schema
 
 
 def _dependency(

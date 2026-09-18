@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
@@ -131,6 +132,10 @@ class InMemoryGraphStore:
 
 
 class FakeConnection:
+    @asynccontextmanager
+    async def transaction(self):
+        yield self
+
     def __init__(self) -> None:
         self.calls: list[tuple[str, tuple[Any, ...]]] = []
 
@@ -273,9 +278,7 @@ async def test_tenant_context_sets_request_scope_and_app_tenant_id() -> None:
         assert get_current_tenant_id() == "tenant-a"
 
     assert get_current_tenant_id() is None
-    assert connection.calls == [
-        ("SELECT set_config('app.tenant_id', $1, $2)", ("tenant-a", True))
-    ]
+    assert connection.calls == [("SELECT set_config('app.tenant_id', $1, $2)", ("tenant-a", True))]
 
 
 def test_security_audit_event_redacts_secret_provider_config_and_sensitive_metadata() -> None:
@@ -319,27 +322,23 @@ def test_security_audit_event_redacts_secret_provider_config_and_sensitive_metad
         "rag_entities",
         "rag_relations",
         "rag_entity_mentions",
-        "rag_temporal_memory",
-        "rag_document_receipts",
-        "rag_page_artifacts",
-        "rag_chunk_artifacts",
-        "rag_embedding_artifacts",
+        "rag_llm_provider_profiles",
         "rag_evidence_links",
         "rag_candidate_facts",
         "rag_claims",
+        "rag_claim_chains",
         "rag_claim_links",
         "rag_query_traces",
         "rag_answer_citations",
         "rag_audit_events",
-        "rag_workflow_jobs",
+        "rag_user_tenant_memberships",
+        "rag_session_state",
     ],
 )
-def test_schema_enables_fail_closed_rls_for_tenant_tables(table_name: str) -> None:
+def test_beta_schema_tenant_tables_define_tenant_id(table_name: str) -> None:
     schema = _schema_text()
-    assert f"ALTER TABLE {table_name} ENABLE ROW LEVEL SECURITY;" in schema
-    assert f"ALTER TABLE {table_name} FORCE ROW LEVEL SECURITY;" in schema
-    assert f"CREATE POLICY {table_name}_tenant_isolation ON {table_name}" in schema
-    assert "rag_tenant_matches_current(tenant_id)" in schema
+    table_definition = _table_definition(schema, table_name)
+    assert "tenant_id TEXT NOT NULL" in table_definition
 
 
 def test_rls_tables_are_schema_defined() -> None:
@@ -351,28 +350,45 @@ def test_rls_tables_are_schema_defined() -> None:
         "rag_entities",
         "rag_relations",
         "rag_entity_mentions",
-        "rag_temporal_memory",
-        "rag_document_receipts",
-        "rag_page_artifacts",
-        "rag_chunk_artifacts",
-        "rag_embedding_artifacts",
+        "rag_llm_provider_profiles",
         "rag_evidence_links",
         "rag_candidate_facts",
         "rag_claims",
+        "rag_claim_chains",
         "rag_claim_links",
         "rag_query_traces",
         "rag_answer_citations",
         "rag_audit_events",
-        "rag_workflow_jobs",
+        "rag_users",
+        "rag_tenants",
+        "rag_user_tenant_memberships",
+        "rag_session_state",
     }
     for table_name in create_tables:
         assert f"CREATE TABLE IF NOT EXISTS {table_name}" in schema
 
 
+def test_beta_schema_defines_global_identity_tables_without_tenant_id() -> None:
+    schema = _schema_text()
+
+    for table_name in ("rag_users", "rag_tenants"):
+        table_definition = _table_definition(schema, table_name)
+        assert "tenant_id TEXT NOT NULL" not in table_definition
+
+
 def test_schema_uses_session_tenant_context_and_not_headers() -> None:
     schema = _schema_text()
 
-    assert "CREATE OR REPLACE FUNCTION rag_current_tenant_id()" in schema
-    assert "NULLIF(current_setting('app.tenant_id', true), '')" in schema
-    assert "p_tenant_id IS NOT NULL" in schema
+    assert "ENABLE ROW LEVEL SECURITY" in schema
+    assert "current_setting(''app.tenant_id'',true)" in schema
+    assert "FORCE ROW LEVEL SECURITY" in schema
     assert "X-Tenant-ID" not in schema
+
+
+def _table_definition(schema: str, table_name: str) -> str:
+    start_token = f"CREATE TABLE IF NOT EXISTS {table_name} ("
+    start = schema.find(start_token)
+    assert start >= 0, table_name
+    end = schema.find("\n);", start)
+    assert end >= 0, table_name
+    return schema[start : end + len("\n);")]

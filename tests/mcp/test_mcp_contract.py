@@ -94,6 +94,7 @@ def test_caps_are_hard_defaults_and_bound_into_schemas() -> None:
     assert caps == {
         "max_top_k": 10,
         "max_chunk_bytes": 8192,
+        "max_image_bytes": 524_288,
         "max_multi_get_count": 20,
         "max_graph_depth": 2,
         "max_graph_nodes": 100,

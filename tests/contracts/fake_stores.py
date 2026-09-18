@@ -339,7 +339,9 @@ class FakeCheckpointStore:
         self.records[record.checkpoint_id] = record
         return record
 
-    async def update(self, tenant_id: str, checkpoint_id: str, **updates: object) -> CheckpointRecord:
+    async def update(
+        self, tenant_id: str, checkpoint_id: str, **updates: object
+    ) -> CheckpointRecord:
         record = self.records[checkpoint_id]
         _require_tenant(record.tenant_id, tenant_id)
         updated = replace(record, updated_at=FIXED_STORE_TIME, **updates)
@@ -604,7 +606,9 @@ class FakeRateLimitStore:
         record = self.records.get(bucket_id)
         return record if record and record.tenant_id == tenant_id else None
 
-    async def update(self, tenant_id: str, bucket_id: str, **updates: object) -> RateLimitBucketRecord:
+    async def update(
+        self, tenant_id: str, bucket_id: str, **updates: object
+    ) -> RateLimitBucketRecord:
         record = self.records[bucket_id]
         _require_tenant(record.tenant_id, tenant_id)
         updated = replace(record, updated_at=FIXED_STORE_TIME, **updates)

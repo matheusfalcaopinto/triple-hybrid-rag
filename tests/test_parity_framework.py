@@ -61,7 +61,9 @@ def test_schema_migration_detects_missing_rows_and_fields() -> None:
         ]
     }
 
-    def migrate(_snapshot: dict[str, list[dict[str, object]]]) -> dict[str, list[dict[str, object]]]:
+    def migrate(
+        _snapshot: dict[str, list[dict[str, object]]],
+    ) -> dict[str, list[dict[str, object]]]:
         return {"rag_documents": [{"tenant_id": "default", "id": "doc-1"}]}
 
     result = SchemaMigrationTest(

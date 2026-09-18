@@ -14,10 +14,13 @@ import pytest
 
 from triple_hybrid_rag.capabilities import GateStatus
 from triple_hybrid_rag.config import RAGConfig
+from triple_hybrid_rag.evaluation.gate_binding import EvalGateBinding
 
 
 def _load_stores_module() -> ModuleType:
-    module_path = Path(__file__).parent.parent / "src" / "triple_hybrid_rag" / "retrieval" / "stores.py"
+    module_path = (
+        Path(__file__).parent.parent / "src" / "triple_hybrid_rag" / "retrieval" / "stores.py"
+    )
     spec = importlib.util.spec_from_file_location("test_bm25_stores_module", module_path)
     assert spec is not None
     assert spec.loader is not None
@@ -28,6 +31,52 @@ def _load_stores_module() -> ModuleType:
 
 
 BM25LexicalStore = _load_stores_module().BM25LexicalStore
+
+
+def _gate_binding(capability_id: str = "default") -> EvalGateBinding:
+    _ = capability_id
+    return EvalGateBinding(
+        tenant_id="default",
+        config_fingerprint="config:test",
+        model_fingerprint="model:test",
+        corpus_fingerprint="corpus:test",
+        schema_revision="schema:test",
+        code_revision="code:test",
+    )
+
+
+def _passing_bm25_gate() -> dict[str, dict[str, object]]:
+    return {
+        "eval.bm25.retrieval_quality": {
+            "status": GateStatus.PASSING.value,
+            "metrics": {
+                "ndcg@5": 1.0,
+                "mrr": 1.0,
+                "recall@10": 1.0,
+                "p95_latency_ms": 1.0,
+                "provider_calls": 0,
+                "pass": True,
+            },
+            "metadata": {
+                "tenant_id": "default",
+                "capability_id": "bm25",
+                "config_fingerprint": "config:test",
+                "model_fingerprint": "model:test",
+                "corpus_fingerprint": "corpus:test",
+                "schema_revision": "schema:test",
+                "code_revision": "code:test",
+                "required_metrics": ["ndcg", "mrr", "recall"],
+                "threshold_version": "retrieval_quality.v1",
+                "metric_thresholds": {"min_ndcg": 1.0, "min_mrr": 1.0, "min_recall": 1.0},
+                "pass_explicit": True,
+                "validation_tier": "candidate_runtime_real_provider",
+                "real_provider_validation": True,
+                "promotion_eligible": True,
+                "controlled_degradation_detected": True,
+                "feature_exercised": True,
+            },
+        }
+    }
 
 
 class FakeBM25Okapi:
@@ -70,7 +119,8 @@ async def test_bm25_backend_ranks_enabled_corpus_deterministically() -> None:
             },
         ],
         config=RAGConfig(rag_bm25_enabled=True),
-        eval_gate_status={"eval.bm25.retrieval_quality": GateStatus.PASSING},
+        eval_gate_status=_passing_bm25_gate(),
+        eval_gate_binding=_gate_binding("bm25"),
         bm25_factory=FakeBM25Okapi,
     )
 
@@ -116,7 +166,8 @@ async def test_bm25_backend_missing_dependency_falls_back_to_empty_results(
     store = BM25LexicalStore(
         documents=[{"id": "chunk-1", "tenant_id": "tenant-a", "text": "refund policy"}],
         config=RAGConfig(rag_bm25_enabled=True),
-        eval_gate_status={"eval.bm25.retrieval_quality": GateStatus.PASSING},
+        eval_gate_status=_passing_bm25_gate(),
+        eval_gate_binding=_gate_binding("bm25"),
     )
 
     results = await store.search_text("refund", tenant_id="tenant-a", top_k=5)
@@ -129,7 +180,8 @@ async def test_bm25_backend_scoring_failure_falls_back_to_empty_results() -> Non
     store = BM25LexicalStore(
         documents=[{"id": "chunk-1", "tenant_id": "tenant-a", "text": "refund policy"}],
         config=RAGConfig(rag_bm25_enabled=True),
-        eval_gate_status={"eval.bm25.retrieval_quality": GateStatus.PASSING},
+        eval_gate_status=_passing_bm25_gate(),
+        eval_gate_binding=_gate_binding("bm25"),
         bm25_factory=FailingBM25Okapi,
     )
 
@@ -143,7 +195,8 @@ async def test_bm25_backend_rebuilds_index_through_async_wrapper() -> None:
     store = BM25LexicalStore(
         documents=[],
         config=RAGConfig(rag_bm25_enabled=True),
-        eval_gate_status={"eval.bm25.retrieval_quality": "passing"},
+        eval_gate_status=_passing_bm25_gate(),
+        eval_gate_binding=_gate_binding("bm25"),
         bm25_factory=FakeBM25Okapi,
     )
 

@@ -42,3 +42,74 @@ def test_ocr_processor_deepseek_overrides() -> None:
 
     assert processor.endpoint == "http://deepseek.local/v1"
     assert processor.model == "deepseek-ocr-test"
+
+
+async def test_local_ocr_missing_dependency_has_no_indexable_placeholder(monkeypatch) -> None:
+    import sys
+
+    monkeypatch.setitem(sys.modules, "pytesseract", None)
+    processor = OCRProcessor(settings=RAGConfig(_env_file=None))
+    result = await processor._fallback_ocr(b"not an image")
+    assert result.error == "No OCR backend available"
+    assert result.text == ""
+    assert result.confidence == 0
+
+
+async def test_local_ocr_runs_off_event_loop_and_selects_available_languages(monkeypatch) -> None:
+    import io
+    import sys
+    import threading
+    from types import SimpleNamespace
+
+    from PIL import Image
+
+    main_thread = threading.get_ident()
+    seen = {}
+
+    def image_to_string(image, *, lang, timeout):
+        seen.update(thread=threading.get_ident(), lang=lang, timeout=timeout)
+        return "Aurora is the synthetic validation project."
+
+    monkeypatch.setitem(
+        sys.modules,
+        "pytesseract",
+        SimpleNamespace(
+            get_languages=lambda **kwargs: ["eng", "osd"], image_to_string=image_to_string
+        ),
+    )
+    data = io.BytesIO()
+    Image.new("RGB", (32, 32), "white").save(data, format="PNG")
+    processor = OCRProcessor(settings=RAGConfig(_env_file=None), timeout=2)
+    result = await processor._fallback_ocr(data.getvalue())
+    assert result.error is None
+    assert seen == {"thread": seen["thread"], "lang": "eng", "timeout": 2}
+    assert seen["thread"] != main_thread
+    assert result.metadata["missing_preferred_languages"] == ["por"]
+    assert result.metadata["confidence_method"] == "text_quality_heuristic"
+
+
+async def test_local_ocr_real_tesseract_extracts_synthetic_document() -> None:
+    import io
+    import os
+    import shutil
+
+    import pytest
+    from PIL import Image, ImageDraw, ImageFont
+
+    if os.getenv("THR_LOCAL_OCR_LIVE") != "1":
+        pytest.skip("Set THR_LOCAL_OCR_LIVE=1 for actual local Tesseract inference")
+    pytest.importorskip("pytesseract")
+    if not shutil.which("tesseract"):
+        pytest.skip("Tesseract binary is unavailable")
+    image = Image.new("RGB", (1000, 180), "white")
+    font = ImageFont.truetype("DejaVuSans.ttf", 44)
+    ImageDraw.Draw(image).text((40, 50), "PROJECT AURORA 2048", fill="black", font=font)
+    data = io.BytesIO()
+    image.save(data, format="PNG")
+    processor = OCRProcessor(settings=RAGConfig(_env_file=None), timeout=10)
+    result = await processor._fallback_ocr(data.getvalue())
+    assert result.error is None, result.error
+    assert "AURORA" in result.text and "2048" in result.text
+    assert result.mode_used == "tesseract_fallback"
+    invalid = await processor._fallback_ocr(b"invalid image")
+    assert invalid.error and invalid.text == ""

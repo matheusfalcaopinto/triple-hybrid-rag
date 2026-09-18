@@ -261,10 +261,10 @@ async def test_brave_factory_scopes_enabled_provider_to_tenant() -> None:
     assert all(result.tenant_id == "tenant-a" for result in results)
 
 
-def test_brave_capability_metadata_is_production_ready() -> None:
+def test_brave_capability_metadata_tracks_scaffold_until_integration_proof() -> None:
     capability = capability_matrix()["brave_search_provider"]
 
-    assert capability["lifecycle_state"] == CapabilityLifecycle.PRODUCTION_READY.value
-    assert capability["requires_eval_gate"] is False
+    assert capability["lifecycle_state"] == CapabilityLifecycle.SCAFFOLD_ONLY.value
+    assert capability["requires_eval_gate"] is True
     assert capability["metadata"]["safe_default"] == "optional_not_default_web_search_provider"
     assert capability["metadata"]["eval_gate_evidence_source"] == "tests/test_brave_search.py"

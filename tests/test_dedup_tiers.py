@@ -13,7 +13,9 @@ from triple_hybrid_rag.config import RAGConfig
 
 
 def _load_dedup_module() -> ModuleType:
-    module_path = Path(__file__).resolve().parents[1] / "src" / "triple_hybrid_rag" / "ingestion" / "dedup.py"
+    module_path = (
+        Path(__file__).resolve().parents[1] / "src" / "triple_hybrid_rag" / "ingestion" / "dedup.py"
+    )
     spec = importlib.util.spec_from_file_location("dedup_under_test", module_path)
     if spec is None or spec.loader is None:
         raise RuntimeError("Unable to load dedup module")
@@ -122,7 +124,9 @@ async def test_tier3_catches_semantic_duplicate_through_injected_vector_seam() -
 
 
 @pytest.mark.asyncio
-async def test_disabled_or_fallback_preserves_ingest_when_datasketch_missing_or_feature_disabled() -> None:
+async def test_disabled_or_fallback_preserves_ingest_when_datasketch_missing_or_feature_disabled() -> (
+    None
+):
     disabled = DedupOrchestrator(config=DedupConfig(enabled=False))
     disabled_decision = await disabled.check(_document("doc-disabled", "same body"))
 

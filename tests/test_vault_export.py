@@ -19,6 +19,7 @@ from triple_hybrid_rag.export.vault_export import (
     VaultExporter,
     _build_title_map,
     _extract_tags,
+    _merge_frontmatter,
     _parse_frontmatter,
     _resolve_wiki_links,
     _serialize_frontmatter,
@@ -104,6 +105,13 @@ class TestParseFrontmatter:
         assert meta == {}
         assert body == ""
 
+    def test_parse_block_list_and_multiline_values(self) -> None:
+        text = "---\ntags:\n  - one\n  - two\nnotes: |\n  line a\n  line b\n---\nBody."
+        meta, body = _parse_frontmatter(text)
+        assert meta["tags"] == ["one", "two"]
+        assert meta["notes"] == "line a\nline b"
+        assert body.strip() == "Body."
+
 
 class TestSerializeFrontmatter:
     def test_serialize_basic(self) -> None:
@@ -134,6 +142,23 @@ class TestSerializeFrontmatter:
         assert "title: My Note" in result
         assert "tags: ['research']" in result
         assert "aliases: ['Alt Name']" in result
+
+    def test_serialize_multiline_value_as_yaml_block(self) -> None:
+        result = _serialize_frontmatter({"notes": "line a\nline b"})
+        assert "notes: |" in result
+        assert "  line a" in result
+        assert "  line b" in result
+
+
+def test_merge_frontmatter_preserves_custom_human_fields() -> None:
+    merged = _merge_frontmatter(
+        {"title": "Old", "human_notes": "keep me", "reviewers": ["alice"]},
+        {"title": "New", "document_id": "doc-1"},
+    )
+    assert merged["title"] == "New"
+    assert merged["document_id"] == "doc-1"
+    assert merged["human_notes"] == "keep me"
+    assert merged["reviewers"] == ["alice"]
 
 
 class TestTagExtraction:
@@ -175,15 +200,22 @@ class TestBuildTitleMap:
         assert title_map.get("First Doc") == "first-doc"
         assert title_map.get("Second Doc") == "second-doc"
 
-    def test_duplicate_title_last_wins(self) -> None:
+    def test_duplicate_titles_are_omitted_from_link_map(self) -> None:
         docs = [
             _make_document(title="Same Title", file_name="a.md"),
             _make_document(title="Same Title", file_name="b.md"),
         ]
         title_map = _build_title_map(docs)
-        # Same title maps to a single slug (the last-assigned for disambiguation)
-        assert len(title_map) == 1
-        assert "Same Title" in title_map
+        assert "Same Title" not in title_map
+
+    def test_unique_titles_with_colliding_slugs_still_map_to_disambiguated_files(self) -> None:
+        docs = [
+            _make_document(title="Same Title", file_name="a.md"),
+            _make_document(title="Same-Title", file_name="b.md"),
+        ]
+        title_map = _build_title_map(docs)
+        assert title_map["Same Title"] == "same-title"
+        assert title_map["Same-Title"] == "same-title-2"
 
 
 class TestWikiLinkResolution:
@@ -285,6 +317,7 @@ class TestExportVault:
         config = RAGConfig(
             _env_file=None,
             rag_vault_export_enabled=True,
+            rag_vault_governance_enabled=False,
             rag_vault_export_dir=str(tmp_path / "vault"),
         )
         docs = [
@@ -322,6 +355,7 @@ class TestExportVault:
         config = RAGConfig(
             _env_file=None,
             rag_vault_export_enabled=True,
+            rag_vault_governance_enabled=False,
             rag_vault_export_dir=str(tmp_path / "vault"),
         )
         docs = [_make_document(title="Note Alpha", tags=["obsidian", "export"], tenant_id="t")]
@@ -357,6 +391,91 @@ class TestExportVault:
         assert "User personal notes here." in updated
 
     @pytest.mark.asyncio
+    async def test_export_vault_preserves_custom_frontmatter_and_multiline_values(
+        self, tmp_path: Path
+    ) -> None:
+        doc_id = uuid4()
+        config = RAGConfig(
+            _env_file=None,
+            rag_vault_export_enabled=True,
+            rag_vault_export_dir=str(tmp_path / "vault"),
+        )
+        tenant_dir = tmp_path / "vault" / "default"
+        tenant_dir.mkdir(parents=True)
+        (tenant_dir / "my-doc.md").write_text(
+            "---\n"
+            "title: Human Title\n"
+            "human_notes: |\n"
+            "  line one\n"
+            "  line two\n"
+            "reviewers:\n"
+            "  - alice\n"
+            "---\n\n"
+            "Human body.",
+            encoding="utf-8",
+        )
+
+        doc = _make_document(doc_id=doc_id, title="My Doc", metadata={"text": "Fresh content."})
+        await VaultExporter(config=config).export_vault([doc])
+
+        frontmatter, body = _parse_frontmatter((tenant_dir / "my-doc.md").read_text())
+        assert frontmatter["document_id"] == str(doc_id)
+        assert frontmatter["human_notes"] == "line one\nline two"
+        assert frontmatter["reviewers"] == ["alice"]
+        assert "Human body." in body
+        assert "Fresh content." in body
+
+    @pytest.mark.asyncio
+    async def test_export_vault_rejects_mismatched_frontmatter_even_when_body_empty(
+        self, tmp_path: Path
+    ) -> None:
+        config = RAGConfig(
+            _env_file=None,
+            rag_vault_export_enabled=True,
+            rag_vault_governance_enabled=False,
+            rag_vault_export_dir=str(tmp_path / "vault"),
+        )
+        tenant_dir = tmp_path / "vault" / "tenant-a"
+        tenant_dir.mkdir(parents=True)
+        note_path = tenant_dir / "aurora-guide.md"
+        original = "---\ntitle: Aurora Guide\ndocument_id: old-doc\ntenant_id: tenant-a\n---\n"
+        note_path.write_text(original, encoding="utf-8")
+
+        doc = _make_document(
+            doc_id=uuid4(),
+            title="Aurora Guide",
+            tenant_id="tenant-a",
+            metadata={"text": "Fresh generated body."},
+        )
+
+        with pytest.raises(ValueError, match="different document"):
+            await VaultExporter(config=config).export_vault([doc])
+
+        frontmatter, body = _parse_frontmatter(note_path.read_text(encoding="utf-8"))
+        assert frontmatter["document_id"] == "old-doc"
+        assert body == ""
+
+    @pytest.mark.asyncio
+    async def test_export_vault_materializes_agent_schema_when_governance_enabled(
+        self, tmp_path: Path
+    ) -> None:
+        config = RAGConfig(
+            _env_file=None,
+            rag_vault_export_enabled=True,
+            rag_vault_governance_enabled=True,
+            rag_vault_export_dir=str(tmp_path / "vault"),
+        )
+        await VaultExporter(config=config).export_vault(
+            [_make_document(title="Doc", tenant_id="t")]
+        )
+
+        schema = tmp_path / "vault" / "t" / "AGENT_SCHEMA.md"
+        assert schema.exists()
+        text = schema.read_text(encoding="utf-8")
+        assert "Preserve human edits outside generated sections." in text
+        assert "Do not auto-resolve contradictory claims or relation disputes." in text
+
+    @pytest.mark.asyncio
     async def test_export_vault_disabled_returns_zero(self, tmp_path: Path) -> None:
         config = RAGConfig(
             _env_file=None,
@@ -386,6 +505,58 @@ class TestExportVault:
         assert len(x_files) == 1
         content = x_files[0].read_text()
         assert "[[doc-y" in content
+
+    @pytest.mark.asyncio
+    async def test_export_vault_leaves_duplicate_title_references_plain(
+        self, tmp_path: Path
+    ) -> None:
+        config = RAGConfig(
+            _env_file=None,
+            rag_vault_export_enabled=True,
+            rag_vault_export_dir=str(tmp_path / "vault"),
+        )
+        docs = [
+            _make_document(title="Duplicate", metadata={"text": "Link to Duplicate"}),
+            _make_document(title="Duplicate", metadata={"text": "Second body"}),
+        ]
+        exporter = VaultExporter(config=config)
+        await exporter.export_vault(docs)
+        out_dir = tmp_path / "vault" / "default"
+
+        assert (out_dir / "duplicate.md").is_file()
+        assert (out_dir / "duplicate-2.md").is_file()
+        content = (out_dir / "duplicate.md").read_text(encoding="utf-8")
+        assert "[[duplicate-2]]" not in content
+        assert "Link to Duplicate" in content
+
+    @pytest.mark.asyncio
+    async def test_export_vault_preserves_existing_note_when_read_fails(
+        self, tmp_path: Path
+    ) -> None:
+        config = RAGConfig(
+            _env_file=None,
+            rag_vault_export_enabled=True,
+            rag_vault_governance_enabled=False,
+            rag_vault_export_dir=str(tmp_path / "vault"),
+        )
+        tenant_dir = tmp_path / "vault" / "tenant-a"
+        tenant_dir.mkdir(parents=True)
+        note_path = tenant_dir / "aurora-guide.md"
+        original = b"\xff\xfeexisting bytes that are not valid utf-8"
+        note_path.write_bytes(original)
+
+        with pytest.raises(ValueError, match="could not be read safely"):
+            await VaultExporter(config=config).export_vault(
+                [
+                    _make_document(
+                        title="Aurora Guide",
+                        tenant_id="tenant-a",
+                        metadata={"text": "Fresh generated body."},
+                    )
+                ]
+            )
+
+        assert note_path.read_bytes() == original
 
     @pytest.mark.asyncio
     async def test_export_vault_uses_configured_dir(self, tmp_path: Path) -> None:
@@ -471,8 +642,7 @@ class TestObsidianFrontmatter:
 
 class TestConfigDefaults:
     def test_vault_export_enabled_default(self) -> None:
-        config = RAGConfig(_env_file=None)
-        assert config.rag_vault_export_enabled is True
+        assert RAGConfig.model_fields["rag_vault_export_enabled"].default is False
 
     def test_vault_export_dir_default(self) -> None:
         config = RAGConfig(_env_file=None)

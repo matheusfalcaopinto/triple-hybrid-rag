@@ -147,7 +147,28 @@ class TestRegimeDetector:
 
     def test_fit_basic(self) -> None:
         """Basic fitting with price-like series returns valid detector."""
-        prices = [100, 102, 101, 105, 108, 107, 110, 95, 92, 88, 90, 93, 98, 105, 110, 115, 112, 108, 100, 95]
+        prices = [
+            100,
+            102,
+            101,
+            105,
+            108,
+            107,
+            110,
+            95,
+            92,
+            88,
+            90,
+            93,
+            98,
+            105,
+            110,
+            115,
+            112,
+            108,
+            100,
+            95,
+        ]
         detector = RegimeDetector.fit(prices, stay_probability=0.86, max_iterations=20)
         assert detector.current_regime in ("Bull", "Bear", "Crisis")
         assert len(detector.states) == len(prices) - 1
@@ -155,14 +176,56 @@ class TestRegimeDetector:
 
     def test_state_counts_sum_to_observations(self) -> None:
         """State counts sum to number of returns."""
-        prices = [100, 102, 101, 105, 108, 107, 110, 95, 92, 88, 90, 93, 98, 105, 110, 115, 112, 108, 100, 95]
+        prices = [
+            100,
+            102,
+            101,
+            105,
+            108,
+            107,
+            110,
+            95,
+            92,
+            88,
+            90,
+            93,
+            98,
+            105,
+            110,
+            115,
+            112,
+            108,
+            100,
+            95,
+        ]
         detector = RegimeDetector.fit(prices, max_iterations=20)
         total = sum(detector.state_counts.values())
         assert total == len(prices) - 1
 
     def test_transition_matrix_is_stochastic(self) -> None:
         """Each row of the transition matrix sums to approximately 1.0."""
-        prices = [100, 102, 101, 105, 108, 107, 110, 95, 92, 88, 90, 93, 98, 105, 110, 115, 112, 108, 100, 95]
+        prices = [
+            100,
+            102,
+            101,
+            105,
+            108,
+            107,
+            110,
+            95,
+            92,
+            88,
+            90,
+            93,
+            98,
+            105,
+            110,
+            115,
+            112,
+            108,
+            100,
+            95,
+        ]
         detector = RegimeDetector.fit(prices, max_iterations=20)
         for from_regime, row in detector.transition_matrix.items():
             row_sum = sum(row.values())
@@ -170,7 +233,28 @@ class TestRegimeDetector:
 
     def test_forward_and_smoothed_probabilities(self) -> None:
         """Forward and smoothed probabilities exist for all regimes."""
-        prices = [100, 102, 101, 105, 108, 107, 110, 95, 92, 88, 90, 93, 98, 105, 110, 115, 112, 108, 100, 95]
+        prices = [
+            100,
+            102,
+            101,
+            105,
+            108,
+            107,
+            110,
+            95,
+            92,
+            88,
+            90,
+            93,
+            98,
+            105,
+            110,
+            115,
+            112,
+            108,
+            100,
+            95,
+        ]
         detector = RegimeDetector.fit(prices, max_iterations=20)
         for regime in ("Bull", "Bear", "Crisis"):
             assert len(detector.forward_probabilities[regime]) == len(prices) - 1
@@ -183,7 +267,28 @@ class TestRegimeDetector:
 
     def test_to_record(self) -> None:
         """to_record returns correct model identifier."""
-        prices = [100, 102, 101, 105, 108, 107, 110, 95, 92, 88, 90, 93, 98, 105, 110, 115, 112, 108, 100, 95]
+        prices = [
+            100,
+            102,
+            101,
+            105,
+            108,
+            107,
+            110,
+            95,
+            92,
+            88,
+            90,
+            93,
+            98,
+            105,
+            110,
+            115,
+            112,
+            108,
+            100,
+            95,
+        ]
         detector = RegimeDetector.fit(prices, max_iterations=20)
         record = detector.to_record()
         assert record["model"] == "enhanced_hmm_baum_welch_viterbi"
@@ -194,7 +299,28 @@ class TestRegimeDetector:
 
     def test_convenience_wrapper(self) -> None:
         """run_enhanced_regime_detection returns a RegimeDetector."""
-        prices = [100, 102, 101, 105, 108, 107, 110, 95, 92, 88, 90, 93, 98, 105, 110, 115, 112, 108, 100, 95]
+        prices = [
+            100,
+            102,
+            101,
+            105,
+            108,
+            107,
+            110,
+            95,
+            92,
+            88,
+            90,
+            93,
+            98,
+            105,
+            110,
+            115,
+            112,
+            108,
+            100,
+            95,
+        ]
         detector = run_enhanced_regime_detection(prices, max_iterations=20)
         assert isinstance(detector, RegimeDetector)
         assert detector.current_regime in ("Bull", "Bear", "Crisis")
@@ -208,7 +334,28 @@ class TestRegimeDetector:
 
     def test_different_init_stay_probability(self) -> None:
         """Different stay probabilities produce valid results."""
-        prices = [100, 102, 101, 105, 108, 107, 110, 95, 92, 88, 90, 93, 98, 105, 110, 115, 112, 108, 100, 95]
+        prices = [
+            100,
+            102,
+            101,
+            105,
+            108,
+            107,
+            110,
+            95,
+            92,
+            88,
+            90,
+            93,
+            98,
+            105,
+            110,
+            115,
+            112,
+            108,
+            100,
+            95,
+        ]
         d1 = RegimeDetector.fit(prices, stay_probability=0.70, max_iterations=10)
         d2 = RegimeDetector.fit(prices, stay_probability=0.95, max_iterations=10)
         assert d1.current_regime in ("Bull", "Bear", "Crisis")
@@ -360,3 +507,28 @@ class TestAgentDisagreement:
         disagreement = AgentDisagreement.from_signals(signals)
         assert disagreement.entropy("a") >= 0
         assert disagreement.entropy("b") >= 0
+
+
+def test_enhanced_analytics_contracts_are_package_exports() -> None:
+    import triple_hybrid_rag.analytics as analytics
+
+    expected_exports = {
+        "AgentDisagreement",
+        "BayesianDoCalculus",
+        "CopulaModels",
+        "DynamicCentralityManager",
+        "GeneralizedParetoDistribution",
+        "GrangerCausalityAnalyzer",
+        "MonteCarloEnhanced",
+        "NashEquilibrium",
+        "NetworkCentrality",
+        "RegimeDetector",
+        "run_enhanced_evt_tail_risk",
+        "run_enhanced_information_metrics",
+        "run_enhanced_regime_detection",
+        "run_monte_carlo_enhanced",
+    }
+
+    assert expected_exports.issubset(set(analytics.__all__))
+    for name in expected_exports:
+        assert getattr(analytics, name) is not None

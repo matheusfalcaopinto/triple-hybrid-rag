@@ -71,6 +71,8 @@ class _FakeGovernanceConnection:
     async def fetch(self, query: str, *args: Any) -> list[dict[str, Any]]:
         self._record(query)
         tenant = str(args[0])
+        if "governance:graph_required_tables" in query:
+            return self.rows.get("missing_graph_tables", [])
         if "governance:code_edge_endpoint" in query:
             return self._orphan_code_edge_endpoints(tenant)
         if "governance:code_edge_cross_tenant" in query:
@@ -700,6 +702,39 @@ def _run_json_command(
     exit_code = exc_info.value.code
     assert isinstance(exit_code, int)
     return exit_code, json.loads(capsys.readouterr().out)
+
+
+def test_graph_check_reports_missing_required_tables_as_structured_findings(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    rows = _rows()
+    rows["missing_graph_tables"] = [
+        {"table_name": "rag_code_edges"},
+        {"table_name": "rag_entity_mentions"},
+    ]
+    connection = _FakeGovernanceConnection(rows)
+    before = connection.snapshot()
+
+    exit_code, payload = _run_json_command("graph-check", monkeypatch, capsys, connection)
+
+    assert exit_code == 1
+    assert payload["command"] == "graph-check"
+    assert payload["status"] == "fail"
+    assert payload["metadata"]["read_only"] is True
+    assert payload["metadata"]["tenant_scoped"] is True
+    assert connection.snapshot() == before
+    assert "governance:graph_required_tables" in connection.executed_sql[1]
+    assert "entity_count" not in " ".join(connection.executed_sql[2:])
+    assert all(not _MUTATING_SQL.search(query) for query in connection.executed_sql)
+    assert [finding["code"] for finding in payload["findings"]] == [
+        "GRAPH_CHECK_REQUIRED_TABLE_MISSING",
+        "GRAPH_CHECK_REQUIRED_TABLE_MISSING",
+    ]
+    assert [finding["resource_id"] for finding in payload["findings"]] == [
+        "rag_code_edges",
+        "rag_entity_mentions",
+    ]
 
 
 def test_graph_check_reports_tenant_scoped_findings_without_mutation(

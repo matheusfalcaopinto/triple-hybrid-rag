@@ -32,12 +32,16 @@ def test_mcp_smoke_script_runs_disabled_default_and_fixture_enabled_modes() -> N
     assert payload["fixture_enabled"]["tool_names"] == [
         "thr_query",
         "thr_get_chunk",
+        "thr_get_chunk_image",
         "thr_multi_get",
         "thr_graph_neighbors",
         "thr_schema_validate",
         "thr_provenance_check",
         "thr_eval_gate_status",
         "thr_ingestion_status",
+        "thr_health",
+        "thr_metrics",
+        "thr_export",
     ]
     assert payload["fixture_enabled"]["denied_tool_codes"] == {
         "thr_ingest_start": "unknown_tool",

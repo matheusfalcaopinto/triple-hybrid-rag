@@ -1,9 +1,9 @@
-from triple_hybrid_rag.core.entity_extractor import (
-    _parse_extraction_response,
-    _normalize_name,
-    GraphExtractionResult,
-)
 from triple_hybrid_rag.config import RAGConfig
+from triple_hybrid_rag.core.entity_extractor import (
+    GraphExtractionResult,
+    _normalize_name,
+    _parse_extraction_response,
+)
 
 
 def test_normalize_name():

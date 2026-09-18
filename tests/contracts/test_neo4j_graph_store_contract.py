@@ -74,6 +74,7 @@ class FakeNeo4jClient:
                             "document_id": "doc-a",
                             "source_parent_id": "chunk-a",
                             "confidence": 0.8,
+                            "metadata_json": '{"chunk_id":"chunk-a"}',
                         }
                     }
                 ],
@@ -125,6 +126,34 @@ class FakeNeo4jClient:
 
     async def close(self) -> None:
         self.closed = True
+
+
+class ParentOnlyEvidenceNeo4jClient(FakeNeo4jClient):
+    async def execute_query(
+        self,
+        query: str,
+        parameters_: dict[str, Any] | None = None,
+        database_: str | None = None,
+    ) -> tuple[list[dict[str, Any]], None, None]:
+        parameters = dict(parameters_ or {})
+        self.calls.append((query, parameters, database_))
+        if "MATCH ()-[r:GRAPH_RELATION" in query and "owner_id" in parameters:
+            return (
+                [
+                    {
+                        "edge": {
+                            "id": parameters["owner_id"],
+                            "tenant_id": parameters["tenant_id"],
+                            "document_id": "doc-a",
+                            "source_parent_id": "parent-a",
+                            "confidence": 0.8,
+                        }
+                    }
+                ],
+                None,
+                None,
+            )
+        return await super().execute_query(query, parameters, database_)
 
 
 def test_neo4j_factory_constructs_from_typed_config_without_driver_import() -> None:
@@ -217,6 +246,19 @@ async def test_neo4j_traversal_paths_temporal_and_evidence_keep_tenant_filters()
     assert temporal[0].target_id == "entity-b"
     assert evidence[0].tenant_id == "tenant-a"
     assert all("tenant_id" in parameters for _, parameters, _ in client.calls if parameters)
+
+
+@pytest.mark.asyncio
+async def test_neo4j_evidence_for_owner_does_not_fabricate_child_chunk_from_parent() -> None:
+    client = ParentOnlyEvidenceNeo4jClient()
+    graph = Neo4jGraphStore(client=client)
+
+    evidence = await graph.evidence_for_owner(
+        tenant_id="tenant-a", owner_type=ArtifactKind.RELATION, owner_id="rel-a"
+    )
+
+    assert evidence == []
+    assert client.calls[0][1]["tenant_id"] == "tenant-a"
 
 
 @pytest.mark.asyncio

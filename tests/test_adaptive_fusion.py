@@ -16,11 +16,7 @@ from triple_hybrid_rag.capabilities import (
 
 def _load_adaptive_fusion_module() -> ModuleType:
     module_path = (
-        Path(__file__).parents[1]
-        / "src"
-        / "triple_hybrid_rag"
-        / "retrieval"
-        / "adaptive_fusion.py"
+        Path(__file__).parents[1] / "src" / "triple_hybrid_rag" / "retrieval" / "adaptive_fusion.py"
     )
     spec = importlib.util.spec_from_file_location("test_adaptive_fusion_module", module_path)
     assert spec is not None
@@ -103,7 +99,7 @@ def test_disabled_mode_uses_safe_static_defaults() -> None:
 
 
 def test_adaptive_fusion_capability_is_production_ready_with_eval_evidence() -> None:
-    capability = CAPABILITY_REGISTRY["research.adaptive_search_depth"]
+    capability = CAPABILITY_REGISTRY["adaptive_fusion"]
 
     assert capability.status == CapabilityStatus.IMPLEMENTED
     assert capability.lifecycle_state == CapabilityLifecycle.PRODUCTION_READY

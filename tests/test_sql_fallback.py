@@ -15,7 +15,11 @@ from uuid import UUID, uuid4
 import pytest
 
 from triple_hybrid_rag.config import RAGConfig
-from triple_hybrid_rag.graph.sql_fallback import SQLGraphFallback
+from triple_hybrid_rag.graph.sql_fallback import (
+    SQLGraphFallback,
+    SQLGraphFallbackError,
+    SQLGraphFallbackTimeoutError,
+)
 from triple_hybrid_rag.types import SearchChannel
 
 # ---------------------------------------------------------------------------
@@ -232,26 +236,43 @@ async def test_find_related_chunks_entity_only_no_relations_falls_back(pool: Fak
 
 
 @pytest.mark.asyncio
-async def test_search_by_keywords_db_error_returns_empty(fallback: SQLGraphFallback) -> None:
-    fallback.pool.connection.set_fail_on_fetch(RuntimeError("connection lost"))
-    results = await fallback.search_by_keywords(["Acme"], tenant_id="t1")
-    assert results == []
+async def test_search_by_keywords_db_error_is_explicit(fallback: SQLGraphFallback) -> None:
+    fallback.pool.connection.set_fail_on_fetch(RuntimeError("private database detail"))
+    with pytest.raises(SQLGraphFallbackError, match="search_by_keywords failed") as exc_info:
+        await fallback.search_by_keywords(["Acme"], tenant_id="t1")
+    assert "private database detail" not in str(exc_info.value)
 
 
 @pytest.mark.asyncio
-async def test_traverse_relations_db_error_returns_empty(pool: FakePool) -> None:
+async def test_traverse_relations_db_error_is_explicit(pool: FakePool) -> None:
     pool.connection.set_fail_on_fetch(RuntimeError("connection lost"))
     fb = SQLGraphFallback(pool)
-    results = await fb.traverse_relations([uuid4()], tenant_id="t1")
-    assert results == []
+    with pytest.raises(SQLGraphFallbackError, match="traverse_relations failed"):
+        await fb.traverse_relations([uuid4()], tenant_id="t1")
 
 
 @pytest.mark.asyncio
-async def test_find_related_chunks_db_error_returns_empty(pool: FakePool) -> None:
+async def test_find_related_chunks_db_error_is_explicit(pool: FakePool) -> None:
     pool.connection.set_fail_on_fetch(RuntimeError("connection lost"))
     fb = SQLGraphFallback(pool)
-    results = await fb.find_related_chunks(["Acme"], tenant_id="t1")
-    assert results == []
+    with pytest.raises(SQLGraphFallbackError, match="find_related_chunks entity lookup failed"):
+        await fb.find_related_chunks(["Acme"], tenant_id="t1")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "method_name", ["search_by_keywords", "traverse_relations", "find_related_chunks"]
+)
+async def test_permission_errors_preserve_authorization_boundary(
+    pool: FakePool, method_name: str
+) -> None:
+    failure = PermissionError("tenant access denied")
+    pool.connection.set_fail_on_fetch(failure)
+    fb = SQLGraphFallback(pool)
+    arguments = [uuid4()] if method_name == "traverse_relations" else ["Acme"]
+    with pytest.raises(PermissionError) as exc_info:
+        await getattr(fb, method_name)(arguments, tenant_id="t1")
+    assert exc_info.value is failure
 
 
 # ===================================================================
@@ -260,7 +281,7 @@ async def test_find_related_chunks_db_error_returns_empty(pool: FakePool) -> Non
 
 
 @pytest.mark.asyncio
-async def test_timeout_returns_empty() -> None:
+async def test_timeout_raises_typed_error() -> None:
     pool = FakePool()
     cfg = RAGConfig(rag_sql_fallback_timeout_seconds=0.001, _env_file=None)
     fb = SQLGraphFallback(pool, config=cfg)
@@ -271,8 +292,32 @@ async def test_timeout_returns_empty() -> None:
 
     pool.connection.fetch = _fetch  # type: ignore[assignment]
 
-    results = await fb.search_by_keywords(["Acme"], tenant_id="t1")
-    assert results == []
+    with pytest.raises(SQLGraphFallbackTimeoutError, match="search_by_keywords timed out"):
+        await fb.search_by_keywords(["Acme"], tenant_id="t1")
+
+
+@pytest.mark.asyncio
+async def test_cancellation_propagates_and_stops_database_work() -> None:
+    pool = FakePool()
+    started = asyncio.Event()
+    stopped = asyncio.Event()
+
+    async def fetch(_sql: str, *args: Any) -> list[FakeRow]:
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            stopped.set()
+        return []
+
+    pool.connection.fetch = fetch  # type: ignore[assignment]
+    fb = SQLGraphFallback(pool)
+    task = asyncio.create_task(fb.search_by_keywords(["Acme"], tenant_id="t1"))
+    await asyncio.wait_for(started.wait(), timeout=1)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert stopped.is_set()
 
 
 @pytest.mark.asyncio
@@ -301,12 +346,16 @@ async def test_close_is_idempotent() -> None:
 
 
 @pytest.mark.asyncio
-async def test_methods_return_empty_after_close() -> None:
+async def test_methods_raise_after_close() -> None:
     fb = SQLGraphFallback(FakePool())
     await fb.close()
-    assert await fb.search_by_keywords(["Acme"], "t1") == []
-    assert await fb.traverse_relations([uuid4()], "t1") == []
-    assert await fb.find_related_chunks(["Acme"], "t1") == []
+    with pytest.raises(SQLGraphFallbackError, match="closed SQLGraphFallback"):
+        await fb.search_by_keywords(["Acme"], "t1")
+    with pytest.raises(SQLGraphFallbackError, match="closed SQLGraphFallback"):
+        await fb.traverse_relations([uuid4()], "t1")
+    with pytest.raises(SQLGraphFallbackError, match="closed SQLGraphFallback"):
+        await fb.find_related_chunks(["Acme"], "t1")
+    assert fb.pool.connection.calls == []
 
 
 # ===================================================================

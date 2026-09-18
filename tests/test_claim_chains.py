@@ -80,8 +80,7 @@ async def test_both_preserved_conflicting_facts_with_disputed_marker() -> None:
     for fact in disputed_facts:
         assert fact.disputed is True
         assert (
-            fact.dispute_reason
-            == "both sources have equal credibility but contradict each other"
+            fact.dispute_reason == "both sources have equal credibility but contradict each other"
         )
 
     # Each fact should reference the other as conflicting

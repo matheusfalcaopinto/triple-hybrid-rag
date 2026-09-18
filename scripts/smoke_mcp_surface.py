@@ -193,6 +193,14 @@ async def _run_fixture_enabled_smoke() -> dict[str, Any]:
     _expect(provenance_payload["status"] == "consistent", "provenance status failed")
     _expect(eval_payload["gates"][0]["status"] == "passing", "eval gate status failed")
     _expect(ingestion_payload["documents"][0]["document_id"] == FIXTURE_DOC_ID, "ingestion failed")
+    for name in ("thr_health", "thr_metrics"):
+        payload = await adapter.call_tool(name, {"tenant_id": FIXTURE_TENANT_ID}, claims)
+        _expect("error" not in payload, f"{name} failed")
+    export_payload = await adapter.call_tool("thr_export", {"tenant_id": FIXTURE_TENANT_ID}, claims)
+    _expect(
+        _error_code(export_payload) == "storage_unavailable",
+        "unconfigured export must fail explicitly",
+    )
 
     denied_tenant_payload = await adapter.call_tool(
         "thr_get_chunk",
@@ -230,7 +238,7 @@ async def _run_fixture_enabled_smoke() -> dict[str, Any]:
         "mounted": selection.mounted,
         "tool_names": list(tool_names),
         "denied_tool_codes": denied_results,
-        "happy_tools_executed": list(tool_names),
+        "happy_tools_executed": [name for name in tool_names if name != "thr_export"],
         "failure_paths": ["missing-chunk", "schema-invalid", "tenant-denied", "denylisted-tools"],
         "caps_observed": {
             "top_k": query_payload["caps"]["top_k"],
@@ -331,7 +339,7 @@ def _fixture_config() -> RAGConfig:
         rag_mcp_max_response_bytes=20_000,
         rag_lexical_enabled=False,
         rag_semantic_enabled=False,
-        rag_graph_enabled=False,
+        rag_graph_enabled=True,
     )
 
 
@@ -345,12 +353,16 @@ def _expected_tool_names() -> tuple[str, ...]:
     return (
         "thr_query",
         "thr_get_chunk",
+        "thr_get_chunk_image",
         "thr_multi_get",
         "thr_graph_neighbors",
         "thr_schema_validate",
         "thr_provenance_check",
         "thr_eval_gate_status",
         "thr_ingestion_status",
+        "thr_health",
+        "thr_metrics",
+        "thr_export",
     )
 
 

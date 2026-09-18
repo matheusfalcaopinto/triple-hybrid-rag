@@ -13,6 +13,7 @@ import pytest
 pytest.importorskip("openai")
 
 from triple_hybrid_rag.config import RAGConfig
+from triple_hybrid_rag.evaluation.gate_binding import EvalGateBinding, build_eval_gate_binding
 from triple_hybrid_rag.retrieval import service as retrieval_service
 from triple_hybrid_rag.types import Modality, QueryPlan, SearchChannel, SearchResult
 
@@ -69,6 +70,54 @@ def _config(*, code_enabled: bool) -> RAGConfig:
         rag_final_top_k=5,
         rag_code_ingestion_enabled=code_enabled,
         rag_code_ingestion_mode="code" if code_enabled else "disabled",
+    )
+
+
+def _passing_gate(
+    capability_id: str,
+    gate_id: str,
+    *,
+    binding: EvalGateBinding,
+) -> dict[str, dict[str, object]]:
+    return {
+        gate_id: {
+            "status": "passing",
+            "metrics": {
+                "ndcg@5": 1.0,
+                "mrr": 1.0,
+                "recall@10": 1.0,
+                "p95_latency_ms": 1.0,
+                "provider_calls": 0,
+                "pass": True,
+            },
+            "metadata": {
+                "tenant_id": binding.tenant_id,
+                "capability_id": capability_id,
+                "config_fingerprint": binding.config_fingerprint,
+                "model_fingerprint": binding.model_fingerprint,
+                "corpus_fingerprint": binding.corpus_fingerprint,
+                "schema_revision": binding.schema_revision,
+                "code_revision": binding.code_revision,
+                "required_metrics": ["ndcg", "mrr", "recall"],
+                "threshold_version": "retrieval_quality.v1",
+                "metric_thresholds": {"min_ndcg": 1.0, "min_mrr": 1.0, "min_recall": 1.0},
+                "pass_explicit": True,
+                "validation_tier": "candidate_runtime_real_provider",
+                "real_provider_validation": True,
+                "promotion_eligible": True,
+                "controlled_degradation_detected": True,
+                "feature_exercised": True,
+            },
+        }
+    }
+
+
+def _retrieval_gate_binding(config: RAGConfig, tenant_id: str) -> EvalGateBinding:
+    return build_eval_gate_binding(
+        config=config,
+        tenant_id=tenant_id,
+        corpus_id="canonical_retrieval_corpus",
+        corpus_revision=1,
     )
 
 
@@ -152,12 +201,19 @@ async def test_code_symbol_retrieval_returns_safe_symbol_provenance() -> None:
     async def lexical_search(_query: str, top_k: int = 10) -> list[SearchResult]:
         return [code_candidate]
 
+    config = _config(code_enabled=True)
+    binding = _retrieval_gate_binding(config, "tenant-a")
     service = retrieval_service.CanonicalRetrievalService(
-        config=_config(code_enabled=True),
+        config=config,
         query_planner=cast(Any, _query_planner("where is add defined")),
         semantic_search_fn=semantic_search,
         lexical_search_fn=lexical_search,
-        eval_gate_status={"eval.code_aware_ingestion.ingestion_security": "passing"},
+        eval_gate_status=_passing_gate(
+            "code_aware_ingestion",
+            "eval.code_aware_ingestion.ingestion_security",
+            binding=binding,
+        ),
+        corpus_revision_reader=lambda _pool, _tenant_id: 1,
     )
 
     result = await service.retrieve(
@@ -202,11 +258,18 @@ async def test_degraded_code_result_is_honest_without_symbol_precise_citation() 
     async def semantic_search(_query: str, top_k: int = 10) -> list[SearchResult]:
         return [degraded_candidate]
 
+    config = _config(code_enabled=True)
+    binding = _retrieval_gate_binding(config, "default")
     service = retrieval_service.CanonicalRetrievalService(
-        config=_config(code_enabled=True),
+        config=config,
         query_planner=cast(Any, _query_planner("where is add defined")),
         semantic_search_fn=semantic_search,
-        eval_gate_status={"eval.code_aware_ingestion.ingestion_security": "passing"},
+        eval_gate_status=_passing_gate(
+            "code_aware_ingestion",
+            "eval.code_aware_ingestion.ingestion_security",
+            binding=binding,
+        ),
+        corpus_revision_reader=lambda _pool, _tenant_id: 1,
     )
 
     result = await service.retrieve(

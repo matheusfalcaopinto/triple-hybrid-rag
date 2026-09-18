@@ -153,7 +153,9 @@ def _walk_tenant_fields(value: Any, tenant_id: str, path: str, errors: list[str]
         for key, child in value.items():
             child_path = f"{path}.{key}"
             normalized_key = str(key).lower().replace("-", "_")
-            if "tenant" in normalized_key and ("id" in normalized_key or normalized_key.endswith("tenants")):
+            if "tenant" in normalized_key and (
+                "id" in normalized_key or normalized_key.endswith("tenants")
+            ):
                 _assert_tenant_value(child, tenant_id, child_path, errors)
             _walk_tenant_fields(child, tenant_id, child_path, errors)
         return

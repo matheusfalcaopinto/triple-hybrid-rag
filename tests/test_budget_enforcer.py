@@ -24,7 +24,9 @@ class MonotonicClock:
 def test_budget_enforcer_tracks_tokens_calls_candidates_and_latency(tmp_path: Path) -> None:
     clock = MonotonicClock()
     enforcer = BudgetEnforcer(
-        RuntimeBudget(max_total_candidates=3, max_embedding_tokens=10, max_llm_calls=2, max_api_calls=3),
+        RuntimeBudget(
+            max_total_candidates=3, max_embedding_tokens=10, max_llm_calls=2, max_api_calls=3
+        ),
         audit_path=tmp_path / "budget.jsonl",
         clock=clock,
     )

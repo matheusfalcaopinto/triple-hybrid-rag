@@ -18,7 +18,7 @@ class RunTestGroupModule(Protocol):
 
     def pytest_expression_for_group(self, group: str) -> str: ...
 
-    def build_pytest_command(self, group: str) -> list[str]: ...
+    def build_pytest_command(self, group: str, *, block_network: bool = False) -> list[str]: ...
 
     def main(self) -> int: ...
 
@@ -73,6 +73,28 @@ def test_main_runs_pytest_for_requested_group(monkeypatch: pytest.MonkeyPatch) -
     assert recorded["command"] == module.build_pytest_command("ci")
     assert recorded["cwd"] == module.REPO_ROOT
     assert recorded["check"] is False
+
+
+def test_block_network_is_forwarded_to_pytest(monkeypatch: pytest.MonkeyPatch) -> None:
+    module = _load_script_module()
+    recorded: dict[str, object] = {}
+
+    def fake_run(command: list[str], *, cwd: Path, check: bool) -> SimpleNamespace:
+        recorded["command"] = command
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(module.subprocess, "run", fake_run)
+    monkeypatch.setattr(
+        module.sys,
+        "argv",
+        ["run_test_group.py", "--group", "unit", "--block-network"],
+    )
+
+    assert module.main() == 0
+    assert recorded["command"] == [
+        *module.build_pytest_command("unit"),
+        "--block-network",
+    ]
 
 
 def test_all_safe_expression_keeps_integration_and_excludes_unsafe_markers() -> None:

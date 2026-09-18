@@ -53,7 +53,9 @@ async def main() -> int:
     for index in range(args.queries):
         query = QUERY_FIXTURES[index % len(QUERY_FIXTURES)]
         started = time.perf_counter()
-        result = await service.retrieve(RetrievalServiceRequest(query=query, trace_id=f"bench-{index}"))
+        result = await service.retrieve(
+            RetrievalServiceRequest(query=query, trace_id=f"bench-{index}")
+        )
         durations_ms.append((time.perf_counter() - started) * 1000)
         trace_policy = result.metadata["trace"]["route_policy"]
         advanced_routes = trace_policy["advanced_plan"]["routes"]

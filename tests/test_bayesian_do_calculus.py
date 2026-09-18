@@ -89,7 +89,7 @@ def _collider_network() -> BayesianNetwork:
 # ── Chain (A → B → C) ────────────────────────────────────────────────────────
 
 
-def test_do_operator_chain_reduces_C_given_do_B_0() -> None:
+def test_do_operator_chain_reduces_c_given_do_b_0() -> None:
     network = _chain_network()
     do_calc = BayesianDoCalculus(network)
     result = do_calc.do_operator(
@@ -103,7 +103,7 @@ def test_do_operator_chain_reduces_C_given_do_B_0() -> None:
     assert result.observational_distribution["1"] > 0.1
 
 
-def test_do_operator_chain_increases_C_given_do_B_1() -> None:
+def test_do_operator_chain_increases_c_given_do_b_1() -> None:
     network = _chain_network()
     do_calc = BayesianDoCalculus(network)
     result = do_calc.do_operator(
@@ -113,7 +113,7 @@ def test_do_operator_chain_increases_C_given_do_B_1() -> None:
     assert result.causal_effect["1"] == pytest.approx(0.6)
 
 
-def test_identify_confounders_chain_returns_empty_for_A_and_C() -> None:
+def test_identify_confounders_chain_returns_empty_for_a_and_c() -> None:
     network = _chain_network()
     do_calc = BayesianDoCalculus(network)
     result = do_calc.identify_confounders(treatment="A", outcome="C")
@@ -123,7 +123,7 @@ def test_identify_confounders_chain_returns_empty_for_A_and_C() -> None:
     assert result.d_separated is False  # A→B→C path keeps them dependent
 
 
-def test_compute_counterfactual_chain_what_if_B_was_0() -> None:
+def test_compute_counterfactual_chain_what_if_b_was_0() -> None:
     network = _chain_network()
     do_calc = BayesianDoCalculus(network)
     result = do_calc.compute_counterfactual(
@@ -144,7 +144,7 @@ def test_compute_counterfactual_chain_what_if_B_was_0() -> None:
 # ── Fork (C ← A → B) ─────────────────────────────────────────────────────────
 
 
-def test_identify_confounders_fork_finds_A_as_confounder() -> None:
+def test_identify_confounders_fork_finds_a_as_confounder() -> None:
     network = _fork_network()
     do_calc = BayesianDoCalculus(network)
     result = do_calc.identify_confounders(treatment="B", outcome="C")
@@ -154,7 +154,7 @@ def test_identify_confounders_fork_finds_A_as_confounder() -> None:
     assert len(result.backdoor_paths) > 0
 
 
-def test_do_operator_fork_removes_A_influence_on_B() -> None:
+def test_do_operator_fork_removes_a_influence_on_b() -> None:
     network = _fork_network()
     do_calc = BayesianDoCalculus(network)
     result = do_calc.do_operator(
@@ -165,7 +165,7 @@ def test_do_operator_fork_removes_A_influence_on_B() -> None:
     assert result.causal_effect["1"] == pytest.approx(0.2)
 
 
-def test_compute_counterfactual_fork_what_if_A_was_1() -> None:
+def test_compute_counterfactual_fork_what_if_a_was_1() -> None:
     network = _fork_network()
     do_calc = BayesianDoCalculus(network)
     result = do_calc.compute_counterfactual(
@@ -197,7 +197,7 @@ def test_identify_confounders_collider_returns_empty() -> None:
     assert result.d_separated is True
 
 
-def test_do_operator_collider_on_A_affects_B_only() -> None:
+def test_do_operator_collider_on_a_affects_b_only() -> None:
     network = _collider_network()
     do_calc = BayesianDoCalculus(network)
     result = do_calc.do_operator(

@@ -10,9 +10,7 @@ class _CassettePolicyModule(Protocol):
 
     def before_record_request(self, request: object) -> object: ...
 
-    def before_record_response(
-        self, response: dict[str, object]
-    ) -> dict[str, object]: ...
+    def before_record_response(self, response: dict[str, object]) -> dict[str, object]: ...
 
 
 def _load_cassette_policy() -> _CassettePolicyModule:

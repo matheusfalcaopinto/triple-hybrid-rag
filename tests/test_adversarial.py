@@ -16,6 +16,41 @@ from triple_hybrid_rag.config import RAGConfig
 
 
 async def test_protocol_runs_present_challenge_bridge_synthesize_trace_order() -> None:
+    def fake_llm(phase_input: AdversarialPhaseInput) -> str:
+        return f"{phase_input.phase.value}:{phase_input.content}"
+
+    protocol = AdversarialSynthesisProtocol(
+        presenter=PresenterAgent(fake_llm),
+        challenger=ChallengerAgent(fake_llm),
+        bridger=BridgerAgent(fake_llm),
+        synthesizer=SynthesizerAgent(fake_llm),
+    )
+
+    result = await protocol.run("What is the safest answer?", "Use evidence first.")
+
+    assert [step.phase for step in result.steps] == [
+        AdversarialPhase.PRESENT,
+        AdversarialPhase.CHALLENGE,
+        AdversarialPhase.BRIDGE,
+        AdversarialPhase.SYNTHESIZE,
+    ]
+    assert [step.role for step in result.steps] == [
+        "presenter",
+        "challenger",
+        "bridger",
+        "synthesizer",
+    ]
+    assert result.answer == result.steps[-1].content
+    assert result.metadata == {
+        "protocol": "present_challenge_bridge_synthesize",
+        "phase_count": 4,
+        "success": True,
+        "failed_phases": [],
+    }
+    assert result.to_dict()["steps"][0]["phase"] == "present"
+
+
+async def test_protocol_default_agents_fail_without_synthetic_template_content() -> None:
     protocol = AdversarialSynthesisProtocol()
 
     result = await protocol.run("What is the safest answer?", "Use evidence first.")
@@ -26,20 +61,26 @@ async def test_protocol_runs_present_challenge_bridge_synthesize_trace_order() -
         AdversarialPhase.BRIDGE,
         AdversarialPhase.SYNTHESIZE,
     ]
-    assert [step.role for step in result.steps] == ["presenter", "challenger", "bridger", "synthesizer"]
-    assert result.answer == result.steps[-1].content
-    assert result.metadata == {
-        "protocol": "present_challenge_bridge_synthesize",
-        "phase_count": 4,
-    }
-    assert result.to_dict()["steps"][0]["phase"] == "present"
+    assert result.answer == ""
+    assert result.metadata["success"] is False
+    assert result.metadata["failed_phases"] == [
+        "present",
+        "challenge",
+        "bridge",
+        "synthesize",
+    ]
+    assert all(step.content == "" for step in result.steps)
+    assert all(step.success is False for step in result.steps)
+    assert all(step.metadata["source"] == "missing_callable" for step in result.steps)
 
 
 async def test_fake_phase_callables_produce_deterministic_outputs_without_network() -> None:
     calls: list[tuple[str, str, int]] = []
 
     async def fake_agent(phase_input: AdversarialPhaseInput) -> Mapping[str, Any]:
-        calls.append((phase_input.phase.value, phase_input.content, len(phase_input.previous_steps)))
+        calls.append(
+            (phase_input.phase.value, phase_input.content, len(phase_input.previous_steps))
+        )
         return {
             "content": f"{phase_input.phase.value}:{phase_input.query}:{len(phase_input.previous_steps)}",
             "metadata": {"fake": True},
@@ -106,4 +147,4 @@ async def test_malformed_phase_output_falls_back_with_audit_metadata() -> None:
     assert presenter_step.success is False
     assert presenter_step.metadata["source"] == "malformed_callable_output"
     assert presenter_step.metadata["error"] == "missing content"
-    assert "Initial position" in presenter_step.content
+    assert presenter_step.content == ""

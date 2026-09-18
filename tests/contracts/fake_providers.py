@@ -269,7 +269,9 @@ class FakeEmbedder(LifecycleTrackedFake):
                     created_at=FIXED_CREATED_AT,
                     document_id=f"doc-{content_hash[12:24]}",
                     chunk_id=owner_id,
-                    vector=list(self._responses.get(text, _deterministic_vector(text, self.dimensions))),
+                    vector=list(
+                        self._responses.get(text, _deterministic_vector(text, self.dimensions))
+                    ),
                     metadata={"text": text, "index": index, "content_hash": content_hash},
                 )
             )

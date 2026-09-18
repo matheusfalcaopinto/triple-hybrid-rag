@@ -59,11 +59,13 @@ def test_local_compose_uses_named_volume_and_preserves_postgres_port() -> None:
     compose = _read(COMPOSE_FILE)
 
     assert "/mnt/raid0/triple-hybrid-rag/postgres" not in compose
+    assert not re.search(r"^version:", compose, re.MULTILINE)
     assert "postgres-data:/var/lib/postgresql/data" in compose
     assert "postgres-data:" in compose
     assert "${POSTGRES_PORT:-54332}:5432" in compose
     assert "RAG_POSTGRES_DATA_DIR" in compose
     assert 'profiles: ["local-bind"]' in compose
+    assert 'profiles: ["puppygraph"]' in compose
 
 
 def test_production_blueprint_declares_required_and_optional_services() -> None:

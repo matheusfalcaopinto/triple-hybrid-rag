@@ -36,6 +36,23 @@ class _FakeTracePool:
         yield self.conn
 
 
+class _FakeObservation:
+    def __init__(self, client: _FakeLangfuseClient, method: str, kwargs: dict[str, Any]) -> None:
+        self.client = client
+        self.method = method
+        self.kwargs = kwargs
+
+    def __enter__(self) -> _FakeObservation:
+        self.client._record(self.method, self.kwargs)
+        return self
+
+    def __exit__(self, *args: Any) -> None:
+        return None
+
+    def start_as_current_observation(self, **kwargs: Any) -> _FakeObservation:
+        return _FakeObservation(self.client, "observation", kwargs)
+
+
 class _FakeLangfuseClient:
     def __init__(self, *, fail: bool = False) -> None:
         self.fail = fail
@@ -43,13 +60,15 @@ class _FakeLangfuseClient:
         self.flush_calls = 0
         self.close_calls = 0
 
-    def trace(self, **kwargs: Any) -> None:
-        self._record("trace", kwargs)
+    def create_trace_id(self, *, seed: str | None = None) -> str:
+        import hashlib
 
-    def span(self, **kwargs: Any) -> None:
-        self._record("span", kwargs)
+        return hashlib.sha256(str(seed or "trace").encode("utf-8")).hexdigest()[:32]
 
-    def score(self, **kwargs: Any) -> None:
+    def start_as_current_observation(self, **kwargs: Any) -> _FakeObservation:
+        return _FakeObservation(self, "observation", kwargs)
+
+    def create_score(self, **kwargs: Any) -> None:
         self._record("score", kwargs)
 
     def flush(self) -> None:
@@ -123,8 +142,7 @@ async def test_langfuse_exports_redacted_trace_score_feedback_and_persists_local
     local_write = json.dumps(pool.conn.execute_calls, sort_keys=True)
 
     assert len(pool.conn.execute_calls) == 1
-    assert [call[0] for call in client.calls].count("trace") == 1
-    assert [call[0] for call in client.calls].count("span") == 1
+    assert [call[0] for call in client.calls].count("observation") == 2
     assert [call[0] for call in client.calls].count("score") == 2
     assert client.flush_calls >= 1
     assert "raw customer query" not in exported

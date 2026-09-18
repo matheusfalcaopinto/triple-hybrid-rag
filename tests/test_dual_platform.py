@@ -108,7 +108,11 @@ async def test_out_of_order_completion_keeps_input_order_stable() -> None:
     assert completion_order == ["fast", "middle", "slow"]
     assert [item.platform for item in result.results] == ["slow", "fast", "middle"]
     assert [item.output for item in result.results] == ["slow", "fast", "middle"]
-    assert [entry.message for entry in result.log_entries] == ["done:slow", "done:fast", "done:middle"]
+    assert [entry.message for entry in result.log_entries] == [
+        "done:slow",
+        "done:fast",
+        "done:middle",
+    ]
 
 
 @pytest.mark.asyncio

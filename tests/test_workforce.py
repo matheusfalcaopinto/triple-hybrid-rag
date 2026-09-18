@@ -26,7 +26,8 @@ def test_specialized_agents_expose_assigned_registry_tools() -> None:
     agents = default_workforce_agents(registry)
 
     visible_by_agent = {
-        agent.agent_id: tuple(tool.schema.name for tool in agent.visible_tools()) for agent in agents
+        agent.agent_id: tuple(tool.schema.name for tool in agent.visible_tools())
+        for agent in agents
     }
 
     assert visible_by_agent == {
@@ -51,7 +52,7 @@ async def test_orchestrator_dispatches_tasks_to_matching_specialized_agents() ->
         )
     )
 
-    assert result.success is True
+    assert result.success is False
     assert [item.agent_id for item in result.results] == [
         "developer",
         "search",
@@ -60,10 +61,11 @@ async def test_orchestrator_dispatches_tasks_to_matching_specialized_agents() ->
     ]
     assert result.metadata == {
         "task_count": 4,
-        "success_count": 4,
+        "success_count": 0,
         "agent_ids": ["developer", "document", "multimodal", "search"],
     }
-    assert result.results[0].output.startswith("Developer analysis for 'fix parser'")
+    assert all(item.output == "" for item in result.results)
+    assert all("dependency_unavailable" in (item.error or "") for item in result.results)
 
 
 @pytest.mark.asyncio

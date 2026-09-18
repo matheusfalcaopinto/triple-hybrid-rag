@@ -149,7 +149,9 @@ async def test_thr_graph_neighbors_caps_nodes_edges_and_reports_truncation() -> 
             "edges": [{"id": "e1"}, {"id": "e2"}, {"id": "e3"}],
         }
 
-    adapter = MCPReadOnlyAdapter(config=_small_config(), graph_reader=graph_reader)
+    adapter = MCPReadOnlyAdapter(
+        config=_small_config(graph_enabled=True), graph_reader=graph_reader
+    )
 
     payload = await adapter.thr_graph_neighbors(
         {"tenant_id": "tenant-a", "entity_id": "entity-a", "depth": 99, "max_nodes": 99},
@@ -184,7 +186,7 @@ async def test_thr_graph_neighbors_defaults_to_canonical_neighborhood_seam() -> 
             ]
         }
     )
-    adapter = MCPReadOnlyAdapter(config=_small_config(), pool=pool)
+    adapter = MCPReadOnlyAdapter(config=_small_config(graph_enabled=True), pool=pool)
 
     payload = await adapter.thr_graph_neighbors(
         {"tenant_id": "tenant-a", "entity_id": "entity-a", "depth": 1}, _claims()
@@ -467,7 +469,7 @@ def _result(text: str, *, channel: SearchChannel) -> SearchResult:
     )
 
 
-def _small_config() -> RAGConfig:
+def _small_config(*, graph_enabled: bool = False) -> RAGConfig:
     return RAGConfig(
         default_tenant_id="tenant-a",
         rag_mcp_max_top_k=2,
@@ -480,7 +482,7 @@ def _small_config() -> RAGConfig:
         rag_mcp_max_response_bytes=10_000,
         rag_lexical_enabled=False,
         rag_semantic_enabled=False,
-        rag_graph_enabled=False,
+        rag_graph_enabled=graph_enabled,
     )
 
 

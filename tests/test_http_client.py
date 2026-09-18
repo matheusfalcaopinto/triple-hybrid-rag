@@ -12,7 +12,9 @@ import pytest
 
 
 def _load_http_client_module() -> ModuleType:
-    module_path = Path(__file__).parents[1] / "src" / "triple_hybrid_rag" / "core" / "http_client.py"
+    module_path = (
+        Path(__file__).parents[1] / "src" / "triple_hybrid_rag" / "core" / "http_client.py"
+    )
     spec = importlib.util.spec_from_file_location("test_http_client_module", module_path)
     assert spec is not None
     assert spec.loader is not None
@@ -101,12 +103,30 @@ def test_error_taxonomy_classifies_fatal_retryable_and_degraded() -> None:
     taxonomy = ErrorTaxonomy()
     request = httpx.Request("POST", "https://provider.example/v1/embeddings")
 
-    assert taxonomy.classify_response(httpx.Response(429, request=request)).error_class == ErrorClass.RETRYABLE
-    assert taxonomy.classify_response(httpx.Response(503, request=request)).error_class == ErrorClass.RETRYABLE
-    assert taxonomy.classify_exception(httpx.TimeoutException("slow")).error_class == ErrorClass.RETRYABLE
-    assert taxonomy.classify_response(httpx.Response(401, request=request)).error_class == ErrorClass.FATAL
-    assert taxonomy.classify_response(httpx.Response(403, request=request)).error_class == ErrorClass.FATAL
-    assert taxonomy.classify_response(httpx.Response(404, request=request)).error_class == ErrorClass.FATAL
+    assert (
+        taxonomy.classify_response(httpx.Response(429, request=request)).error_class
+        == ErrorClass.RETRYABLE
+    )
+    assert (
+        taxonomy.classify_response(httpx.Response(503, request=request)).error_class
+        == ErrorClass.RETRYABLE
+    )
+    assert (
+        taxonomy.classify_exception(httpx.TimeoutException("slow")).error_class
+        == ErrorClass.RETRYABLE
+    )
+    assert (
+        taxonomy.classify_response(httpx.Response(401, request=request)).error_class
+        == ErrorClass.FATAL
+    )
+    assert (
+        taxonomy.classify_response(httpx.Response(403, request=request)).error_class
+        == ErrorClass.FATAL
+    )
+    assert (
+        taxonomy.classify_response(httpx.Response(404, request=request)).error_class
+        == ErrorClass.FATAL
+    )
     degraded = taxonomy.classify_response(
         httpx.Response(200, request=request),
         expected_items=3,

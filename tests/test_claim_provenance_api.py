@@ -4,12 +4,13 @@ import importlib.util
 import json
 import sys
 import uuid
-from contextlib import AbstractAsyncContextManager
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from types import ModuleType
 from typing import Any, cast
 
+import pytest
 from fastapi.testclient import TestClient
 
 from triple_hybrid_rag.config import RAGConfig
@@ -24,6 +25,7 @@ CLAIM_ID = "claim_v1:sha256:test"
 FACT_ID = "candidate-1"
 DOCUMENT_ID = uuid.UUID("00000000-0000-0000-0000-000000000101")
 CHUNK_ID = uuid.UUID("00000000-0000-0000-0000-000000000201")
+OCCURRENCE_ID = uuid.UUID("00000000-0000-0000-0000-000000000301")
 
 
 class _FakeEncoding:
@@ -53,6 +55,7 @@ def _load_dashboard_main() -> ModuleType:
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
+    module.app.state.allow_header_auth_fallback = True
     return module
 
 
@@ -66,6 +69,7 @@ def _claim_row(claim_id: str = CLAIM_ID, tenant_id: str = "tenant-a") -> dict[st
         "source_document_id": DOCUMENT_ID,
         "source_chunk_id": CHUNK_ID,
         "source_span_id": "ev-1",
+        "occurrence_id": str(OCCURRENCE_ID),
         "evidence_ids": ["ev-1"],
         "source_checksum": "checksum-1",
         "extractor_id": "entity-relation-extractor",
@@ -91,6 +95,8 @@ def _candidate_row() -> dict[str, Any]:
         "fact_id": FACT_ID,
         "tenant_id": "tenant-a",
         "document_id": DOCUMENT_ID,
+        "chunk_id": CHUNK_ID,
+        "occurrence_id": OCCURRENCE_ID,
         "owner_id": FACT_ID,
         "fact_text": "Acme RELATED_TO Project Atlas",
         "subject": "Acme",
@@ -122,6 +128,7 @@ class FakeTransaction(AbstractAsyncContextManager[None]):
 
 class FakeConnection:
     def __init__(self) -> None:
+        self.runtime_config_tenants: list[str] = []
         self.claims: dict[str, dict[str, Any]] = {CLAIM_ID: _claim_row()}
         self.candidate_rows: dict[str, dict[str, Any]] = {FACT_ID: _candidate_row()}
         self.claim_links: dict[str, dict[str, Any]] = {
@@ -145,6 +152,7 @@ class FakeConnection:
                 "owner_id": FACT_ID,
                 "document_id": DOCUMENT_ID,
                 "chunk_id": CHUNK_ID,
+                "occurrence_id": OCCURRENCE_ID,
                 "page_start": 1,
                 "page_end": 1,
                 "char_start": 0,
@@ -162,9 +170,17 @@ class FakeConnection:
     def transaction(self) -> FakeTransaction:
         return FakeTransaction()
 
+    async def execute(self, sql: str, *args: Any) -> str:
+        assert sql == "SELECT set_config('app.tenant_id', $1, $2)"
+        assert args[1] is True
+        return "SELECT 1"
+
     async def fetch(self, *args: Any) -> list[dict[str, Any]]:
         sql = str(args[0]).lower()
         tenant_id = args[1]
+        if "from rag_runtime_config_overrides" in sql:
+            self.runtime_config_tenants.append(tenant_id)
+            return []
         if "from rag_evidence_links" in sql:
             evidence_ids = set(args[2])
             return [
@@ -177,7 +193,8 @@ class FakeConnection:
             rows = []
             for link in self.claim_links.values():
                 if link["tenant_id"] == tenant_id and link["owner_id"] in owner_ids:
-                    rows.append({**self.claims[link["claim_id"]], "owner_id": link["owner_id"]})
+                    public_id = link.get("public_claim_id", link["claim_id"])
+                    rows.append({**self.claims[public_id], "owner_id": link["owner_id"]})
             return rows
         if "from rag_claims" in sql:
             return [row for row in self.claims.values() if row["tenant_id"] == tenant_id]
@@ -188,6 +205,12 @@ class FakeConnection:
     async def fetchrow(self, *args: Any) -> dict[str, Any] | None:
         sql = str(args[0]).lower()
         tenant_id = args[1]
+        if "from rag_chunk_occurrences" in sql:
+            return (
+                {"exists": 1}
+                if tuple(args[1:]) == ("tenant-a", OCCURRENCE_ID, DOCUMENT_ID, CHUNK_ID)
+                else None
+            )
         if "insert into rag_claim_links" in sql:
             link = {
                 "link_id": args[1],
@@ -195,6 +218,7 @@ class FakeConnection:
                 "owner_type": args[3],
                 "owner_id": args[4],
                 "claim_id": args[5],
+                "public_claim_id": args[9],
                 "link_type": args[6],
                 "weight": args[7],
                 "metadata": json.loads(args[8]),
@@ -211,6 +235,7 @@ class FakeConnection:
                     "evidence_ids": args[8],
                     "review_status": args[18],
                     "metadata": json.loads(args[21]),
+                    "occurrence_id": args[22],
                 }
             )
             self.claims[row["claim_id"]] = row
@@ -219,12 +244,12 @@ class FakeConnection:
             claim_id = args[2] if len(args) > 2 else None
             if claim_id is None:
                 return None
-            row = self.claims.get(claim_id)
-            return row if row and row["tenant_id"] == tenant_id else None
+            found_claim = self.claims.get(claim_id)
+            return found_claim if found_claim and found_claim["tenant_id"] == tenant_id else None
         if "from rag_candidate_facts" in sql:
             fact_id = args[2]
-            row = self.candidate_rows.get(fact_id)
-            return row if row and row["tenant_id"] == tenant_id else None
+            found_fact = self.candidate_rows.get(fact_id)
+            return found_fact if found_fact and found_fact["tenant_id"] == tenant_id else None
         return None
 
 
@@ -248,7 +273,7 @@ class FakePool:
 
 
 def _configure_app(monkeypatch: Any, main_module: Any, pool: FakePool) -> None:
-    config = RAGConfig(default_tenant_id="default")
+    config = RAGConfig(_env_file=None, rag_config_toml_path="", default_tenant_id="default")
     monkeypatch.setattr(main_module, "get_settings", lambda: config)
     main_module._policy_service = TenantPolicyService(
         config=config, tenant_configs={"default": {}, "tenant-a": {}}
@@ -292,12 +317,112 @@ def test_claim_api_put_get_list_link_and_candidate_detail(monkeypatch: Any) -> N
 
     assert put.status_code == 200
     assert got.json()["claim"]["claim_id"] == CLAIM_ID
+    assert put.json()["claim"]["occurrence_id"] == str(OCCURRENCE_ID)
+    assert got.json()["claim"]["occurrence_id"] == str(OCCURRENCE_ID)
+    assert got.json()["claim"]["evidence"][0]["occurrence_id"] == str(OCCURRENCE_ID)
+    assert got.json()["claim"]["citations"][0]["occurrence_id"] == str(OCCURRENCE_ID)
     assert listed.json()["claims"][0]["tenant_id"] == "tenant-a"
     assert linked.json()["claim_link"]["owner_type"] == "candidate_fact"
+    assert candidate.status_code == 200, candidate.text
+    assert pool.connection.runtime_config_tenants == ["tenant-a"]
     candidate_fact = candidate.json()["candidate_fact"]
     assert candidate_fact["claim_ids"] == [CLAIM_ID]
+    assert candidate_fact["occurrence_id"] == str(OCCURRENCE_ID)
     assert candidate_fact["claims"][0]["claim_id"] == CLAIM_ID
     assert candidate_fact["metadata"]["evidence_ids"] == ["ev-1"]
+
+
+def test_claim_api_rejects_unproven_occurrence_without_modifying_claim(monkeypatch: Any) -> None:
+    main = _load_dashboard_main()
+    pool = FakePool()
+    _configure_app(monkeypatch, main, pool)
+    client = TestClient(main.app)
+    try:
+        response = client.put(
+            f"/v1/provenance/claims/{CLAIM_ID}",
+            json={
+                "claim_text": "must not be stored",
+                "source_document_id": str(DOCUMENT_ID),
+                "source_chunk_id": str(CHUNK_ID),
+                "occurrence_id": str(uuid.uuid4()),
+            },
+            headers=TENANT_HEADERS,
+        )
+        assert response.status_code == 422
+        current = client.get(f"/v1/provenance/claims/{CLAIM_ID}", headers=TENANT_HEADERS)
+        assert current.json()["claim"]["claim_text"] == "Acme supports Project Atlas."
+    finally:
+        _clear_app(main)
+
+
+@pytest.mark.parametrize(
+    "table", ["rag_claim_links", "rag_evidence_links", "rag_runtime_config_overrides"]
+)
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/v1/ingestion/review/candidate-facts",
+        f"/v1/ingestion/review/candidate-facts/{FACT_ID}",
+        "/v1/review/queue",
+    ],
+)
+def test_review_reports_unavailable_provenance_instead_of_empty_results(
+    monkeypatch: Any, table: str, path: str
+) -> None:
+    main = _load_dashboard_main()
+    pool = FakePool()
+    original_fetch = pool.connection.fetch
+
+    async def unavailable(*args: Any) -> list[dict[str, Any]]:
+        if f"from {table}" in str(args[0]).lower():
+            raise RuntimeError("synthetic repository failure")
+        return await original_fetch(*args)
+
+    monkeypatch.setattr(pool.connection, "fetch", unavailable)
+    _configure_app(monkeypatch, main, pool)
+    try:
+        response = TestClient(main.app).get(path, headers=TENANT_HEADERS)
+        assert response.status_code == 503, response.text
+        assert "synthetic repository failure" not in response.text
+    finally:
+        _clear_app(main)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/v1/ingestion/review/candidate-facts",
+        f"/v1/ingestion/review/candidate-facts/{FACT_ID}",
+        "/v1/review/queue",
+    ],
+)
+def test_review_does_not_hold_connection_while_loading_runtime_config(
+    monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    main = _load_dashboard_main()
+    pool = FakePool()
+    acquired = False
+
+    @asynccontextmanager
+    async def acquire():
+        nonlocal acquired
+        if acquired:
+            raise RuntimeError("nested pool acquisition would exhaust a bounded pool")
+        acquired = True
+        try:
+            yield pool.connection
+        finally:
+            acquired = False
+
+    monkeypatch.setattr(pool, "acquire", acquire)
+    _configure_app(monkeypatch, main, pool)
+    try:
+        response = TestClient(main.app).get(path, headers=TENANT_HEADERS)
+        assert response.status_code == 200, response.text
+        assert pool.connection.runtime_config_tenants == ["tenant-a"]
+        assert acquired is False
+    finally:
+        _clear_app(main)
 
 
 def test_claim_detail_hydrates_evidence_and_declares_explicit_no_evidence_state(

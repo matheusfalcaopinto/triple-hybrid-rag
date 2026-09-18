@@ -213,14 +213,16 @@ def _configure_app(monkeypatch: Any, main: Any, repository: FakeOntologyReposito
         config=config, tenant_configs={"default": {}, "tenant-a": {}, "tenant-b": {}}
     )
     main.app.dependency_overrides[main.get_db_pool] = lambda: object()
+    main.app.state.allow_header_auth_fallback = True
 
 
 def _clear_app(main: Any) -> None:
     main.app.dependency_overrides.clear()
     cast(Any, main)._policy_service = None
+    main.app.state.allow_header_auth_fallback = False
 
 
-def test_dashboard_schema_bootstraps_ontology_suggestions_table() -> None:
+def test_dashboard_schema_hook_does_not_bootstrap_ontology_suggestions_table() -> None:
     main = _load_dashboard_main()
     pool = FakePool()
 
@@ -228,16 +230,7 @@ def test_dashboard_schema_bootstraps_ontology_suggestions_table() -> None:
 
     asyncio.run(main._ensure_dashboard_schema(pool))
 
-    schema_calls = "\n".join(str(call[0]).lower() for call in pool.connection.execute_calls)
-
-    assert "create table if not exists rag_ontology_suggestions" in schema_calls
-    assert "rag_ontology_suggestions_label_uq" in schema_calls
-    assert "rag_ontology_suggestions_status_idx" in schema_calls
-    assert "alter table rag_ontology_suggestions enable row level security" in schema_calls
-    assert "alter table rag_ontology_suggestions force row level security" in schema_calls
-    assert "do $$" in schema_calls
-    assert "pg_policies" in schema_calls
-    assert "create policy rag_ontology_suggestions_tenant_isolation" in schema_calls
+    assert pool.connection.execute_calls == []
 
 
 def test_ontology_suggestion_review_and_labels_are_tenant_scoped(monkeypatch: Any) -> None:
