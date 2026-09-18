@@ -1,0 +1,16 @@
+[1/5] Build wheel into isolated artifact dir
+Building wheel...
+Successfully built .sisyphus/evidence/wheel-final-20260908/dist/triple_hybrid_rag-1.0.0-py3-none-any.whl
+[2/5] Verify wheel archive contains declared dashboard/backend runtime modules and packaged resources
+..                                                                       [100%]
+2 passed in 1.79s
+[3/5] Run installed wheel from outside checkout without PYTHONPATH
+/home/matheus/.cache/uv/archive-v0/ckbW-TvuLVjyZ7GbwitSa/lib/python3.12/site-packages/dashboard/backend/main.py:127: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+  from triple_hybrid_rag.api.agent_budget import (  # noqa: E402
+{"code_revision": "5133023f5f12fe5d4c076221358f29c2218283f6bdf6110531c1df378ae820ed", "feature_count": 166, "installed_outside_checkout": true, "migration_count": 13, "module_path": "/home/matheus/.cache/uv/archive-v0/ckbW-TvuLVjyZ7GbwitSa/lib/python3.12/site-packages/triple_hybrid_rag/__init__.py", "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34", "ui_http_status": 200}
+[4/5] Verify console entry points import from installed wheel
+{'thr': 'triple_hybrid_rag.cli:main', 'thr-dashboard': 'triple_hybrid_rag.dev:main', 'thr-mcp': 'triple_hybrid_rag.mcp_server:main'}
+[5/5] Done
+Wheel: /mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/wheel-final-20260908/dist/triple_hybrid_rag-1.0.0-py3-none-any.whl
+Logs: /mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/wheel-final-20260908/logs
+Kept wheel proof artifacts at: /mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/wheel-final-20260908

@@ -1,0 +1,487 @@
+.F.                                                                      [100%]
+=================================== FAILURES ===================================
+____________________ test_installed_dashboard_and_resources ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-matheus/pytest-183/test_installed_dashboard_and_r0')
+
+    def test_installed_dashboard_and_resources(tmp_path):
+        env_values = {name: _required_env(name) for name in _REQUIRED_LIVE_ENV_NAMES}
+        wheel = Path(env_values["THR_WHEEL_TEST_PATH"]).resolve(strict=True)
+        credentials_path = Path(env_values["THR_WHEEL_TEST_CREDENTIALS_PATH"]).resolve(strict=True)
+        env = dict(os.environ)
+        env.pop("PYTHONPATH", None)
+        env.update(
+            DATABASE_URL=env_values["THR_WHEEL_TEST_DATABASE_URL"],
+            RAG_DATABASE_URL=env_values["THR_WHEEL_TEST_DATABASE_URL"],
+            THR_AUTH_DATABASE_URL=env_values["THR_WHEEL_TEST_IDENTITY_DATABASE_URL"],
+            RAG_CONFIG_TOML_PATH=str(tmp_path / "absent.toml"),
+            THR_DASHBOARD_DOCUMENT_STORAGE_DIR=str(tmp_path / "documents"),
+            RAG_MCP_ENABLED="false",
+            THR_WHEEL_TEST_CREDENTIALS_PATH=str(credentials_path),
+            THR_WHEEL_TEST_TENANT_A_DOCUMENT_BEACON=env_values[
+                "THR_WHEEL_TEST_TENANT_A_DOCUMENT_BEACON"
+            ],
+            THR_WHEEL_TEST_TENANT_B_DOCUMENT_BEACON=env_values[
+                "THR_WHEEL_TEST_TENANT_B_DOCUMENT_BEACON"
+            ],
+        )
+        env.setdefault("THR_EXPECTED_CODE_REVISION", code_revision())
+        env.setdefault("THR_EXPECTED_SCHEMA_REVISION", schema_revision())
+        script = r"""
+    import hashlib
+    import json
+    import os
+    import uuid
+    from pathlib import Path
+    
+    import triple_hybrid_rag
+    from starlette.testclient import TestClient
+    from triple_hybrid_rag.agent_skill import read_agent_skill
+    from triple_hybrid_rag.capabilities import feature_completion_records
+    from triple_hybrid_rag.dashboard_server import create_app
+    from triple_hybrid_rag.evaluation import gate_binding
+    from triple_hybrid_rag.evaluation.gate_binding import code_revision, schema_revision
+    from triple_hybrid_rag.migrations import discover_migrations
+    
+    module = str(Path(triple_hybrid_rag.__file__).resolve())
+    assert 'site-packages' in module, module
+    assert read_agent_skill().startswith('---\nname: triple-hybrid-rag\n')
+    credentials = json.loads(Path(os.environ['THR_WHEEL_TEST_CREDENTIALS_PATH']).read_text(encoding='utf-8'))
+    for key in ('email', 'password', 'tenant_a', 'tenant_b', 'user_id'):
+        assert credentials.get(key), f'missing credential fixture key: {key}'
+    tenant_a = credentials['tenant_a']
+    tenant_b = credentials['tenant_b']
+    beacon_a = os.environ['THR_WHEEL_TEST_TENANT_A_DOCUMENT_BEACON']
+    beacon_b = os.environ['THR_WHEEL_TEST_TENANT_B_DOCUMENT_BEACON']
+    assert tenant_a != tenant_b
+    runtime_digests = gate_binding._runtime_file_digests(Path(triple_hybrid_rag.__file__).resolve().parent)
+    assert runtime_digests
+    
+    app = create_app()
+    with TestClient(app) as client:
+        ui = client.get('/')
+        assert ui.status_code == 200 and 'text/html' in ui.headers['content-type']
+        assert client.get('/api/auth/me').status_code == 401
+        htmx_page = client.get(f'/htmx/?tenant_id={tenant_a}')
+        htmx_asset = client.get('/htmx/static/htmx.min.js')
+        search_asset = client.get('/htmx/static/search.js')
+        assert htmx_page.status_code == 200
+        assert 'src="/htmx/static/htmx.min.js"' in htmx_page.text
+        assert 'src="/htmx/static/search.js"' in htmx_page.text
+        assert htmx_asset.status_code == 200
+        assert 'javascript' in htmx_asset.headers.get('content-type', '')
+        assert hashlib.sha256(htmx_asset.content).hexdigest() == 'b3bdcf5c741897a53648b1207fff0469a0d61901429ba1f6e88f98ebd84e669e'
+        assert search_asset.status_code == 200
+        assert 'javascript' in search_asset.headers.get('content-type', '')
+        assert b'htmx:beforeSwap' in search_asset.content
+    
+        login = client.post('/api/auth/login', json={'email': credentials['email'], 'password': credentials['password']})
+        assert login.status_code == 200, login.text
+        login_body = login.json()
+        assert login_body['user']['email'] == credentials['email']
+        tenant_ids = {item['id'] for item in login_body['tenants']}
+        assert {tenant_a, tenant_b}.issubset(tenant_ids)
+    
+        me = client.get('/api/auth/me')
+        assert me.status_code == 200, me.text
+        assert me.json()['email'] == credentials['email']
+    
+        def fetch_document_routes(tenant_id):
+            headers = {'X-Tenant-ID': tenant_id}
+            v1 = client.get('/v1/documents', headers=headers)
+            database = client.get('/api/database/documents?limit=200', headers=headers)
+            assert v1.status_code == 200, v1.text
+            assert database.status_code == 200, database.text
+            v1_documents = v1.json()['documents']
+            database_documents = database.json()['documents']
+            v1_ids = {item['id'] for item in v1_documents}
+            database_ids = {item['id'] for item in database_documents}
+            assert v1_ids == database_ids
+            assert len(v1_documents) == len(database_documents)
+            v1_chunk_counts = {item['id']: item['chunk_count'] for item in v1_documents}
+            database_chunk_counts = {item['id']: item['chunk_count'] for item in database_documents}
+            assert v1_chunk_counts == database_chunk_counts
+            return {'v1': v1_documents, 'database': database_documents, 'ids': v1_ids}
+    
+        docs_a = fetch_document_routes(tenant_a)
+        docs_b = fetch_document_routes(tenant_b)
+        documents_a = docs_a['v1']
+        documents_b = docs_b['v1']
+        assert any(beacon_a in json.dumps(item, sort_keys=True) for item in docs_a['v1']), docs_a
+        assert any(beacon_a in json.dumps(item, sort_keys=True) for item in docs_a['database']), docs_a
+        assert any(beacon_b in json.dumps(item, sort_keys=True) for item in docs_b['v1']), docs_b
+        assert any(beacon_b in json.dumps(item, sort_keys=True) for item in docs_b['database']), docs_b
+        assert not any(item.get('tenant_id') == tenant_a for item in documents_b), documents_b
+        assert not any(beacon_a in json.dumps(item, sort_keys=True) for item in documents_b), documents_b
+        assert not any(item.get('tenant_id') == tenant_b for item in documents_a), documents_a
+        assert docs_a['ids'].isdisjoint(docs_b['ids'])
+    
+        current_before = client.get('/api/session/current')
+        assert current_before.status_code == 200, current_before.text
+        current_before_body = current_before.json()['session']
+        assert current_before_body['metadata']['persistence'] == 'database'
+        selected_b = client.patch('/api/session/current', json={'state': {'current_tenant': tenant_b}})
+        assert selected_b.status_code == 200, selected_b.text
+        assert selected_b.json()['session']['state']['current_tenant'] == tenant_b
+        current_after = client.get('/api/session/current')
+        assert current_after.status_code == 200, current_after.text
+        assert current_after.json()['session']['state']['current_tenant'] == tenant_b
+        unowned = client.patch(
+            '/api/session/current',
+            json={'state': {'current_tenant': f'unowned-{uuid.uuid4().hex}'}},
+        )
+        assert unowned.status_code == 403, unowned.text
+    
+        session_id = f"wheel-live-{uuid.uuid4().hex}"
+        session_payload = {
+            'session_id': session_id,
+            'tenant_id': tenant_a,
+            'subject_id': credentials['email'],
+            'state': {'proof': 'installed-wheel-real-pg'},
+            'metadata': {'source': 'tests/test_installed_wheel_live.py'},
+        }
+        created = client.post('/api/sessions', json=session_payload, headers={'X-Tenant-ID': tenant_a})
+        assert created.status_code == 201, created.text
+        created_session = created.json()['session']
+        assert created_session['tenant_id'] == tenant_a
+        assert created_session['metadata']['persistence'] == 'database'
+        assert created_session['metadata']['persistence_degraded'] is False
+        fetched_a = client.get(f'/api/sessions/{session_id}', headers={'X-Tenant-ID': tenant_a})
+        assert fetched_a.status_code == 200, fetched_a.text
+        assert fetched_a.json()['session']['state']['proof'] == 'installed-wheel-real-pg'
+        fetched_b = client.get(f'/api/sessions/{session_id}', headers={'X-Tenant-ID': tenant_b})
+        assert fetched_b.status_code == 404, fetched_b.text
+    
+        current_cookie = client.cookies.get('thr_session_id')
+        assert current_cookie
+        logout = client.post('/api/auth/logout')
+        assert logout.status_code == 200, logout.text
+        assert logout.json() == {'status': 'logged_out'}
+        revoked_cookie_headers = {'Cookie': f'thr_session_id={current_cookie}'}
+        me_after_logout = client.get('/api/auth/me', headers=revoked_cookie_headers)
+        current_after_logout = client.get('/api/session/current', headers=revoked_cookie_headers)
+        assert me_after_logout.status_code == 401, me_after_logout.text
+        assert current_after_logout.status_code == 401, current_after_logout.text
+    
+    schema_fp = schema_revision()
+    code_fp = code_revision()
+    assert len(schema_fp) == 64
+    assert len(code_fp) == 64
+    assert schema_fp == os.environ['THR_EXPECTED_SCHEMA_REVISION']
+    assert code_fp == os.environ['THR_EXPECTED_CODE_REVISION']
+    print(json.dumps({'installed_outside_checkout': True, 'migration_count': len(discover_migrations()),
+                      'feature_count': len(feature_completion_records()), 'ui_http_status': ui.status_code,
+                      'authenticated_tenant_count': len(tenant_ids), 'tenant_a_document_count': len(documents_a),
+                      'tenant_b_document_count': len(documents_b), 'session_persistence': created_session['metadata']['persistence'],
+                      'logout_status': logout.status_code, 'revoked_me_status': me_after_logout.status_code,
+                      'revoked_current_status': current_after_logout.status_code,
+                      'htmx_sha256': hashlib.sha256(htmx_asset.content).hexdigest(),
+                      'search_asset_bytes': len(search_asset.content), 'runtime_digest_count': len(runtime_digests),
+                      'schema_revision': schema_fp, 'code_revision': code_fp}))
+    """
+        result = _run_installed_python(wheel=wheel, script=script, cwd=tmp_path, env=env)
+>       assert result.returncode == 0, _redact_output(result.stderr + "\n" + result.stdout)
+E       AssertionError: WARN `--no-project` was provided, but no project was found
+E         Installed 65 packages in 38ms
+E         /mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/dashboard/backend/main.py:130: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+E           from triple_hybrid_rag.api.agent_budget import (  # noqa: E402
+E           + Exception Group Traceback (most recent call last):
+E           |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/_utils.py", line 85, in create_collapsing_task_group
+E           |     async with anyio.create_task_group() as tg:
+E           |                ^^^^^^^^^^^^^^^^^^^^^^^^^
+E           |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 847, in __aexit__
+E           |     raise BaseExceptionGroup(
+E           | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+E           +-+---------------- 1 ----------------
+E             | Traceback (most recent call last):
+E             |   File "<string>", line 36, in <module>
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/testclient.py", line 483, in get
+E             |     return super().get(
+E             |            ^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/httpx2/_client.py", line 1113, in get
+E             |     return self.request(
+E             |            ^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/testclient.py", line 455, in request
+E             |     return super().request(
+E             |            ^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/httpx2/_client.py", line 797, in request
+E             |     return self.send(request, auth=auth, follow_redirects=follow_redirects)
+E             |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/httpx2/_client.py", line 980, in send
+E             |     response = self._send_handling_auth(
+E             |                ^^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/httpx2/_client.py", line 1008, in _send_handling_auth
+E             |     response = self._send_handling_redirects(
+E             |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/httpx2/_client.py", line 1043, in _send_handling_redirects
+E             |     response = self._send_single_request(request)
+E             |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/httpx2/_client.py", line 1076, in _send_single_request
+E             |     response = transport.handle_request(request)
+E             |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/testclient.py", line 354, in handle_request
+E             |     raise exc
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/testclient.py", line 351, in handle_request
+E             |     portal.call(self.app, scope, receive, send)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/anyio/from_thread.py", line 340, in call
+E             |     return cast(T_Retval, self.start_task_soon(func, *args).result())
+E             |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+E             |     return self.__get_result()
+E             |            ^^^^^^^^^^^^^^^^^^^
+E             |   File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+E             |     raise self._exception
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/anyio/from_thread.py", line 265, in _call_func
+E             |     retval = await retval_or_awaitable
+E             |              ^^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/applications.py", line 1163, in __call__
+E             |     await super().__call__(scope, receive, send)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/applications.py", line 96, in __call__
+E             |     await self.middleware_stack(scope, receive, send)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/errors.py", line 186, in __call__
+E             |     raise exc
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+E             |     await self.app(scope, receive, _send)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+E             |     response = await self.dispatch_func(request, call_next)
+E             |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/dashboard/backend/main.py", line 410, in dashboard_contract_middleware
+E             |     response = await call_next(request)
+E             |                ^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+E             |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+E             |     await self.app(scope, receive_or_disconnect, send_no_error)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+E             |     response = await self.dispatch_func(request, call_next)
+E             |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/dashboard/backend/main.py", line 342, in dashboard_rate_limit_middleware
+E             |     return await call_next(request)
+E             |            ^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+E             |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+E             |     await self.app(scope, receive_or_disconnect, send_no_error)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+E             |     response = await self.dispatch_func(request, call_next)
+E             |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/triple_hybrid_rag/prometheus_metrics.py", line 311, in _count_requests
+E             |     response = cast(Response, await call_next(request))
+E             |                               ^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+E             |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+E             |     await self.app(scope, receive_or_disconnect, send_no_error)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/cors.py", line 88, in __call__
+E             |     await self.app(scope, receive, send)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+E             |     await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+E             |     raise exc
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+E             |     await app(scope, receive, sender)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+E             |     await self.app(scope, receive, send)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/routing.py", line 670, in __call__
+E             |     await self.middleware_stack(scope, receive, send)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 2734, in app
+E             |     await route.handle(scope, receive, send)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 1780, in handle
+E             |     await self.original_router.handle(scope, receive, send)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 2789, in handle
+E             |     await included_router._handle_selected(scope, receive, send)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 1800, in _handle_selected
+E             |     await original_route.handle(scope, receive, send)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 1279, in handle
+E             |     await app(scope, receive, send)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 158, in app
+E             |     await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+E             |     raise exc
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+E             |     await app(scope, receive, sender)
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 144, in app
+E             |     response = await f(request)
+E             |                ^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 706, in app
+E             |     raw_response = await run_endpoint_function(
+E             |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 352, in run_endpoint_function
+E             |     return await dependant.call(**values)
+E             |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/dashboard/htmx/routes.py", line 167, in search_page
+E             |     return templates.TemplateResponse(
+E             |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/templating.py", line 148, in TemplateResponse
+E             |     template = self.get_template(name)
+E             |                ^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/templating.py", line 115, in get_template
+E             |     return self.env.get_template(name)
+E             |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/jinja2/environment.py", line 1016, in get_template
+E             |     return self._load_template(name, globals)
+E             |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/jinja2/environment.py", line 964, in _load_template
+E             |     template = self.cache.get(cache_key)
+E             |                ^^^^^^^^^^^^^^^^^^^^^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/jinja2/utils.py", line 477, in get
+E             |     return self[key]
+E             |            ~~~~^^^^^
+E             |   File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/jinja2/utils.py", line 515, in __getitem__
+E             |     rv = self._mapping[key]
+E             |          ~~~~~~~~~~~~~^^^^^
+E             | TypeError: unhashable type: 'dict'
+E             +------------------------------------
+E         
+E         The above exception was the direct cause of the following exception:
+E         
+E         Traceback (most recent call last):
+E           File "<string>", line 36, in <module>
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/testclient.py", line 483, in get
+E             return super().get(
+E                    ^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/httpx2/_client.py", line 1113, in get
+E             return self.request(
+E                    ^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/testclient.py", line 455, in request
+E             return super().request(
+E                    ^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/httpx2/_client.py", line 797, in request
+E             return self.send(request, auth=auth, follow_redirects=follow_redirects)
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/httpx2/_client.py", line 980, in send
+E             response = self._send_handling_auth(
+E                        ^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/httpx2/_client.py", line 1008, in _send_handling_auth
+E             response = self._send_handling_redirects(
+E                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/httpx2/_client.py", line 1043, in _send_handling_redirects
+E             response = self._send_single_request(request)
+E                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/httpx2/_client.py", line 1076, in _send_single_request
+E             response = transport.handle_request(request)
+E                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/testclient.py", line 354, in handle_request
+E             raise exc
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/testclient.py", line 351, in handle_request
+E             portal.call(self.app, scope, receive, send)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/anyio/from_thread.py", line 340, in call
+E             return cast(T_Retval, self.start_task_soon(func, *args).result())
+E                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+E             return self.__get_result()
+E                    ^^^^^^^^^^^^^^^^^^^
+E           File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+E             raise self._exception
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/anyio/from_thread.py", line 265, in _call_func
+E             retval = await retval_or_awaitable
+E                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/applications.py", line 1163, in __call__
+E             await super().__call__(scope, receive, send)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/applications.py", line 96, in __call__
+E             await self.middleware_stack(scope, receive, send)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/errors.py", line 186, in __call__
+E             raise exc
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+E             await self.app(scope, receive, _send)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+E             response = await self.dispatch_func(request, call_next)
+E                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/dashboard/backend/main.py", line 410, in dashboard_contract_middleware
+E             response = await call_next(request)
+E                        ^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+E             raise app_exc from app_exc.__cause__ or app_exc.__context__
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+E             await self.app(scope, receive_or_disconnect, send_no_error)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+E             response = await self.dispatch_func(request, call_next)
+E                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/dashboard/backend/main.py", line 342, in dashboard_rate_limit_middleware
+E             return await call_next(request)
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+E             raise app_exc from app_exc.__cause__ or app_exc.__context__
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+E             await self.app(scope, receive_or_disconnect, send_no_error)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+E             response = await self.dispatch_func(request, call_next)
+E                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/triple_hybrid_rag/prometheus_metrics.py", line 311, in _count_requests
+E             response = cast(Response, await call_next(request))
+E                                       ^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+E             raise app_exc from app_exc.__cause__ or app_exc.__context__
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+E             await self.app(scope, receive_or_disconnect, send_no_error)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/cors.py", line 88, in __call__
+E             await self.app(scope, receive, send)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+E             await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+E             raise exc
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+E             await app(scope, receive, sender)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+E             await self.app(scope, receive, send)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/routing.py", line 670, in __call__
+E             await self.middleware_stack(scope, receive, send)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 2734, in app
+E             await route.handle(scope, receive, send)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 1780, in handle
+E             await self.original_router.handle(scope, receive, send)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 2789, in handle
+E             await included_router._handle_selected(scope, receive, send)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 1800, in _handle_selected
+E             await original_route.handle(scope, receive, send)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 1279, in handle
+E             await app(scope, receive, send)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 158, in app
+E             await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+E             raise exc
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+E             await app(scope, receive, sender)
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 144, in app
+E             response = await f(request)
+E                        ^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 706, in app
+E             raw_response = await run_endpoint_function(
+E                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/fastapi/routing.py", line 352, in run_endpoint_function
+E             return await dependant.call(**values)
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/dashboard/htmx/routes.py", line 167, in search_page
+E             return templates.TemplateResponse(
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/templating.py", line 148, in TemplateResponse
+E             template = self.get_template(name)
+E                        ^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/starlette/templating.py", line 115, in get_template
+E             return self.env.get_template(name)
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/jinja2/environment.py", line 1016, in get_template
+E             return self._load_template(name, globals)
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/jinja2/environment.py", line 964, in _load_template
+E             template = self.cache.get(cache_key)
+E                        ^^^^^^^^^^^^^^^^^^^^^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/jinja2/utils.py", line 477, in get
+E             return self[key]
+E                    ~~~~^^^^^
+E           File "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache/archive-v0/AbNWSLtQJs8u25x2G93zQ/lib/python3.12/site-packages/jinja2/utils.py", line 515, in __getitem__
+E             rv = self._mapping[key]
+E                  ~~~~~~~~~~~~~^^^^^
+E         TypeError: unhashable type: 'dict'
+E         
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['uv', 'run', '--no-project', '--isolated', '--python', '3.12', '--with', '/mnt/nvme1tb/repos/tr...515, in __getitem__\n    rv = self._mapping[key]\n         ~~~~~~~~~~~~~^^^^^\nTypeError: unhashable type: \'dict\'\n').returncode
+
+tests/test_installed_wheel_live.py:267: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_installed_wheel_live.py::test_wheel_contains_top_level_dashboard_backend_runtime_modules
+PASSED tests/test_installed_wheel_live.py::test_installed_dashboard_invalid_database_url_fails_public_api_checks
+FAILED tests/test_installed_wheel_live.py::test_installed_dashboard_and_resources
+1 failed, 2 passed in 6.29s

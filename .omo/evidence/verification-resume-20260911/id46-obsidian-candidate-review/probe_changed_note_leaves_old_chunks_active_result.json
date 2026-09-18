@@ -1,0 +1,30 @@
+{
+  "child_count": 2,
+  "children": [
+    {
+      "id": "945f4172-092d-445b-bba7-4b79574b40eb",
+      "is_old_child": true,
+      "source_hash": "6d4cac53922c76daf581da6033c6d5f4bcb5cfeb67b6cdc0e8a1aa78f5c9fc4c",
+      "stale": false,
+      "text": "# Alpha\nold body"
+    },
+    {
+      "id": "e37f6939-80e2-4cd6-b072-fc9a52ef09a1",
+      "is_old_child": false,
+      "source_hash": "6a5657a236d5ae63608198372f9a0fe1121b5c1551adcaca36487c1bf821a340",
+      "stale": false,
+      "text": "# Alpha\nnew body"
+    }
+  ],
+  "old_children_still_active": [
+    {
+      "id": "945f4172-092d-445b-bba7-4b79574b40eb",
+      "is_old_child": true,
+      "source_hash": "6d4cac53922c76daf581da6033c6d5f4bcb5cfeb67b6cdc0e8a1aa78f5c9fc4c",
+      "stale": false,
+      "text": "# Alpha\nold body"
+    }
+  ],
+  "scenario": "same note changed source hash, same manifest path",
+  "verdict": "old_chunks_active"
+}

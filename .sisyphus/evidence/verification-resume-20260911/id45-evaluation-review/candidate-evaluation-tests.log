@@ -1,0 +1,126 @@
+FFFFFs.....                                                              [100%]
+=================================== FAILURES ===================================
+_ test_context_rejects_unlisted_fixture_tenant_and_missing_restart_for_promotion _
+
+    def test_context_rejects_unlisted_fixture_tenant_and_missing_restart_for_promotion():
+>       module = _load_module()
+                 ^^^^^^^^^^^^^^
+
+tests/test_graph_write_runtime_eval.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_graph_write_runtime_eval.py:24: in _load_module
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7e1612cfc920>
+path = '/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/graph_write_runtime.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/graph_write_runtime.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+______ test_bootstrap_guard_rejects_disabled_flag_before_touching_storage ______
+
+    def test_bootstrap_guard_rejects_disabled_flag_before_touching_storage():
+>       module = _load_module()
+                 ^^^^^^^^^^^^^^
+
+tests/test_graph_write_runtime_eval.py:126: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_graph_write_runtime_eval.py:24: in _load_module
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7e1612d0f5c0>
+path = '/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/graph_write_runtime.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/graph_write_runtime.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+_____ test_bootstrap_guard_allows_only_fixture_tenants_and_checks_storage ______
+
+    def test_bootstrap_guard_allows_only_fixture_tenants_and_checks_storage():
+>       module = _load_module()
+                 ^^^^^^^^^^^^^^
+
+tests/test_graph_write_runtime_eval.py:139: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_graph_write_runtime_eval.py:24: in _load_module
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7e1612d15b80>
+path = '/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/graph_write_runtime.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/graph_write_runtime.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+_ test_run_graph_write_eval_composes_required_contract_without_metrics_callback _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e1612d16930>
+
+    def test_run_graph_write_eval_composes_required_contract_without_metrics_callback(monkeypatch):
+>       module = _load_module()
+                 ^^^^^^^^^^^^^^
+
+tests/test_graph_write_runtime_eval.py:161: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_graph_write_runtime_eval.py:24: in _load_module
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7e1612d168d0>
+path = '/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/graph_write_runtime.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/graph_write_runtime.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+____ test_metric_pass_rejects_retrieval_substitution_and_non_integer_counts ____
+
+    def test_metric_pass_rejects_retrieval_substitution_and_non_integer_counts():
+>       module = _load_module()
+                 ^^^^^^^^^^^^^^
+
+tests/test_graph_write_runtime_eval.py:236: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_graph_write_runtime_eval.py:24: in _load_module
+    spec.loader.exec_module(module)
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7e1612d17f20>
+path = '/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/graph_write_runtime.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/graph_write_runtime.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+=========================== short test summary info ============================
+FAILED tests/test_graph_write_runtime_eval.py::test_context_rejects_unlisted_fixture_tenant_and_missing_restart_for_promotion
+FAILED tests/test_graph_write_runtime_eval.py::test_bootstrap_guard_rejects_disabled_flag_before_touching_storage
+FAILED tests/test_graph_write_runtime_eval.py::test_bootstrap_guard_allows_only_fixture_tenants_and_checks_storage
+FAILED tests/test_graph_write_runtime_eval.py::test_run_graph_write_eval_composes_required_contract_without_metrics_callback
+FAILED tests/test_graph_write_runtime_eval.py::test_metric_pass_rejects_retrieval_substitution_and_non_integer_counts
+5 failed, 5 passed, 1 skipped in 0.94s

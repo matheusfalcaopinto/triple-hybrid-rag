@@ -1,0 +1,10 @@
+{
+  "created_at_utc": "2026-09-11T21:53:19Z",
+  "current_authoritative_summary": ".sisyphus/evidence/verification-resume-20260911/durable-queue-concurrency/durable-queue-native-pg-concurrency-summary.json",
+  "current_authoritative_summary_sha256": "623e844bb51284f8ccd062f948ea0e0649222c0c5b1f17e2850e9ec8ea9b5789",
+  "native_pg_result": ".sisyphus/evidence/verification-resume-20260911/durable-queue-concurrency/native_pg_queue_race_and_lock_candidate_result.json",
+  "native_pg_result_sha256": "e60090e054f226acea7fcfeb62acbc154c523805f312263c03b8caf9013f53a2",
+  "previous_sha256": "3d77c52d8273151df87680345ae044f276c3b15a776c2a7154881c89767e8f49",
+  "retracted_claim": "The prior repro_enqueue_apply_lock_insufficient artifact is not valid proof against a candidate that locks before sequence allocation/INSERT.",
+  "verdict": "SUPERSEDED_RETRACTED_PARTIAL"
+}

@@ -1,0 +1,34 @@
+{
+  "acceptance": {
+    "accepted": false,
+    "blockers": [
+      "acceptance_not_supplied"
+    ],
+    "evidence": {},
+    "validation_state": "pending"
+  },
+  "acceptance_requirements": {
+    "dependencies": [],
+    "metric_requirements": {},
+    "runtime_flags": [],
+    "sources": [],
+    "storage_tables": []
+  },
+  "capability_id": "pluggable_strategy_pattern",
+  "config_flag": null,
+  "declared_interfaces": [
+    "library"
+  ],
+  "dependencies": [],
+  "evaluation_gate": null,
+  "feature_id": 161,
+  "flag": null,
+  "runtime_dependencies": [],
+  "runtime_flags": [],
+  "storage_impact": {
+    "sources": [],
+    "tables": [],
+    "yes": false
+  },
+  "validation_state": "pending"
+}

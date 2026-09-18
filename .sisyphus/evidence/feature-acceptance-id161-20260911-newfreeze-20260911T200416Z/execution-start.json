@@ -1,0 +1,29 @@
+{
+  "commands": [],
+  "evidence_dir": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/feature-acceptance-id161-20260911-newfreeze-20260911T200416Z",
+  "files": {
+    "feature_acceptance_docs_sha256": "151668aaedb0f06976b15465f792adeaa48398c60ee0e2724c36eb7c35435185",
+    "feature_acceptance_import_sha256": "832a054f97c016005fe10cc161a1f38e8d964841f6f91c4490ebd6bfc4322c47",
+    "gate_binding_sha256": "9ed59b46501e55c201b2935ecef78028241dc999ed8db80a7bca2df3ee52d4fc",
+    "runner_sha256": "39c50088bdfeb0f24d261a9fa3ebecbf8386b23e409184be8c24af02c0cb3493",
+    "schema_sha256": "044deabf0609a84d1339598bcc1763249db6b17edd002fed2f0722942bafd74f"
+  },
+  "full166_not_complete": true,
+  "runtime_binding": {
+    "database_url_fingerprint": "5c1b83aa23710a3b15ffd510581aecabcb11433fb191127db0f3d1b5447d352b",
+    "database_url_is_main_thr_completion_55439": true,
+    "database_url_redacted": "127.0.0.1:55439/thr_completion",
+    "database_url_source": "backend_source_20260911_entry.py:DATABASE_URL",
+    "launcher": "/mnt/nvme1tb/.thr-completion-resume-20260911/backend_source_20260911_entry.py",
+    "rag_strategy": "alpha",
+    "thr_agent_database_url_removed_for_acceptance": true
+  },
+  "source_freeze": {
+    "code_hash": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+    "freeze_file": "/mnt/nvme1tb/.thr-completion-resume-20260911/native-loop/freeze-phase-c.json",
+    "freeze_file_payload": null,
+    "schema_hash": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34"
+  },
+  "started_at": "2026-09-11T20:04:47.514478+00:00",
+  "task": "feature_acceptance_id161_newfreeze_publish"
+}

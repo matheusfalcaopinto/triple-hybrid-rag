@@ -1,0 +1,58 @@
+...FF.........                                                           [100%]
+=================================== FAILURES ===================================
+______ test_export_validates_membership_and_preserves_content_identifier _______
+
+main = <module 'dashboard_backend_pipeline_wizard_under_test' from '/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7db56c808320>
+
+    def test_export_validates_membership_and_preserves_content_identifier(
+        main: Any, monkeypatch: Any
+    ) -> None:
+        checked = _authenticate_member(monkeypatch, main)
+        client = TestClient(main.app)
+        responses = [
+            client.post(
+                "/v1/pipelines/export", headers={"X-Tenant-ID": tenant}, json=_pipeline_payload()
+            )
+            for tenant in ("tenant-a", "tenant-b", "unowned")
+        ]
+>       assert [response.status_code for response in responses] == [200, 200, 403]
+E       assert [401, 401, 401] == [200, 200, 403]
+E         
+E         At index 0 diff: 401 != 200
+E         Use -v to get more diff
+
+dashboard/backend/tests/test_dashboard_read_authorization.py:73: AssertionError
+____________ test_gpu_telemetry_uses_effective_tenant_configuration ____________
+
+main = <module 'dashboard_backend_pipeline_wizard_under_test' from '/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7db56c853c20>
+
+    def test_gpu_telemetry_uses_effective_tenant_configuration(main: Any, monkeypatch: Any) -> None:
+        checked = _authenticate_member(monkeypatch, main)
+        configured: list[str] = []
+    
+        async def effective(_pool: Any, tenant_id: str) -> RAGConfig:
+            configured.append(tenant_id)
+            return RAGConfig(_env_file=None, rag_gpu_telemetry_enabled=tenant_id == "tenant-b")
+    
+        original_find_spec = main.importlib.util.find_spec
+        monkeypatch.setattr(main, "_effective_tenant_config", effective)
+        monkeypatch.setattr(
+            main.importlib.util,
+            "find_spec",
+            lambda name, *args: None if name == "pynvml" else original_find_spec(name, *args),
+        )
+        client = TestClient(main.app)
+        a = client.get("/v1/telemetry/gpu", headers={"X-Tenant-ID": "tenant-a"})
+        b = client.get("/v1/telemetry/gpu", headers={"X-Tenant-ID": "tenant-b"})
+        denied = client.get("/v1/telemetry/gpu", headers={"X-Tenant-ID": "unowned"})
+>       assert a.status_code == b.status_code == 200
+E       assert 401 == 200
+E        +  where 401 = <Response [401 Unauthorized]>.status_code
+
+dashboard/backend/tests/test_dashboard_read_authorization.py:99: AssertionError
+=========================== short test summary info ============================
+FAILED dashboard/backend/tests/test_dashboard_read_authorization.py::test_export_validates_membership_and_preserves_content_identifier
+FAILED dashboard/backend/tests/test_dashboard_read_authorization.py::test_gpu_telemetry_uses_effective_tenant_configuration
+2 failed, 12 passed in 3.16s

@@ -1,0 +1,144 @@
+...............F....                                                     [100%]
+=================================== FAILURES ===================================
+________ test_api_config_updates_runtime_overrides_without_env_mutation ________
+
+pool = <test_dashboard_config.test_api_config_updates_runtime_overrides_without_env_mutation.<locals>.FakePool object at 0x759ec5642240>
+
+    async def _load_runtime_config_overrides(
+        pool: DashboardDBPool | None,
+        *,
+        fail_on_unavailable: bool = False,
+        tenant_id: str,
+    ) -> dict[str, Any]:
+        if pool is None:
+            return {}
+        try:
+            async with pool.acquire() as conn:
+>               rows = await conn.fetch(
+                             ^^^^^^^^^^
+                    """
+                    SELECT tenant_id, config_key, value_json, metadata
+                    FROM rag_runtime_config_overrides
+                    WHERE tenant_id = $1
+                    """,
+                    tenant_id,
+                )
+E               AttributeError: 'object' object has no attribute 'fetch'
+
+dashboard/backend/main.py:6320: AttributeError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x759ec52c2d20>
+
+    @pytest.mark.asyncio
+    async def test_api_config_updates_runtime_overrides_without_env_mutation(
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        from dashboard.backend import main as dashboard_main
+        from triple_hybrid_rag.config import RAGConfig
+    
+        persisted: dict[str, object] = {}
+    
+        async def fake_persist_runtime_config_overrides(
+            pool: object,
+            *,
+            tenant_id: str,
+            overrides: dict[str, object],
+            actor: str = "dashboard-admin",
+            expires_at: object | None = None,
+        ) -> None:
+            assert pool is not None
+            assert tenant_id == "default"
+            assert actor == "dashboard-admin"
+            assert expires_at is None
+            persisted.update(overrides)
+            return {
+                "mode": "postgres_runtime_overrides",
+                "persisted": True,
+                "durable": True,
+                "applied": True,
+            }
+    
+        async def fake_get_runtime_config_audit_history(
+            *args: object, **kwargs: object
+        ) -> list[object]:
+            _ = (args, kwargs)
+            return []
+    
+        monkeypatch.setattr(dashboard_main, "_runtime_config_overrides", {})
+        monkeypatch.setattr(
+            dashboard_main,
+            "_get_runtime_settings",
+            lambda: RAGConfig(rag_embed_provider="local_vrag"),
+        )
+        monkeypatch.setattr(
+            dashboard_main,
+            "_persist_runtime_config_overrides",
+            fake_persist_runtime_config_overrides,
+        )
+        monkeypatch.setattr(
+            dashboard_main,
+            "_get_runtime_config_audit_history",
+            fake_get_runtime_config_audit_history,
+        )
+    
+        class FakePool:
+            @asynccontextmanager
+            async def acquire(self):
+                yield object()
+    
+        response = cast(
+            dict[str, object],
+>           await dashboard_main.update_config(
+                dashboard_main.ConfigUpdate(updates={"rag_embed_provider": "jina"}),
+                pool=cast("asyncpg.Pool", FakePool()),
+            ),
+        )
+
+tests/test_dashboard_config.py:229: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+dashboard/backend/main.py:2645: in update_config
+    effective_config = await _effective_tenant_config(pool, tenant_id)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dashboard/backend/main.py:6904: in _effective_tenant_config
+    persisted_overrides = await _load_runtime_config_overrides(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pool = <test_dashboard_config.test_api_config_updates_runtime_overrides_without_env_mutation.<locals>.FakePool object at 0x759ec5642240>
+
+    async def _load_runtime_config_overrides(
+        pool: DashboardDBPool | None,
+        *,
+        fail_on_unavailable: bool = False,
+        tenant_id: str,
+    ) -> dict[str, Any]:
+        if pool is None:
+            return {}
+        try:
+            async with pool.acquire() as conn:
+                rows = await conn.fetch(
+                    """
+                    SELECT tenant_id, config_key, value_json, metadata
+                    FROM rag_runtime_config_overrides
+                    WHERE tenant_id = $1
+                    """,
+                    tenant_id,
+                )
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.warning("Runtime config persistence unavailable: %s", exc)
+            if fail_on_unavailable:
+>               raise HTTPException(
+                    status_code=503,
+                    detail={"reason": "runtime_config_unavailable"},
+                ) from exc
+E               fastapi.exceptions.HTTPException: 503: {'reason': 'runtime_config_unavailable'}
+
+dashboard/backend/main.py:6333: HTTPException
+------------------------------ Captured log call -------------------------------
+WARNING  dashboard.backend.main:main.py:6331 Runtime config persistence unavailable: 'object' object has no attribute 'fetch'
+=========================== short test summary info ============================
+FAILED tests/test_dashboard_config.py::test_api_config_updates_runtime_overrides_without_env_mutation
+1 failed, 19 passed in 1.37s

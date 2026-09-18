@@ -1,0 +1,11 @@
+{
+  "incoming_occurrence_arg": null,
+  "module_file": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/live-overlay-20260911215758/src/triple_hybrid_rag/graph/fact_promotion_db.py",
+  "on_conflict_clause_contains_replace_with_excluded_occurrence": true,
+  "preserve_prior_occurrence_clause_present": false,
+  "prior_occurrence_reference": "9a951a66-66d7-40f1-badd-6cad53d02508",
+  "same_evidence_id": "same-evidence-id",
+  "scenario": "existing rag_evidence_links row has same tenant/evidence_id and non-null occurrence; incoming same EvidenceLink ID omits occurrence_id",
+  "source": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/live-overlay-20260911215758/src/triple_hybrid_rag/graph/fact_promotion_db.py",
+  "status": "confirmed_risk"
+}

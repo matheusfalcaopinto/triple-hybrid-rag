@@ -1,0 +1,17 @@
+ready_path /mnt/nvme1tb/.thr-completion-resume-20260911/evidence/connection-ready-redacted.json
+ready_exists True
+status READY
+container {'action': 'created', 'container': 'thr-completion-verify-20260911', 'host': '127.0.0.1', 'image': 'pgvector/pgvector:pg16', 'port': 55439, 'volume': 'thr-completion-verify-20260911'}
+image None
+host None
+port None
+content_database None
+workflow_database None
+dsn_redacted_keys []
+ready_sha256_bytes 1292
+live_contract_log_path /mnt/nvme1tb/.thr-completion-resume-20260911/evidence/live-contract-tests.log
+live_contract_log_exists True
+live_contract_log_size 98
+live_contract_last_lines
+.....                                                                    [100%]
+5 passed in 2.60s

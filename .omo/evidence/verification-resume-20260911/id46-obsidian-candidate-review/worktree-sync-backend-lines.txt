@@ -1,0 +1,655 @@
+   100	        chunker: HierarchicalChunker | None = None,
+   101	    ) -> None:
+   102	        self.pool = pool
+   103	        self.config = config or RAGConfig()
+   104	        self.chunker = chunker or HierarchicalChunker(config=self.config)
+   105	
+   106	    async def sync(self, request: ObsidianSyncRequest) -> ObsidianSyncResult:
+   107	        """Synchronize a vault snapshot idempotently.
+   108	
+   109	        Args:
+   110	            request: Parsed notes plus the manifest describing the current vault snapshot.
+   111	
+   112	        Returns:
+   113	            Counts for synchronized notes, chunks, links, stale notes, skipped notes, and errors.
+   114	        """
+   115	
+   116	        vault_id = _resolve_vault_id(request)
+   117	        manifest_paths = {
+   118	            _stable_note_path(file.path) for file in request.manifest.files
+   119	        }
+   120	        note_by_path = self._normalize_notes(request.notes)
+   121	        backlinks = _count_backlinks(note_by_path)
+   122	
+   123	        counts: dict[str, int] = {
+   124	            "notes": 0,
+   125	            "chunks": 0,
+   126	            "tags": 0,
+   127	            "links": 0,
+   128	            "backlinks": sum(backlinks.values()),
+   129	            "embeds": 0,
+   130	            "unresolved_links": 0,
+   131	            "stale_notes": 0,
+   132	            "skipped_notes": 0,
+   133	        }
+   134	        errors: list[str] = []
+   135	
+   136	        scoped_pool = TenantScopedPool(self.pool, request.tenant_id)
+   137	        async with scoped_pool.acquire() as conn:
+   138	            async with conn.transaction():
+   139	                for note_path, note in note_by_path.items():
+   140	                    try:
+   141	                        note_counts = await self._sync_note(
+   142	                            conn=conn,
+   143	                            request=request,
+   144	                            vault_id=vault_id,
+   145	                            note_path=note_path,
+   146	                            note=note,
+   147	                            backlink_count=backlinks.get(note_path, 0),
+   148	                        )
+   149	                    except (
+   150	                        Exception
+   151	                    ) as exc:  # pragma: no cover - defensive DB failure path
+   152	                        logger.exception(
+   153	                            "Failed to sync Obsidian note %s: %s", note_path, exc
+   154	                        )
+   155	                        errors.append(f"{note_path}: {exc}")
+   156	                        continue
+   157	                    for key, value in note_counts.items():
+   158	                        counts[key] += value
+   159	
+   160	                stale_note_paths = await self._mark_stale_missing_notes(
+   161	                    conn=conn,
+   162	                    tenant_id=request.tenant_id,
+   163	                    vault_id=vault_id,
+   164	                    present_paths=manifest_paths,
+   165	                )
+   166	                counts["stale_notes"] = len(stale_note_paths)
+   167	
+   168	        return ObsidianSyncResult(
+   169	            stale_note_paths=stale_note_paths,
+   170	            tenant_id=request.tenant_id,
+   171	            vault_id=vault_id,
+   172	            vault_name=request.vault_name,
+   173	            errors=errors,
+   174	            **counts,
+   175	        )
+   176	
+   177	    def _normalize_notes(
+   178	        self, notes: list[ObsidianSyncNote]
+   179	    ) -> dict[str, ObsidianSyncNote]:
+   180	        note_by_path: dict[str, ObsidianSyncNote] = {}
+   181	        for note in notes:
+   182	            note_by_path[_stable_note_path(note.path)] = note
+   183	        return dict(sorted(note_by_path.items(), key=lambda item: item[0].casefold()))
+   184	
+   185	    async def _sync_note(
+   186	        self,
+   187	        *,
+   188	        conn: Any,
+   189	        request: ObsidianSyncRequest,
+   190	        vault_id: str,
+   191	        note_path: str,
+   192	        note: ObsidianSyncNote,
+   193	        backlink_count: int,
+   194	    ) -> dict[str, int]:
+   195	        obsidian = _obsidian_payload(note.parsed.metadata)
+   196	        source_hash = str(
+   197	            obsidian.get("source_hash") or _hash_text(note.parsed.body_text)
+   198	        )
+   199	        existing = await _fetch_existing_document(
+   200	            conn, request.tenant_id, vault_id, note_path
+   201	        )
+   202	        document_id = UUID(str(existing["id"])) if existing else uuid4()
+   203	        file_name = PurePosixPath(note_path).name
+   204	        file_path = f"obsidian://{vault_id}/{note_path}"
+   205	        title = str(obsidian.get("note_title") or PurePosixPath(note_path).stem)
+   206	        tags = cast(list[str], obsidian.get("tags", []))
+   207	        source_identity = _note_source_identity(
+   208	            tenant_id=request.tenant_id,
+   209	            file_path=file_path,
+   210	            source_hash=source_hash,
+   211	        )
+   212	        metadata = _document_metadata(
+   213	            request=request,
+   214	            vault_id=vault_id,
+   215	            note_path=note_path,
+   216	            obsidian=obsidian,
+   217	            source_hash=source_hash,
+   218	            backlink_count=backlink_count,
+   219	            source_identity=source_identity,
+   220	        )
+   221	        if existing and _row_obsidian(existing).get("source_hash") == source_hash:
+   222	            await _clear_stale(conn, existing["id"])
+   223	            await _upsert_document_source(
+   224	                conn=conn,
+   225	                tenant_id=request.tenant_id,
+   226	                document_id=document_id,
+   227	                source_identity=source_identity,
+   228	                file_name=file_name,
+   229	                file_path=file_path,
+   230	                metadata=metadata,
+   231	            )
+   232	            await _upsert_document_collection(
+   233	                conn=conn,
+   234	                tenant_id=request.tenant_id,
+   235	                document_id=document_id,
+   236	                collection=request.collection,
+   237	            )
+   238	            return {"skipped_notes": 1}
+   239	
+   240	        parent_chunks, child_chunks = self.chunker.split_document(
+   241	            text=note.parsed.body_text,
+   242	            document_id=document_id,
+   243	            tenant_id=request.tenant_id,
+   244	        )
+   245	        _attach_obsidian_metadata(
+   246	            parent_chunks=parent_chunks,
+   247	            child_chunks=child_chunks,
+   248	            note_path=note_path,
+   249	            vault_id=vault_id,
+   250	            obsidian=obsidian,
+   251	            source_hash=source_hash,
+   252	        )
+   253	
+   254	        file_hash = _identity_content_hash(
+   255	            request.tenant_id, vault_id, note_path, source_hash
+   256	        )
+   257	
+   258	        if existing:
+   259	            await _update_document(
+   260	                conn=conn,
+   261	                document_id=document_id,
+   262	                file_hash=file_hash,
+   263	                source_identity=source_identity,
+   264	                file_name=file_name,
+   265	                file_path=file_path,
+   266	                collection=request.collection,
+   267	                title=title,
+   268	                tags=tags,
+   269	                metadata=metadata,
+   270	            )
+   271	        else:
+   272	            await _insert_document(
+   273	                conn=conn,
+   274	                document_id=document_id,
+   275	                tenant_id=request.tenant_id,
+   276	                file_hash=file_hash,
+   277	                source_identity=source_identity,
+   278	                file_name=file_name,
+   279	                file_path=file_path,
+   280	                collection=request.collection,
+   281	                title=title,
+   282	                tags=tags,
+   283	                metadata=metadata,
+   284	            )
+   285	        await _upsert_document_source(
+   286	            conn=conn,
+   287	            tenant_id=request.tenant_id,
+   288	            document_id=document_id,
+   289	            source_identity=source_identity,
+   290	            file_name=file_name,
+   291	            file_path=file_path,
+   292	            metadata=metadata,
+   293	        )
+   294	        await _upsert_document_collection(
+   295	            conn=conn,
+   296	            tenant_id=request.tenant_id,
+   297	            document_id=document_id,
+   298	            collection=request.collection,
+   299	        )
+   300	
+   301	        await _insert_chunks(
+   302	            conn,
+   303	            parent_chunks,
+   304	            child_chunks,
+   305	            request.tenant_id,
+   306	            vault_id,
+   307	            note_path,
+   308	            str(source_identity.source_id),
+   309	        )
+   310	        return {
+   311	            "notes": 1,
+   312	            "chunks": len(parent_chunks) + len(child_chunks),
+   313	            "tags": len(cast(list[object], obsidian.get("tags", []))),
+   314	            "links": len(cast(list[object], obsidian.get("wikilinks", []))),
+   315	            "embeds": len(cast(list[object], obsidian.get("embeds", []))),
+   316	            "unresolved_links": len(
+   317	                cast(list[object], obsidian.get("unresolved_links", []))
+   318	            ),
+   319	        }
+   320	
+   321	    async def _mark_stale_missing_notes(
+   322	        self,
+   323	        *,
+   324	        conn: Any,
+   325	        tenant_id: str,
+   326	        vault_id: str,
+   327	        present_paths: set[str],
+   328	    ) -> list[str]:
+   329	        existing_paths = await conn.fetch(
+   330	            """
+   331	            SELECT id, metadata
+   332	            FROM rag_documents
+   333	            WHERE tenant_id = $1
+   334	              AND metadata #>> '{obsidian,vault_id}' = $2
+   335	              AND COALESCE(metadata #>> '{obsidian,sync_schema_version}', '') = $3
+   336	            """,
+   337	            tenant_id,
+   338	            vault_id,
+   339	            OBSIDIAN_SYNC_SCHEMA_VERSION,
+   340	        )
+   341	        stale_note_paths: list[str] = []
+   342	        for row in existing_paths:
+   343	            obsidian = _row_obsidian(row)
+   344	            note_path = str(obsidian.get("note_path") or "")
+   345	            if note_path in present_paths:
+   346	                continue
+   347	            metadata = _row_metadata(row)
+   348	            obsidian["stale"] = True
+   349	            metadata["obsidian"] = obsidian
+   350	            await conn.execute(
+   351	                """
+   352	                UPDATE rag_documents
+   353	                SET metadata = $2::jsonb,
+   354	                    ingestion_status = 'completed',
+   355	                    updated_at = TIMEZONE('utc', NOW())
+   356	                WHERE id = $1
+   357	                """,
+   358	                row["id"],
+   359	                json.dumps(metadata),
+   360	            )
+   361	            await conn.execute(
+   362	                """
+   363	                UPDATE rag_parent_chunks
+   364	                SET metadata = jsonb_set(
+   365	                    COALESCE(metadata, '{}'::jsonb),
+   366	                    '{obsidian,stale}',
+   367	                    'true'::jsonb,
+   368	                    true
+   369	                )
+   370	                WHERE document_id = $1 AND tenant_id = $2
+   371	                """,
+   372	                row["id"],
+   373	                tenant_id,
+   374	            )
+   375	            await conn.execute(
+   376	                """
+   377	                UPDATE rag_child_chunks
+   378	                SET metadata = jsonb_set(
+   379	                    COALESCE(metadata, '{}'::jsonb),
+   380	                    '{obsidian,stale}',
+   381	                    'true'::jsonb,
+   382	                    true
+   383	                )
+   384	                WHERE document_id = $1 AND tenant_id = $2
+   385	                """,
+   386	                row["id"],
+   387	                tenant_id,
+   388	            )
+   389	            stale_note_paths.append(note_path)
+   390	        return sorted(stale_note_paths, key=str.casefold)
+   680	        source_identity.source_kind.value,
+   681	        source_identity.metadata["canonical_source"],
+   682	        file_name,
+   683	        file_path,
+   684	        json.dumps(
+   685	            _source_row_metadata(
+   686	                metadata=metadata,
+   687	                source_identity=source_identity,
+   688	                document_id=document_id,
+   689	            )
+   690	        ),
+   691	    )
+   692	
+   693	
+   694	async def _upsert_document_collection(
+   695	    *, conn: Any, tenant_id: str, document_id: UUID, collection: str
+   696	) -> None:
+   697	    await conn.execute(
+   698	        """
+   699	        INSERT INTO rag_document_collections (tenant_id, document_id, collection)
+   700	        VALUES ($1, $2, $3)
+   701	        ON CONFLICT (tenant_id, document_id, collection) DO NOTHING
+   702	        """,
+   703	        tenant_id,
+   704	        document_id,
+   705	        collection,
+   706	    )
+   707	
+   708	
+   709	async def _clear_stale(conn: Any, document_id: UUID | str) -> None:
+   710	    await conn.execute(
+   711	        """
+   712	        UPDATE rag_documents
+   713	        SET metadata = jsonb_set(
+   714	                COALESCE(metadata, '{}'::jsonb),
+   715	                '{obsidian,stale}',
+   716	                'false'::jsonb,
+   717	                true
+   718	            ),
+   719	            updated_at = TIMEZONE('utc', NOW())
+   720	        WHERE id = $1
+   721	        """,
+   722	        document_id,
+   723	    )
+   724	    await conn.execute(
+   725	        """
+   726	        UPDATE rag_parent_chunks
+   727	        SET metadata = jsonb_set(
+   728	                COALESCE(metadata, '{}'::jsonb),
+   729	                '{obsidian,stale}',
+   730	                'false'::jsonb,
+   731	                true
+   732	            )
+   733	        WHERE document_id = $1
+   734	        """,
+   735	        document_id,
+   736	    )
+   737	    await conn.execute(
+   738	        """
+   739	        UPDATE rag_child_chunks
+   740	        SET metadata = jsonb_set(
+   741	                COALESCE(metadata, '{}'::jsonb),
+   742	                '{obsidian,stale}',
+   743	                'false'::jsonb,
+   744	                true
+   745	            )
+   746	        WHERE document_id = $1
+   747	        """,
+   748	        document_id,
+   749	    )
+   750	
+   751	
+   752	async def _insert_chunks(
+   753	    conn: Any,
+   754	    parent_chunks: list[ParentChunk],
+   755	    child_chunks: list[ChildChunk],
+   756	    tenant_id: str,
+   757	    vault_id: str,
+   758	    note_path: str,
+   759	    source_id: str,
+   760	) -> None:
+   761	    parent_id_map: dict[str, UUID] = {}
+   762	    for parent in parent_chunks:
+   763	        await conn.execute(
+   764	            """
+   765	            INSERT INTO rag_parent_chunks (
+   766	                id, document_id, tenant_id, index_in_document, text, token_count,
+   767	                page_start, page_end, section_heading, ocr_confidence, metadata
+   768	            ) VALUES (
+   769	                $1, $2, $3, $4, $5, $6,
+   770	                $7, $8, $9, $10, $11::jsonb
+   771	            )
+   772	            """,
+   773	            parent.id,
+   774	            parent.document_id,
+   775	            tenant_id,
+   776	            parent.index_in_document,
+   777	            parent.text,
+   778	            parent.token_count,
+   779	            parent.page_start,
+   780	            parent.page_end,
+   781	            parent.section_heading,
+   782	            parent.ocr_confidence,
+   783	            json.dumps(parent.metadata),
+   784	        )
+   785	        parent_id_map[str(parent.id)] = parent.id
+   786	
+   787	    for index_in_document, chunk in enumerate(child_chunks):
+   788	        parent_id = parent_id_map.get(str(chunk.parent_id), chunk.parent_id)
+   789	        await conn.execute(
+   790	            """
+   791	            INSERT INTO rag_child_chunks (
+   792	                id, parent_id, document_id, tenant_id, index_in_parent, text,
+   793	                token_count, start_char_offset, end_char_offset, page, modality,
+   794	                content_hash, metadata
+   795	            ) VALUES (
+   796	                $1, $2, $3, $4, $5, $6,
+   797	                $7, $8, $9, $10, $11,
+   798	                $12, $13::jsonb
+   799	            )
+   800	            ON CONFLICT (tenant_id, content_hash)
+   801	            DO NOTHING
+   802	            """,
+   803	            chunk.id,
+   804	            parent_id,
+   805	            chunk.document_id,
+   806	            tenant_id,
+   807	            chunk.index_in_parent,
+   808	            chunk.text,
+   809	            chunk.token_count,
+   810	            chunk.start_char_offset,
+   811	            chunk.end_char_offset,
+   812	            chunk.page,
+   813	            chunk.modality.value if chunk.modality else "text",
+   814	            chunk.content_hash,
+   815	            json.dumps(chunk.metadata),
+   816	        )
+   817	        occurrence = resolve_chunk_occurrence_id(
+   818	            document_id=chunk.document_id,
+   819	            chunk_id=chunk.id,
+   820	            index_in_document=index_in_document,
+   821	            text=chunk.text,
+   822	            parent_id=parent_id,
+   823	            index_in_parent=chunk.index_in_parent,
+   824	            chunker_version=CHUNKER_CONTRACT_VERSION,
+   825	        )
+   826	        chunk.occurrence_id = occurrence.value
+   827	        chunk.metadata["occurrence_id"] = str(occurrence.value)
+   828	        chunk.metadata["occurrence_key"] = occurrence.canonical
+   829	        await conn.execute(
+   830	            """
+   831	            INSERT INTO rag_chunk_occurrences (
+   832	                id, tenant_id, occurrence_key, document_id, parent_id, chunk_id,
+   833	                index_in_document, index_in_parent, chunker_version,
+   834	                start_char_offset, end_char_offset, page, metadata
+   835	            ) VALUES (
+   836	                $1, $2, $3, $4, $5, $6,
+   837	                $7, $8, $9,
+   838	                $10, $11, $12, $13::jsonb
+   839	            )
+   840	            ON CONFLICT (tenant_id, occurrence_key) DO UPDATE
+   841	            SET metadata = COALESCE(rag_chunk_occurrences.metadata, '{}'::jsonb)
+   842	                || EXCLUDED.metadata
+   843	            """,
+   844	            occurrence.value,
+   845	            tenant_id,
+   846	            occurrence.canonical,
+   847	            chunk.document_id,
+   848	            parent_id,
+   849	            chunk.id,
+   850	            index_in_document,
+   851	            chunk.index_in_parent,
+   852	            CHUNKER_CONTRACT_VERSION,
+   853	            chunk.start_char_offset,
+   854	            chunk.end_char_offset,
+   855	            chunk.page,
+   856	            json.dumps({**chunk.metadata, "source_id": source_id}),
+   857	        )
+   858	
+   859	
+   860	def _count_backlinks(notes: dict[str, ObsidianSyncNote]) -> dict[str, int]:
+   861	    targets_by_normalized: dict[str, str] = {}
+   862	    for note_path in notes:
+   863	        posix = PurePosixPath(note_path)
+   864	        targets_by_normalized[_normalize_link_target(note_path).casefold()] = note_path
+   865	        targets_by_normalized[
+   866	            _normalize_link_target(posix.with_suffix("").as_posix()).casefold()
+   867	        ] = note_path
+   868	        targets_by_normalized[_normalize_link_target(posix.stem).casefold()] = note_path
+   869	
+   870	    backlinks = dict.fromkeys(notes, 0)
+   871	    for source_path, note in notes.items():
+   872	        obsidian = _obsidian_payload(note.parsed.metadata)
+   873	        for link in cast(list[dict[str, object]], obsidian.get("wikilinks", [])):
+   874	            target = str(link.get("target") or "")
+   875	            resolved_path = targets_by_normalized.get(
+ 12180	    storage = _code_archive_object_storage(effective_config, tenant_id=tenant_id)
+ 12181	    runner = _code_archive_workflow_runner(scoped_pool, persist_graph=persist_graph)
+ 12182	    try:
+ 12183	        existing_state = (
+ 12184	            await runner.get_status(requested_job_id, tenant_id=tenant_id)
+ 12185	            if requested_job_id
+ 12186	            else None
+ 12187	        )
+ 12188	        if existing_state is not None and existing_state.payload.get("object_ref"):
+ 12189	            payload = dict(existing_state.payload)
+ 12190	            if file is not None:
+ 12191	                await file.close()
+ 12192	            source_root = str(
+ 12193	                payload.get("source_root_id") or source_root_id or requested_job_id
+ 12194	            )
+ 12195	            active_job_id = existing_state.job_id
+ 12196	        else:
+ 12197	            if file is None:
+ 12198	                raise HTTPException(
+ 12199	                    status_code=400, detail={"reason": "code_archive_file_required"}
+ 12200	                )
+ 12201	            require_code_aware_enabled(effective_config)
+ 12202	            active_job_id = requested_job_id or f"code-aware-{uuid.uuid4()}"
+ 12203	            safe_filename = Path(file.filename or "code.zip").name
+ 12204	            upload_suffix = _archive_upload_suffix(safe_filename)
+ 12205	            max_bytes = int(
+ 12206	                getattr(effective_config, "rag_code_max_archive_uncompressed_bytes", 1)
+ 12207	            )
+ 12208	            archive_bytes = await _read_upload_file_bounded(file, max_bytes=max_bytes)
+ 12209	            object_result = await _put_code_archive_object(
+ 12210	                storage,
+ 12211	                archive_bytes,
+ 12212	                tenant_id=tenant_id,
+ 12213	                name=safe_filename,
+ 12214	            )
+ 12215	            source_root = (
+ 12216	                source_root_id or f"code-upload:{object_result['checksum'][:16]}"
+ 12217	            )
+ 12218	            payload = {
+ 12219	                "file_name": safe_filename,
+ 12220	                "file_type": upload_suffix.lstrip("."),
+ 12221	                "upload_suffix": upload_suffix,
+ 12222	                "source_root_id": source_root,
+ 12223	                "collection": collection,
+ 12224	                "persist_graph": persist_graph,
+ 12225	                "subject_id": subject_id,
+ 12226	                "object_ref": object_result["ref"],
+ 12227	                "object_checksum": object_result["checksum"],
+ 12228	                "object_size_bytes": object_result["size_bytes"],
+ 12229	                "object_existed": object_result["existed"],
+ 12230	            }
+ 12231	            idempotency_key = (
+ 12232	                "code_archive:"
+ 12233	                f"{tenant_id}:{object_result['checksum']}:{source_root}:{collection}:{persist_graph}"
+ 12234	            )
+ 12235	            try:
+ 12236	                submitted = await runner.submit_workflow(
+ 12237	                    "code_aware_ingestion",
+ 12238	                    payload,
+ 12239	                    tenant_id=tenant_id,
+ 12240	                    job_id=active_job_id,
+ 12241	                    metadata={
+ 12242	                        "progress": 0.0,
+ 12243	                        "queued_at": datetime.now(UTC).isoformat(),
+ 12244	                    },
+ 12245	                    idempotency_key=idempotency_key,
+ 12246	                )
+ 12247	            except WorkflowConflictError as exc:
+ 12248	                raise HTTPException(
+ 12249	                    status_code=409,
+ 12250	                    detail={
+ 12251	                        "reason": exc.reason,
+ 12252	                        "job_id": exc.job_id,
+ 12253	                        "workflow_name": exc.existing_workflow_name,
+ 12254	                    },
+ 12255	                ) from exc
+ 12256	            if submitted.payload.get("object_checksum") not in {
+ 12257	                None,
+ 12258	                object_result["checksum"],
+ 12259	            }:
+ 12260	                raise HTTPException(
+ 12261	                    status_code=409,
+ 12262	                    detail={
+ 12263	                        "reason": "code_archive_job_payload_conflict",
+ 12264	                        "job_id": submitted.job_id,
+ 12265	                    },
+ 12266	                )
+ 12267	            active_job_id = submitted.job_id
+ 12268	            payload = dict(submitted.payload)
+ 12269	
+ 12270	        async def archive_validate_handler(
+ 12271	            state: WorkflowJobState, _step: str
+ 12272	        ) -> dict[str, Any]:
+ 12273	            (
+ 12274	                _ingestor,
+ 12275	                _result,
+ 12276	                public_result,
+ 12277	                extracted_paths,
+ 12278	            ) = await _load_code_archive_result_from_object(
+ 12279	                state,
+ 12280	                storage=storage,
+ 12281	                effective_config=effective_config,
+ 12282	                tenant_id=tenant_id,
+ 12283	            )
+ 12284	            return {
+ 12285	                "result": public_result,
+ 12286	                "extracted_files": len(extracted_paths),
+ 12287	                "source_root_id": source_root,
+ 12288	            }
+ 12289	
+ 12290	        async def graph_persist_handler(
+ 12291	            state: WorkflowJobState, _step: str
+ 12292	        ) -> dict[str, Any]:
+ 12293	            (
+ 12294	                _ingestor,
+ 12295	                result,
+ 12296	                public_result,
+ 12297	                _extracted_paths,
+ 12298	            ) = await _load_code_archive_result_from_object(
+ 12299	                state,
+ 12300	                storage=storage,
+ 12301	                effective_config=effective_config,
+ 12302	                tenant_id=tenant_id,
+ 12303	            )
+ 12304	            if bool(state.payload.get("persist_graph", True)):
+ 12305	                graph_store = _code_graph_store_factory(scoped_pool)
+ 12306	                await graph_store.persist(result.graph_records)
+ 12307	                await _maybe_close_async(graph_store)
+ 12308	                persisted = True
+ 12309	            else:
+ 12310	                persisted = False
+ 12311	            return {"persisted_graph": persisted, "result": public_result}
+ 12312	
+ 12313	        async def canonical_text_handler(
+ 12314	            state: WorkflowJobState, _step: str
+ 12315	        ) -> dict[str, Any]:
+ 12316	            (
+ 12317	                ingestor,
+ 12318	                result,
+ 12319	                _public_result,
+ 12320	                _extracted_paths,
+ 12321	            ) = await _load_code_archive_result_from_object(
+ 12322	                state,
+ 12323	                storage=storage,
+ 12324	                effective_config=effective_config,
+ 12325	                tenant_id=tenant_id,
+ 12326	            )
+ 12327	            persistence = await ingestor.persist_result(
+ 12328	                result,
+ 12329	                pool=scoped_pool,
+ 12330	                tenant_id=tenant_id,
+ 12331	                collection=str(state.payload.get("collection") or collection),
+ 12332	                source_root_id=str(state.payload.get("source_root_id") or source_root),
+ 12333	                subject_id=str(state.payload.get("subject_id") or subject_id),
+ 12334	                job_id=f"{state.job_id}:content",
+ 12335	                persist_graph=False,
+ 12336	                graph_store=None,
+ 12337	                canonical_service_factory=_code_canonical_ingestion_service_factory,
+ 12338	                config=effective_config,
+ 12339	            )
+ 12340	            searchable = persistence.to_public_dict()
+ 12341	            return {"searchable_content": searchable}
+ 12342	
+ 12343	        handlers = {
+ 12344	            "archive_validate": archive_validate_handler,
+ 12345	            "canonical_text_ingest": canonical_text_handler,
+a0fb2211487286c0a249022cc42d7d20e7fa38952b72aa9e2fb77472fa6ac4ac  /tmp/id46-obsidian-current-work/src/triple_hybrid_rag/ingestion/obsidian_sync.py
+cc7fe5b8046ba238f4ea788370574beb0083ad1bc9b89ef616d381a4c3414acb  /tmp/id46-obsidian-current-work/dashboard/backend/main.py

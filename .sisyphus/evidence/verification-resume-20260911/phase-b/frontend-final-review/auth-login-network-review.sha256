@@ -1,0 +1,5 @@
+84520b5dab9a6735ee28f81bf433d372604b0ff1d7546b027af70f4806e82d96  .sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/auth-login-network-review.log
+413e3592573c22f42ea49a62207dc6eb7b8efd9c0408244136209b7c75dececf  .sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/auth-context-login-reject-external.log
+c45148b644c2ce317adad66ed5cf946119cd9d6db5571a87de7e692e1ed75bc4  .sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/AuthContext.login-reject-after-pending-refresh.test.tsx
+5e8dc04e8052c0b924f878faf06af5c79ad452dbc74c9625892773af9b298009  .sisyphus/evidence/verification-resume-20260911/final-phase-b/run_final_phase_b_verification.sh
+95c008a6c1061df94e1cfecd49ac7f5db3eceda3dfb5cc9bb82456d05de4ad1e  .sisyphus/evidence/verification-resume-20260911/final-phase-b/preflight-script-review.log

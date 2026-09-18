@@ -1,0 +1,26 @@
+
+> frontend@0.0.0 test
+> vitest run
+
+
+ RUN  v2.1.9 /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+
+ ✓ src/utils/formatScore.test.ts (6 tests) 4ms
+ ✓ src/hooks/apiUtils.test.ts (25 tests) 7ms
+ ✓ src/utils/redact.test.ts (25 tests) 5ms
+ ✓ src/hooks/useApi.test.ts (1 test) 6ms
+ ✓ src/components/CitationPanel.test.tsx (9 tests) 62ms
+ ✓ src/components/GraphPathSummary.test.tsx (12 tests) 93ms
+ ✓ src/components/TraceDetailPanel.test.tsx (10 tests) 125ms
+ ✓ src/components/EvidenceCard.test.tsx (17 tests) 129ms
+ ✓ src/components/RagStudio.test.tsx (11 tests) 147ms
+ ✓ src/components/AgentTenantScopedPanels.test.tsx (8 tests) 208ms
+ ✓ src/App.test.tsx (2 tests) 956ms
+   ✓ App shell lazy navigation > loads the selected page after sidebar navigation 622ms
+   ✓ App shell lazy navigation > shows a real page reload action when a lazy page fails 334ms
+
+ Test Files  11 passed (11)
+      Tests  126 passed (126)
+   Start at  15:01:00
+   Duration  1.77s (transform 791ms, setup 0ms, collect 2.13s, tests 1.74s, environment 3.61s, prepare 936ms)
+

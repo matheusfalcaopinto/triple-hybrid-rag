@@ -1,0 +1,116 @@
+{
+  "file_stats": {
+    "candidate_source": {
+      "bytes": 34477,
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/src/triple_hybrid_rag/graph/fact_promotion_db.py",
+      "sha256": "b32e01f1da888357c38773d6186a65ee4d50d9dc390bab704b1914cbf97bd815"
+    },
+    "latest_overlay_source": {
+      "bytes": 34477,
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/live-overlay-20260911215758/src/triple_hybrid_rag/graph/fact_promotion_db.py",
+      "sha256": "b32e01f1da888357c38773d6186a65ee4d50d9dc390bab704b1914cbf97bd815"
+    },
+    "live_final_log": {
+      "bytes": 1785,
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/evidence/live_postgres_pytest_overlay_final2.txt",
+      "sha256": "a367706081397aada375e701a996933b7e1f458ac84b67851df2cef996e17598"
+    },
+    "live_test": {
+      "bytes": 24298,
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/tests/test_fact_promotion_db_occurrence_live.py",
+      "sha256": "ad751c5fdba3ce0d992356fa1fe4ba9a7f46e6981e7ebd1972e2f19a48142cca"
+    },
+    "live_update_log": {
+      "bytes": 1785,
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/evidence/live_postgres_pytest_overlay_update_path.txt",
+      "sha256": "d49cdabbc70efe5111362b86e9eb70e6684e61cff1cd6939dbcc9f968bf1db19"
+    },
+    "live_update_summary": {
+      "bytes": 1938,
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/evidence/live_update_path_summary.json",
+      "sha256": "99797fff3df50bb19983a1dda92deca7a48ca79babca67cc14dc47fcd1f00857"
+    },
+    "probe_inherited_gap": {
+      "bytes": 1258,
+      "path": ".sisyphus/evidence/verification-resume-20260911/id46-factstore-review/probe_inherited_occurrence_evidence_gap_result.json",
+      "sha256": "dd8b9399f39935b7e581d6dd7d2e562647171d54b8b1aad4fe67b24930b8ffbd"
+    },
+    "probe_raw_pool": {
+      "bytes": 644,
+      "path": ".sisyphus/evidence/verification-resume-20260911/id46-factstore-review/probe_raw_pool_readback_boundary_result.json",
+      "sha256": "7102744dad69f15c2f2f1210b59b9e3f0352dd29c2f245aef7c3a5eaee2d9597"
+    },
+    "unit_test": {
+      "bytes": 6483,
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/tests/test_fact_promotion_db_occurrence_column.py",
+      "sha256": "d7ba4e6be9ec5203968d8e574472e443475ca27c936e0bd80e7c00fc30229915"
+    }
+  },
+  "findings": [
+    {
+      "claim": "save_candidate with inherited occurrence preserves atomic EvidenceLink occurrence identity",
+      "evidence": "probe_inherited_occurrence_evidence_gap_result.json shows candidate row occurrence and metadata occurrence are inherited, but captured evidence before upsert and serialized metadata.evidence_links[0].occurrence_id remain null",
+      "id": "ID46-FS-001",
+      "minimal_repair": "When inheriting row occurrence_id, normalize candidate/evidence links used for _upsert_evidence and metadata serialization, or reject omitted evidence occurrence if it cannot be safely inherited.",
+      "verdict": "FAIL"
+    },
+    {
+      "claim": "public raw-pool store can put/save candidate and return persisted readback under RLS",
+      "evidence": "probe_raw_pool_readback_boundary_result.json shows put_candidate scopes write by tenant but post-write get_candidate uses self.pool without tenant, raising PermissionError: Content database access requires a tenant context",
+      "id": "ID46-FS-002",
+      "minimal_repair": "Read back through the same tenant-scoped pool/candidate tenant, or add tenant_id to get_candidate/get_canonical_fact and use it from put/save/upsert paths.",
+      "verdict": "FAIL"
+    },
+    {
+      "claim": "candidate write lock is transaction-scoped",
+      "evidence": "TenantScopedPool.acquire wraps TenantContext.bind_connection, which opens connection.transaction(); _put_candidate calls _lock_candidate_write before reading existing row. The earlier concern that the xact lock released after one statement is retracted for TenantScopedPool paths.",
+      "id": "ID46-FS-003",
+      "verdict": "PASS_PARTIAL"
+    },
+    {
+      "claim": "metadata compatibility for old rows",
+      "evidence": "unit test covers column preference and legacy metadata fallback; live evidence summaries report current column/write/update path pass, but the EvidenceLink inherited-occurrence gap remains.",
+      "id": "ID46-FS-004",
+      "verdict": "PASS_PARTIAL"
+    }
+  ],
+  "generated_at": "2026-09-11T22:09:28.037661+00:00",
+  "observed_test_evidence": {
+    "live_postgres_overlay_final2_tail": [
+      "  /mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/live-overlay-20260911215758/src/triple_hybrid_rag/contracts.py:182: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).",
+      "    return datetime.utcnow()",
+      "",
+      "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+      "1 passed, 16 warnings in 0.73s"
+    ],
+    "live_update_summary": {
+      "candidate_source": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/src/triple_hybrid_rag/graph/fact_promotion_db.py",
+      "commands": {
+        "cleanup_check": "uv run python evidence/run_cleanup_check.py",
+        "live_pytest": "PYTHONPATH=$OVERLAY/src uv run python evidence/run_live_update_path_wrapper.py",
+        "mypy": "PYTHONPATH=$OVERLAY/src uv run mypy <candidate source/tests>",
+        "ruff_check": "PYTHONPATH=$OVERLAY/src uv run ruff check <candidate source/tests>",
+        "ruff_format_check": "PYTHONPATH=$OVERLAY/src uv run ruff format --check <candidate source/tests>",
+        "unit_pytest": "PYTHONPATH=$OVERLAY/src uv run pytest -q test_fact_promotion_db_occurrence_column.py"
+      },
+      "isolated_database": "thr_completion_graph_queue_upgrade",
+      "live_test": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/tests/test_fact_promotion_db_occurrence_live.py",
+      "live_update_path_regressions": [
+        "save_candidate with omitted occurrence and same document/chunk preserves stored occurrence_id",
+        "save_candidate with omitted occurrence and changed document_id rejects before persistence",
+        "save_candidate with omitted occurrence and non-UUID document_id rejects before persistence",
+        "save_candidate with omitted occurrence and non-UUID chunk_id rejects before persistence",
+        "failed save_candidate attempts leave the existing document/chunk/occurrence tuple unchanged"
+      ],
+      "overlay": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/live-overlay-20260911215758",
+      "results": {
+        "cleanup": "all id46_live_% rows zero after test",
+        "live_postgres": "pass: 1 test on isolated upgrade DB",
+        "static_and_unit": "pass: ruff format/check, mypy, 4 unit tests"
+      },
+      "secret_scan_excluding_overlays": [],
+      "unit_test": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/tests/test_fact_promotion_db_occurrence_column.py"
+    }
+  },
+  "verdict": "FAIL_INTEGRATION_READY_WITH_PARTIAL_CONTRACT_PASS"
+}

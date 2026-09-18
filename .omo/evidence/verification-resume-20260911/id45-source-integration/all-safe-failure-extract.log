@@ -1,0 +1,66 @@
+119:tests/test_entity_extraction.py ...........                              [ 30%]
+201:tests/test_obsidian_graph.py FFFFFFFF                                    [ 57%]
+202:tests/test_obsidian_parser.py ............                               [ 58%]
+203:tests/test_obsidian_sync.py ..........                                   [ 58%]
+313:____ test_graph_queue_status_reads_tenant_scoped_audit_events_after_restart ____
+316:    async def test_graph_queue_status_reads_tenant_scoped_audit_events_after_restart() -> None:
+373:________ test_graph_queue_status_coalesces_latest_operation_transition _________
+376:    async def test_graph_queue_status_coalesces_latest_operation_transition() -> None:
+434:________ test_graph_queue_status_missing_audit_schema_is_explicit_error ________
+437:    async def test_graph_queue_status_missing_audit_schema_is_explicit_error() -> None:
+469:tests/test_obsidian_graph.py:202: 
+477:self = <test_obsidian_graph.FakeGraphConn object at 0x72a3c99aff50>
+506:>       raise AssertionError(f"Unexpected execute SQL: {sql}")
+507:E       AssertionError: Unexpected execute SQL: SELECT set_config('app.tenant_id', $1, true)
+509:tests/test_obsidian_graph.py:129: AssertionError
+523:tests/test_obsidian_graph.py:230: 
+531:self = <test_obsidian_graph.FakeGraphConn object at 0x72a3c99cc980>
+560:>       raise AssertionError(f"Unexpected execute SQL: {sql}")
+561:E       AssertionError: Unexpected execute SQL: SELECT set_config('app.tenant_id', $1, true)
+563:tests/test_obsidian_graph.py:129: AssertionError
+577:tests/test_obsidian_graph.py:246: 
+585:self = <test_obsidian_graph.FakeGraphConn object at 0x72a3c99cdd60>
+614:>       raise AssertionError(f"Unexpected execute SQL: {sql}")
+615:E       AssertionError: Unexpected execute SQL: SELECT set_config('app.tenant_id', $1, true)
+617:tests/test_obsidian_graph.py:129: AssertionError
+628:tests/test_obsidian_graph.py:260: 
+636:self = <test_obsidian_graph.FakeGraphConn object at 0x72a3c99cf140>
+665:>       raise AssertionError(f"Unexpected execute SQL: {sql}")
+666:E       AssertionError: Unexpected execute SQL: SELECT set_config('app.tenant_id', $1, true)
+668:tests/test_obsidian_graph.py:129: AssertionError
+683:tests/test_obsidian_graph.py:285: 
+691:self = <test_obsidian_graph.FakeGraphConn object at 0x72a3c99f30b0>
+720:>       raise AssertionError(f"Unexpected execute SQL: {sql}")
+721:E       AssertionError: Unexpected execute SQL: SELECT set_config('app.tenant_id', $1, true)
+723:tests/test_obsidian_graph.py:129: AssertionError
+738:tests/test_obsidian_graph.py:305: 
+746:self = <test_obsidian_graph.FakeGraphConn object at 0x72a3c99f11f0>
+775:>       raise AssertionError(f"Unexpected execute SQL: {sql}")
+776:E       AssertionError: Unexpected execute SQL: SELECT set_config('app.tenant_id', $1, true)
+778:tests/test_obsidian_graph.py:129: AssertionError
+793:tests/test_obsidian_graph.py:331: 
+801:self = <test_obsidian_graph.FakeGraphConn object at 0x72a3c99cf770>
+830:>       raise AssertionError(f"Unexpected execute SQL: {sql}")
+831:E       AssertionError: Unexpected execute SQL: SELECT set_config('app.tenant_id', $1, true)
+833:tests/test_obsidian_graph.py:129: AssertionError
+852:tests/test_obsidian_graph.py:352: 
+860:self = <test_obsidian_graph.FakeGraphConn object at 0x72a3c99cdd00>
+889:>       raise AssertionError(f"Unexpected execute SQL: {sql}")
+890:E       AssertionError: Unexpected execute SQL: SELECT set_config('app.tenant_id', $1, true)
+892:tests/test_obsidian_graph.py:129: AssertionError
+893:___ test_entity_extraction_rehydrates_stored_chunks_and_repairs_idempotently ___
+898:    async def test_entity_extraction_rehydrates_stored_chunks_and_repairs_idempotently(
+951:E       AssertionError: assert 'failed' == 'completed'
+957:=========================== short test summary info ============================
+958:FAILED tests/test_cli_graph.py::test_graph_queue_status_reads_tenant_scoped_audit_events_after_restart
+959:FAILED tests/test_cli_graph.py::test_graph_queue_status_coalesces_latest_operation_transition
+960:FAILED tests/test_cli_graph.py::test_graph_queue_status_missing_audit_schema_is_explicit_error
+961:FAILED tests/test_obsidian_graph.py::test_wikilinks_materialize_note_entities_and_edges
+962:FAILED tests/test_obsidian_graph.py::test_alias_links_resolve_to_note_entity
+963:FAILED tests/test_obsidian_graph.py::test_embeds_materialize_distinct_relation_type
+964:FAILED tests/test_obsidian_graph.py::test_unresolved_link_creates_placeholder_entity
+965:FAILED tests/test_obsidian_graph.py::test_ambiguous_link_creates_visible_placeholder
+966:FAILED tests/test_obsidian_graph.py::test_backlinks_are_derived_from_incoming_link_relations
+967:FAILED tests/test_obsidian_graph.py::test_repeated_materialization_does_not_duplicate_entities_or_relations
+968:FAILED tests/test_obsidian_graph.py::test_tenant_isolation_allows_same_vault_paths_per_tenant
+969:FAILED tests/test_unified_ingestion_service.py::test_entity_extraction_rehydrates_stored_chunks_and_repairs_idempotently

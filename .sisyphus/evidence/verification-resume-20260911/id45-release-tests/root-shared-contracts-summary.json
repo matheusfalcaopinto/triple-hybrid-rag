@@ -1,0 +1,139 @@
+{
+  "assertions_verified": [
+    "ID45 row now uses IMPLEMENTED_GATED semantics with rag_graph_write_queue_enabled instead of obsolete scaffold-only/deferred expectations.",
+    "Graph write serialization uses a dedicated pending eval gate, not the old research gate.",
+    "V014 graph_write_queue durability and tenant/RLS/schema/grant compatibility are asserted in draft root-shared tests.",
+    "External test_graph_write_runtime.py no longer rewrites CAPABILITY_REGISTRY or substitutes DraftConfig; it uses RAGConfig with rag_graph_write_queue_enabled and retains fake DB/migration/binding seams for draft-only execution.",
+    "Docs record ID45 as gated/pending acceptance rather than overall complete."
+  ],
+  "checks": [
+    {
+      "log": "ruff-format-external-owned-apply.log",
+      "name": "ruff format applied to external root-shared test_write_queue.py",
+      "result": "1 file reformatted"
+    },
+    {
+      "log": "ruff-check-external-owned.log",
+      "name": "ruff check external owned tests",
+      "result": "All checks passed"
+    },
+    {
+      "log": "ruff-format-check-external-owned.log",
+      "name": "ruff format --check external owned tests",
+      "result": "3 files already formatted"
+    },
+    {
+      "log": "runtime-release-test-graph-write.log",
+      "name": "fresh overlay targeted release runtime test",
+      "result": "16 passed in 0.67s"
+    },
+    {
+      "log": "root-shared-contracts-final.log",
+      "name": "fresh overlay root-shared contract tests",
+      "result": "50 passed in 34.73s"
+    },
+    {
+      "log": "root-shared-contracts.log",
+      "name": "earlier combined root-shared contract run before formatting-only change",
+      "result": "61 passed in 36.74s"
+    }
+  ],
+  "current_external_files": [
+    {
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/root-shared/tests/test_capability_registry.py",
+      "sha256": "4589df5f005cbdc704e9677779ac5fdfb946149a53e66dee82ffb9e86ca403d5",
+      "size": 74263
+    },
+    {
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/root-shared/tests/test_write_queue.py",
+      "sha256": "965845379be2b4f2ece89e8a1dd3d7994aaaddc778a5dff9652fe1c551033631",
+      "size": 10497
+    },
+    {
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/root-shared/docs/FEATURE_LEDGER.md",
+      "sha256": "c8203a06f948c70bdf53c4972de24b431e9b64c33e3027548a1f01791744b6b0",
+      "size": 72798
+    },
+    {
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/root-shared/docs/ARCHITECTURE_DECISION_LEDGER.md",
+      "sha256": "795b1b23f9fc48b358cbb592b632a6d89de6e05fdc29de7bf266960fc42524f8",
+      "size": 7819
+    },
+    {
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/root-shared/docs/DATABASE_MIGRATIONS.md",
+      "sha256": "cb84d56e3e7791cafbd8c9fe1942f210ce4a26ea3181abfa1e404a458688834e",
+      "size": 8266
+    },
+    {
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/release-tests/test_graph_write_runtime.py",
+      "sha256": "df970c83cf483ae3def8b2abcbce2e1fd7f768b0a02c5805561a05f382bf7500",
+      "size": 7370
+    }
+  ],
+  "evidence_logs": [
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/ruff-format-external-owned-apply.log",
+      "sha256": "413a709001976657cb743636fd34e48fc41d8d302d665460d3f874b3313da127",
+      "size": 19
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/ruff-check-external-owned.log",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "size": 19
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/ruff-format-check-external-owned.log",
+      "sha256": "eee76f865de5a9f2456950f710ae5d5f9b5bd0ea02aa54f614c5eed6642a0bfd",
+      "size": 26
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/runtime-overlay-build.log",
+      "sha256": "013804afabd983682327c8c5be26d4226d9570117b5a9b6967586df9fa5ccdde",
+      "size": 153
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/runtime-overlay-path.txt",
+      "sha256": "dd80d64a86ff81a314604c102e840a993a84826f0ec5f60478eb5ad3d3ea3174",
+      "size": 110
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/runtime-release-test-graph-write.log",
+      "sha256": "04a6d41b09153c524eaf07645c42f7024de10de0ffe4420edfd201b5227bc509",
+      "size": 99
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/root-shared-overlay-build-final.log",
+      "sha256": "74f5a5b0fe472955d16180f2d1add5928f4e99ab0f47b889388d7cb821b038d9",
+      "size": 157
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/root-shared-overlay-path-final.txt",
+      "sha256": "ad63195f0b50ef71d05f78096792553b3bde8f0556597e83def579f8d873c0bf",
+      "size": 114
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/root-shared-contracts-final.log",
+      "sha256": "857259b7a0038a800e1fe4f8b0e4899284b50bb359e638e14ff287b14771d3f9",
+      "size": 100
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/root-shared-contracts.log",
+      "sha256": "02a8a9aad4e74537d3df755374408d6b8db3be3e3a5f36d14d670aa34985d74a",
+      "size": 100
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/runtime-cleanup-grep.log",
+      "sha256": "834eec13434157d0534b8e4c9c233feb696c4cffcd65d74cb2f9810a0006fa69",
+      "size": 93
+    }
+  ],
+  "external_draft_root": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft",
+  "gaps": [
+    "Acceptance publication for ID45 remains pending; these are draft integration contract tests/docs only.",
+    "Earlier repo-local draft/release-tests evidence exists but was superseded by the corrected external path.",
+    "The 61-pass log predates a formatting-only external test_write_queue.py change; the current post-format root-shared focused rerun is 50 passed."
+  ],
+  "generated_at_utc": "2026-09-11T21:20:46Z",
+  "scope": "External ID45 draft root-shared contract/docs adaptation and release-test runtime cleanup only; no product source/test/package edits.",
+  "verdict": "PASS"
+}

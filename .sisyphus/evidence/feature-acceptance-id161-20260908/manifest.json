@@ -1,0 +1,229 @@
+{
+  "capability_id": "pluggable_strategy_pattern",
+  "command": "uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260908/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260908 --tenant-id e2e-a-0a554030f9",
+  "completed_at": "2026-09-08T10:42:36.472080+00:00",
+  "corpus": {
+    "id": "id161-pluggable-strategy-synthetic-corpus",
+    "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/feature-acceptance-id161-20260908/corpus",
+    "revision": "20260908-local-contract-v1"
+  },
+  "coverage": {
+    "library": [
+      {
+        "artifact_path": "artifacts/valid_input.json",
+        "artifact_sha256": "6e1a3bc45676e83a9c65916940c059870e4a5aefc352a8ae403a64d1abb3d516",
+        "capability_id": "pluggable_strategy_pattern",
+        "case": "valid_input",
+        "command": "uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260908/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260908 --tenant-id e2e-a-0a554030f9",
+        "eval_gate_binding": {
+          "code_revision": "542f5aa2a222d5d61da5ac7d86e79552bbb35415ba52a890f89525caa04b5c77",
+          "config_fingerprint": "65829669647f8d116f6f0099be626808c513f7b90ff19331bfae59f4db9c08ba",
+          "corpus_fingerprint": "789c633c689ec44b498f0bda3fb1bba0a011316c09b34a3e276a95ea60c0eb3e",
+          "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+          "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+          "tenant_id": "e2e-a-0a554030f9"
+        },
+        "result": "pass",
+        "testcase": "id161_pluggable_strategy_acceptance::valid_input"
+      },
+      {
+        "artifact_path": "artifacts/invalid_input.json",
+        "artifact_sha256": "e3a8473bd159996d25ca17f4d069ed861124fd1d6d820f70ff7f398e0cd5291e",
+        "capability_id": "pluggable_strategy_pattern",
+        "case": "invalid_input",
+        "command": "uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260908/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260908 --tenant-id e2e-a-0a554030f9",
+        "eval_gate_binding": {
+          "code_revision": "542f5aa2a222d5d61da5ac7d86e79552bbb35415ba52a890f89525caa04b5c77",
+          "config_fingerprint": "65829669647f8d116f6f0099be626808c513f7b90ff19331bfae59f4db9c08ba",
+          "corpus_fingerprint": "789c633c689ec44b498f0bda3fb1bba0a011316c09b34a3e276a95ea60c0eb3e",
+          "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+          "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+          "tenant_id": "e2e-a-0a554030f9"
+        },
+        "result": "pass",
+        "testcase": "id161_pluggable_strategy_acceptance::invalid_input"
+      },
+      {
+        "artifact_path": "artifacts/tenant_a_b.json",
+        "artifact_sha256": "0176bd14325657e04d3eb90ba204896518d7dc445adbbbc87330b3dd18e3dd4e",
+        "capability_id": "pluggable_strategy_pattern",
+        "case": "tenant_a_b",
+        "command": "uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260908/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260908 --tenant-id e2e-a-0a554030f9",
+        "eval_gate_binding": {
+          "code_revision": "542f5aa2a222d5d61da5ac7d86e79552bbb35415ba52a890f89525caa04b5c77",
+          "config_fingerprint": "65829669647f8d116f6f0099be626808c513f7b90ff19331bfae59f4db9c08ba",
+          "corpus_fingerprint": "789c633c689ec44b498f0bda3fb1bba0a011316c09b34a3e276a95ea60c0eb3e",
+          "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+          "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+          "tenant_id": "e2e-a-0a554030f9"
+        },
+        "result": "pass",
+        "testcase": "id161_pluggable_strategy_acceptance::tenant_a_b"
+      }
+    ]
+  },
+  "evidence_path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/feature-acceptance-id161-20260908/manifest.json",
+  "feature_id": 161,
+  "feature_record_snapshot": {
+    "acceptance": {
+      "accepted": false,
+      "blockers": [
+        "acceptance_not_supplied"
+      ],
+      "evidence": {},
+      "validation_state": "pending"
+    },
+    "acceptance_requirements": {
+      "dependencies": [],
+      "metric_requirements": {},
+      "runtime_flags": [],
+      "sources": [],
+      "storage_tables": []
+    },
+    "actual_module_evidence": [
+      "src/triple_hybrid_rag/pipeline/enhanced_rag.py",
+      "src/triple_hybrid_rag/retrieval/strategies.py",
+      "tests/test_strategies.py"
+    ],
+    "candidate_code_references": [
+      "src/triple_hybrid_rag/infrastructure/ipc.py"
+    ],
+    "candidate_evidence": [
+      {
+        "kind": "python_module",
+        "path": "src/triple_hybrid_rag/infrastructure/ipc.py",
+        "status": "candidate_reference",
+        "symbols": [
+          "IPCWorker"
+        ]
+      }
+    ],
+    "candidate_interface_references": {
+      "library": [
+        "src/triple_hybrid_rag/infrastructure/ipc.py"
+      ]
+    },
+    "capability_id": "pluggable_strategy_pattern",
+    "category": "Cross-Cutting Architectural Patterns",
+    "declared_interfaces": [
+      "library"
+    ],
+    "dependencies": [],
+    "evaluation_gate": null,
+    "excluded": false,
+    "excluded_reason": "",
+    "feature_id": 161,
+    "flag": null,
+    "implementation_state": "production_ready",
+    "interface_bindings": {},
+    "interface_evidence": {
+      "library": [
+        "src/triple_hybrid_rag/pipeline/enhanced_rag.py",
+        "src/triple_hybrid_rag/retrieval/strategies.py"
+      ]
+    },
+    "ledger_capability_id": "pluggable_strategy_pattern",
+    "ledger_dependencies": [],
+    "ledger_flag": null,
+    "ledger_storage_impact": {
+      "tables": [],
+      "yes": false
+    },
+    "matrix_status": "DONE",
+    "metric_thresholds": {},
+    "missing_interfaces": [],
+    "name": "Pluggable strategy pattern",
+    "required_metrics": [],
+    "requires_durable_restart": false,
+    "runtime_dependencies": [],
+    "runtime_flags": [],
+    "runtime_selectable": false,
+    "storage_impact": {
+      "sources": [],
+      "tables": [],
+      "yes": false
+    },
+    "threshold_version": "",
+    "validation_state": "pending",
+    "verified_evidence": [
+      {
+        "kind": "python_module",
+        "path": "src/triple_hybrid_rag/pipeline/enhanced_rag.py",
+        "status": "verified_reference",
+        "symbols": [
+          "EnhancedRAGPipeline",
+          "PipelineConfig",
+          "PipelineResult",
+          "RetrievalContext",
+          "_CompatibilityQueryPlanner",
+          "_attach_legacy_result_attrs",
+          "_average_score",
+          "_compatibility_revision_reader",
+          "_legacy_stage_names",
+          "_metadata_mapping",
+          "_run_sync",
+          "_splade_search_fn",
+          "_warning_messages"
+        ]
+      },
+      {
+        "kind": "python_module",
+        "path": "src/triple_hybrid_rag/retrieval/strategies.py",
+        "status": "verified_reference",
+        "symbols": [
+          "AgenticRAGStrategy",
+          "CorrectiveRAGStrategy",
+          "RAGStrategy",
+          "RAGStrategyRouter",
+          "SelfRAGStrategy",
+          "StrategyRegistry",
+          "_extract_doc_text"
+        ]
+      },
+      {
+        "kind": "test",
+        "path": "tests/test_strategies.py",
+        "status": "verified_reference",
+        "symbols": [
+          "TestAgenticRAGStrategy",
+          "TestAllStrategiesProduceSearchResults",
+          "TestCorrectiveRAGStrategy",
+          "TestRAGStrategyProtocol",
+          "TestRAGStrategyRouter",
+          "TestRuntimeStrategySwap",
+          "TestSelfRAGStrategy",
+          "TestStrategyRegistry",
+          "_make_mock_agentic_result",
+          "_make_mock_crag_result",
+          "_make_mock_generation_result"
+        ]
+      }
+    ]
+  },
+  "metrics": {
+    "pass": true
+  },
+  "observed_binding": {
+    "code_revision": "542f5aa2a222d5d61da5ac7d86e79552bbb35415ba52a890f89525caa04b5c77",
+    "config_fingerprint": "65829669647f8d116f6f0099be626808c513f7b90ff19331bfae59f4db9c08ba",
+    "corpus_fingerprint": "789c633c689ec44b498f0bda3fb1bba0a011316c09b34a3e276a95ea60c0eb3e",
+    "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+    "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+    "tenant_id": "e2e-a-0a554030f9"
+  },
+  "scope": {
+    "custom_implementations": "deterministic protocol test strategies",
+    "dependencies": [],
+    "flags": [],
+    "library_only": true,
+    "quality_claim": "strategy protocol acceptance only; no model/provider quality claimed",
+    "storage": false,
+    "tenant_case_claim": "strategy-context isolation, kwargs forwarding, and propagation of a custom tenant guard only; no production auth/RLS proof"
+  },
+  "source_revision": {
+    "git_head": "42311ba3c9a9ab166ae12f0e9953d915043d1d75"
+  },
+  "suite": "id161_pluggable_strategy_acceptance",
+  "tenant_id": "e2e-a-0a554030f9",
+  "version": "feature-acceptance-manifest/v1"
+}

@@ -1,0 +1,5 @@
+2026-09-08T06:11:42-03:00
+/mnt/nvme1tb/repos/triple-hybrid-rag
+admin_fixture=missing
+frontend_node_modules=present
+playwright_browsers_path_env=unset

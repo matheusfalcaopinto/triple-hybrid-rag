@@ -1,0 +1,158 @@
+{
+  "checks": [
+    {
+      "name": "tenant_a_command_in_tenant_a_dir",
+      "pass": true
+    },
+    {
+      "name": "tenant_b_command_in_tenant_b_dir",
+      "pass": true
+    },
+    {
+      "name": "fresh_worker_processes_completed",
+      "pass": true
+    },
+    {
+      "name": "tenant_a_child_used_public_run_loop",
+      "pass": true
+    },
+    {
+      "name": "tenant_b_child_used_public_run_loop",
+      "pass": true
+    },
+    {
+      "name": "tenant_a_response_isolated",
+      "pass": true
+    },
+    {
+      "name": "tenant_b_response_isolated",
+      "pass": true
+    },
+    {
+      "name": "no_cross_tenant_response_mix",
+      "pass": true
+    }
+  ],
+  "command": "THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911/run_ipc_acceptance.py --case tenant_a_b --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911/artifacts/library-tenant_a_b.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911/binding.draft.json",
+  "context": {
+    "capability_id": "file_based_ipc_for_workers",
+    "eval_gate_binding": {
+      "code_revision": "156c6251b400756eb6398ead79154572aa7b20be9e398cdd1bf7d2b8033a5306",
+      "config_fingerprint": "cabee098cef7bea2d1e002ade6f78787ea5a00f43a80aea818a606c80988ee41",
+      "corpus_fingerprint": "955a4fbd9721b6b91e6452684e1706462466e473d0f2372e65e83d546a1bf8cd",
+      "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+      "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+      "tenant_id": "resume-a-resume-51d768ac8845"
+    },
+    "publication_status": "draft_hold_pending_root_freeze"
+  },
+  "execution_returncode": 0,
+  "observations": {
+    "isolation_model": "caller supplies separate tenant-scoped command/response directories; this is not tenant membership authorization or database RLS coverage",
+    "tenant_a_child_log": {
+      "events": [
+        {
+          "event": "handler_set_stop_event_before_return",
+          "monotonic_ns": 11744277230590,
+          "request_id": "tenant-a",
+          "seen_count": 1
+        }
+      ],
+      "expected_count": 1,
+      "max_runtime": 0.0,
+      "remaining_command_files_after_run_loop_return": [],
+      "response_files_after_run_loop_return": [
+        "resp_03a09bb6727041a9a1930e78bdf9e139.json"
+      ],
+      "response_payloads_after_run_loop_return": [
+        {
+          "payload": {
+            "tenant": "A"
+          },
+          "payload_hash": "0e5e3b767eb2d84d819b897d3635d0d361b3549bd1dd4a699f2d2ed0f37415d2",
+          "request_id": "tenant-a",
+          "status": "ok",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        }
+      ],
+      "run_loop_returned": true,
+      "seen": [
+        {
+          "action": "echo",
+          "payload": {
+            "tenant": "A"
+          },
+          "request_id": "tenant-a",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        }
+      ],
+      "stop_event_is_set_after_return": true,
+      "tmp_response_files_after_run_loop_return": [],
+      "used_public_run_loop": true
+    },
+    "tenant_a_response": {
+      "payload": {
+        "tenant": "A"
+      },
+      "payload_hash": "0e5e3b767eb2d84d819b897d3635d0d361b3549bd1dd4a699f2d2ed0f37415d2",
+      "request_id": "tenant-a",
+      "status": "ok",
+      "tenant_id": "resume-a-resume-51d768ac8845"
+    },
+    "tenant_a_worker_returncode": 0,
+    "tenant_b_child_log": {
+      "events": [
+        {
+          "event": "handler_set_stop_event_before_return",
+          "monotonic_ns": 11745009149124,
+          "request_id": "tenant-b",
+          "seen_count": 1
+        }
+      ],
+      "expected_count": 1,
+      "max_runtime": 0.0,
+      "remaining_command_files_after_run_loop_return": [],
+      "response_files_after_run_loop_return": [
+        "resp_2b84bb24863e4041adc14e8f7fba4c51.json"
+      ],
+      "response_payloads_after_run_loop_return": [
+        {
+          "payload": {
+            "tenant": "B"
+          },
+          "payload_hash": "db1b79008b1ac64048bc0ea5508840b9b8c90846dc73b2dc0867d6e876c1debd",
+          "request_id": "tenant-b",
+          "status": "ok",
+          "tenant_id": "resume-b-resume-51d768ac8845"
+        }
+      ],
+      "run_loop_returned": true,
+      "seen": [
+        {
+          "action": "echo",
+          "payload": {
+            "tenant": "B"
+          },
+          "request_id": "tenant-b",
+          "tenant_id": "resume-b-resume-51d768ac8845"
+        }
+      ],
+      "stop_event_is_set_after_return": true,
+      "tmp_response_files_after_run_loop_return": [],
+      "used_public_run_loop": true
+    },
+    "tenant_b_response": {
+      "payload": {
+        "tenant": "B"
+      },
+      "payload_hash": "db1b79008b1ac64048bc0ea5508840b9b8c90846dc73b2dc0867d6e876c1debd",
+      "request_id": "tenant-b",
+      "status": "ok",
+      "tenant_id": "resume-b-resume-51d768ac8845"
+    },
+    "tenant_b_worker_returncode": 0
+  },
+  "result": "pass",
+  "testcase": "id165::tenant_a_b",
+  "version": "feature-acceptance/v3-public-run-loop-crash-window"
+}

@@ -1,0 +1,69 @@
+FILE .sisyphus/evidence/verification-resume-20260911/final-freeze/revision-summary.log
+code_revision 156c6251b400756eb6398ead79154572aa7b20be9e398cdd1bf7d2b8033a5306
+schema_revision abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34
+feature_records 166
+validation_states {'pending': 166}
+FILE .sisyphus/evidence/verification-resume-20260911/final-freeze/feature-matrix-check-final.log
+Feature inventory and Markdown match the current source
+FILE .sisyphus/evidence/verification-resume-20260911/final-freeze/focused-ipc-packaging-governance-final.log
+...............................                                          [100%]
+31 passed in 5.41s
+FILE .sisyphus/evidence/verification-resume-20260911/final-freeze/all-safe-final-freeze.log
+tests/test_vault_lint.py .................                               [ 92%]
+tests/test_vcr_pytest_options.py .                                       [ 92%]
+tests/test_vcr_record_provider_calls.py ...                              [ 92%]
+tests/test_web_api.py .........                                          [ 93%]
+tests/test_web_fetcher.py ................ssss..............ss..s....... [ 94%]
+..............                                                           [ 94%]
+tests/test_web_monitoring_api.py ..............                          [ 95%]
+tests/test_web_search.py ..............................                  [ 96%]
+tests/test_web_search_providers.py ...............                       [ 96%]
+tests/test_wiki_export_contracts.py ..................                   [ 97%]
+tests/test_wiki_export_determinism.py ...                                [ 97%]
+tests/test_wiki_export_service.py ......                                 [ 97%]
+tests/test_workflow_controls_api.py .......                              [ 97%]
+tests/test_workforce.py ......                                           [ 97%]
+tests/test_workforce_runtime.py ........................................ [ 98%]
+                                                                         [ 98%]
+tests/test_write_queue.py ........                                       [ 99%]
+tests/test_zep_adapter.py ............................                   [100%]
+
+========= 3404 passed, 30 skipped, 335 deselected in 90.95s (0:01:30) ==========
+FILE .sisyphus/evidence/verification-resume-20260911/final-freeze/dashboard-final-freeze.log
+dashboard/backend/tests/test_query_answer_synthesis.py ................. [ 71%]
+                                                                         [ 71%]
+dashboard/backend/tests/test_session_state.py ............               [ 74%]
+dashboard/backend/tests/test_task_12_runtime_surfaces.py ....            [ 75%]
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py ... [ 75%]
+....                                                                     [ 76%]
+dashboard/backend/tests/test_tenant_policy_api.py ......                 [ 78%]
+dashboard/backend/tests/test_tenant_routes.py ......                     [ 79%]
+dashboard/backend/tests/test_wiki_export_api.py ......                   [ 80%]
+dashboard/backend/tests/test_workflow_controls_mount.py ....             [ 81%]
+dashboard/backend/tests/test_workforce_api.py ..................         [ 86%]
+dashboard/backend/tests/test_workforce_api_live.py s                     [ 86%]
+dashboard/backend/tests/test_workforce_checkpoint_scope.py .....         [ 87%]
+dashboard/backend/tests/test_workforce_multimodal.py ..................s [ 91%]
+                                                                         [ 91%]
+dashboard/backend/tests/test_workforce_runtime.py ...........            [ 94%]
+dashboard/backend/tests/test_workforce_visual_provider.py .............. [ 97%]
+.........s                                                               [100%]
+
+================== 414 passed, 16 skipped in 60.22s (0:01:00) ==================
+FILE .sisyphus/evidence/verification-resume-20260911/final-freeze/ruff-check-final-freeze-excluding-broken-fixture.log
+All checks passed!
+FILE .sisyphus/evidence/verification-resume-20260911/final-freeze/ruff-format-final-freeze-excluding-broken-fixture.log
+677 files already formatted
+FILE .sisyphus/evidence/verification-resume-20260911/final-freeze/mypy-final-freeze-src-backend-rootchangedtests-rerun.log
+src/triple_hybrid_rag/evaluation/metrics.py:384: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:385: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:386: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:387: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:23: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:24: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:62: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:63: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:64: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:65: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:66: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+Success: no issues found in 317 source files

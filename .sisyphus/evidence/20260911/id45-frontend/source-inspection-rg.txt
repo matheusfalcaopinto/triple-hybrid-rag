@@ -1,0 +1,109 @@
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:4:import { mergeHeaders, readJsonResponse, resolveApiUrl, tenantRequestHeaders } from '../hooks/apiUtils';
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:10:    tenant_id?: string;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:26:    failed_count?: number;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:38:    tenant_id?: string;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:46:    tenant_id?: string;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:50:    failed_count?: number;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:69:    const failed = numberOrZero(queue?.failed_count);
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:86:    if (response.status === 403) return 'Graph write queue access is not authorized for this tenant.';
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:106:    const failedCount = numberOrZero(payload.failed_count);
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:111:export function GraphWriteQueuePanel() {
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:112:    const { tenantId } = useTenant();
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:113:    return <GraphWriteQueuePanelBody key={tenantId ?? 'unassigned'} />;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:116:function GraphWriteQueuePanelBody() {
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:117:    const { tenantId, isReady } = useTenant();
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:118:    const { tenants } = useAuth();
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:124:    const [pendingOperationId, setPendingOperationId] = useState<string | null>(null);
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:126:    const abortRef = useRef<AbortController | null>(null);
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:129:        return tenants.find((tenant) => tenant.id === tenantId)?.role?.toLowerCase() ?? null;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:130:    }, [tenantId, tenants]);
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:136:        generation: number,
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:143:            headers: mergeHeaders(requestHeaders, tenantRequestHeaders(tenantId)),
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:147:        if (requestGenerationRef.current !== generation || signal.aborted) return null;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:152:    }, [tenantId]);
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:155:        if (!isReady || !tenantId.trim()) {
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:164:        const generation = requestGenerationRef.current + 1;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:165:        requestGenerationRef.current = generation;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:167:        const controller = new AbortController();
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:177:                generation,
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:184:            if (controller.signal.aborted || requestGenerationRef.current !== generation) return;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:189:    }, [isReady, requestQueue, tenantId]);
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:203:    const runRecover = useCallback(async () => {
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:209:        const generation = requestGenerationRef.current + 1;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:210:        requestGenerationRef.current = generation;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:212:        const controller = new AbortController();
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:225:                generation,
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:230:            setActionMessage(failureMessage ?? `Recovery finished: ${numberOrZero(payload.recovered_count)} operation(s) applied · ${numberOrZero(payload.failed_count)} failed.`);
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:235:            if (controller.signal.aborted || requestGenerationRef.current !== generation) return;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:242:        const generation = requestGenerationRef.current + 1;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:243:        requestGenerationRef.current = generation;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:245:        const controller = new AbortController();
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:258:                generation,
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:263:            setActionMessage(failureMessage ?? `Retry finished for ${payload.operation_id ?? operationId} · ${numberOrZero(payload.failed_count)} failed.`);
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:268:            if (controller.signal.aborted || requestGenerationRef.current !== generation) return;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:276:    const isBusy = loadState === 'loading' || pendingOperationId !== null;
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:295:            {!isReady || !tenantId.trim() ? (
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:296:                <div className="config-alert config-alert-warning">Select an authorized tenant to inspect the graph write queue.</div>
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:314:                <button type="button" className="btn btn-secondary" onClick={() => void refreshQueue()} disabled={isBusy || !tenantId.trim()}>
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:317:                <button type="button" className="btn btn-primary" onClick={runRecover} disabled={recoverDisabled}>
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:337:                <p style={{ color: 'var(--color-text-secondary)' }}>No queued graph write operations for this tenant.</p>
+dashboard/frontend/src/components/GraphWriteQueuePanel.tsx:357:                                const rowBusy = pendingOperationId === operationId;
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:5:import { GraphWriteQueuePanel } from './GraphWriteQueuePanel';
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:35:function queuePayload(tenantId: string, entries: Array<Record<string, unknown>> = []) {
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:39:        tenant_id: tenantId,
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:47:            failed_count: entries.filter((entry) => entry.status === 'failed').length,
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:63:        tenantId: 'tenant-a',
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:67:        tenants: [{ id: 'tenant-a', display_name: 'Tenant A', role: 'member' }],
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:76:describe('GraphWriteQueuePanel', () => {
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:77:    it('loads durable queue status for the selected tenant with credentials and tenant headers', async () => {
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:78:        const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(okJson(queuePayload('tenant-a')));
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:80:        render(<GraphWriteQueuePanel />);
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:86:        expect(headerValue(fetchMock.mock.calls[0][1], 'X-Tenant-ID')).toBe('tenant-a');
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:91:    it('ignores a stale tenant A response after the selected tenant changes to B', async () => {
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:92:        const tenantA = deferred<Response>();
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:93:        const tenantB = deferred<Response>();
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:95:            const tenantId = headerValue(options, 'X-Tenant-ID');
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:96:            return tenantId === 'tenant-b' ? tenantB.promise : tenantA.promise;
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:99:        const { rerender } = render(<GraphWriteQueuePanel />);
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:102:        mockUseTenant.mockReturnValue({ tenantId: 'tenant-b', isReady: true } as ReturnType<typeof useTenant>);
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:104:            tenants: [{ id: 'tenant-b', display_name: 'Tenant B', role: 'member' }],
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:106:        rerender(<GraphWriteQueuePanel />);
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:110:            tenantB.resolve(okJson(queuePayload('tenant-b', [{
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:117:            await tenantB.promise;
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:122:            tenantA.resolve(okJson(queuePayload('tenant-a', [{
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:128:            await tenantA.promise;
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:137:            .mockResolvedValueOnce(okJson(queuePayload('tenant-a', [{
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:150:            .mockResolvedValueOnce(okJson(queuePayload('tenant-a', [{
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:157:            .mockResolvedValueOnce(okJson(queuePayload('tenant-a')));
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:159:        render(<GraphWriteQueuePanel />);
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:168:        expect(headerValue(fetchMock.mock.calls[1][1], 'X-Tenant-ID')).toBe('tenant-a');
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:181:    it('clears tenant A rows immediately while tenant B queue is still loading', async () => {
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:183:            .mockResolvedValueOnce(okJson(queuePayload('tenant-a', [{
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:191:        const { rerender } = render(<GraphWriteQueuePanel />);
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:194:        mockUseTenant.mockReturnValue({ tenantId: 'tenant-b', isReady: true } as ReturnType<typeof useTenant>);
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:196:            tenants: [{ id: 'tenant-b', display_name: 'Tenant B', role: 'member' }],
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:198:        rerender(<GraphWriteQueuePanel />);
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:205:    it('resets an in-flight mutation busy state when the tenant changes', async () => {
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:208:            .mockResolvedValueOnce(okJson(queuePayload('tenant-a', [{
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:216:            .mockResolvedValueOnce(okJson(queuePayload('tenant-b', [{
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:221:                error: 'tenant b retryable',
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:224:        const { rerender } = render(<GraphWriteQueuePanel />);
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:230:        mockUseTenant.mockReturnValue({ tenantId: 'tenant-b', isReady: true } as ReturnType<typeof useTenant>);
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:232:            tenants: [{ id: 'tenant-b', display_name: 'Tenant B', role: 'member' }],
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:234:        rerender(<GraphWriteQueuePanel />);
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:244:        const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(okJson(queuePayload('tenant-a', [{
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:251:        render(<GraphWriteQueuePanel />);
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:263:            .mockResolvedValueOnce(okJson(queuePayload('tenant-a', [{
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:269:            .mockResolvedValueOnce(okJson({ status: 'error', recovered_count: 0, failed_count: 2 }))
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:270:            .mockResolvedValueOnce(okJson(queuePayload('tenant-a', [{
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:284:        render(<GraphWriteQueuePanel />);
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:295:    it('disables write actions for read-only tenant roles while leaving refresh available', async () => {
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:297:            tenants: [{ id: 'tenant-a', display_name: 'Tenant A', role: 'viewer' }],
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:299:        vi.spyOn(globalThis, 'fetch').mockResolvedValue(okJson(queuePayload('tenant-a', [{
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:312:        render(<GraphWriteQueuePanel />);
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:324:            .mockResolvedValueOnce(okJson(queuePayload('tenant-a', [{
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:332:        render(<GraphWriteQueuePanel />);
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:343:            ...queuePayload('tenant-a', [{
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:352:                ...queuePayload('tenant-a').queue,
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:354:                failed_count: 1,
+dashboard/frontend/src/components/GraphWriteQueuePanel.test.tsx:366:        render(<GraphWriteQueuePanel />);

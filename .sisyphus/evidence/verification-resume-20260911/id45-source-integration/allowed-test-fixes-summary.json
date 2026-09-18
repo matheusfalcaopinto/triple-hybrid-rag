@@ -1,0 +1,63 @@
+{
+  "allowed_test_file_hashes": {
+    "after_file": ".sisyphus/evidence/verification-resume-20260911/id45-source-integration/allowed-test-files-after.sha256",
+    "before_file": ".sisyphus/evidence/verification-resume-20260911/id45-source-integration/allowed-test-files-before.sha256"
+  },
+  "current_revision": {
+    "code_revision": "ac67b4e80a22772125743d8cc297aa035423ee25e3362a7d1ef4139c8d322e83",
+    "schema_revision": "c47297797f9a968f8bee523ed5ea0dd8a9706cebbef3e25bac334d5875c3f647"
+  },
+  "focused_after_root_cli_change": {
+    "log": ".sisyphus/evidence/verification-resume-20260911/id45-source-integration/focused-allowed-test-fixes-after-root-cli.log",
+    "result": "12 passed in 0.74s",
+    "sha256": "2388777a8cef79827635a20e2538ae0e62789fd86e42469f8bfcb80dfe21e22f"
+  },
+  "focused_after_test_fixes": {
+    "log": ".sisyphus/evidence/verification-resume-20260911/id45-source-integration/focused-allowed-test-fixes.log",
+    "result": "12 passed in 0.76s",
+    "sha256": "ec31313a81f41f024299ab216e2d5c54788e0e6020ca800fc302820676cfec19"
+  },
+  "pre_fix_broad_all_safe": {
+    "failure_extract_sha256": "301714bcf1d80d486ab4928ffe9c248c8d2fa3f6794333e31359e85afaddba6d",
+    "log": ".sisyphus/evidence/verification-resume-20260911/id45-source-integration/all-safe.log",
+    "result": "FAIL: 12 failed, 3636 passed, 30 skipped, 341 deselected",
+    "sha256": "032d9c5fdfab10c8dc473ccbc6516a0b121ef4f48f1cebd0d646388fc3b880f5"
+  },
+  "reason": "The 12 stale-fake failures from the recorded all-safe run were fixed in authorized tests and focused rerun passes; broad all-safe has not been rerun after those fixes and source is no longer frozen because root changed cli_graph.py afterward.",
+  "root_cause_classification": {
+    "tests/test_cli_graph.py": "stale fake: fetch() treated rag_runtime_config_overrides query as audit rows, masking the intended rag_audit_events failure and returning RuntimeConfigOverrideError; adapted fake to return no runtime overrides and assert tenant-scoped audit fetch.",
+    "tests/test_obsidian_graph.py": "stale fake: execute() rejected new SELECT set_config(app.tenant_id, $1, true) tenant binding; adapted fake to validate and record tenant context.",
+    "tests/test_unified_ingestion_service.py": "stale fake: GraphEntityStore.store double did not accept graph_write_request_id; adapted signature and recorded id values for repair path."
+  },
+  "runner_bug": "Previous all-safe-status.txt is unreliable because wait status was overwritten by assignment; future runner should capture wait exit codes immediately from PIPESTATUS/wait before assigning aggregate rc.",
+  "source_drift_check": {
+    "after_original_runner": {
+      "code_revision": "235316f6c15e34c657dd6a7c14b0ee33109feff8969013bd8eb2e8b3274ddbca",
+      "schema_revision": "c47297797f9a968f8bee523ed5ea0dd8a9706cebbef3e25bac334d5875c3f647"
+    },
+    "current": {
+      "code_revision": "ac67b4e80a22772125743d8cc297aa035423ee25e3362a7d1ef4139c8d322e83",
+      "schema_revision": "c47297797f9a968f8bee523ed5ea0dd8a9706cebbef3e25bac334d5875c3f647"
+    },
+    "current_digest_artifact": ".sisyphus/evidence/verification-resume-20260911/id45-source-integration/digest-drift-current.json",
+    "current_manifest_mismatch": "src/triple_hybrid_rag/cli_graph.py differs from source-apply manifest after_sha, matching root announced post-freeze CLI product fix SHA 226a89234d39039be1f20f861fb81fb607ddce654d2fab13c651d6e369899334.",
+    "initial_announced": {
+      "code_revision": "47efddd1d72fd633b2ca2fcfe930baa2b2f46b3900fb0a48473228ec27affad4",
+      "schema_revision": "c47297797f9a968f8bee523ed5ea0dd8a9706cebbef3e25bac334d5875c3f647"
+    },
+    "limitation": "No valid file-level digest artifact exists for the exact earlier 47ef->235 interval; the earlier runtime-digest snapshot has helper TypeErrors. Current inspection cannot prove that earlier drift was only frontend dist because root has since made a Python product change."
+  },
+  "style_checks": {
+    "ruff_check": {
+      "log": ".sisyphus/evidence/verification-resume-20260911/id45-source-integration/ruff-check-allowed-test-fixes.log",
+      "result": "PASS",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    "ruff_format_check": {
+      "log": ".sisyphus/evidence/verification-resume-20260911/id45-source-integration/ruff-format-allowed-test-fixes.log",
+      "result": "PASS",
+      "sha256": "eee76f865de5a9f2456950f710ae5d5f9b5bd0ea02aa54f614c5eed6642a0bfd"
+    }
+  },
+  "verdict": "PARTIAL"
+}

@@ -1,0 +1,7 @@
+usage: thr-mcp [-h] --tenant TENANT
+
+Run read-only MCP over stdio
+
+options:
+  -h, --help       show this help message and exit
+  --tenant TENANT

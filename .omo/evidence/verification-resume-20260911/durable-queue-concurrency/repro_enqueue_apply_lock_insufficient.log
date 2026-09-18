@@ -1,0 +1,2 @@
+ENQUEUE_APPLY_LOCK_ONLY_INSUFFICIENT
+effects=higher-seq-commits-first,lower-seq-delayed-commit

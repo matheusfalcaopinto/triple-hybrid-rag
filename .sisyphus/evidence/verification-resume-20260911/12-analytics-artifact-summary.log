@@ -1,0 +1,5 @@
+PATH .sisyphus/evidence/tool-analytics-v12-read-existing/analytics-v12-read-existing-events.json
+type list
+events_count 16
+complete {'step': 'complete', 'at': '2026-09-08T10:40:09.655Z', 'eventsPath': '.sisyphus/evidence/tool-analytics-v11/analytics-v11-read-existing-events.json', 'screenshotPath': '.sisyphus/evidence/tool-analytics-v11/analytics-v11-read-existing-final.png', 'statePath': '.sisyphus/evidence/tool-analytics-v11/analytics-v11-state.json', 'phase': 'read-existing'}
+last_event {'step': 'complete', 'at': '2026-09-08T10:40:09.655Z', 'eventsPath': '.sisyphus/evidence/tool-analytics-v11/analytics-v11-read-existing-events.json', 'screenshotPath': '.sisyphus/evidence/tool-analytics-v11/analytics-v11-read-existing-final.png', 'statePath': '.sisyphus/evidence/tool-analytics-v11/analytics-v11-state.json', 'phase': 'read-existing'}

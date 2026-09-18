@@ -1,0 +1,193 @@
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:139:            self.documents[cast(UUID, args[0])]["metadata"]["obsidian"]["stale"] = False
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:145:                    parent["metadata"]["obsidian"]["stale"] = False
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:151:                    child["metadata"]["obsidian"]["stale"] = False
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:218:                    parent["metadata"]["obsidian"]["stale"] = True
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:227:                    child["metadata"]["obsidian"]["stale"] = True
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:265:            start_char_offset=0,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:266:            end_char_offset=len(text),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:295:def _manifest(
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:333:    manifest: ObsidianVaultSnapshotManifest | None = None,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:340:        manifest=manifest or _manifest(paths, vault_id=vault_id or ""),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:436:async def test_unchanged_note_repairs_collection_and_source_contracts() -> None:
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:491:        conn.documents[document_id]["metadata"]["obsidian"]["source_hash"]
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:492:        != original_obsidian["source_hash"]
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:503:    assert changed_generation == changed_obsidian["source_hash"]
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:507:async def test_missing_note_marked_stale_not_deleted() -> None:
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:522:            manifest=_manifest(["Projects/Alpha.md"], vault_id="vault-1"),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:526:    assert result.stale_notes == 1
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:529:    assert beta["metadata"]["obsidian"]["stale"] is True
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:535:    assert beta_chunks[0]["metadata"]["obsidian"]["stale"] is True
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:539:async def test_stale_note_resync_clears_document_and_chunk_stale_flags() -> None:
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:547:        _request([alpha], manifest=_manifest(["Projects/Alpha.md"], vault_id="vault-1"))
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:551:            [alpha, beta], manifest=_manifest(["Projects/Alpha.md", "Projects/Beta.md"])
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:564:    assert result.stale_notes == 0
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:565:    assert beta_doc["metadata"]["obsidian"]["stale"] is False
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:566:    assert beta_child["metadata"]["obsidian"]["stale"] is False
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:625:async def test_generated_vault_id_is_included_in_result_and_metadata() -> None:
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:627:    manifest = _manifest(["Alpha.md"], vault_id="")
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:633:            manifest=manifest,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_sync.py:656:    assert obsidian["stale"] is False
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_current_generation_live.py:52:def _manifest(*, vault_id: str, vault_name: str) -> ObsidianVaultSnapshotManifest:
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_current_generation_live.py:91:        manifest = _manifest(vault_id=vault_id, vault_name=vault_name)
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_current_generation_live.py:97:                manifest=manifest,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_current_generation_live.py:142:                manifest=manifest,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_current_generation_live.py:185:                   o.metadata #>> '{obsidian,source_hash}' AS occurrence_source_hash,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_current_generation_live.py:187:                   c.metadata #>> '{obsidian,source_hash}' AS chunk_source_hash
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_current_generation_live.py:192:              AND e.owner_type = 'relation'
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_current_generation_live.py:199:            SELECT id::text AS id, metadata #>> '{obsidian,stale}' AS stale
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_current_generation_live.py:207:        current_source_hash = current_alpha.metadata["obsidian"]["source_hash"]
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_current_generation_live.py:210:        assert evidence_rows[0]["occurrence_source_hash"] == current_source_hash
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_current_generation_live.py:211:        assert evidence_rows[0]["chunk_source_hash"] == current_source_hash
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_current_generation_live.py:213:        assert sum(1 for row in relation_rows if row["stale"] != "true") == 1
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:61:        start_char_offset: int,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:62:        end_char_offset: int,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:64:        chunk_start_char_offset: int = 0,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:65:        stale: bool = False,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:66:        source_hash: str | None = None,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:71:            source_hash or hashlib.sha256(b"default-generation").hexdigest()
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:75:                "source_hash": generation_hash,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:78:                "stale": stale,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:86:            "occurrence_start_char_offset": start_char_offset,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:87:            "occurrence_end_char_offset": end_char_offset,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:91:            "chunk_start_char_offset": chunk_start_char_offset,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:92:            "chunk_end_char_offset": chunk_start_char_offset + len(chunk_text),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:94:            "stale": stale,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:135:                and relation["metadata"].get("obsidian", {}).get("stale") is not True
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:162:                    and relation["metadata"]["obsidian"].get("stale") is not True
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:175:                    "occurrence_start_char_offset": row["occurrence_start_char_offset"],
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:176:                    "occurrence_end_char_offset": row["occurrence_end_char_offset"],
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:180:                    "chunk_start_char_offset": row["chunk_start_char_offset"],
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:181:                    "chunk_end_char_offset": row["chunk_end_char_offset"],
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:187:                and not row["stale"]
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:188:                and row["occurrence_start_char_offset"] <= char_start
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:189:                and row["occurrence_end_char_offset"] >= char_end
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:190:                and row["chunk_start_char_offset"] <= char_start
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:191:                and row["chunk_end_char_offset"] >= char_end
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:196:                    row["occurrence_start_char_offset"],
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:202:            stale_rows: list[dict[str, Any]] = []
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:209:                    and relation["metadata"]["obsidian"].get("stale") is not True
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:212:                    relation["metadata"]["obsidian"]["stale"] = True
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:213:                    stale_rows.append({"id": str(relation["id"])})
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:214:            return stale_rows
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:226:                if relation["metadata"]["obsidian"].get("stale") is True:
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:253:                    and evidence["owner_id"] == str(relation_id)
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:271:                "owner_type": args[7],
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:272:                "owner_id": str(args[8]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:277:                "owner_public_id": args[13],
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:370:    assert relation["metadata"]["source_note_path"] == "Projects/Alpha.md"
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:391:        start_char_offset=0,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:392:        end_char_offset=cast(int, origin["char_end"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:394:        source_hash=cast(str, alpha.metadata["source_hash"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:406:    assert evidence["span_offsets"] == {
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:413:async def test_link_evidence_falls_back_when_occurrence_missing_ambiguous_or_other_tenant() -> (
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:417:        ("missing", 0, "tenant-a", "missing_occurrence"),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:419:        ("other-tenant", 1, "tenant-b", "missing_occurrence"),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:434:                start_char_offset=0,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:435:                end_char_offset=cast(int, origin["char_end"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:437:                source_hash=cast(str, alpha.metadata["source_hash"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:451:async def test_frontmatter_and_legacy_links_use_document_only_evidence() -> None:
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:476:                            "line_start": 2,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:477:                            "line_end": 2,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:483:                        "alias": "legacy",
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:505:    legacy_evidence = next(
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:508:        if relation["metadata"]["alias"] == "legacy"
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:510:    assert legacy_evidence["reason"] == "legacy_link_without_origin"
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:511:    assert legacy_evidence["document_id"] == str(source_document_id)
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:523:        {"line_start": 3, "line_end": 2},
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:548:async def test_stale_or_mismatched_child_text_does_not_prove_occurrence() -> None:
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:549:    for case, chunk_text, stale in [
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:551:        ("stale", "# Alpha\nLinks to [[Beta]].", True),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:565:            start_char_offset=0,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:566:            end_char_offset=cast(int, origin["char_end"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:568:            stale=stale,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:569:            source_hash=cast(str, alpha.metadata["source_hash"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:578:        assert evidence["reason"] == "missing_occurrence"
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:597:        start_char_offset=0,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:598:        end_char_offset=cast(int, origin["char_end"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:600:        source_hash="old-generation",
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:605:        start_char_offset=0,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:606:        end_char_offset=cast(int, origin["char_end"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:608:        source_hash=cast(str, alpha.metadata["source_hash"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:619:async def test_missing_current_generation_or_chunker_version_stays_document_only() -> (
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:623:        ("old-generation", {"source_hash": "old-generation"}),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:627:                "source_hash": None,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:634:                "source_hash": None,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:650:        source_hash = kwargs.pop("source_hash") or cast(
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:651:            str, alpha.metadata["source_hash"]
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:656:            start_char_offset=0,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:657:            end_char_offset=cast(int, origin["char_end"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:659:            source_hash=source_hash,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:669:        assert evidence["reason"] == "missing_occurrence"
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:674:async def test_legacy_dedupe_key_is_unchanged_without_origin() -> None:
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:703:            "source_note_path": source.note_path,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:821:    assert [backlink["source_note_path"] for backlink in backlinks] == [
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:876:    assert [backlink["source_note_path"] for backlink in tenant_b_backlinks] == [
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:895:        start_char_offset=0,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:896:        end_char_offset=cast(int, origin["char_end"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:898:        source_hash=cast(str, alpha.metadata["source_hash"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:914:    assert evidence["owner_type"] == "relation"
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:915:    assert evidence["owner_public_id"] == str(first_relation_ids[0])
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:920:async def test_changed_link_offset_creates_new_relation_and_stales_absent_one() -> None:
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:935:        start_char_offset=0,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:936:        end_char_offset=cast(int, first_origin["char_end"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:938:        source_hash=cast(str, first.metadata["source_hash"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:955:        start_char_offset=0,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:956:        end_char_offset=cast(int, changed_origin["char_end"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:958:        source_hash=cast(str, changed.metadata["source_hash"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:966:        if relation["metadata"]["obsidian"].get("stale") is not True
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:968:    stale = [
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:971:        if relation["metadata"]["obsidian"].get("stale") is True
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:975:    assert [relation["id"] for relation in stale] == [first_relation_id]
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:977:        evidence["owner_id"] != str(first_relation_id)
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:983:async def test_legacy_no_origin_relation_reuses_existing_matching_dedupe_id() -> None:
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:985:    legacy_id = uuid4()
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:988:    legacy_metadata = {
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:992:            "stale": False,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:994:        "source_note_path": "Projects/Alpha.md",
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1000:        "alias": "legacy",
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1005:    legacy_metadata["dedupe_key"] = hashlib.sha256(
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1009:                "source_note_path": "Projects/Alpha.md",
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1014:                "alias": "legacy",
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1022:    conn.relations[legacy_id] = {
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1023:        "id": legacy_id,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1030:        "metadata": legacy_metadata,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1045:                        "alias": "legacy",
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1064:        if relation["metadata"]["obsidian"].get("stale") is not True
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1067:    assert active[0]["id"] == legacy_id
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1068:    assert active[0]["metadata"]["identity_version"] == "obsidian-relation-legacy-v1"
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1072:async def test_absent_relation_stale_cleanup_only_removes_generated_evidence() -> None:
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1087:        start_char_offset=0,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1088:        end_char_offset=cast(int, origin["char_end"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1090:        source_hash=cast(str, alpha.metadata["source_hash"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1094:    conn.evidence_links["external-proof"] = {
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1096:        "owner_id": str(relation_id),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1097:        "metadata": {"obsidian": {"evidence_schema_version": "external"}},
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1102:    assert conn.relations[relation_id]["metadata"]["obsidian"]["stale"] is True
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1103:    assert list(conn.evidence_links) == ["external-proof"]
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1126:        start_char_offset=0,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1127:        end_char_offset=cast(int, origin_a["char_end"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1129:        source_hash=cast(str, alpha_a.metadata["source_hash"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1150:        start_char_offset=0,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1151:        end_char_offset=cast(int, origin_b["char_end"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1153:        source_hash=cast(str, alpha_b.metadata["source_hash"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1163:            and relation["metadata"]["obsidian"].get("stale") is not True
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1201:        start_char_offset=0,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1202:        end_char_offset=cast(int, origin["char_end"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_graph.py:1204:        source_hash=cast(str, alpha.metadata["source_hash"]),
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_parser.py:51:Body with #inline/tag and [[Referenced Note|ref alias]].
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_parser.py:52:See [[Missing Note#Next Steps|missing alias]] and [[Block Note^abc123]].
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_parser.py:72:    assert obsidian["tags"] == ["inline/tag", "project", "quoted tag"]
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_parser.py:75:        {"level": 1, "text": "Overview", "slug": "overview", "line": 1}
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_parser.py:94:            "alias": "missing alias",
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_parser.py:124:    assert obsidian["source_hash"] == hashlib.sha256(text.encode("utf-8")).hexdigest()
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_parser.py:144:        {"level": 1, "text": "Main Heading", "slug": "main-heading", "line": 1},
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_parser.py:145:        {"level": 2, "text": "Next Heading", "slug": "next-heading", "line": 9},
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_parser.py:161:def test_parse_obsidian_link_origins_use_body_text_offsets_and_preserve_repeats() -> (
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_parser.py:208:        "line_start": 1,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_parser.py:209:        "line_end": 1,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_parser.py:229:    assert obsidian["frontmatter_errors"] == ["line 2: expected key: value"]
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_obsidian_parser.py:307:    assert obsidian["frontmatter_errors"] == ["line 2: expected key: value"]
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_ingestion_graph_write_queue.py:281:                        "line_start": 1,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_ingestion_graph_write_queue.py:282:                        "line_end": 1,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_ingestion_graph_write_queue.py:310:        "line_start": 1,
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/tests/test_ingestion_graph_write_queue.py:311:        "line_end": 1,

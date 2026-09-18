@@ -1,0 +1,215 @@
+{
+  "capability_id": "file_based_ipc_for_workers",
+  "completed_at": "2026-09-11T20:06:03.287935+00:00",
+  "corpus": {
+    "id": "feature-acceptance-id165-ipc-corpus-phase-b",
+    "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/corpus",
+    "revision": "pending-root-freeze-phase-b-public-receipt-ack"
+  },
+  "coverage": {
+    "library": [
+      {
+        "artifact_path": "artifacts/library-valid_input.json",
+        "artifact_sha256": "6141806c651afa7662219756ef1d79d080e2a5869f81740a65989594327bea40",
+        "capability_id": "file_based_ipc_for_workers",
+        "case": "valid_input",
+        "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/run_ipc_acceptance.py --case valid_input --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/artifacts/library-valid_input.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/binding.draft.json",
+        "eval_gate_binding": {
+          "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+          "config_fingerprint": "6e5e98d4742aafab4c00ad972bfbfbd9e748f7b70c05802718926c4d69f9f265",
+          "corpus_fingerprint": "104522a2540f0c28793ee84084564d60fe1fb19fffb274ace81aa9435c042ff8",
+          "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+          "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        },
+        "result": "pass",
+        "testcase": "id165::valid_input"
+      },
+      {
+        "artifact_path": "artifacts/library-invalid_input.json",
+        "artifact_sha256": "ca6914365aa6c6a50a10abb6a4aad22853e339a0e6c5496ed1d183d642245d1d",
+        "capability_id": "file_based_ipc_for_workers",
+        "case": "invalid_input",
+        "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/run_ipc_acceptance.py --case invalid_input --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/artifacts/library-invalid_input.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/binding.draft.json",
+        "eval_gate_binding": {
+          "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+          "config_fingerprint": "6e5e98d4742aafab4c00ad972bfbfbd9e748f7b70c05802718926c4d69f9f265",
+          "corpus_fingerprint": "104522a2540f0c28793ee84084564d60fe1fb19fffb274ace81aa9435c042ff8",
+          "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+          "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        },
+        "result": "pass",
+        "testcase": "id165::invalid_input"
+      },
+      {
+        "artifact_path": "artifacts/library-tenant_a_b.json",
+        "artifact_sha256": "b9c34f171993cf7e3ff7bbf641800db4277a1c7bcf7602b987c993a254bf1e78",
+        "capability_id": "file_based_ipc_for_workers",
+        "case": "tenant_a_b",
+        "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/run_ipc_acceptance.py --case tenant_a_b --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/artifacts/library-tenant_a_b.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/binding.draft.json",
+        "eval_gate_binding": {
+          "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+          "config_fingerprint": "6e5e98d4742aafab4c00ad972bfbfbd9e748f7b70c05802718926c4d69f9f265",
+          "corpus_fingerprint": "104522a2540f0c28793ee84084564d60fe1fb19fffb274ace81aa9435c042ff8",
+          "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+          "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        },
+        "result": "pass",
+        "testcase": "id165::tenant_a_b"
+      },
+      {
+        "artifact_path": "artifacts/library-durable_restart.json",
+        "artifact_sha256": "005fb72123447b5c41a682dd126b8915825b27760ec0ec50e54e8f6fb01c27aa",
+        "capability_id": "file_based_ipc_for_workers",
+        "case": "durable_restart",
+        "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/run_ipc_acceptance.py --case durable_restart --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/artifacts/library-durable_restart.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/binding.draft.json",
+        "eval_gate_binding": {
+          "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+          "config_fingerprint": "6e5e98d4742aafab4c00ad972bfbfbd9e748f7b70c05802718926c4d69f9f265",
+          "corpus_fingerprint": "104522a2540f0c28793ee84084564d60fe1fb19fffb274ace81aa9435c042ff8",
+          "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+          "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        },
+        "result": "pass",
+        "testcase": "id165::durable_restart"
+      },
+      {
+        "artifact_path": "artifacts/library-consumer_crash_before_ack.json",
+        "artifact_sha256": "4e37a0b912975590d5f197693c3d8f049d2d70a46f56680f644c0021cf9c61b6",
+        "capability_id": "file_based_ipc_for_workers",
+        "case": "consumer_crash_before_ack",
+        "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/run_ipc_acceptance.py --case consumer_crash_before_ack --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/artifacts/library-consumer_crash_before_ack.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/binding.draft.json",
+        "eval_gate_binding": {
+          "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+          "config_fingerprint": "6e5e98d4742aafab4c00ad972bfbfbd9e748f7b70c05802718926c4d69f9f265",
+          "corpus_fingerprint": "104522a2540f0c28793ee84084564d60fe1fb19fffb274ace81aa9435c042ff8",
+          "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+          "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        },
+        "result": "pass",
+        "testcase": "id165::consumer_crash_before_ack"
+      },
+      {
+        "artifact_path": "artifacts/library-ack_marker_survives_stale_receipt.json",
+        "artifact_sha256": "9b27bbe5cadc9b4285fe5cab9b07ad4844d0d63c0746a733c91fb8b103d7d462",
+        "capability_id": "file_based_ipc_for_workers",
+        "case": "ack_marker_survives_stale_receipt",
+        "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/run_ipc_acceptance.py --case ack_marker_survives_stale_receipt --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/artifacts/library-ack_marker_survives_stale_receipt.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/binding.draft.json",
+        "eval_gate_binding": {
+          "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+          "config_fingerprint": "6e5e98d4742aafab4c00ad972bfbfbd9e748f7b70c05802718926c4d69f9f265",
+          "corpus_fingerprint": "104522a2540f0c28793ee84084564d60fe1fb19fffb274ace81aa9435c042ff8",
+          "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+          "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        },
+        "result": "pass",
+        "testcase": "id165::ack_marker_survives_stale_receipt"
+      },
+      {
+        "artifact_path": "artifacts/library-abrupt_crash_before_response.json",
+        "artifact_sha256": "25f09e61bfb8ae6057a2049cc1ecb976cd4999059b3de9c8ff2beeb2c73862ee",
+        "capability_id": "file_based_ipc_for_workers",
+        "case": "abrupt_crash_before_response",
+        "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/run_ipc_acceptance.py --case abrupt_crash_before_response --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/artifacts/library-abrupt_crash_before_response.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/binding.draft.json",
+        "eval_gate_binding": {
+          "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+          "config_fingerprint": "6e5e98d4742aafab4c00ad972bfbfbd9e748f7b70c05802718926c4d69f9f265",
+          "corpus_fingerprint": "104522a2540f0c28793ee84084564d60fe1fb19fffb274ace81aa9435c042ff8",
+          "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+          "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        },
+        "result": "pass",
+        "testcase": "id165::abrupt_crash_before_response"
+      },
+      {
+        "artifact_path": "artifacts/library-legacy_poll_non_durable.json",
+        "artifact_sha256": "29a58a1fec838becdc991d62b4068331ad76cae324e46998331702f28ded66e4",
+        "capability_id": "file_based_ipc_for_workers",
+        "case": "legacy_poll_non_durable",
+        "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/run_ipc_acceptance.py --case legacy_poll_non_durable --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/artifacts/library-legacy_poll_non_durable.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/binding.draft.json",
+        "eval_gate_binding": {
+          "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+          "config_fingerprint": "6e5e98d4742aafab4c00ad972bfbfbd9e748f7b70c05802718926c4d69f9f265",
+          "corpus_fingerprint": "104522a2540f0c28793ee84084564d60fe1fb19fffb274ace81aa9435c042ff8",
+          "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+          "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        },
+        "result": "pass",
+        "testcase": "id165::legacy_poll_non_durable"
+      }
+    ]
+  },
+  "draft_status": "executed_not_published",
+  "evidence_path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/manifest.draft.json",
+  "feature_id": 165,
+  "metadata": {
+    "database_scope_for_authorized_publication": "127.0.0.1:55439/thr_completion",
+    "database_url_env": "THR_ACCEPTANCE_DB_URL",
+    "effective_registry_requirements": {
+      "declared_interfaces": [
+        "library"
+      ],
+      "dependencies": [],
+      "required_cases": [
+        "valid_input",
+        "invalid_input",
+        "tenant_a_b",
+        "durable_restart",
+        "consumer_crash_before_ack",
+        "ack_marker_survives_stale_receipt",
+        "abrupt_crash_before_response",
+        "legacy_poll_non_durable"
+      ],
+      "requires_abrupt_crash_window_case": true,
+      "requires_consumer_crash_before_ack_case": true,
+      "requires_durable_restart": true,
+      "runtime_flags": [],
+      "storage_resources": [
+        "filesystem:ipc_commands_and_responses"
+      ],
+      "storage_tables": []
+    },
+    "fixture_json": "/mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+    "prepared_commands": {
+      "generate_and_execute_after_freeze": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/generate_manifest_draft.py --execute --source-revision <ROOT_FREEZE_CODE_SHA256> --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+      "generate_prepare_only": "UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/generate_manifest_draft.py --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+      "publish_after_explicit_authorization": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync thr eval --acceptance-manifest .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/manifest.draft.json --artifact-root .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039 --tenant resume-a-resume-51d768ac8845 --persist-acceptance --json --output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/publish-result.json",
+      "validate_cli_dry_run_no_db_write_after_authorization": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync thr eval --acceptance-manifest .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/manifest.draft.json --artifact-root .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039 --tenant resume-a-resume-51d768ac8845 --json --output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/import-validation.json"
+    },
+    "scope_notes": [
+      "Generated from actual RAGConfig() and build_eval_gate_binding at generation time; no binding hash replacement by hand.",
+      "Acceptance runner uses public IPCWorker APIs for runtime proof: send_command, run_loop, read_response_receipts, ack_response, and legacy poll_responses compatibility.",
+      "Tenant isolation claim is caller-supplied separate filesystem directories only, not tenant membership authorization or database RLS.",
+      "No runtime flags, providers, services, dependencies, SQL storage tables, or arbitrary exactly-once side effects are claimed.",
+      "poll_responses remains a backward-compatible destructive API and is explicitly non-durable for consumer crashes."
+    ],
+    "tenant_b": "resume-b-resume-51d768ac8845"
+  },
+  "metrics": {
+    "consumer_crash_before_ack_gap_closed": true,
+    "draft_pending_root_freeze": false,
+    "durable_receipt_ack_contract_ready": true,
+    "pass": true,
+    "publication_ready": true
+  },
+  "observed_binding": {
+    "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+    "config_fingerprint": "6e5e98d4742aafab4c00ad972bfbfbd9e748f7b70c05802718926c4d69f9f265",
+    "corpus_fingerprint": "104522a2540f0c28793ee84084564d60fe1fb19fffb274ace81aa9435c042ff8",
+    "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+    "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+    "tenant_id": "resume-a-resume-51d768ac8845"
+  },
+  "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+  "source_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+  "suite": "feature_acceptance_id165_filesystem_ipc_phase_b",
+  "tenant_id": "resume-a-resume-51d768ac8845",
+  "version": "feature-acceptance-manifest/v1"
+}

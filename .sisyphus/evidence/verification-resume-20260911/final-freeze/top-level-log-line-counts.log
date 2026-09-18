@@ -1,0 +1,11 @@
+  297 .sisyphus/evidence/verification-resume-20260911/final-freeze/all-safe-final-freeze.log
+   54 .sisyphus/evidence/verification-resume-20260911/final-freeze/dashboard-final-freeze.log
+    1 .sisyphus/evidence/verification-resume-20260911/final-freeze/feature-matrix-check-final.log
+    2 .sisyphus/evidence/verification-resume-20260911/final-freeze/focused-ipc-packaging-governance-final.log
+   12 .sisyphus/evidence/verification-resume-20260911/final-freeze/mypy-final-freeze-src-backend-rootchangedtests-rerun.log
+    4 .sisyphus/evidence/verification-resume-20260911/final-freeze/mypy-final-freeze-src-backend-rootchangedtests.log
+    1 .sisyphus/evidence/verification-resume-20260911/final-freeze/ruff-check-final-freeze-excluding-broken-fixture.log
+    1 .sisyphus/evidence/verification-resume-20260911/final-freeze/ruff-format-final-freeze-excluding-broken-fixture.log
+   12 .sisyphus/evidence/verification-resume-20260911/final-freeze/source-freeze-stat.log
+    9 .sisyphus/evidence/verification-resume-20260911/final-freeze/top-level-log-sha256.log
+  393 total

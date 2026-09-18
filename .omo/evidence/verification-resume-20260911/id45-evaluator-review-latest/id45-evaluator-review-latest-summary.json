@@ -1,0 +1,134 @@
+{
+  "artifacts": [
+    {
+      "bytes": 34887,
+      "mtime": "2026-09-11T22:17:14Z",
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-evaluator-review-latest/inventory.log",
+      "sha256": "c12ae8c97485084a8a504d6d3b1b19ef0df239f36ab99868ec123e62429546f7"
+    },
+    {
+      "bytes": 3268,
+      "mtime": "2026-09-11T22:18:26Z",
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-evaluator-review-latest/probe_forged_binding_publication.py",
+      "sha256": "5e9b193702aa06c0b2c81f7597f648e4014b951d0f31be11d0883599a49d87ca"
+    },
+    {
+      "bytes": 488,
+      "mtime": "2026-09-11T22:20:43Z",
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-evaluator-review-latest/probe_forged_binding_publication_rerun.log",
+      "sha256": "a95c69efed163346a3f62d028d4479e297d654627005a554628e3275d4b5efec"
+    },
+    {
+      "bytes": 488,
+      "mtime": "2026-09-11T22:20:43Z",
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-evaluator-review-latest/probe_forged_binding_publication_result.json",
+      "sha256": "a95c69efed163346a3f62d028d4479e297d654627005a554628e3275d4b5efec"
+    },
+    {
+      "bytes": 2116,
+      "mtime": "2026-09-11T22:18:59Z",
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-evaluator-review-latest/probe_cli_forged_metrics_validation.py",
+      "sha256": "8470d465396c2bb58836063304d8636370b53fd66ab7417996511ce5034fd7f4"
+    },
+    {
+      "bytes": 213,
+      "mtime": "2026-09-11T22:20:43Z",
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-evaluator-review-latest/probe_cli_forged_metrics_validation_rerun.log",
+      "sha256": "72edc160df985817e02053e67140f4540617aea53a5b0922eaccbcc7fdabee16"
+    },
+    {
+      "bytes": 213,
+      "mtime": "2026-09-11T22:20:43Z",
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-evaluator-review-latest/probe_cli_forged_metrics_validation_result.json",
+      "sha256": "72edc160df985817e02053e67140f4540617aea53a5b0922eaccbcc7fdabee16"
+    },
+    {
+      "bytes": 4971,
+      "mtime": "2026-09-11T22:20:45Z",
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-evaluator-review-latest/candidate-focused-tests-rerun.log",
+      "sha256": "f85f64f6c4352834f47513cfc7d9e2b2d279aedec86c6ec700ca494b55ab10c5"
+    },
+    {
+      "bytes": 44917,
+      "mtime": "2026-09-11T22:11:21Z",
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/evaluation/graph_write_runtime.py",
+      "sha256": "d6fcf8ecb1b362dab2977e7bd94c6200613e3c8b7a717c5824d9fdeacf6c841f"
+    },
+    {
+      "bytes": 49575,
+      "mtime": "2026-09-11T22:19:19Z",
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/evaluation/harness.py",
+      "sha256": "588e6aac9efbdd91a2174d2af9e17a9295b04869f75ce624421468997821504d"
+    },
+    {
+      "bytes": 24875,
+      "mtime": "2026-09-11T22:11:21Z",
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/cli_evaluation.py",
+      "sha256": "6dc2e6533c31f5bf1b25a13e3ea31d42f2801d2c0b535d272a82a255a87b7ec4"
+    },
+    {
+      "bytes": 8821,
+      "mtime": "2026-09-11T21:35:54Z",
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/test_graph_write_runtime_eval.py",
+      "sha256": "b070e261b255a6620287e1add6b7f89f688723bbd0d4c6831a8667813105dd3b"
+    },
+    {
+      "bytes": 7484,
+      "mtime": "2026-09-11T22:20:19Z",
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/test_id45_eval_integration.py",
+      "sha256": "d43f8e06bb6e4b9b6a5a5a6d786accce4b93050577fd1f94ae73532f988efbb7"
+    },
+    {
+      "bytes": 4793,
+      "mtime": "2026-09-11T22:12:34Z",
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/handoff-summary.md",
+      "sha256": "cdf16eee6103e1186210e14726cb8c88380ad88a864c66b858afa0deb4d5c14d"
+    },
+    {
+      "bytes": 1390,
+      "mtime": "2026-09-11T22:12:34Z",
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/publication_contract.md",
+      "sha256": "81ad98ee818652c05165cb6a8d3e5859f3d7aa65ee41b0fba0642a126d817ccb"
+    }
+  ],
+  "candidate_root": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate",
+  "claim": "Strict publication boundary for ID45 graph-write evaluation metrics and native queue/restart/provider proof",
+  "findings": [
+    {
+      "evidence": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-evaluator-review-latest/probe_cli_forged_metrics_validation_result.json",
+      "id": "cli-import-forged-pass-accepted",
+      "result": "candidate cli_evaluation._validate_eval_payload accepted a forged passing graph-write metrics payload with no graph_write_runtime_context or binding proof",
+      "severity": "blocking",
+      "status": "fail"
+    },
+    {
+      "evidence": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-evaluator-review-latest/probe_forged_binding_publication_result.json",
+      "id": "harness-forged-binding-rejected",
+      "result": "candidate harness.publish_eval_gate rejected a copied binding with ValueError requiring actual runtime execution",
+      "severity": "resolved for direct harness path",
+      "status": "pass"
+    },
+    {
+      "evidence": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-evaluator-review-latest/candidate-focused-tests-rerun.log",
+      "id": "focused-candidate-tests-not-green",
+      "result": "1 failed, 16 passed; _serialized_update_workload fake pool lacks acquire for new _effect_counts tenant pool path",
+      "severity": "blocking for candidate readiness",
+      "status": "fail"
+    },
+    {
+      "evidence": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/evaluation/graph_write_runtime.py",
+      "id": "native-apply-path-source-inspected",
+      "result": "source now routes apply-sigkill through PostgresGraphWriteQueue.enqueue/claim/apply and installs ProviderCallSentinel in worker; actual PostgreSQL run still not verified by this review",
+      "severity": "partial",
+      "status": "partial"
+    }
+  ],
+  "gaps": [
+    "No verifier-owned actual PostgreSQL candidate execution result was available in this review; DB agent run was pending.",
+    "CLI import validation still lacks graph_write_runtime_context/binding/seal requirement for passing graph-write payloads.",
+    "Focused candidate unit suite is failing and therefore cannot support source-final readiness as-is."
+  ],
+  "review": "ID45 latest evaluator repair bounded verifier review",
+  "timestamp_utc": "2026-09-11T22:21:11Z",
+  "verdict": "FAIL"
+}

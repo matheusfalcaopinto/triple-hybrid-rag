@@ -1,0 +1,124 @@
+### HANDOFF.md
+# ID46 Obsidian provenance candidate handoff
+
+External-only candidate. Product tree was not edited by this lane.
+
+## Patch artifacts
+
+- `obsidian_library_provenance_and_scope.patch` — parser/sync/materializer/queue serialization candidate including latest repairs:
+  - stale legacy relation rows with a proven matching legacy dedupe key are reused and reactivated instead of receiving a fresh UUID;
+  - absent-relation stale marking is scoped to submitted source note paths, so partial sync of one note does not tombstone unchanged notes elsewhere in the vault;
+  - occurrence-backed relation evidence removes only superseded generated Obsidian relation evidence for the same stable relation and preserves external/unowned evidence;
+  - origin validation remains strict for version, typed spans, raw text, target/embed/heading/block parity, line ranges, current source hash, chunk generation, sync schema, chunker contract, and exact child text slice.
+- `obsidian_backend_scoped_sync_document_ids.patch` — previously prepared backend sync scoping patch, unchanged by this repair.
+- `obsidian_shared_stale_reader_filters.patch` — separate root-owned patch proposal for graph/wiki relation readers that would otherwise surface `metadata.obsidian.stale=true` edges as active. This patch was regenerated against the current product tree after root's `graph/backends.py` round-two provenance fixes, so it should not overwrite those changes.
+
+## Shared reader filtering coverage
+
+The separate reader patch filters Obsidian tombstones in:
+
+- `SQLGraphStoreAdapter.evidence_for_owner`
+- `SQLGraphStoreAdapter.neighborhood` base and recursive relation reads
+- `SQLGraphStoreAdapter.find_paths` base and recursive relation reads
+- `SQLGraphStoreAdapter.temporal_slice`
+- `SQLGraphFallback.traverse_relations`
+- `PostgresCanonicalGraphWriter._get_relation`
+- `AsyncPGWikiExportSnapshotRepository._load_relations`
+
+Fact-promotion canonical conflict/fetch queries were not changed here. If root wants Obsidian tombstones to suppress promoted canonical facts too, that should be an explicit promotion-store contract decision. The reader patch is a proposal only; until root applies equivalent filters, generic graph/wiki readers in product should still be considered capable of surfacing stale Obsidian relation rows.
+
+## Verification
+
+From `/tmp/id46-obsidian-current-work` with `PYTHONPATH=src:.` and repo `.venv` Python:
+
+- `pytest tests/test_obsidian_parser.py tests/test_obsidian_graph.py tests/test_obsidian_sync.py tests/test_ingestion_graph_write_queue.py tests/test_obsidian_current_generation_live.py tests/test_obsidian_stale_reader_filters.py -q` -> `72 passed, 85 warnings`
+- `ruff format --check ...` -> `7 files already formatted`
+- `ruff check ...` -> `All checks passed!`
+- `mypy src/triple_hybrid_rag/ingestion/obsidian_graph.py tests/test_obsidian_graph.py tests/test_obsidian_stale_reader_filters.py` -> `Success: no issues found in 3 source files`
+- `git apply --check obsidian_library_provenance_and_scope.patch` against current product -> success
+- `git apply --check obsidian_shared_stale_reader_filters.patch` against current product -> success
+
+Warnings are pre-existing UTC deprecation warnings in shared contracts/write queue paths.
+### candidate_file_hashes.sha256
+f0bbd2d12296701ec2b4abc7de6601ef24bd4d92efed6cf16a85355ee5467daf  src/triple_hybrid_rag/ingestion/obsidian.py
+aa5aa58b7e85590095ef629174fb3a5169d5dcca3420d5acea7b7c120ac930a3  src/triple_hybrid_rag/ingestion/obsidian_graph.py
+d0fedab4d8887a3da850ff29fec9a911d54cb334ee38684409643bf697311e82  src/triple_hybrid_rag/ingestion/obsidian_sync.py
+05ce7d90644a773f21b063d7add31a283f98bf8131a3446264594be3b5d4a461  src/triple_hybrid_rag/graph/backends.py
+ebc901ca5f005c25ad39c962e785825d40c494e102713dc7add892049f104114  src/triple_hybrid_rag/graph/sql_fallback.py
+f9e1a59e7137d653d9ace2a9aed715eceecb71adbb0d8b9b906882b530bdda03  src/triple_hybrid_rag/graph/puppygraph.py
+e64cabed5ebdc697ae4ce4d597aba0eeb06bb455126d6b157b659160984e1176  src/triple_hybrid_rag/export/wiki.py
+8076ac997ce8473ac68ef3605cf99d6eda7a06f0a56a281c69114c30910f88cc  tests/test_ingestion_graph_write_queue.py
+b14ba8e70ea59057446243d83f80b5ed654aad85c0d5b0590a1ef2469ac79296  tests/test_obsidian_current_generation_live.py
+a1f38e16abfc711a83b5bf62d31814e91be63dc901a201829ac060952b789ea4  tests/test_obsidian_graph.py
+33c86d4ecb6257d4e1645aaaa32939f65e50dda93981b7496cee55dadf4872a4  tests/test_obsidian_parser.py
+75b4aba8670ffd8a8a85d8d46740f7c0e5143e8abe1d4b0dd176887124ee98bd  tests/test_obsidian_stale_reader_filters.py
+b294e88ea1d100827310bd1d6d82ae32f84725c7a1361e5eaf3d57d3f7dd1dfd  tests/test_obsidian_sync.py
+### artifact_hashes.sha256
+8cd9068b64208d8c86c36cc656a2af04837f0c1c5aed494df475aa44bdbd29e8  /mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/obsidian_backend_scoped_sync_document_ids.patch
+df7ef8eb5954a68a3f63d04b9ab0f6fffb9c632d0ff3bc9351a5d5894bae0ff2  /mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/obsidian_library_provenance_and_scope.patch
+b1cda080cd56747f8268ec300e9b62f4d5b840c1f86a87355aa62c6cf7a9d763  /mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/obsidian_shared_stale_reader_filters.patch
+f7518ea4f9671df2d96bc6212f08c244ab39650f25f57c36a2a4c349cc5878f7  /mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/HANDOFF.md
+### logs/pytest-focused.txt
+..........................................................               [100%]
+=============================== warnings summary ===============================
+tests/test_obsidian_sync.py: 17 warnings
+  <string>:14: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+
+tests/test_obsidian_sync.py: 17 warnings
+tests/test_ingestion_graph_write_queue.py: 13 warnings
+  <string>:20: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+
+tests/test_ingestion_graph_write_queue.py: 18 warnings
+  /tmp/id46-obsidian-current-work/src/triple_hybrid_rag/graph/write_queue.py:105: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    object.__setattr__(self, "created_at", datetime.utcnow())
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+58 passed, 65 warnings in 0.66s
+### logs/pytest-focused-and-live.txt
+........................................................................ [100%]
+=============================== warnings summary ===============================
+tests/test_obsidian_graph.py: 13 warnings
+tests/test_obsidian_current_generation_live.py: 1 warning
+  /tmp/id46-obsidian-current-work/src/triple_hybrid_rag/contracts.py:182: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    return datetime.utcnow()
+
+tests/test_obsidian_sync.py: 17 warnings
+tests/test_obsidian_current_generation_live.py: 3 warnings
+  <string>:14: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+
+tests/test_obsidian_sync.py: 17 warnings
+tests/test_ingestion_graph_write_queue.py: 13 warnings
+tests/test_obsidian_current_generation_live.py: 3 warnings
+  <string>:20: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+
+tests/test_ingestion_graph_write_queue.py: 18 warnings
+  /tmp/id46-obsidian-current-work/src/triple_hybrid_rag/graph/write_queue.py:105: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    object.__setattr__(self, "created_at", datetime.utcnow())
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+72 passed, 85 warnings in 0.82s
+### logs/pytest-live-current-generation.txt
+.                                                                        [100%]
+=============================== warnings summary ===============================
+tests/test_obsidian_current_generation_live.py::test_obsidian_graph_uses_only_current_synced_generation_for_occurrence_evidence
+tests/test_obsidian_current_generation_live.py::test_obsidian_graph_uses_only_current_synced_generation_for_occurrence_evidence
+tests/test_obsidian_current_generation_live.py::test_obsidian_graph_uses_only_current_synced_generation_for_occurrence_evidence
+  <string>:14: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+
+tests/test_obsidian_current_generation_live.py::test_obsidian_graph_uses_only_current_synced_generation_for_occurrence_evidence
+tests/test_obsidian_current_generation_live.py::test_obsidian_graph_uses_only_current_synced_generation_for_occurrence_evidence
+tests/test_obsidian_current_generation_live.py::test_obsidian_graph_uses_only_current_synced_generation_for_occurrence_evidence
+  <string>:20: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+
+tests/test_obsidian_current_generation_live.py::test_obsidian_graph_uses_only_current_synced_generation_for_occurrence_evidence
+  /tmp/id46-obsidian-current-work/src/triple_hybrid_rag/contracts.py:182: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    return datetime.utcnow()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 7 warnings in 0.55s
+### logs/mypy-ingestion.txt
+Success: no issues found in 3 source files
+### logs/ruff-check.txt
+All checks passed!
+### logs/ruff-format-check.txt
+7 files already formatted

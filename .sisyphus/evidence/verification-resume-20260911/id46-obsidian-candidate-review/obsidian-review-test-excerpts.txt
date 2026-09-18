@@ -1,0 +1,908 @@
+   880	
+   881	@pytest.mark.asyncio
+   882	async def test_obsidian_relation_ids_and_evidence_are_stable_on_replay() -> None:
+   883	    conn = FakeGraphConn()
+   884	    alpha = _note(
+   885	        "Projects/Alpha.md",
+   886	        "# Alpha\nLinks to [[Beta]].",
+   887	        known_note_paths=["Projects/Alpha.md", "Projects/Beta.md"],
+   888	    )
+   889	    beta = _note("Projects/Beta.md", "# Beta")
+   890	    link = cast(list[dict[str, Any]], alpha.metadata["wikilinks"])[0]
+   891	    origin = cast(dict[str, Any], link["origin"])
+   892	    conn.add_occurrence(
+   893	        tenant_id="tenant-a",
+   894	        document_id=alpha.document_id,
+   895	        start_char_offset=0,
+   896	        end_char_offset=cast(int, origin["char_end"]),
+   897	        chunk_text="# Alpha\nLinks to [[Beta]].",
+   898	        source_hash=cast(str, alpha.metadata["source_hash"]),
+   899	    )
+   900	
+   901	    await _materializer(conn).materialize_notes([alpha, beta])
+   902	    first_relation_ids = [
+   903	        relation["id"] for relation in _relations(conn, OBSIDIAN_LINK_RELATION_TYPE)
+   904	    ]
+   905	    first_evidence_ids = sorted(conn.evidence_links)
+   906	
+   907	    await _materializer(conn).materialize_notes([alpha, beta])
+   908	
+   909	    assert [
+   910	        relation["id"] for relation in _relations(conn, OBSIDIAN_LINK_RELATION_TYPE)
+   911	    ] == first_relation_ids
+   912	    assert sorted(conn.evidence_links) == first_evidence_ids
+   913	    evidence = next(iter(conn.evidence_links.values()))
+   914	    assert evidence["owner_type"] == "relation"
+   915	    assert evidence["owner_public_id"] == str(first_relation_ids[0])
+   916	    assert evidence["occurrence_id"] is not None
+   917	
+   918	
+   919	@pytest.mark.asyncio
+   920	async def test_changed_link_offset_creates_new_relation_and_stales_absent_one() -> None:
+   921	    conn = FakeGraphConn()
+   922	    beta = _note("Projects/Beta.md", "# Beta")
+   923	    first = _note(
+   924	        "Projects/Alpha.md",
+   925	        "# Alpha\nLinks to [[Beta]].",
+   926	        known_note_paths=["Projects/Alpha.md", "Projects/Beta.md"],
+   927	    )
+   928	    first_origin = cast(
+   929	        dict[str, Any],
+   930	        cast(list[dict[str, Any]], first.metadata["wikilinks"])[0]["origin"],
+   931	    )
+   932	    conn.add_occurrence(
+   933	        tenant_id="tenant-a",
+   934	        document_id=first.document_id,
+   935	        start_char_offset=0,
+   936	        end_char_offset=cast(int, first_origin["char_end"]),
+   937	        chunk_text="# Alpha\nLinks to [[Beta]].",
+   938	        source_hash=cast(str, first.metadata["source_hash"]),
+   939	    )
+   940	    await _materializer(conn).materialize_notes([first, beta])
+   941	    first_relation_id = _relations(conn, OBSIDIAN_LINK_RELATION_TYPE)[0]["id"]
+   942	
+   943	    changed = _note(
+   944	        "Projects/Alpha.md",
+   945	        "# Alpha\n\nLinks to [[Beta]].",
+   946	        known_note_paths=["Projects/Alpha.md", "Projects/Beta.md"],
+   947	    )
+   948	    changed_origin = cast(
+   949	        dict[str, Any],
+   950	        cast(list[dict[str, Any]], changed.metadata["wikilinks"])[0]["origin"],
+   951	    )
+   952	    conn.add_occurrence(
+   953	        tenant_id="tenant-a",
+   954	        document_id=changed.document_id,
+   955	        start_char_offset=0,
+   956	        end_char_offset=cast(int, changed_origin["char_end"]),
+   957	        chunk_text="# Alpha\n\nLinks to [[Beta]].",
+   958	        source_hash=cast(str, changed.metadata["source_hash"]),
+   959	    )
+   960	
+   961	    await _materializer(conn).materialize_notes([changed, beta])
+   962	
+   963	    active = [
+   964	        relation
+   965	        for relation in _relations(conn, OBSIDIAN_LINK_RELATION_TYPE)
+   966	        if relation["metadata"]["obsidian"].get("stale") is not True
+   967	    ]
+   968	    stale = [
+   969	        relation
+   970	        for relation in _relations(conn, OBSIDIAN_LINK_RELATION_TYPE)
+   971	        if relation["metadata"]["obsidian"].get("stale") is True
+   972	    ]
+   973	    assert len(active) == 1
+   974	    assert active[0]["id"] != first_relation_id
+   975	    assert [relation["id"] for relation in stale] == [first_relation_id]
+   976	    assert all(
+   977	        evidence["owner_id"] != str(first_relation_id)
+   978	        for evidence in conn.evidence_links.values()
+   979	    )
+   980	
+   981	
+   982	@pytest.mark.asyncio
+   983	async def test_legacy_no_origin_relation_reuses_existing_matching_dedupe_id() -> None:
+   984	    conn = FakeGraphConn()
+   985	    legacy_id = uuid4()
+   986	    source_id = uuid4()
+   987	    target_id = uuid4()
+   988	    legacy_metadata = {
+   989	        "obsidian": {
+   990	            "schema_version": "obsidian-graph/v1",
+   991	            "vault_id": "vault-1",
+   992	            "stale": False,
+   993	        },
+   994	        "source_note_path": "Projects/Alpha.md",
+   995	        "target": "Beta",
+   996	        "target_note_path": "Projects/Beta.md",
+   997	        "resolution_state": "resolved",
+   998	        "candidate_paths": [],
+   999	        "link_kind": "wikilink",
+  1000	        "alias": "legacy",
+  1001	        "heading": None,
+  1002	        "block_id": None,
+  1003	        "source": "body",
+  1004	    }
+  1005	    legacy_metadata["dedupe_key"] = hashlib.sha256(
+  1006	        json.dumps(
+  1007	            {
+  1008	                "vault_id": "vault-1",
+  1009	                "source_note_path": "Projects/Alpha.md",
+  1010	                "target": "Beta",
+  1011	                "target_note_path": "Projects/Beta.md",
+  1012	                "state": "resolved",
+  1013	                "kind": "wikilink",
+  1014	                "alias": "legacy",
+  1015	                "heading": None,
+  1016	                "block_id": None,
+  1017	                "source": "body",
+  1018	            },
+  1019	            sort_keys=True,
+  1020	        ).encode("utf-8")
+  1021	    ).hexdigest()
+  1022	    conn.relations[legacy_id] = {
+  1023	        "id": legacy_id,
+  1024	        "tenant_id": "tenant-a",
+  1025	        "document_id": uuid4(),
+  1026	        "relation_type": OBSIDIAN_LINK_RELATION_TYPE,
+  1027	        "subject_entity_id": source_id,
+  1028	        "object_entity_id": target_id,
+  1029	        "confidence": 1.0,
+  1030	        "metadata": legacy_metadata,
+  1031	    }
+  1032	    source_document_id = uuid4()
+  1033	    notes = [
+  1034	        ObsidianGraphNote(
+  1035	            tenant_id="tenant-a",
+  1036	            vault_id="vault-1",
+  1037	            vault_name="Research Vault",
+  1038	            note_path="Projects/Alpha.md",
+  1039	            document_id=source_document_id,
+  1040	            metadata={
+  1041	                "note_title": "Alpha",
+  1042	                "wikilinks": [
+  1043	                    {
+  1044	                        "target": "Beta",
+  1045	                        "alias": "legacy",
+  1046	                        "heading": None,
+  1047	                        "block_id": None,
+  1048	                        "embed": False,
+  1049	                        "source": "body",
+  1050	                    }
+  1051	                ],
+  1052	                "embeds": [],
+  1053	                "aliases": [],
+  1054	            },
+  1055	        ),
+  1056	        _note("Projects/Beta.md", "# Beta"),
+  1057	    ]
+  1058	
+  1059	    await _materializer(conn).materialize_notes(notes)
+  1060	
+  1061	    active = [
+  1062	        relation
+  1063	        for relation in _relations(conn, OBSIDIAN_LINK_RELATION_TYPE)
+  1064	        if relation["metadata"]["obsidian"].get("stale") is not True
+  1065	    ]
+  1066	    assert len(active) == 1
+  1067	    assert active[0]["id"] == legacy_id
+  1068	    assert active[0]["metadata"]["identity_version"] == "obsidian-relation-legacy-v1"
+  1069	
+  1070	
+  1071	@pytest.mark.asyncio
+  1072	async def test_absent_relation_stale_cleanup_only_removes_generated_evidence() -> None:
+  1073	    conn = FakeGraphConn()
+  1074	    alpha = _note(
+  1075	        "Projects/Alpha.md",
+  1076	        "# Alpha\nLinks to [[Beta]].",
+  1077	        known_note_paths=["Projects/Alpha.md", "Projects/Beta.md"],
+  1078	    )
+  1079	    beta = _note("Projects/Beta.md", "# Beta")
+  1080	    origin = cast(
+  1081	        dict[str, Any],
+  1082	        cast(list[dict[str, Any]], alpha.metadata["wikilinks"])[0]["origin"],
+  1083	    )
+  1084	    conn.add_occurrence(
+  1085	        tenant_id="tenant-a",
+  1086	        document_id=alpha.document_id,
+  1087	        start_char_offset=0,
+  1088	        end_char_offset=cast(int, origin["char_end"]),
+  1089	        chunk_text="# Alpha\nLinks to [[Beta]].",
+  1090	        source_hash=cast(str, alpha.metadata["source_hash"]),
+  1091	    )
+  1092	    await _materializer(conn).materialize_notes([alpha, beta])
+  1093	    relation_id = _relations(conn, OBSIDIAN_LINK_RELATION_TYPE)[0]["id"]
+  1094	    conn.evidence_links["external-proof"] = {
+  1095	        "tenant_id": "tenant-a",
+  1096	        "owner_id": str(relation_id),
+  1097	        "metadata": {"obsidian": {"evidence_schema_version": "external"}},
+  1098	    }
+  1099	
+  1100	    await _materializer(conn).materialize_notes([beta])
+  1101	
+  1102	    assert conn.relations[relation_id]["metadata"]["obsidian"]["stale"] is True
+  1103	    assert list(conn.evidence_links) == ["external-proof"]
+  1104	
+  1105	
+  1106	@pytest.mark.asyncio
+  1107	async def test_relation_and_evidence_updates_are_tenant_scoped() -> None:
+  1108	    conn = FakeGraphConn()
+  1109	    alpha_a = _note(
+  1110	        "Projects/Alpha.md",
+  1111	        "# Alpha\nLinks to [[Beta]].",
+  1112	        tenant_id="tenant-a",
+  1113	        vault_id="vault-1",
+  1114	        known_note_paths=["Projects/Alpha.md", "Projects/Beta.md"],
+  1115	    )
+  1116	    beta_a = _note(
+  1117	        "Projects/Beta.md", "# Beta", tenant_id="tenant-a", vault_id="vault-1"
+  1118	    )
+  1119	    origin_a = cast(
+  1120	        dict[str, Any],
+  1121	        cast(list[dict[str, Any]], alpha_a.metadata["wikilinks"])[0]["origin"],
+  1122	    )
+  1123	    conn.add_occurrence(
+  1124	        tenant_id="tenant-a",
+  1125	        document_id=alpha_a.document_id,
+  1126	        start_char_offset=0,
+  1127	        end_char_offset=cast(int, origin_a["char_end"]),
+  1128	        chunk_text="# Alpha\nLinks to [[Beta]].",
+  1129	        source_hash=cast(str, alpha_a.metadata["source_hash"]),
+  1130	    )
+  1131	    await _materializer(conn).materialize_notes([alpha_a, beta_a])
+  1132	
+  1133	    alpha_b = _note(
+  1134	        "Projects/Alpha.md",
+  1135	        "# Alpha\nLinks to [[Beta]].",
+  1136	        tenant_id="tenant-b",
+  1137	        vault_id="vault-1",
+  1138	        known_note_paths=["Projects/Alpha.md", "Projects/Beta.md"],
+  1139	    )
+  1140	    beta_b = _note(
+  1141	        "Projects/Beta.md", "# Beta", tenant_id="tenant-b", vault_id="vault-1"
+  1142	    )
+  1143	    origin_b = cast(
+  1144	        dict[str, Any],
+  1145	        cast(list[dict[str, Any]], alpha_b.metadata["wikilinks"])[0]["origin"],
+  1146	    )
+  1147	    conn.add_occurrence(
+  1148	        tenant_id="tenant-b",
+  1149	        document_id=alpha_b.document_id,
+  1150	        start_char_offset=0,
+  1151	        end_char_offset=cast(int, origin_b["char_end"]),
+  1152	        chunk_text="# Alpha\nLinks to [[Beta]].",
+  1153	        source_hash=cast(str, alpha_b.metadata["source_hash"]),
+  1154	    )
+  1155	
+  1156	    await _materializer(conn).materialize_notes([alpha_b, beta_b])
+  1157	
+  1158	    active_by_tenant = {
+  1159	        tenant: [
+  1160	            relation
+  1161	            for relation in _relations(conn, OBSIDIAN_LINK_RELATION_TYPE)
+  1162	            if relation["tenant_id"] == tenant
+  1163	            and relation["metadata"]["obsidian"].get("stale") is not True
+  1164	        ]
+  1165	        for tenant in ["tenant-a", "tenant-b"]
+  1166	    }
+  1167	    assert len(active_by_tenant["tenant-a"]) == 1
+  1168	    assert len(active_by_tenant["tenant-b"]) == 1
+  1169	    assert (
+  1170	        active_by_tenant["tenant-a"][0]["id"] != active_by_tenant["tenant-b"][0]["id"]
+  1171	    )
+  1172	    assert {evidence["tenant_id"] for evidence in conn.evidence_links.values()} == {
+  1173	        "tenant-a",
+  1174	        "tenant-b",
+  1175	    }
+  1176	
+  1177	
+  1178	class FailingEvidenceConn(FakeGraphConn):
+  1179	    async def execute(self, sql: str, *args: Any) -> str:
+  1180	        if "INSERT INTO rag_evidence_links" in sql:
+  1181	            raise RuntimeError("evidence write failed")
+  1182	        return await super().execute(sql, *args)
+  1183	
+  1184	
+  1185	@pytest.mark.asyncio
+  1186	async def test_relation_and_evidence_persist_atomically_on_failure() -> None:
+  1187	    conn = FailingEvidenceConn()
+  1188	    alpha = _note(
+  1189	        "Projects/Alpha.md",
+  1190	        "# Alpha\nLinks to [[Beta]].",
+  1191	        known_note_paths=["Projects/Alpha.md", "Projects/Beta.md"],
+  1192	    )
+  1193	    beta = _note("Projects/Beta.md", "# Beta")
+  1194	    origin = cast(
+  1195	        dict[str, Any],
+  1196	        cast(list[dict[str, Any]], alpha.metadata["wikilinks"])[0]["origin"],
+  1197	    )
+  1198	    conn.add_occurrence(
+  1199	        tenant_id="tenant-a",
+  1200	        document_id=alpha.document_id,
+  1201	        start_char_offset=0,
+  1202	        end_char_offset=cast(int, origin["char_end"]),
+  1203	        chunk_text="# Alpha\nLinks to [[Beta]].",
+  1204	        source_hash=cast(str, alpha.metadata["source_hash"]),
+  1205	    )
+  1206	
+  1207	    with pytest.raises(RuntimeError, match="evidence write failed"):
+  1208	        await _materializer(conn).materialize_notes([alpha, beta])
+  1209	
+  1210	    assert conn.relations == {}
+  1211	    assert conn.evidence_links == {}
+     1	# pyright: reportMissingTypeStubs=false, reportAttributeAccessIssue=false, reportExplicitAny=false, reportAny=false, reportUnknownVariableType=false, reportUnknownMemberType=false, reportUnknownParameterType=false, reportUnknownArgumentType=false, reportUnannotatedClassAttribute=false, reportUnusedParameter=false, reportUnusedCallResult=false, reportIndexIssue=false
+     2	from __future__ import annotations
+     3	
+     4	import hashlib
+     5	import json
+     6	from contextlib import asynccontextmanager
+     7	from typing import Any, cast, override
+     8	from uuid import UUID, uuid4
+     9	
+    10	import pytest
+    11	
+    12	from triple_hybrid_rag.ingestion import (
+    13	    ObsidianParseRequest,
+    14	    ObsidianSnapshotFile,
+    15	    ObsidianSyncNote,
+    16	    ObsidianSyncRequest,
+    17	    ObsidianSyncService,
+    18	    ObsidianVaultSnapshotManifest,
+    19	    parse_obsidian_note,
+    20	)
+    21	from triple_hybrid_rag.tenant import TenantScopeError, TenantScopedPool
+    22	from triple_hybrid_rag.types import ChildChunk, ParentChunk
+    23	
+    24	
+    25	class FakeTransaction:
+    26	    async def __aenter__(self) -> FakeTransaction:
+    27	        return self
+    28	
+    29	    async def __aexit__(self, exc_type: object, exc: object, traceback: object) -> None:
+    30	        return None
+    31	
+    32	
+    33	class FakeObsidianConn:
+    34	    def __init__(self) -> None:
+    35	        self.documents: dict[UUID, dict[str, Any]] = {}
+    36	        self.document_sources: dict[tuple[str, UUID, str], dict[str, Any]] = {}
+    37	        self.document_collections: set[tuple[str, UUID, str]] = set()
+    38	        self.parent_chunks: dict[UUID, dict[str, Any]] = {}
+    39	        self.child_chunks: dict[UUID, dict[str, Any]] = {}
+    40	        self.chunk_occurrences: dict[tuple[str, str], dict[str, Any]] = {}
+    41	        self.tenant_contexts: list[str] = []
+    42	
+    43	    def transaction(self) -> FakeTransaction:
+    44	        return FakeTransaction()
+    45	
+    46	    async def fetchrow(self, sql: str, *args: Any) -> dict[str, Any] | None:
+    47	        if "FROM rag_documents" in sql and len(args) == 4:
+    48	            tenant_id, vault_id, note_path = args[:3]
+    49	            for document in self.documents.values():
+    50	                obsidian = document["metadata"]["obsidian"]
+    51	                if (
+    52	                    document["tenant_id"] == tenant_id
+    53	                    and obsidian["vault_id"] == vault_id
+    54	                    and obsidian["note_path"] == note_path
+    55	                    and obsidian["sync_schema_version"] == "obsidian-sync/v1"
+    56	                ):
+    57	                    return {"id": document["id"], "metadata": document["metadata"]}
+    58	            return None
+    59	        raise AssertionError(f"Unexpected fetchrow SQL: {sql}")
+    60	
+    61	    async def fetch(self, sql: str, *args: Any) -> list[dict[str, Any]]:
+    62	        if "FROM rag_documents" in sql and len(args) == 3:
+    63	            tenant_id, vault_id, schema_version = args
+    64	            rows = []
+    65	            for document in self.documents.values():
+    66	                obsidian = document["metadata"]["obsidian"]
+    67	                if (
+    68	                    document["tenant_id"] == tenant_id
+    69	                    and obsidian["vault_id"] == vault_id
+    70	                    and obsidian.get("sync_schema_version") == schema_version
+    71	                ):
+    72	                    rows.append(
+    73	                        {"id": document["id"], "metadata": document["metadata"]}
+    74	                    )
+    75	            return rows
+    76	        raise AssertionError(f"Unexpected fetch SQL: {sql}")
+    77	
+    78	    async def execute(self, sql: str, *args: Any) -> str:
+    79	        if "set_config('app.tenant_id'" in sql:
+    80	            self.tenant_contexts.append(str(args[0]))
+    81	            return "SELECT 1"
+    82	        if "INSERT INTO rag_documents" in sql:
+    83	            document_id = cast(UUID, args[0])
+    84	            self.documents[document_id] = {
+    85	                "id": document_id,
+    86	                "tenant_id": args[1],
+    87	                "hash_sha256": args[2],
+    88	                "source_id": args[3],
+    89	                "source_kind": args[4],
+    90	                "canonical_source": args[5],
+    91	                "identity_contract": args[6],
+    92	                "file_name": args[7],
+    93	                "file_path": args[8],
+    94	                "collection": args[9],
+    95	                "title": args[10],
+    96	                "tags": list(args[11]),
+    97	                "ingestion_status": "completed",
+    98	                "metadata": json.loads(args[12]),
+    99	            }
+   100	            return "INSERT 0 1"
+   101	        if "UPDATE rag_documents" in sql and "hash_sha256" in sql:
+   102	            document = self.documents[cast(UUID, args[0])]
+   103	            document.update(
+   104	                {
+   105	                    "hash_sha256": args[1],
+   106	                    "source_id": args[2],
+   107	                    "source_kind": args[3],
+   108	                    "canonical_source": args[4],
+   109	                    "identity_contract": args[5],
+   110	                    "file_name": args[6],
+   111	                    "file_path": args[7],
+   112	                    "collection": args[8],
+   113	                    "title": args[9],
+   114	                    "tags": list(args[10]),
+   115	                    "ingestion_status": "completed",
+   116	                    "metadata": json.loads(args[11]),
+   117	                }
+   118	            )
+   119	            return "UPDATE 1"
+   120	        if "INSERT INTO rag_document_sources" in sql:
+   121	            source_key = (str(args[0]), cast(UUID, args[1]), str(args[2]))
+   122	            previous = self.document_sources.get(source_key, {})
+   123	            self.document_sources[source_key] = {
+   124	                **previous,
+   125	                "tenant_id": args[0],
+   126	                "document_id": args[1],
+   127	                "source_id": args[2],
+   128	                "source_kind": args[3],
+   129	                "canonical_source": args[4],
+   130	                "file_name": args[5],
+   131	                "file_path": args[6],
+   132	                "metadata": {**previous.get("metadata", {}), **json.loads(args[7])},
+   133	            }
+   134	            return "INSERT 0 1"
+   135	        if "INSERT INTO rag_document_collections" in sql:
+   136	            self.document_collections.add((args[0], cast(UUID, args[1]), args[2]))
+   137	            return "INSERT 0 1"
+   138	        if "UPDATE rag_documents" in sql and "jsonb_set" in sql:
+   139	            self.documents[cast(UUID, args[0])]["metadata"]["obsidian"]["stale"] = False
+   140	            return "UPDATE 1"
+   141	        if "UPDATE rag_parent_chunks" in sql and "false" in sql:
+   142	            document_id = cast(UUID, args[0])
+   143	            for parent in self.parent_chunks.values():
+   144	                if parent["document_id"] == document_id:
+   145	                    parent["metadata"]["obsidian"]["stale"] = False
+   146	            return "UPDATE 1"
+   147	        if "UPDATE rag_child_chunks" in sql and "false" in sql:
+   148	            document_id = cast(UUID, args[0])
+   149	            for child in self.child_chunks.values():
+   150	                if child["document_id"] == document_id:
+   151	                    child["metadata"]["obsidian"]["stale"] = False
+   152	            return "UPDATE 1"
+   153	        if "UPDATE rag_documents" in sql and "metadata = $2::jsonb" in sql:
+   154	            document = self.documents[cast(UUID, args[0])]
+   155	            document["metadata"] = json.loads(args[1])
+   156	            document["ingestion_status"] = "completed"
+   157	            return "UPDATE 1"
+   158	        if "INSERT INTO rag_parent_chunks" in sql:
+   159	            parent_id = cast(UUID, args[0])
+   160	            self.parent_chunks[parent_id] = {
+   161	                "id": parent_id,
+   162	                "document_id": args[1],
+   163	                "tenant_id": args[2],
+   164	                "index_in_document": args[3],
+   165	                "text": args[4],
+   166	                "metadata": json.loads(args[10]),
+   167	            }
+   168	            return "INSERT 0 1"
+   169	        if "INSERT INTO rag_child_chunks" in sql:
+   170	            tenant_id = args[3]
+   171	            content_hash = args[11]
+   172	            existing_id = next(
+   173	                (
+   174	                    child_id
+   175	                    for child_id, child in self.child_chunks.items()
+   176	                    if child["tenant_id"] == tenant_id
+   177	                    and child["content_hash"] == content_hash
+   178	                ),
+   179	                None,
+   180	            )
+   181	            child_id = existing_id or cast(UUID, args[0])
+   182	            if existing_id is None:
+   183	                self.child_chunks[child_id] = {
+   184	                    "id": child_id,
+   185	                    "parent_id": args[1],
+   186	                    "document_id": args[2],
+   187	                    "tenant_id": tenant_id,
+   188	                    "index_in_parent": args[4],
+   189	                    "text": args[5],
+   190	                    "content_hash": content_hash,
+   191	                    "metadata": json.loads(args[12]),
+   192	                }
+   193	            return "INSERT 0 1"
+   194	        if "INSERT INTO rag_chunk_occurrences" in sql:
+   195	            occurrence_key = (str(args[1]), str(args[2]))
+   196	            previous = self.chunk_occurrences.get(occurrence_key, {})
+   197	            self.chunk_occurrences[occurrence_key] = {
+   198	                **previous,
+   199	                "id": args[0],
+   200	                "tenant_id": args[1],
+   201	                "occurrence_key": args[2],
+   202	                "document_id": args[3],
+   203	                "parent_id": args[4],
+   204	                "chunk_id": args[5],
+   205	                "index_in_document": args[6],
+   206	                "index_in_parent": args[7],
+   207	                "chunker_version": args[8],
+   208	                "metadata": {**previous.get("metadata", {}), **json.loads(args[12])},
+   209	            }
+   210	            return "INSERT 0 1"
+   211	        if "UPDATE rag_parent_chunks" in sql and "jsonb_set" in sql:
+   212	            document_id, tenant_id = args
+   213	            for parent in self.parent_chunks.values():
+   214	                if (
+   215	                    parent["document_id"] == document_id
+   216	                    and parent["tenant_id"] == tenant_id
+   217	                ):
+   218	                    parent["metadata"]["obsidian"]["stale"] = True
+   219	            return "UPDATE 1"
+   220	        if "UPDATE rag_child_chunks" in sql and "jsonb_set" in sql:
+   221	            document_id, tenant_id = args
+   222	            for child in self.child_chunks.values():
+   223	                if (
+   224	                    child["document_id"] == document_id
+   225	                    and child["tenant_id"] == tenant_id
+   226	                ):
+   227	                    child["metadata"]["obsidian"]["stale"] = True
+   228	            return "UPDATE 1"
+   229	        raise AssertionError(f"Unexpected execute SQL: {sql}")
+   230	
+   231	
+   232	class FakePool:
+   233	    def __init__(self, conn: FakeObsidianConn) -> None:
+   234	        self.conn = conn
+   235	
+   236	    @asynccontextmanager
+   237	    async def acquire(self):
+   238	        yield self.conn
+   239	
+   240	
+   241	class SingleChunker:
+   242	    def split_document(
+   243	        self,
+   244	        text: str,
+   245	        document_id: UUID,
+   246	        tenant_id: str = "",
+   247	        pages: list[object] | None = None,
+   248	    ) -> tuple[list[ParentChunk], list[ChildChunk]]:
+   249	        parent = ParentChunk(
+   250	            id=uuid4(),
+   251	            document_id=document_id,
+   252	            tenant_id=tenant_id,
+   253	            index_in_document=0,
+   254	            text=text,
+   255	            token_count=len(text.split()),
+   256	        )
+   257	        child = ChildChunk(
+   258	            id=uuid4(),
+   259	            parent_id=parent.id,
+   260	            document_id=document_id,
+   261	            tenant_id=tenant_id,
+   262	            index_in_parent=0,
+   263	            text=text,
+   264	            token_count=len(text.split()),
+   265	            start_char_offset=0,
+   266	            end_char_offset=len(text),
+   267	            content_hash=f"child-{hashlib.sha256(text.encode('utf-8')).hexdigest()}",
+   268	        )
+   269	        return [parent], [child]
+   270	
+   271	
+   272	class SemanticSingleChunker(SingleChunker):
+   273	    @override
+   274	    def split_document(
+   275	        self,
+   276	        text: str,
+   277	        document_id: UUID,
+   278	        tenant_id: str = "",
+   279	        pages: list[object] | None = None,
+   280	    ) -> tuple[list[ParentChunk], list[ChildChunk]]:
+   281	        parents, children = super().split_document(text, document_id, tenant_id, pages)
+   282	        for parent_chunk in parents:
+   283	            parent_chunk.metadata = {
+   284	                "chunking_strategy": "boundary_planner",
+   285	                "chunking_strategy_version": "boundary_planner_v1",
+   286	            }
+   287	        for child_chunk in children:
+   288	            child_chunk.metadata = {
+   289	                "chunking_strategy": "boundary_planner",
+   290	                "chunking_strategy_version": "boundary_planner_v1",
+   291	            }
+   292	        return parents, children
+   293	
+   294	
+   295	def _manifest(
+   296	    paths: list[str], *, vault_id: str = "vault-1"
+   297	) -> ObsidianVaultSnapshotManifest:
+   298	    files = [
+   299	        ObsidianSnapshotFile(path=path, size_bytes=10, sha256=f"sha-{path}")
+   300	        for path in paths
+   301	    ]
+   302	    return ObsidianVaultSnapshotManifest(
+   303	        schema_version="obsidian-vault-snapshot/v1",
+   304	        vault_id=vault_id,
+   305	        vault_name="Research Vault",
+   306	        source_kind="uploaded_folder_snapshot",
+   307	        snapshot_id="snapshot-1",
+   308	        files=files,
+   309	        total_files=len(files),
+   310	        total_size_bytes=10 * len(files),
+   311	    )
+   312	
+   313	
+   314	def _note(path: str, text: str, *, vault_id: str = "vault-1") -> ObsidianSyncNote:
+   315	    parsed = parse_obsidian_note(
+   316	        ObsidianParseRequest(
+   317	            text=text,
+   318	            vault_id=vault_id,
+   319	            vault_name="Research Vault",
+   320	            note_path=path,
+   321	            known_note_paths=["Projects/Alpha.md", "Projects/Beta.md"],
+   322	            import_run_id="run-30",
+   323	        )
+   324	    )
+   325	    return ObsidianSyncNote(path=path, parsed=parsed)
+   326	
+   327	
+   328	def _request(
+   329	    notes: list[ObsidianSyncNote],
+   330	    *,
+   331	    tenant_id: str = "tenant-a",
+   332	    vault_id: str | None = "vault-1",
+   333	    manifest: ObsidianVaultSnapshotManifest | None = None,
+   334	) -> ObsidianSyncRequest:
+   335	    paths = [note.path for note in notes]
+   336	    return ObsidianSyncRequest(
+   337	        tenant_id=tenant_id,
+   338	        vault_name="Research Vault",
+   339	        vault_id=vault_id,
+   340	        manifest=manifest or _manifest(paths, vault_id=vault_id or ""),
+   341	        notes=notes,
+   342	        source_fingerprint="upload-fingerprint-1",
+   343	        import_run_id="run-30",
+   344	    )
+   345	
+   346	
+   347	def _service(conn: FakeObsidianConn) -> ObsidianSyncService:
+   348	    return ObsidianSyncService(pool=FakePool(conn), chunker=cast(Any, SingleChunker()))
+   349	
+   350	
+   351	@pytest.mark.asyncio
+   352	async def test_first_sync_stores_documents_chunks_and_metadata() -> None:
+   353	    conn = FakeObsidianConn()
+   354	    result = await _service(conn).sync(
+   355	        _request(
+   356	            [
+   357	                _note(
+   358	                    "Projects/Alpha.md",
+   359	                    "---\ntags: [project, alpha]\n---\n# Alpha\nLinks [[Beta]]. ![[diagram.png]]",
+   360	                ),
+     1	from __future__ import annotations
+     2	
+     3	import os
+     4	from contextlib import asynccontextmanager
+     5	from typing import Any
+     6	from uuid import UUID, uuid4
+     7	
+     8	import asyncpg
+     9	import pytest
+    10	
+    11	from triple_hybrid_rag.config import RAGConfig
+    12	from triple_hybrid_rag.ingestion import ObsidianParseRequest, parse_obsidian_note
+    13	from triple_hybrid_rag.ingestion.obsidian import (
+    14	    ObsidianSnapshotFile,
+    15	    ObsidianVaultSnapshotManifest,
+    16	)
+    17	from triple_hybrid_rag.ingestion.obsidian_graph import (
+    18	    ObsidianGraphMaterializer,
+    19	    ObsidianGraphNote,
+    20	)
+    21	from triple_hybrid_rag.ingestion.obsidian_sync import (
+    22	    ObsidianSyncNote,
+    23	    ObsidianSyncRequest,
+    24	    ObsidianSyncService,
+    25	)
+    26	
+    27	_DEFAULT_DSN = "postgresql://thr_completion_login:thr_synthetic_runtime_only@127.0.0.1:55439/thr_completion"
+    28	
+    29	
+    30	class _ConnPool:
+    31	    def __init__(self, conn: Any) -> None:
+    32	        self.conn = conn
+    33	
+    34	    @asynccontextmanager
+    35	    async def acquire(self):
+    36	        yield self.conn
+    37	
+    38	
+    39	def _parsed(text: str, *, vault_id: str, vault_name: str, note_path: str, run_id: str):
+    40	    return parse_obsidian_note(
+    41	        ObsidianParseRequest(
+    42	            text=text,
+    43	            vault_id=vault_id,
+    44	            vault_name=vault_name,
+    45	            note_path=note_path,
+    46	            import_run_id=run_id,
+    47	            known_note_paths=["Projects/Alpha.md", "Projects/Beta.md"],
+    48	        )
+    49	    )
+    50	
+    51	
+    52	def _manifest(*, vault_id: str, vault_name: str) -> ObsidianVaultSnapshotManifest:
+    53	    files = [
+    54	        ObsidianSnapshotFile(path="Projects/Alpha.md", size_bytes=1, sha256="alpha"),
+    55	        ObsidianSnapshotFile(path="Projects/Beta.md", size_bytes=1, sha256="beta"),
+    56	    ]
+    57	    return ObsidianVaultSnapshotManifest(
+    58	        schema_version="obsidian-vault-snapshot/v1",
+    59	        vault_id=vault_id,
+    60	        vault_name=vault_name,
+    61	        source_kind="synthetic",
+    62	        snapshot_id="synthetic-current-generation",
+    63	        files=files,
+    64	        total_files=len(files),
+    65	        total_size_bytes=sum(file.size_bytes for file in files),
+    66	    )
+    67	
+    68	
+    69	@pytest.mark.asyncio
+    70	async def test_obsidian_graph_uses_only_current_synced_generation_for_occurrence_evidence() -> (
+    71	    None
+    72	):
+    73	    dsn = os.getenv("THR_COMPLETION_DATABASE_URL", _DEFAULT_DSN)
+    74	    if ":55439/" not in dsn:
+    75	        pytest.skip("live proof is scoped to synthetic PostgreSQL 55439")
+    76	    tenant_id = f"id46-obsidian-{uuid4()}"
+    77	    vault_id = f"vault-{uuid4()}"
+    78	    vault_name = "ID46 Synthetic Vault"
+    79	    old_alpha = "---\ntags: [old]\n---\n# Alpha\nLinks to [[Beta]]."
+    80	    new_alpha = "---\ntags: [new]\n---\n# Alpha\nLinks to [[Beta]]."
+    81	    beta_text = "# Beta"
+    82	    old_run = "old-generation"
+    83	    new_run = "new-generation"
+    84	    config = RAGConfig(_env_file=None)  # type: ignore[call-arg]
+    85	    conn = await asyncpg.connect(dsn)
+    86	    transaction = conn.transaction()
+    87	    await transaction.start()
+    88	    try:
+    89	        pool = _ConnPool(conn)
+    90	        service = ObsidianSyncService(pool=pool, config=config)
+    91	        manifest = _manifest(vault_id=vault_id, vault_name=vault_name)
+    92	        await service.sync(
+    93	            ObsidianSyncRequest(
+    94	                tenant_id=tenant_id,
+    95	                vault_id=vault_id,
+    96	                vault_name=vault_name,
+    97	                manifest=manifest,
+    98	                notes=[
+    99	                    ObsidianSyncNote(
+   100	                        path="Projects/Alpha.md",
+   101	                        parsed=_parsed(
+   102	                            old_alpha,
+   103	                            vault_id=vault_id,
+   104	                            vault_name=vault_name,
+   105	                            note_path="Projects/Alpha.md",
+   106	                            run_id=old_run,
+   107	                        ),
+   108	                    ),
+   109	                    ObsidianSyncNote(
+   110	                        path="Projects/Beta.md",
+   111	                        parsed=_parsed(
+   112	                            beta_text,
+   113	                            vault_id=vault_id,
+   114	                            vault_name=vault_name,
+   115	                            note_path="Projects/Beta.md",
+   116	                            run_id=old_run,
+   117	                        ),
+   118	                    ),
+   119	                ],
+   120	                import_run_id=old_run,
+   121	            )
+   122	        )
+   123	        current_alpha = _parsed(
+   124	            new_alpha,
+   125	            vault_id=vault_id,
+   126	            vault_name=vault_name,
+   127	            note_path="Projects/Alpha.md",
+   128	            run_id=new_run,
+   129	        )
+   130	        current_beta = _parsed(
+   131	            beta_text,
+   132	            vault_id=vault_id,
+   133	            vault_name=vault_name,
+   134	            note_path="Projects/Beta.md",
+   135	            run_id=new_run,
+   136	        )
+   137	        await service.sync(
+   138	            ObsidianSyncRequest(
+   139	                tenant_id=tenant_id,
+   140	                vault_id=vault_id,
+   141	                vault_name=vault_name,
+   142	                manifest=manifest,
+   143	                notes=[
+   144	                    ObsidianSyncNote(path="Projects/Alpha.md", parsed=current_alpha),
+   145	                    ObsidianSyncNote(path="Projects/Beta.md", parsed=current_beta),
+   146	                ],
+   147	                import_run_id=new_run,
+   148	            )
+   149	        )
+   150	        rows = await conn.fetch(
+   151	            """
+   152	            SELECT id::text AS id, metadata #>> '{obsidian,note_path}' AS note_path
+   153	            FROM rag_documents
+   154	            WHERE tenant_id = $1
+   155	              AND metadata #>> '{obsidian,vault_id}' = $2
+   156	            """,
+   157	            tenant_id,
+   158	            vault_id,
+   159	        )
+   160	        document_ids = {row["note_path"]: row["id"] for row in rows}
+   161	        materializer = ObsidianGraphMaterializer(pool=pool, config=config)
+   162	        result = await materializer.materialize_notes(
+   163	            [
+   164	                ObsidianGraphNote(
+   165	                    tenant_id=tenant_id,
+   166	                    vault_id=vault_id,
+   167	                    vault_name=vault_name,
+   168	                    note_path="Projects/Alpha.md",
+   169	                    document_id=UUID(document_ids["Projects/Alpha.md"]),
+   170	                    metadata=current_alpha.metadata["obsidian"],
+   171	                ),
+   172	                ObsidianGraphNote(
+   173	                    tenant_id=tenant_id,
+   174	                    vault_id=vault_id,
+   175	                    vault_name=vault_name,
+   176	                    note_path="Projects/Beta.md",
+   177	                    document_id=UUID(document_ids["Projects/Beta.md"]),
+   178	                    metadata=current_beta.metadata["obsidian"],
+   179	                ),
+   180	            ]
+   181	        )
+   182	        evidence_rows = await conn.fetch(
+   183	            """
+   184	            SELECT e.evidence_id, e.occurrence_id::text AS occurrence_id,
+   185	                   o.metadata #>> '{obsidian,source_hash}' AS occurrence_source_hash,
+   186	                   o.chunker_version,
+   187	                   c.metadata #>> '{obsidian,source_hash}' AS chunk_source_hash
+   188	            FROM rag_evidence_links e
+   189	            JOIN rag_chunk_occurrences o ON o.tenant_id = e.tenant_id AND o.id = e.occurrence_id
+   190	            JOIN rag_child_chunks c ON c.tenant_id = e.tenant_id AND c.id = e.chunk_id
+   191	            WHERE e.tenant_id = $1
+   192	              AND e.owner_type = 'relation'
+   193	              AND e.metadata #>> '{obsidian,evidence_schema_version}' = 'obsidian-relation-evidence-link/v1'
+   194	            """,
+   195	            tenant_id,
+   196	        )
+   197	        relation_rows = await conn.fetch(
+   198	            """
+   199	            SELECT id::text AS id, metadata #>> '{obsidian,stale}' AS stale
+   200	            FROM rag_relations
+   201	            WHERE tenant_id = $1
+   202	              AND metadata #>> '{obsidian,vault_id}' = $2
+   203	            """,
+   204	            tenant_id,
+   205	            vault_id,
+   206	        )
+   207	        current_source_hash = current_alpha.metadata["obsidian"]["source_hash"]
+   208	        assert result.resolved_links == 1
+   209	        assert len(evidence_rows) == 1
+   210	        assert evidence_rows[0]["occurrence_source_hash"] == current_source_hash
+   211	        assert evidence_rows[0]["chunk_source_hash"] == current_source_hash
+   212	        assert evidence_rows[0]["chunker_version"] == "chunker/v1"
+   213	        assert sum(1 for row in relation_rows if row["stale"] != "true") == 1
+   214	    finally:
+   215	        await transaction.rollback()
+   216	        await conn.close()

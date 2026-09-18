@@ -1,0 +1,102 @@
+{
+  "checks": [
+    {
+      "name": "tenant_a_router_context_isolated",
+      "observed": {
+        "alt_text": null,
+        "chunk_id": "a19f7769-ca28-5111-b549-5ff99536df51",
+        "collection": "a-only",
+        "document_id": "8b3847e8-7730-5d44-adc1-29af116e05a4",
+        "final_score": 0.71,
+        "graph_score": 0.0355,
+        "image_data": null,
+        "is_table": false,
+        "lexical_score": 0.071,
+        "metadata": {
+          "collection": "a-only",
+          "custom_implementation": true,
+          "quality_claim": "protocol_only_no_model_quality",
+          "strategy": "tenant_a_strategy",
+          "tenant_id": "e2e-a-0a554030f9"
+        },
+        "modality": "text",
+        "occurrence_id": "84455dbe-5df9-5082-a7ec-1653537798a9",
+        "page": 1,
+        "parent_chunk": null,
+        "parent_id": "fff1b885-6421-57c2-920e-50828acefaf2",
+        "rerank_score": 0.355,
+        "rrf_score": 0.023666666666666666,
+        "semantic_score": 0.142,
+        "source_channel": "semantic",
+        "table_context": null,
+        "text": "tenant-a result for isolated query",
+        "title": "tenant-a synthetic title"
+      },
+      "passed": true
+    },
+    {
+      "name": "tenant_b_router_context_isolated",
+      "observed": {
+        "alt_text": null,
+        "chunk_id": "30d6391b-8f34-5018-b500-df174dc3049a",
+        "collection": "b-only",
+        "document_id": "ab93d8fe-83d8-5d29-9096-86133dbe54e1",
+        "final_score": 0.72,
+        "graph_score": 0.036,
+        "image_data": null,
+        "is_table": false,
+        "lexical_score": 0.072,
+        "metadata": {
+          "collection": "b-only",
+          "custom_implementation": true,
+          "quality_claim": "protocol_only_no_model_quality",
+          "strategy": "tenant_b_strategy",
+          "tenant_id": "strategy-context-b-no-db-fk"
+        },
+        "modality": "text",
+        "occurrence_id": "d3154448-51fc-5cb9-8d4e-9a134f145ecd",
+        "page": 1,
+        "parent_chunk": null,
+        "parent_id": "c9bfad3d-59a7-5e2c-9cd1-3b9d3287336c",
+        "rerank_score": 0.36,
+        "rrf_score": 0.024,
+        "semantic_score": 0.144,
+        "source_channel": "semantic",
+        "table_context": null,
+        "text": "tenant-b result for isolated query",
+        "title": "tenant-b synthetic title"
+      },
+      "passed": true
+    },
+    {
+      "name": "cross_tenant_kwargs_rejected",
+      "observed": "strategy tenant_a_strategy expected tenant e2e-a-0a554030f9, got 'strategy-context-b-no-db-fk'",
+      "passed": true
+    }
+  ],
+  "command": "uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260908/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260908 --tenant-id e2e-a-0a554030f9",
+  "context": {
+    "capability_id": "pluggable_strategy_pattern",
+    "command": "uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260908/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260908 --tenant-id e2e-a-0a554030f9",
+    "eval_gate_binding": {
+      "code_revision": "542f5aa2a222d5d61da5ac7d86e79552bbb35415ba52a890f89525caa04b5c77",
+      "config_fingerprint": "65829669647f8d116f6f0099be626808c513f7b90ff19331bfae59f4db9c08ba",
+      "corpus_fingerprint": "789c633c689ec44b498f0bda3fb1bba0a011316c09b34a3e276a95ea60c0eb3e",
+      "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+      "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+      "tenant_id": "e2e-a-0a554030f9"
+    },
+    "tenant_id": "e2e-a-0a554030f9"
+  },
+  "execution_returncode": 0,
+  "notes": {
+    "custom_strategy_implementations": true,
+    "external_network": false,
+    "model_inference": false,
+    "production_auth_or_rls_proof": false,
+    "storage": false
+  },
+  "result": "pass",
+  "testcase": "id161_pluggable_strategy_acceptance::tenant_a_b",
+  "version": "feature-acceptance/v1"
+}

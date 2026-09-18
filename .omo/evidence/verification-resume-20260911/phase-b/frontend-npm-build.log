@@ -1,0 +1,41 @@
+
+> frontend@0.0.0 build
+> tsc -b && vite build
+
+vite v7.3.1 building client environment for production...
+transforming...
+✓ 1128 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                     0.46 kB │ gzip:  0.29 kB
+dist/assets/PipelineFlowEditor-B5DZHykP.css         7.32 kB │ gzip:  1.60 kB
+dist/assets/index-DYdwd5as.css                     50.15 kB │ gzip:  7.34 kB
+dist/assets/formatScore-CQ5Zm-uT.js                 0.06 kB │ gzip:  0.08 kB
+dist/assets/HTMXDashboard-81N-kLHb.js               0.47 kB │ gzip:  0.33 kB
+dist/assets/FeedbackControls-BSXvHCxI.js            2.41 kB │ gzip:  1.03 kB
+dist/assets/ReviewQueue-BA5PsG4U.js                 3.99 kB │ gzip:  1.39 kB
+dist/assets/GPUTelemetry-Bl0ZJ2V_.js                5.51 kB │ gzip:  1.85 kB
+dist/assets/QueryInterface-w5A8n-3-.js              5.76 kB │ gzip:  1.76 kB
+dist/assets/OntologyReview-DGJwLsLl.js              6.09 kB │ gzip:  1.87 kB
+dist/assets/HistoryPanel-DNvG0svw.js                6.31 kB │ gzip:  1.98 kB
+dist/assets/AdminModelSetup-CV4mfQMi.js             6.72 kB │ gzip:  2.28 kB
+dist/assets/MetricsDashboard-C74LWBc6.js            7.85 kB │ gzip:  1.66 kB
+dist/assets/MemoryPage-ycSrCLC8.js                  7.93 kB │ gzip:  2.47 kB
+dist/assets/ObsidianVaultManager-BkbKYyph.js        9.31 kB │ gzip:  2.71 kB
+dist/assets/AdminUsersPage-DkbcwZDF.js             10.51 kB │ gzip:  2.62 kB
+dist/assets/ConfigPanel-BRBqR5Gq.js                11.68 kB │ gzip:  3.18 kB
+dist/assets/ClaimEvidencePage-BcJ38FUI.js          11.89 kB │ gzip:  3.09 kB
+dist/assets/DatabaseBrowser-DvIqItgN.js            15.10 kB │ gzip:  3.59 kB
+dist/assets/TenantManager-BCK3Q2Kp.js              17.67 kB │ gzip:  4.36 kB
+dist/assets/WizardFlow-CmODLU7t.js                 21.13 kB │ gzip:  4.18 kB
+dist/assets/FileUpload-CY7Z3In6.js                 24.61 kB │ gzip:  6.42 kB
+dist/assets/ProvidersPage-VgMVfkbd.js              25.84 kB │ gzip:  6.12 kB
+dist/assets/AnalyticsPanel-DVTk7eKG.js             30.25 kB │ gzip:  8.15 kB
+dist/assets/OperationsGovernancePage-BiK8Njk_.js   35.98 kB │ gzip:  8.91 kB
+dist/assets/RagStudio-BSYFS-EI.js                  37.97 kB │ gzip:  9.63 kB
+dist/assets/BidirectionalChat-CfhXsDh1.js          45.14 kB │ gzip: 10.57 kB
+dist/assets/zoom-CNE9C2ox.js                       50.44 kB │ gzip: 16.98 kB
+dist/assets/PipelineFlowEditor-1a-XvWft.js         98.60 kB │ gzip: 32.03 kB
+dist/assets/GraphViewer-CP38w6ql.js               174.06 kB │ gzip: 54.00 kB
+dist/assets/index--AvP5wRe.js                     250.14 kB │ gzip: 74.34 kB
+✓ built in 1.53s

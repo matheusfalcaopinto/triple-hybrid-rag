@@ -1,0 +1,9 @@
+{
+  "cleanup": "deleted_own_synthetic_tenant",
+  "error": "",
+  "error_type": "TimeoutError",
+  "identity_dsn_label": "7eaad0d45c391e34",
+  "runtime_dsn_label": "5c1b83aa23710a3b",
+  "status": "error",
+  "tenant_id": "verifier-queue-20260911214623-57445b"
+}

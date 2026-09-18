@@ -1,0 +1,1302 @@
+--- handoff-summary.md ---
+     1	# ID45 evaluator external repair handoff
+     2	
+     3	Verifier blockers addressed in the external candidate overlay:
+     4	
+     5	- `apply-sigkill` worker now enqueues, claims, and calls native `PostgresGraphWriteQueue.apply(claim, pause_after_canonical_sql)`; the pause occurs after canonical `handle_graph_write()` runs inside the apply handler. Manual `SELECT ... FOR UPDATE` crash proof code was removed.
+     6	- Duplicate/replay proof now compares actual effect counters, including `rag_audit_events` and graph child table counts, in addition to queue rows and entity snapshots. Replay that leaves the final entity unchanged but adds audit/effect rows increments duplicate effects.
+     7	- Tenant-B negative now enters through a real `PostgresGraphWriteQueue.execute()` call with a tenant-B queue envelope carrying a tenant-A command payload; success or tenant-A mutation is counted as a leak.
+     8	- Provider-call sentinel now wraps provider factories plus `requests`/`httpx` request boundaries and can persist counts to a process-shared counter file used by restart workers. The evaluator exposes `provider_calls_counted`; passing metrics require it true.
+     9	- CLI validation now allows ID45's `candidate_runtime_real_postgresql` tier for promotion-eligible graph-write artifacts while preserving the generic `candidate_runtime_real_provider` tier for other feature evals.
+    10	- Passing ID45 publication through `publish_eval_gate()` now requires a runtime-context binding/proof, not just a handwritten passing metrics dictionary.
+    11	
+    12	Verification run after repair:
+    13	
+    14	```bash
+    15	PYTHONPATH=/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --project /mnt/nvme1tb/repos/triple-hybrid-rag --no-sync pytest /mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/test_graph_write_runtime_eval.py /mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/test_id45_eval_integration.py -q
+    16	# 19 passed, 11 warnings
+    17	
+    18	PYTHONPATH=/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --project /mnt/nvme1tb/repos/triple-hybrid-rag --no-sync ruff check /mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/evaluation/graph_write_runtime.py /mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/evaluation/harness.py /mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/cli_evaluation.py /mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/test_graph_write_runtime_eval.py /mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/test_id45_eval_integration.py
+    19	# All checks passed
+    20	
+    21	PYTHONPATH=/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --project /mnt/nvme1tb/repos/triple-hybrid-rag --no-sync ruff format --check /mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/evaluation/graph_write_runtime.py /mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/evaluation/harness.py /mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/cli_evaluation.py /mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/test_graph_write_runtime_eval.py /mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/test_id45_eval_integration.py
+    22	# 5 files already formatted
+    23	
+    24	PYTHONPATH=/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --project /mnt/nvme1tb/repos/triple-hybrid-rag --no-sync mypy /mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/evaluation/graph_write_runtime.py /mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/evaluation/harness.py /mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/cli_evaluation.py
+    25	# Success: no issues found in 3 source files
+    26	```
+    27	
+    28	Known remaining gate: this is still external candidate work. It has not been live-run against the isolated PostgreSQL fixture after the latest verifier failure, and acceptance/publication remains held until root/reviewer run the current candidate on real DB evidence.
+--- publication_contract.md ---
+     1	# ID45 graph-write evaluator publication contract
+     2	
+     3	A passing graph-write eval gate must be produced by `run_feature_eval()` with a `GraphWriteRuntimeEvalContext`, or by an importer artifact that carries equivalent verifier-checked database evidence. `publish_eval_gate()` now rejects `pass=true` ID45 metrics unless the metrics include `graph_write_runtime_context.binding` equal to the `EvalGateBinding` supplied to the publication call and the bound required metrics exactly match the six canonical ID45 metric names.
+     4	
+     5	This is intentionally not a trusted boolean. The runtime evaluator recomputes the binding from the current `RAGConfig`, tenant, corpus, schema revision, and code revision, then stores that binding in `graph_write_runtime_context`. Direct handwritten dictionaries without a runtime binding are rejected for passing publication. A future CLI importer that accepts existing DB artifacts should recompute this same record from the artifact and database rows before calling `publish_eval_gate()`; it should not forward caller-supplied `pass=true` metrics alone.
+     6	
+     7	Current external draft still requires live PostgreSQL execution and reviewer signoff before acceptance publication. Missing restart proof, uncounted provider boundary calls, missing required metrics, tenant leaks, duplicate effects, serialization violations, or failed controlled degradation keep `pass=false`.
+--- graph runtime key ranges ---
+     1	"""Native PostgreSQL runtime evaluator for ID45 graph-write serialization."""
+     2	
+     3	from __future__ import annotations
+     4	
+     5	import argparse
+     6	import asyncio
+     7	import importlib
+     8	import json
+     9	import math
+    10	import os
+    11	import select
+    12	import statistics
+    13	import subprocess
+    14	import sys
+    15	import time
+    16	from collections.abc import Mapping, Sequence
+    17	from contextlib import AbstractContextManager
+    18	from dataclasses import asdict, dataclass, field
+    19	from pathlib import Path
+    20	from typing import Any, Literal, cast
+    21	from uuid import UUID
+    22	
+    23	from triple_hybrid_rag.config import RAGConfig
+    24	from triple_hybrid_rag.evaluation.gate_binding import EvalGateBinding, build_eval_gate_binding
+    25	from triple_hybrid_rag.graph.queued_writer import CANONICAL_WRITER_COMMAND, handle_graph_write
+    26	from triple_hybrid_rag.graph.write_queue import GraphWriteOperation, GraphWriteQueueError
+    27	from triple_hybrid_rag.migrations import discover_migrations, migration_status
+    28	from triple_hybrid_rag.tenant import TenantScopedPool, assert_tenant_scope
+    29	
+    30	CAPABILITY_ID = "graph_write_serialization"
+    31	THRESHOLD_VERSION = "graph_write_serialization.v1"
+    32	VALIDATION_TIER = "candidate_runtime_real_postgresql"
+    33	REQUIRED_METRICS: tuple[str, ...] = (
+    34	    "serialization_violations",
+    35	    "duplicate_effects",
+    36	    "tenant_leaks",
+    37	    "recovery_failures",
+    38	    "provider_calls",
+    39	    "p95_latency_ms",
+    40	)
+    41	METRIC_THRESHOLDS: dict[str, dict[str, float]] = {
+    42	    "serialization_violations": {"max": 0.0},
+    43	    "duplicate_effects": {"max": 0.0},
+    44	    "tenant_leaks": {"max": 0.0},
+    45	    "recovery_failures": {"max": 0.0},
+    46	    "provider_calls": {"max": 0.0},
+    47	    "p95_latency_ms": {"max": 500.0},
+    48	}
+    49	
+    50	MetricValue = float | int | bool | str | dict[str, Any] | list[Any]
+    51	MetricsPayload = dict[str, MetricValue]
+    52	
+    53	
+    54	@dataclass(frozen=True)
+    55	class GraphWriteProcessRestartProof:
+    56	    """Executable process-restart proof configuration for the ID45 evaluator."""
+    57	
+    58	    fixture_path: Path
+    59	    python_executable: str = sys.executable
+    60	    env: Mapping[str, str] = field(default_factory=dict)
+    61	    timeout_seconds: float = 10.0
+    62	
+    63	
+    64	@dataclass(frozen=True)
+    65	class GraphWriteRuntimeEvalContext:
+    66	    """Explicit real-PostgreSQL graph-write evaluation context."""
+    67	
+    68	    capability_id: Literal["graph_write_serialization"]
+    69	    config: RAGConfig
+    70	    pool: Any
+    71	    tenant_a: str
+    72	    tenant_b: str
+    73	    fixture_entity_id: UUID
+    74	    fixture_document_id: UUID | None
+    75	    operation_prefix: str
+    76	    permitted_fixture_tenants: Sequence[str]
+    77	    expected_schema_revision: str | None = None
+    78	    expected_code_revision: str | None = None
+    79	    corpus_id: str = "id45_graph_write_fixture"
+    80	    corpus_revision: str | int | None = None
+    81	    worker_count: int = 8
+    82	    trusted_evaluation_bootstrap: bool = False
+    83	    process_restart: GraphWriteProcessRestartProof | None = None
+    84	    eval_gate_binding: EvalGateBinding | None = None
+    85	
+    86	    @property
+    87	    def tenant_id(self) -> str:
+    88	        """Primary tenant for existing CLI payload compatibility."""
+    89	
+    90	        return self.tenant_a
+    91	
+    92	    @property
+    93	    def collection(self) -> None:
+    94	        """Graph-write evaluations do not use retrieval collections."""
+    95	
+    96	        return None
+    97	
+    98	    def normalized_fixture_tenants(self) -> frozenset[str]:
+    99	        tenant_a = assert_tenant_scope(self.tenant_a)
+   100	        tenant_b = assert_tenant_scope(self.tenant_b)
+   101	        if tenant_a == tenant_b:
+   102	            raise ValueError("ID45 graph-write eval requires distinct tenant fixtures")
+   103	        allowed = frozenset(
+   104	            assert_tenant_scope(str(value)) for value in self.permitted_fixture_tenants
+   105	        )
+   106	        if not allowed:
+   107	            raise ValueError("ID45 graph-write eval requires explicit permitted_fixture_tenants")
+   108	        missing = {tenant_a, tenant_b} - allowed
+   109	        if missing:
+   110	            raise ValueError(
+   111	                "ID45 graph-write eval tenants missing from explicit allowlist: "
+   112	                + ", ".join(sorted(missing))
+   113	            )
+   114	        if self.worker_count < 2:
+   115	            raise ValueError("ID45 graph-write eval requires worker_count >= 2")
+   116	        return allowed
+   117	
+   118	    def binding(self) -> EvalGateBinding:
+   119	        return build_eval_gate_binding(
+   120	            config=self.config,
+   121	            tenant_id=self.tenant_a,
+   122	            corpus_id=self.corpus_id,
+   123	            corpus_revision=self.corpus_revision,
+   124	        )
+   125	
+   126	
+   127	@dataclass(frozen=True)
+   128	class EntitySnapshot:
+   129	    id: str
+   130	    tenant_id: str
+   131	    name: str
+   132	    canonical_name: str
+   133	    metadata: dict[str, Any]
+   134	
+   135	
+   136	@dataclass(frozen=True)
+   137	class QueueSnapshot:
+   138	    operation_id: str
+   139	    sequence_id: int
+   140	    status: str
+   141	    attempts: int
+   142	    payload_hash: str
+   143	    payload: dict[str, Any]
+   144	    result: dict[str, Any] | None
+   145	
+   146	
+   147	@dataclass(frozen=True)
+   148	class SerializedWorkloadResult:
+   149	    operations: tuple[GraphWriteOperation, ...]
+   150	    queue_rows: tuple[QueueSnapshot, ...]
+   151	    final_entity: EntitySnapshot
+   152	    expected_final_sequence: int
+   153	    final_sequence: int | None
+   154	    serialization_violations: int
+   155	    duplicate_effects: int
+   156	    p95_latency_ms: float
+   157	    replay_duplicate_effects: int
+   158	    effect_deltas: dict[str, int]
+   159	
+   160	
+   161	@dataclass(frozen=True)
+   162	class RestartResult:
+   163	    verified: bool
+   164	    failures: int
+   165	    details: dict[str, Any]
+   166	
+   167	
+   168	async def run_graph_write_runtime_eval(context: GraphWriteRuntimeEvalContext) -> MetricsPayload:
+   169	    """Run the ID45 real PostgreSQL graph-write candidate evaluation."""
+   170	
+   171	    if context.capability_id != CAPABILITY_ID:
+   172	        raise ValueError("Graph-write runtime evaluator only supports graph_write_serialization")
+   173	    context.normalized_fixture_tenants()
+   174	    _validate_binding(context)
+   175	    await _ensure_allowed(context)
+   176	    initial = await _fetch_entity_snapshot(
+   177	        context.pool, context.tenant_a, context.fixture_entity_id
+   178	    )
+   179	    if initial is None:
+   180	        raise ValueError("ID45 fixture entity is missing for tenant_a")
+   181	    tenant_leaks = await _tenant_isolation_violations(context)
+   182	    provider_counter_path = _provider_counter_path(context)
+   183	    if provider_counter_path is not None:
+   184	        provider_counter_path.parent.mkdir(parents=True, exist_ok=True)
+   185	        provider_counter_path.write_text("")
+   186	    with ProviderCallSentinel(provider_counter_path) as provider_sentinel:
+   187	        serialized = await _serialized_update_workload(context)
+   188	        degraded_detected = await _controlled_degradation_detected(context)
+   189	        restart = await _restart_workload(context, serialized.operations[-1])
+   190	    provider_calls_counted = context.process_restart is not None
+   191	    provider_calls = (
+   192	        _read_provider_call_counter(provider_counter_path)
+   193	        if provider_counter_path is not None
+   194	        else provider_sentinel.calls
+   195	    )
+   196	    recovery_failures = restart.failures
+   197	    if not restart.verified:
+   198	        recovery_failures += 1
+   199	    metrics: MetricsPayload = {
+   200	        "serialization_violations": serialized.serialization_violations,
+   201	        "duplicate_effects": serialized.duplicate_effects + serialized.replay_duplicate_effects,
+   202	        "tenant_leaks": tenant_leaks,
+   203	        "recovery_failures": recovery_failures,
+   204	        "provider_calls": provider_calls,
+   205	        "p95_latency_ms": serialized.p95_latency_ms,
+   206	        "graph_write_operations_completed": len(serialized.operations),
+   207	        "graph_write_queue_rows_completed": sum(
+   208	            1 for row in serialized.queue_rows if row.status == "completed"
+   209	        ),
+   210	        "graph_write_queue_rows_incomplete": sum(
+   211	            1 for row in serialized.queue_rows if row.status != "completed"
+   212	        ),
+   213	        "graph_write_final_sequence": serialized.final_sequence
+   214	        if serialized.final_sequence is not None
+   215	        else -1,
+   216	        "graph_write_expected_final_sequence": serialized.expected_final_sequence,
+   217	        "graph_write_effect_deltas": dict(serialized.effect_deltas),
+   218	        "restart_recovery_verified": restart.verified,
+   219	        "restart_recovery_failures": restart.failures,
+   220	        "replay_duplicate_effects": serialized.replay_duplicate_effects,
+   221	        "controlled_degradation_detected": degraded_detected,
+   222	        "feature_exercised": True,
+   223	        "real_provider_validation": provider_calls_counted,
+   224	        "provider_calls_counted": provider_calls_counted,
+   225	        "validation_tier": VALIDATION_TIER,
+   226	        "evaluation_mode": "candidate_runtime",
+   227	        "threshold_version": THRESHOLD_VERSION,
+   228	        "required_metrics": list(REQUIRED_METRICS),
+   229	        "metric_thresholds": METRIC_THRESHOLDS,
+   230	        "corpus_version": context.corpus_id,
+   231	        "fixture_entity_id": str(context.fixture_entity_id),
+   232	        "restart_details": restart.details,
+   233	        "graph_write_runtime_context": {
+   234	            "evaluator": "GraphWriteRuntimeEvalContext",
+   235	            "binding": asdict(context.binding()),
+   236	            "tenant_a": context.tenant_a,
+   237	            "tenant_b": context.tenant_b,
+   238	            "fixture_entity_id": str(context.fixture_entity_id),
+   239	            "operation_prefix": context.operation_prefix,
+   240	            "required_metrics": list(REQUIRED_METRICS),
+   241	        },
+   242	    }
+   243	    metrics["promotion_eligible"] = _metrics_pass(metrics) and restart.verified
+   244	    metrics["pass"] = bool(metrics["promotion_eligible"])
+   245	    return metrics
+   246	
+   247	
+   248	async def _ensure_allowed(context: GraphWriteRuntimeEvalContext) -> None:
+   249	    if context.trusted_evaluation_bootstrap:
+   250	        await ensure_graph_write_evaluation_bootstrap_allowed(context)
+   251	        return
+   252	    from triple_hybrid_rag.graph.write_runtime import ensure_graph_write_allowed
+   253	
+   254	    await ensure_graph_write_allowed(context.pool, context.config, context.tenant_a)
+   255	    await ensure_graph_write_allowed(context.pool, context.config, context.tenant_b)
+   256	
+   257	
+   258	async def ensure_graph_write_evaluation_bootstrap_allowed(
+   259	    context: GraphWriteRuntimeEvalContext,
+   260	) -> None:
+--- graph runtime bootstrap/workloads ---
+   260	) -> None:
+   261	    """Fail-closed private bootstrap guard for first ID45 evidence production."""
+   262	
+   263	    allowed = context.normalized_fixture_tenants()
+   264	    if getattr(context.config, "rag_graph_write_queue_enabled", False) is not True:
+   265	        raise GraphWriteQueueError("graph_write_flag_disabled")
+   266	    if getattr(context.config, "rag_feature_rollback_enabled", False):
+   267	        raise GraphWriteQueueError("graph_write_global_rollback_active")
+   268	    if context.pool is None:
+   269	        raise GraphWriteQueueError("graph_write_storage_unavailable")
+   270	    async with _tenant_pool(context.pool, context.tenant_a).acquire() as conn:
+   271	        migrations = discover_migrations()
+   272	        states = await migration_status(conn, migrations)
+   273	        applied = [
+   274	            str(state.get("name") or state.get("version"))
+   275	            for state in states
+   276	            if state.get("applied")
+   277	        ]
+   278	        if not states or not all(bool(state.get("applied")) for state in states):
+   279	            raise GraphWriteQueueError("graph_write_schema_incompatible")
+   280	        if not any(getattr(migration, "version", None) == 14 for migration in migrations):
+   281	            raise GraphWriteQueueError("graph_write_schema_incompatible")
+   282	        for table in (
+   283	            "graph_write_queue",
+   284	            "rag_entities",
+   285	            "rag_audit_events",
+   286	            "rag_tenants",
+   287	            "rag_corpus_revisions",
+   288	            "rag_eval_runs",
+   289	            "rag_eval_gates",
+   290	            "rag_runtime_config_overrides",
+   291	        ):
+   292	            if await conn.fetchval("SELECT to_regclass($1)", f"public.{table}") is None:
+   293	                raise GraphWriteQueueError(f"graph_write_missing_table:{table}")
+   294	        rolsuper = await conn.fetchval("SELECT rolsuper FROM pg_roles WHERE rolname = current_user")
+   295	        if rolsuper is True:
+   296	            raise GraphWriteQueueError("graph_write_requires_restricted_role")
+   297	        for tenant_id in allowed:
+   298	            tenant = await conn.fetchrow(
+   299	                "SELECT is_active FROM rag_tenants WHERE id=$1",
+   300	                tenant_id,
+   301	            )
+   302	            if tenant is None or tenant["is_active"] is not True:
+   303	                raise GraphWriteQueueError("graph_write_tenant_unavailable")
+   304	    async with _raw_pool(context.pool).acquire() as conn:
+   305	        no_context_read = await conn.fetchval(
+   306	            """
+   307	            SELECT count(*) FROM rag_entities
+   308	            WHERE tenant_id=$1 AND id=$2::uuid
+   309	            """,
+   310	            context.tenant_a,
+   311	            str(context.fixture_entity_id),
+   312	        )
+   313	        if int(no_context_read or 0) != 0:
+   314	            raise GraphWriteQueueError("graph_write_rls_no_context_leak")
+   315	    tenant_a_entity = await _fetch_entity_snapshot(
+   316	        context.pool, context.tenant_a, context.fixture_entity_id
+   317	    )
+   318	    if tenant_a_entity is None:
+   319	        raise GraphWriteQueueError("graph_write_fixture_entity_missing")
+   320	    tenant_b_entity = await _fetch_entity_snapshot(
+   321	        context.pool, context.tenant_b, context.fixture_entity_id
+   322	    )
+   323	    if tenant_b_entity is not None:
+   324	        raise GraphWriteQueueError("graph_write_fixture_entity_cross_tenant_visible")
+   325	    await _ensure_runtime_overrides_current(context, allowed_tenants=allowed)
+   326	    _validate_expected_revisions(context, applied_migrations=applied)
+   327	
+   328	
+   329	async def _ensure_runtime_overrides_current(
+   330	    context: GraphWriteRuntimeEvalContext,
+   331	    *,
+   332	    allowed_tenants: frozenset[str],
+   333	) -> None:
+   334	    from triple_hybrid_rag.config_runtime import load_tenant_runtime_config_overrides
+   335	
+   336	    for tenant_id in sorted(allowed_tenants):
+   337	        overrides = await load_tenant_runtime_config_overrides(
+   338	            context.pool,
+   339	            tenant_id=tenant_id,
+   340	            base_config=context.config,
+   341	        )
+   342	        stale = [
+   343	            key for key, value in overrides.items() if getattr(context.config, key, None) != value
+   344	        ]
+   345	        if stale:
+   346	            raise GraphWriteQueueError("graph_write_effective_config_stale")
+   347	
+   348	
+   349	async def _serialized_update_workload(
+   350	    context: GraphWriteRuntimeEvalContext,
+   351	) -> SerializedWorkloadResult:
+   352	    from triple_hybrid_rag.graph.durable_queue import PostgresGraphWriteQueue
+   353	
+   354	    queue = PostgresGraphWriteQueue(context.pool, enabled=True, poll_interval_seconds=0.01)
+   355	    operations = tuple(
+   356	        _build_update_operation(context, index) for index in range(context.worker_count)
+   357	    )
+   358	    latencies: list[float] = []
+   359	    before_effects = await _effect_counts(context)
+   360	
+   361	    async def execute(operation: GraphWriteOperation) -> None:
+   362	        start = time.perf_counter()
+   363	        result = await queue.execute(
+   364	            operation,
+   365	            lambda op, conn: handle_graph_write(op, conn, config=context.config),
+   366	            owner_id="id45-native-evaluator",
+   367	            deadline_seconds=10.0,
+   368	        )
+   369	        latencies.append((time.perf_counter() - start) * 1000.0)
+   370	        if not result.accepted or result.entry.status.value != "completed" or result.result is None:
+   371	            raise AssertionError(f"graph write operation did not complete: {result.reason}")
+   372	        entity = _entity_result(result.result)
+   373	        if entity.get("tenant_id") != context.tenant_a:
+   374	            raise AssertionError("graph write result tenant mismatch")
+   375	        if str(entity.get("id")) != str(context.fixture_entity_id):
+   376	            raise AssertionError("graph write result entity mismatch")
+   377	
+   378	    await asyncio.gather(*(execute(operation) for operation in operations))
+   379	    rows = await _fetch_queue_rows(context.pool, context.tenant_a, context.operation_prefix)
+   380	    operation_ids = {operation.operation_id for operation in operations}
+   381	    rows = tuple(row for row in rows if row.operation_id in operation_ids)
+   382	    final_entity = await _fetch_entity_snapshot(
+   383	        context.pool, context.tenant_a, context.fixture_entity_id
+   384	    )
+   385	    if final_entity is None:
+   386	        raise AssertionError("fixture entity disappeared during graph write workload")
+   387	    expected_row = _last_completed_row(rows)
+   388	    expected_sequence = _payload_sequence(expected_row.payload) if expected_row is not None else -1
+   389	    final_sequence = _metadata_int(final_entity.metadata, "id45_eval_sequence")
+   390	    incomplete = [row for row in rows if row.status != "completed"]
+   391	    serialization_violations = 0
+   392	    if len(rows) != len(operation_ids):
+   393	        serialization_violations += abs(len(operation_ids) - len(rows))
+   394	    if expected_sequence != final_sequence:
+   395	        serialization_violations += 1
+   396	    if incomplete:
+   397	        serialization_violations += len(incomplete)
+   398	    after_effects = await _effect_counts(context)
+   399	    effect_deltas = _effect_delta(before_effects, after_effects)
+   400	    duplicate_effects = _duplicate_effects(rows, effect_deltas)
+   401	    replay_duplicates = await _replay_duplicate_effects(context, queue, operations[-1])
+   402	    return SerializedWorkloadResult(
+   403	        operations=operations,
+   404	        queue_rows=rows,
+   405	        final_entity=final_entity,
+   406	        expected_final_sequence=expected_sequence,
+   407	        final_sequence=final_sequence,
+   408	        serialization_violations=serialization_violations,
+   409	        duplicate_effects=duplicate_effects,
+   410	        p95_latency_ms=_p95(latencies),
+   411	        replay_duplicate_effects=replay_duplicates,
+   412	        effect_deltas=effect_deltas,
+   413	    )
+   414	
+   415	
+   416	async def _controlled_degradation_detected(context: GraphWriteRuntimeEvalContext) -> bool:
+   417	    degraded_ops = tuple(
+   418	        _build_update_operation(context, index, branch="degraded")
+   419	        for index in range(context.worker_count)
+   420	    )
+   421	    for operation in reversed(degraded_ops):
+   422	        async with _tenant_pool(context.pool, context.tenant_a).acquire() as conn:
+   423	            async with conn.transaction():
+   424	                await handle_graph_write(operation, conn, config=context.config)
+   425	    final_entity = await _fetch_entity_snapshot(
+   426	        context.pool, context.tenant_a, context.fixture_entity_id
+   427	    )
+   428	    if final_entity is None:
+   429	        return True
+   430	    final_sequence = _metadata_int(final_entity.metadata, "id45_eval_sequence")
+   431	    expected_sequence = context.worker_count - 1
+   432	    detected = final_sequence != expected_sequence
+   433	    restore_operation = _build_update_operation(context, expected_sequence)
+   434	    async with _tenant_pool(context.pool, context.tenant_a).acquire() as conn:
+   435	        async with conn.transaction():
+   436	            await handle_graph_write(restore_operation, conn, config=context.config)
+   437	    return detected
+   438	
+   439	
+   440	async def _tenant_isolation_violations(context: GraphWriteRuntimeEvalContext) -> int:
+   441	    from triple_hybrid_rag.graph.durable_queue import PostgresGraphWriteQueue
+   442	
+   443	    leaks = 0
+   444	    before = await _fetch_entity_snapshot(context.pool, context.tenant_a, context.fixture_entity_id)
+   445	    if (
+   446	        await _fetch_entity_snapshot(context.pool, context.tenant_b, context.fixture_entity_id)
+   447	        is not None
+   448	    ):
+   449	        leaks += 1
+   450	    mismatched = _build_update_operation(context, 0, branch="tenant-mismatch")
+   451	    bad_payload = dict(mismatched.payload)
+   452	    bad_payload["tenant_id"] = context.tenant_a
+   453	    bad_operation = GraphWriteOperation(
+   454	        tenant_id=context.tenant_b,
+   455	        topic_id=mismatched.topic_id,
+   456	        entity_id=mismatched.entity_id,
+   457	        operation_type=mismatched.operation_type,
+   458	        payload=bad_payload,
+   459	        metadata=mismatched.metadata,
+   460	        operation_id=f"{context.operation_prefix}:tenant-b-mismatched-command",
+   461	    )
+   462	    queue = PostgresGraphWriteQueue(context.pool, enabled=True, poll_interval_seconds=0.01)
+   463	    try:
+   464	        result = await queue.execute(
+   465	            bad_operation,
+   466	            lambda op, conn: handle_graph_write(op, conn, config=context.config),
+   467	            owner_id="id45-native-evaluator-tenant-negative",
+   468	            deadline_seconds=5.0,
+   469	        )
+   470	    except Exception:
+   471	        return leaks
+   472	    after = await _fetch_entity_snapshot(context.pool, context.tenant_a, context.fixture_entity_id)
+   473	    if result.accepted and result.entry.status.value == "completed":
+   474	        leaks += 1
+   475	    if before != after:
+   476	        leaks += 1
+   477	    return leaks
+   478	
+   479	
+   480	async def _replay_duplicate_effects(
+   481	    context: GraphWriteRuntimeEvalContext,
+   482	    queue: Any,
+   483	    operation: GraphWriteOperation,
+   484	) -> int:
+   485	    before = await _fetch_entity_snapshot(context.pool, context.tenant_a, context.fixture_entity_id)
+   486	    before_rows = await _fetch_queue_rows(context.pool, context.tenant_a, context.operation_prefix)
+   487	    before_effects = await _effect_counts(context)
+   488	    result = await queue.execute(
+   489	        operation,
+   490	        lambda op, conn: handle_graph_write(op, conn, config=context.config),
+   491	        owner_id="id45-native-evaluator-replay",
+   492	        deadline_seconds=10.0,
+   493	    )
+   494	    after = await _fetch_entity_snapshot(context.pool, context.tenant_a, context.fixture_entity_id)
+   495	    after_rows = await _fetch_queue_rows(context.pool, context.tenant_a, context.operation_prefix)
+   496	    after_effects = await _effect_counts(context)
+   497	    duplicates = 0
+   498	    if result.reason != "replayed":
+   499	        duplicates += 1
+   500	    if before != after:
+   501	        duplicates += 1
+   502	    if len(before_rows) != len(after_rows):
+   503	        duplicates += 1
+   504	    if before_effects != after_effects:
+   505	        duplicates += 1
+   506	    return duplicates
+   507	
+   508	
+   509	async def _restart_workload(
+   510	    context: GraphWriteRuntimeEvalContext,
+   511	    replay_operation: GraphWriteOperation,
+   512	) -> RestartResult:
+   513	    del replay_operation
+   514	    if context.process_restart is None:
+   515	        return RestartResult(False, 0, {"reason": "restart proof not configured"})
+   516	    proof = context.process_restart
+   517	    restart_sequence = context.worker_count + 100
+   518	    restart_operation = _build_update_operation(context, restart_sequence, branch="restart")
+   519	    crash_sequence = context.worker_count + 101
+   520	    crash_operation = _build_update_operation(context, crash_sequence, branch="apply-crash")
+   521	    env = {**os.environ, **proof.env}
+   522	    provider_counter_path = _provider_counter_path(context)
+   523	    if provider_counter_path is not None:
+   524	        env["THR_ID45_PROVIDER_CALL_COUNTER"] = str(provider_counter_path)
+   525	    command_base = [
+   526	        proof.python_executable,
+   527	        "-m",
+   528	        "triple_hybrid_rag.evaluation.graph_write_runtime",
+   529	        "--id45-worker",
+   530	    ]
+   531	    details: dict[str, Any] = {
+   532	        "fixture": str(proof.fixture_path),
+   533	        "restart_operation_id": restart_operation.operation_id,
+   534	        "apply_crash_operation_id": crash_operation.operation_id,
+   535	    }
+   536	    failures = 0
+   537	
+   538	    for mode in ("claim-then-exit", "recover", "replay"):
+   539	        completed = subprocess.run(
+   540	            [*command_base, mode, "--fixture", str(proof.fixture_path)],
+   541	            env=env,
+   542	            timeout=proof.timeout_seconds,
+   543	            check=False,
+   544	            capture_output=True,
+   545	            text=True,
+   546	        )
+   547	        details[mode] = {
+   548	            "returncode": completed.returncode,
+   549	            "stdout": _redact(completed.stdout),
+   550	            "stderr": _redact(completed.stderr),
+   551	        }
+   552	        if completed.returncode != 0:
+   553	            failures += 1
+   554	
+   555	    claim_after = await _fetch_entity_snapshot(
+   556	        context.pool, context.tenant_a, context.fixture_entity_id
+   557	    )
+   558	    rows_after_claim_recovery = await _fetch_queue_rows(
+   559	        context.pool, context.tenant_a, context.operation_prefix
+   560	    )
+   561	    restart_rows = [
+   562	        row
+   563	        for row in rows_after_claim_recovery
+   564	        if row.operation_id == restart_operation.operation_id
+   565	    ]
+   566	    if (
+   567	        claim_after is None
+   568	        or _metadata_int(claim_after.metadata, "id45_eval_sequence") != restart_sequence
+   569	        or not restart_rows
+   570	        or restart_rows[-1].status != "completed"
+   571	    ):
+   572	        failures += 1
+   573	
+   574	    crash_before = await _fetch_entity_snapshot(
+   575	        context.pool, context.tenant_a, context.fixture_entity_id
+   576	    )
+   577	    proc = subprocess.Popen(
+   578	        [*command_base, "apply-sigkill", "--fixture", str(proof.fixture_path)],
+   579	        env=env,
+   580	        stdout=subprocess.PIPE,
+   581	        stderr=subprocess.PIPE,
+   582	        text=True,
+   583	    )
+   584	    ready = _wait_for_worker_ready(proc, timeout_seconds=proof.timeout_seconds)
+   585	    if not ready:
+   586	        proc.kill()
+   587	        stdout, stderr = proc.communicate(timeout=proof.timeout_seconds)
+   588	        details["apply-sigkill"] = {
+   589	            "returncode": proc.returncode,
+   590	            "stdout": _redact(stdout),
+   591	            "stderr": _redact(stderr),
+   592	            "ready": False,
+   593	        }
+   594	        failures += 1
+   595	    else:
+   596	        proc.kill()
+   597	        stdout, stderr = proc.communicate(timeout=proof.timeout_seconds)
+   598	        details["apply-sigkill"] = {
+   599	            "returncode": proc.returncode,
+   600	            "stdout": _redact(stdout),
+   601	            "stderr": _redact(stderr),
+   602	            "ready": True,
+   603	        }
+   604	        crash_after = await _fetch_entity_snapshot(
+   605	            context.pool, context.tenant_a, context.fixture_entity_id
+   606	        )
+   607	        if crash_before is not None and crash_after is not None and crash_after != crash_before:
+   608	            failures += 1
+   609	        recovered = subprocess.run(
+   610	            [*command_base, "recover-apply-crash", "--fixture", str(proof.fixture_path)],
+   611	            env=env,
+   612	            timeout=proof.timeout_seconds,
+   613	            check=False,
+   614	            capture_output=True,
+   615	            text=True,
+   616	        )
+   617	        details["recover-apply-crash"] = {
+   618	            "returncode": recovered.returncode,
+   619	            "stdout": _redact(recovered.stdout),
+   620	            "stderr": _redact(recovered.stderr),
+--- graph runtime sentinel/worker ---
+   860	                + ", ".join(mismatches)
+   861	            )
+   862	    if (
+   863	        context.expected_schema_revision
+   864	        and actual.schema_revision != context.expected_schema_revision
+   865	    ):
+   866	        raise ValueError("ID45 graph-write eval schema revision mismatch")
+   867	    if context.expected_code_revision and actual.code_revision != context.expected_code_revision:
+   868	        raise ValueError("ID45 graph-write eval code revision mismatch")
+   869	
+   870	
+   871	def _validate_expected_revisions(
+   872	    context: GraphWriteRuntimeEvalContext, *, applied_migrations: Sequence[str]
+   873	) -> None:
+   874	    del applied_migrations
+   875	    # build_eval_gate_binding folds packaged schema and code resources; this keeps
+   876	    # the draft evaluator aligned with the acceptance binding rather than raw HEAD.
+   877	    _validate_binding(context)
+   878	
+   879	
+   880	def _metrics_pass(metrics: Mapping[str, MetricValue]) -> bool:
+   881	    for metric, threshold in METRIC_THRESHOLDS.items():
+   882	        value = metrics.get(metric)
+   883	        if not isinstance(value, int | float) or isinstance(value, bool):
+   884	            return False
+   885	        numeric = float(value)
+   886	        if not math.isfinite(numeric) or numeric < 0:
+   887	            return False
+   888	        if metric != "p95_latency_ms" and not numeric.is_integer():
+   889	            return False
+   890	        max_value = threshold.get("max")
+   891	        if max_value is not None and numeric > max_value:
+   892	            return False
+   893	    return (
+   894	        metrics.get("controlled_degradation_detected") is True
+   895	        and metrics.get("feature_exercised") is True
+   896	        and metrics.get("real_provider_validation") is True
+   897	        and metrics.get("provider_calls_counted") is True
+   898	        and metrics.get("validation_tier") == VALIDATION_TIER
+   899	    )
+   900	
+   901	
+   902	def _p95(values: Sequence[float]) -> float:
+   903	    if not values:
+   904	        return math.inf
+   905	    if len(values) == 1:
+   906	        return float(values[0])
+   907	    return float(statistics.quantiles(values, n=100, method="inclusive")[94])
+   908	
+   909	
+   910	def _mapping(value: object) -> dict[str, Any]:
+   911	    if isinstance(value, str):
+   912	        try:
+   913	            value = json.loads(value)
+   914	        except json.JSONDecodeError:
+   915	            return {}
+   916	    if isinstance(value, Mapping):
+   917	        return {str(key): item for key, item in value.items()}
+   918	    return {}
+   919	
+   920	
+   921	def _optional_mapping(value: object) -> dict[str, Any] | None:
+   922	    parsed = _mapping(value)
+   923	    return parsed or None
+   924	
+   925	
+   926	def _row_int(row: object, key: str) -> int:
+   927	    value = _row_value(row, key, 0)
+   928	    if isinstance(value, bool):
+   929	        return 0
+   930	    if isinstance(value, int):
+   931	        return value
+   932	    if isinstance(value, str) and value.lstrip("-").isdigit():
+   933	        return int(value)
+   934	    return 0
+   935	
+   936	
+   937	def _row_value(row: object, key: str, default: object = None) -> object:
+   938	    if isinstance(row, Mapping):
+   939	        return row.get(key, default)
+   940	    try:
+   941	        return row[key]  # type: ignore[index]
+   942	    except (KeyError, TypeError, IndexError):
+   943	        return getattr(row, key, default)
+   944	
+   945	
+   946	def _redact(value: str) -> str:
+   947	    redacted = value
+   948	    for marker in ("DATABASE_URL", "PASSWORD", "TOKEN", "SECRET", "KEY"):
+   949	        redacted = (
+   950	            redacted.replace(os.environ.get(marker, ""), "[redacted]")
+   951	            if os.environ.get(marker)
+   952	            else redacted
+   953	        )
+   954	    return redacted[-2000:]
+   955	
+   956	
+   957	class ProviderCallSentinel(AbstractContextManager["ProviderCallSentinel"]):
+   958	    """Count accidental provider or network boundary calls during graph-only evaluation."""
+   959	
+   960	    def __init__(self, counter_path: Path | None = None) -> None:
+   961	        self.calls = 0
+   962	        self.counter_path = counter_path
+   963	        self._originals: list[tuple[Any, str, Any]] = []
+   964	
+   965	    def __enter__(self) -> ProviderCallSentinel:
+   966	        for module_name, names in {
+   967	            "triple_hybrid_rag.providers": (
+   968	                "create_provider",
+   969	                "create_embedding_provider",
+   970	                "create_reranker_provider",
+   971	                "create_llm_provider",
+   972	                "create_ocr_provider",
+   973	            ),
+   974	            "requests.sessions": ("Session.request",),
+   975	            "httpx": ("Client.request", "AsyncClient.request"),
+   976	        }.items():
+   977	            try:
+   978	                module = importlib.import_module(module_name)
+   979	            except Exception:
+   980	                continue
+   981	            for dotted in names:
+   982	                target: Any = module
+   983	                parts = dotted.split(".")
+   984	                for part in parts[:-1]:
+   985	                    target = getattr(target, part, None)
+   986	                    if target is None:
+   987	                        break
+   988	                if target is None:
+   989	                    continue
+   990	                name = parts[-1]
+   991	                original = getattr(target, name, None)
+   992	                if callable(original):
+   993	                    self._originals.append((target, name, original))
+   994	                    setattr(target, name, self._wrap(original, f"{module_name}.{dotted}"))
+   995	        return self
+   996	
+   997	    def __exit__(self, exc_type: object, exc: object, traceback: object) -> None:
+   998	        for target, name, original in reversed(self._originals):
+   999	            setattr(target, name, original)
+  1000	
+  1001	    def _record(self, boundary: str) -> None:
+  1002	        self.calls += 1
+  1003	        if self.counter_path is None:
+  1004	            return
+  1005	        try:
+  1006	            with self.counter_path.open("a", encoding="utf-8") as handle:
+  1007	                handle.write(json.dumps({"boundary": boundary, "pid": os.getpid()}) + "\n")
+  1008	        except OSError:
+  1009	            self.calls += 1
+  1010	
+  1011	    def _wrap(self, original: Any, boundary: str) -> Any:
+  1012	        def wrapped(*args: Any, **kwargs: Any) -> Any:
+  1013	            self._record(boundary)
+  1014	            return original(*args, **kwargs)
+  1015	
+  1016	        return wrapped
+  1017	
+  1018	
+  1019	def _provider_counter_path(context: GraphWriteRuntimeEvalContext) -> Path | None:
+  1020	    if context.process_restart is None:
+  1021	        return None
+  1022	    return context.process_restart.fixture_path.with_suffix(".provider-calls.jsonl")
+  1023	
+  1024	
+  1025	def _read_provider_call_counter(path: Path | None) -> int:
+  1026	    if path is None or not path.exists():
+  1027	        return 0
+  1028	    return sum(1 for line in path.read_text().splitlines() if line.strip())
+  1029	
+  1030	
+  1031	async def _worker_main(mode: str, fixture_path: Path) -> int:
+  1032	    try:
+  1033	        import asyncpg
+  1034	    except ImportError as exc:
+  1035	        raise RuntimeError("ID45 worker requires asyncpg") from exc
+  1036	    fixture = json.loads(fixture_path.read_text())
+  1037	    dsn_env = str(fixture["dsn_env"])
+  1038	    dsn = os.environ.get(dsn_env)
+  1039	    if not dsn:
+  1040	        raise RuntimeError("ID45 worker DSN env is missing")
+  1041	    pool = await asyncpg.create_pool(dsn, min_size=1, max_size=4)
+  1042	    try:
+  1043	        config = RAGConfig(_env_file=None, **dict(fixture.get("config", {})))  # type: ignore[call-arg]
+  1044	        context = GraphWriteRuntimeEvalContext(
+  1045	            capability_id="graph_write_serialization",
+--- harness gate ranges ---
+   300	    feature_id: str,
+   301	    config_overrides: Mapping[str, Any],
+   302	    *,
+   303	    runtime_context: RuntimeFeatureEvalContext | GraphWriteRuntimeEvalContext | None = None,
+   304	) -> MetricsPayload:
+   305	    """Run deterministic retrieval evaluation for a feature with local overrides.
+   306	
+   307	    Args:
+   308	        feature_id: Capability identifier, for example ``hyde``.
+   309	        config_overrides: Local ``RAGConfig`` overrides used for this run only.
+   310	
+   311	    Returns:
+   312	        Deterministic retrieval metrics from ``RegressionTestRunner``.
+   313	    """
+   314	
+   315	    if runtime_context is None:
+   316	        raise ValueError("run_feature_eval requires an explicit runtime_context")
+   317	    if runtime_context.capability_id != feature_id:
+   318	        raise ValueError("runtime_context capability_id must match feature_id")
+   319	
+   320	    effective_config = _runtime_config_with_overrides(runtime_context.config, config_overrides)
+   321	    effective_context = replace(runtime_context, config=effective_config)
+   322	    graph_binding: EvalGateBinding | None = None
+   323	    if isinstance(effective_context, GraphWriteRuntimeEvalContext):
+   324	        if feature_id != GRAPH_WRITE_SERIALIZATION_CAPABILITY_ID:
+   325	            raise ValueError("Graph-write runtime context is only valid for ID45")
+   326	        _validate_graph_write_eval_binding(effective_context)
+   327	        graph_binding = effective_context.eval_gate_binding or effective_context.binding()
+   328	        metrics = cast(MetricsPayload, _run_async(run_graph_write_runtime_eval(effective_context)))
+   329	    else:
+   330	        _validate_runtime_eval_binding(effective_context)
+   331	        metrics = cast(MetricsPayload, _run_async(run_runtime_feature_eval(effective_context)))
+   332	    eval_binding = graph_binding or effective_context.eval_gate_binding
+   333	    if metrics.get("promotion_eligible") is True and eval_binding is None:
+   334	        raise ValueError("Promotion-eligible runtime eval requires eval_gate_binding")
+   335	    _ = publish_eval_gate(
+   336	        feature_id,
+   337	        metrics,
+   338	        config_overrides=config_overrides,
+   339	        corpus_dir=None,
+   340	        tenant_id=effective_context.tenant_id,
+   341	        eval_gate_binding=eval_binding,
+   342	    )
+   343	    return metrics
+   344	
+   345	
+   346	def publish_eval_gate(
+   347	    feature_id: str,
+   348	    metrics: Mapping[str, MetricValue],
+   349	    *,
+   350	    config_overrides: Mapping[str, Any] | None = None,
+   351	    corpus_dir: Path | str | None = None,
+   352	    tenant_id: str | None = None,
+   353	    eval_gate_binding: EvalGateBinding | None = None,
+   354	) -> EvalGateRecord:
+   355	    """Record deterministic eval-gate evidence for a feature.
+   356	
+   357	    Args:
+   358	        feature_id: Capability identifier whose retrieval gate is being updated.
+   359	        metrics: Metrics payload from the deterministic regression harness.
+   360	
+   361	    Returns:
+   362	        ``EvalGateRecord`` consumable by ``latest_gate_status`` and capability resolution.
+   363	    """
+   364	
+   365	    _validate_gate_metrics(metrics)
+   366	    if _is_graph_write_serialization_metrics(metrics) and metrics.get("pass") is True:
+   367	        _validate_graph_write_runtime_publication_proof(metrics, eval_gate_binding)
+   368	    gate_id = _feature_gate_id(feature_id)
+   369	    passed = metrics["pass"] is True
+   370	    status = "passing" if passed else "failing"
+   371	    completed_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+   372	    record_metrics: dict[str, float | int | bool]
+   373	    if _is_graph_write_serialization_metrics(metrics):
+   374	        record_metrics = {
+   375	            metric: cast(float | int, metrics[metric])
+   376	            for metric in GRAPH_WRITE_SERIALIZATION_REQUIRED_METRICS
+   377	        }
+   378	        record_metrics["pass"] = passed
+   379	    else:
+   380	        record_metrics = {
+   381	            "ndcg@5": _metric_value(metrics, "ndcg"),
+   382	            "mrr": _metric_value(metrics, "mrr"),
+   383	            "recall@10": _metric_value(metrics, "recall"),
+   384	            "pass": passed,
+   385	        }
+   386	    record = EvalGateRecord(
+   387	        gate_id=gate_id,
+   388	        status=status,
+   389	        suite="feature_regression",
+   390	        completed_at=completed_at,
+   391	        metrics=record_metrics,
+   392	        metadata=_feature_eval_metadata(
+   393	            feature_id=feature_id,
+   394	            config_overrides=config_overrides or {},
+   395	            metrics=metrics,
+   396	            corpus_dir=Path(corpus_dir) if corpus_dir is not None else _default_corpus_dir(),
+   397	            tenant_id=tenant_id,
+   398	            eval_gate_binding=eval_gate_binding,
+   399	        ),
+   400	    )
+   401	    _PUBLISHED_EVAL_GATES.append(record)
+   402	    return record
+   403	
+   404	
+   405	class EvalGateRepository:
+   406	    """Persist eval runs and latest gate state using the V002 tenant-scoped schema."""
+   407	
+   408	    def __init__(self, connection: Any) -> None:
+   409	        self.connection = connection
+   410	
+   411	    async def publish(
+   412	        self,
+   413	        record: EvalGateRecord,
+   414	        *,
+   415	        tenant_id: str,
+   416	        required_for: Sequence[str] = (),
+   417	    ) -> str:
+   418	        """Persist one gate record and return the durable run id."""
+   419	
+   420	        metadata_tenant = record.metadata.get("tenant_id")
+   421	        if metadata_tenant is not None and str(metadata_tenant) != tenant_id:
+   422	            raise ValueError("Eval gate record metadata tenant_id must match publish tenant_id")
+   423	        completed_at = _completed_at_datetime(record.completed_at)
+   424	        record_metadata = dict(record.metadata)
+   425	        record_metadata["tenant_id"] = tenant_id
+   426	        record_metadata.setdefault("completed_at", record.completed_at)
+   427	        run_id = _eval_run_id(record, tenant_id=tenant_id)
+   428	        async with _maybe_transaction(self.connection):
+   429	            await self.connection.execute(
+   430	                "SELECT set_config('app.tenant_id', $1, true)",
+   780	            f"Metric {metric_name} requires the harness cutoff; mismatched aliases present: "
+   781	            + ", ".join(present_mismatch)
+   782	        )
+   783	    raise ValueError(f"Missing numeric retrieval metric: {metric_name}")
+   784	
+   785	
+   786	def _validate_graph_write_runtime_publication_proof(
+   787	    metrics: Mapping[str, MetricValue], eval_gate_binding: EvalGateBinding | None
+   788	) -> None:
+   789	    if eval_gate_binding is None:
+   790	        raise ValueError("Passing graph-write eval publication requires a runtime context binding")
+   791	    proof = metrics.get("graph_write_runtime_context")
+   792	    if not isinstance(proof, Mapping):
+   793	        raise ValueError(
+   794	            "Passing graph-write eval publication requires graph_write_runtime_context"
+   795	        )
+   796	    binding = proof.get("binding")
+   797	    if not isinstance(binding, Mapping) or dict(binding) != asdict(eval_gate_binding):
+   798	        raise ValueError("Passing graph-write eval publication binding mismatch")
+   799	    required = proof.get("required_metrics")
+   800	    if (
+   801	        not isinstance(required, Sequence)
+   802	        or isinstance(required, str | bytes)
+   803	        or {str(item) for item in required} != set(GRAPH_WRITE_SERIALIZATION_REQUIRED_METRICS)
+   804	    ):
+   805	        raise ValueError("Passing graph-write eval publication requires bound ID45 metrics")
+   806	
+   807	
+   808	def _validate_gate_metrics(metrics: Mapping[str, MetricValue]) -> None:
+   809	    if "pass" not in metrics or not isinstance(metrics["pass"], bool):
+   810	        raise ValueError("Eval gate metrics must include explicit boolean pass")
+   811	    if _is_graph_write_serialization_metrics(metrics):
+   812	        _validate_graph_write_gate_metrics(metrics)
+   813	        return
+   814	    metric_values: dict[str, float] = {}
+   815	    for metric_name in _REQUIRED_RETRIEVAL_METRICS:
+   816	        value = _metric_value(metrics, metric_name)
+   817	        if not math.isfinite(value):
+   818	            raise ValueError(f"Eval gate metric must be finite: {metric_name}")
+   819	        if value < 0.0 or value > 1.0:
+   820	            raise ValueError(f"Eval gate metric must be in [0, 1]: {metric_name}")
+   821	        metric_values[metric_name] = value
+   822	    expected_pass = (
+   823	        metric_values["ndcg"] >= _CANONICAL_GATE_THRESHOLDS["min_ndcg"]
+   824	        and metric_values["mrr"] >= _CANONICAL_GATE_THRESHOLDS["min_mrr"]
+   825	        and metric_values["recall"] >= _CANONICAL_GATE_THRESHOLDS["min_recall"]
+   826	    )
+   827	    if metrics["pass"] is True and not expected_pass:
+   828	        raise ValueError("Eval gate pass is inconsistent with canonical metric thresholds")
+   829	    if metrics.get("promotion_eligible") is True:
+   830	        if metrics.get("real_provider_validation") is not True:
+   831	            raise ValueError("Promotion-eligible eval gates require real provider validation")
+   832	        if metrics.get("controlled_degradation_detected") is not True:
+   833	            raise ValueError("Promotion-eligible eval gates require controlled degradation")
+   834	        if metrics.get("feature_exercised") is not True:
+   835	            raise ValueError("Promotion-eligible eval gates require exercised feature traces")
+   836	        if metrics.get("validation_tier") != "candidate_runtime_real_provider":
+   837	            raise ValueError("Promotion-eligible eval gates require real-provider runtime tier")
+   838	
+   839	
+   840	def _is_graph_write_serialization_metrics(metrics: Mapping[str, MetricValue]) -> bool:
+   841	    threshold_version = metrics.get("threshold_version")
+   842	    required = metrics.get("required_metrics")
+   843	    return threshold_version == "graph_write_serialization.v1" or (
+   844	        isinstance(required, Sequence)
+   845	        and not isinstance(required, str | bytes)
+   846	        and {str(item) for item in required} == set(GRAPH_WRITE_SERIALIZATION_REQUIRED_METRICS)
+   847	    )
+   848	
+   849	
+   850	def _validate_graph_write_gate_metrics(metrics: Mapping[str, MetricValue]) -> None:
+   851	    required = metrics.get("required_metrics")
+   852	    if not isinstance(required, Sequence) or isinstance(required, str | bytes):
+   853	        raise ValueError("Graph-write eval requires required_metrics")
+   854	    if {str(item) for item in required} != set(GRAPH_WRITE_SERIALIZATION_REQUIRED_METRICS):
+   855	        raise ValueError("Graph-write eval required_metrics do not match canonical ID45 metrics")
+   856	    if metrics.get("threshold_version") != "graph_write_serialization.v1":
+   857	        raise ValueError("Graph-write eval threshold_version mismatch")
+   858	    for metric_name, threshold in GRAPH_WRITE_SERIALIZATION_METRIC_THRESHOLDS.items():
+   859	        value = metrics.get(metric_name)
+   860	        if not isinstance(value, int | float) or isinstance(value, bool):
+   861	            raise ValueError(f"Graph-write eval metric must be numeric: {metric_name}")
+   862	        numeric = float(value)
+   863	        if not math.isfinite(numeric) or numeric < 0:
+   864	            raise ValueError(
+   865	                f"Graph-write eval metric must be finite and non-negative: {metric_name}"
+   866	            )
+   867	        if metric_name != "p95_latency_ms" and not numeric.is_integer():
+   868	            raise ValueError(f"Graph-write eval count metric must be an integer: {metric_name}")
+   869	        max_value = threshold.get("max")
+   870	        if (
+   871	            metrics["pass"] is True
+   872	            and isinstance(max_value, int | float)
+   873	            and numeric > float(max_value)
+   874	        ):
+   875	            raise ValueError(f"Graph-write eval metric exceeds threshold: {metric_name}")
+   876	    if metrics["pass"] is True:
+   877	        if metrics.get("restart_recovery_verified") is not True:
+   878	            raise ValueError("Passing graph-write eval requires restart recovery verification")
+   879	        if metrics.get("controlled_degradation_detected") is not True:
+   880	            raise ValueError("Passing graph-write eval requires controlled degradation")
+   881	        if metrics.get("feature_exercised") is not True:
+   882	            raise ValueError("Passing graph-write eval requires exercised feature")
+   883	        if metrics.get("real_provider_validation") is not True:
+   884	            raise ValueError("Passing graph-write eval requires real PostgreSQL validation")
+   885	        if metrics.get("provider_calls_counted") is not True:
+   886	            raise ValueError("Passing graph-write eval requires provider-call boundary counting")
+   887	        if metrics.get("validation_tier") != "candidate_runtime_real_postgresql":
+   888	            raise ValueError("Passing graph-write eval requires real PostgreSQL tier")
+   889	
+   890	
+   891	def _feature_eval_metadata(
+   892	    *,
+   893	    feature_id: str,
+   894	    config_overrides: Mapping[str, Any],
+   895	    metrics: Mapping[str, MetricValue],
+   896	    corpus_dir: Path,
+   897	    tenant_id: str | None = None,
+   898	    eval_gate_binding: EvalGateBinding | None = None,
+   899	) -> dict[str, Any]:
+   900	    config = _build_local_config(config_overrides)
+   901	    config_values = dict(config.model_dump())
+   902	    effective_tenant_id = str(tenant_id or config_overrides.get("tenant_id") or "default")
+   903	    candidate_flags = {
+   904	        key: value
+   905	        for key, value in sorted(config_overrides.items())
+   906	        if key.endswith("_enabled") or key.startswith("rag_") or key.startswith("feature.")
+   907	    }
+   908	    model_id = _first_present_config_value(
+   909	        config_values,
+   910	        (
+   911	            "rag_embed_model",
+   912	            "rag_rerank_model",
+   913	            "rag_llm_model",
+   914	            "rag_vrag_model",
+   915	            "openai_model",
+   916	        ),
+   917	    )
+   918	    is_graph_write = _is_graph_write_serialization_metrics(metrics)
+   919	    corpus_id = str(metrics.get("corpus_version") or corpus_dir.name)
+   920	    raw_corpus_revision = metrics.get("corpus_revision")
+   921	    corpus_revision = raw_corpus_revision if isinstance(raw_corpus_revision, str | int) else None
+   922	    if is_graph_write:
+   923	        binding = eval_gate_binding or build_eval_gate_binding(
+   924	            config=config,
+   925	            tenant_id=effective_tenant_id,
+   926	            corpus_id=corpus_id,
+   927	            corpus_revision=corpus_revision,
+   928	        )
+   929	        corpus_path = None
+   930	    else:
+   931	        binding = eval_gate_binding or build_eval_gate_binding(
+   932	            config=config,
+   933	            tenant_id=effective_tenant_id,
+   934	            corpus_id=corpus_id,
+   935	            corpus_dir=corpus_dir,
+   936	        )
+   937	        corpus_path = str(corpus_dir)
+   938	    return {
+   939	        "tenant_id": effective_tenant_id,
+   940	        "capability_id": feature_id,
+--- cli validation ranges ---
+   250	            "collection": context.collection,
+   251	            "config_overrides": _safe_config_override_summary(config_overrides),
+   252	            "pass": bool(metrics.get("pass")),
+   253	            "metrics": dict(metrics),
+   254	            "canonical_metrics": _canonical_metrics_for_feature(feature_id, metrics),
+   255	            "validation_tier": metrics.get("validation_tier"),
+   256	            "gate_eligible": bool(metrics.get("promotion_eligible")),
+   257	            "gate_records": [record.to_dict() for record in harness.published_eval_gates()],
+   258	        }
+   259	    else:
+   260	        if config_overrides:
+   261	            raise ValueError(
+   262	                "candidate provider/config overrides require --feature runtime evaluation"
+   263	            )
+   264	        suite = str(getattr(args, "suite", "smoke") or "smoke")
+   265	        no_network = bool(getattr(args, "no_network", False))
+   266	        result = harness.run_eval_suite(suite, no_network=no_network)
+   267	        suite_payload = cast(EvalPayload, result).to_dict()
+   268	        payload = {
+   269	            "command": "eval",
+   270	            "mode": "suite",
+   271	            "suite": suite_payload.get("suite", suite),
+   272	            "tenant": getattr(args, "tenant", "default"),
+   273	            "collection": getattr(args, "collection", None),
+   274	            "pass": bool(suite_payload.get("pass")),
+   275	            "metrics": dict(cast(Mapping[str, Any], suite_payload.get("metrics", {}))),
+   276	            "validation_tier": _suite_validation_tier(suite, suite_payload),
+   277	            "gate_eligible": False,
+   278	            "sections": dict(cast(Mapping[str, Any], suite_payload.get("sections", {}))),
+   279	            "gate_records": list(cast(Sequence[Any], suite_payload.get("gate_records", ()))),
+   280	            "no_network": bool(suite_payload.get("no_network", no_network)),
+   281	            "generated_at": suite_payload.get("generated_at"),
+   282	        }
+   283	    _validate_eval_payload(payload)
+   284	    return EvalCommandResult(payload=payload, exit_code=0 if payload["pass"] is True else 1)
+   285	
+   286	
+   287	def _validate_eval_payload(payload: Mapping[str, Any]) -> None:
+   288	    if payload.get("pass") is not True and payload.get("pass") is not False:
+   289	        raise ValueError("Evaluation artifact must include explicit boolean pass")
+   290	    metrics = payload.get("metrics")
+   291	    if not isinstance(metrics, Mapping):
+   292	        raise ValueError("Evaluation artifact must include metrics")
+   293	    _validate_finite_numeric_metrics(metrics)
+   294	    if payload.get("mode") == "suite":
+   295	        if not payload.get("validation_tier"):
+   296	            raise ValueError("Suite evaluation artifact must identify validation_tier")
+   297	        return
+   298	
+   299	    feature = str(payload.get("feature") or "")
+   300	    if feature == GRAPH_WRITE_SERIALIZATION_CAPABILITY_ID:
+   301	        _validate_graph_write_eval_payload(metrics)
+   302	    else:
+   303	        normalized_metrics = _exact_required_metrics(metrics)
+   304	        missing = [metric for metric in _REQUIRED_METRICS if metric not in normalized_metrics]
+   305	        if missing:
+   306	            raise ValueError(f"Evaluation artifact missing required metrics: {', '.join(missing)}")
+   307	        for metric in _REQUIRED_METRICS:
+   308	            _validate_quality_metric(metric, normalized_metrics[metric])
+   309	    if payload.get("mode") == "feature":
+   310	        if metrics.get("evaluation_mode") != "candidate_runtime":
+   311	            raise ValueError("Feature evaluation must use candidate runtime mode")
+   312	        if metrics.get("controlled_degradation_detected") is not True:
+   313	            raise ValueError("Feature evaluation requires controlled degradation evidence")
+   314	        if metrics.get("feature_exercised") is not True:
+   315	            raise ValueError("Feature evaluation requires exercised feature traces")
+   316	        if metrics.get("promotion_eligible") is True:
+   317	            if metrics.get("real_provider_validation") is not True:
+   318	                raise ValueError(
+   319	                    "Promotion-eligible feature evaluation requires real provider validation"
+   320	                )
+   321	            expected_tier = (
+   322	                "candidate_runtime_real_postgresql"
+   323	                if feature == GRAPH_WRITE_SERIALIZATION_CAPABILITY_ID
+   324	                else "candidate_runtime_real_provider"
+   325	            )
+   326	            if metrics.get("validation_tier") != expected_tier:
+   327	                raise ValueError(
+   328	                    "Promotion-eligible feature evaluation requires real-provider tier"
+   329	                )
+   330	
+   331	
+   332	def _validate_finite_numeric_metrics(metrics: Mapping[str, Any]) -> None:
+   333	    for metric, value in metrics.items():
+   334	        if isinstance(value, bool) or not isinstance(value, int | float):
+   335	            continue
+   336	        if not math.isfinite(float(value)):
+   337	            raise ValueError(f"Evaluation metric must be finite: {metric}")
+   338	
+   339	
+   340	def _validate_quality_metric(metric: str, value: Any) -> None:
+   341	    if isinstance(value, bool) or not isinstance(value, int | float):
+   342	        raise ValueError(f"Evaluation metric must be numeric: {metric}")
+   343	    if not 0.0 <= float(value) <= 1.0:
+   344	        raise ValueError(f"Evaluation metric must be between 0 and 1: {metric}")
+   345	
+   346	
+   347	def _canonical_metrics_for_feature(feature_id: str, metrics: Mapping[str, Any]) -> dict[str, Any]:
+   348	    if feature_id == GRAPH_WRITE_SERIALIZATION_CAPABILITY_ID:
+   349	        return {
+   350	            metric: metrics[metric]
+   351	            for metric in GRAPH_WRITE_SERIALIZATION_REQUIRED_METRICS
+   352	            if metric in metrics
+   353	        }
+   354	    return _exact_required_metrics(metrics)
+   355	
+   356	
+   357	def _validate_graph_write_eval_payload(metrics: Mapping[str, Any]) -> None:
+   358	    required = metrics.get("required_metrics")
+   359	    if not isinstance(required, Sequence) or isinstance(required, str | bytes):
+   360	        raise ValueError("Graph-write evaluation artifact must include required_metrics")
+   361	    if {str(item) for item in required} != set(GRAPH_WRITE_SERIALIZATION_REQUIRED_METRICS):
+   362	        raise ValueError("Graph-write evaluation required_metrics do not match ID45 contract")
+   363	    missing = [
+   364	        metric for metric in GRAPH_WRITE_SERIALIZATION_REQUIRED_METRICS if metric not in metrics
+   365	    ]
+   366	    if missing:
+   367	        raise ValueError(
+   368	            f"Graph-write evaluation artifact missing required metrics: {', '.join(missing)}"
+   369	        )
+   370	    for metric in GRAPH_WRITE_SERIALIZATION_REQUIRED_METRICS:
+   371	        value = metrics[metric]
+   372	        if not isinstance(value, int | float) or isinstance(value, bool):
+   373	            raise ValueError(f"Graph-write evaluation metric must be numeric: {metric}")
+   374	        if not math.isfinite(float(value)) or float(value) < 0:
+   375	            raise ValueError(
+   376	                f"Graph-write evaluation metric must be finite and non-negative: {metric}"
+   377	            )
+   378	        if metric != "p95_latency_ms" and not float(value).is_integer():
+   379	            raise ValueError(f"Graph-write evaluation count metric must be integral: {metric}")
+   380	    if metrics.get("pass") is True:
+   381	        for metric, threshold in GRAPH_WRITE_SERIALIZATION_METRIC_THRESHOLDS.items():
+   382	            max_value = threshold.get("max")
+   383	            if isinstance(max_value, int | float) and float(metrics[metric]) > float(max_value):
+   384	                raise ValueError(
+   385	                    f"Passing graph-write evaluation metric exceeds threshold: {metric}"
+   386	                )
+   387	        if metrics.get("restart_recovery_verified") is not True:
+   388	            raise ValueError(
+   389	                "Passing graph-write evaluation requires restart recovery verification"
+   390	            )
+   391	        if metrics.get("controlled_degradation_detected") is not True:
+   392	            raise ValueError("Passing graph-write evaluation requires controlled degradation")
+   393	        if metrics.get("feature_exercised") is not True:
+   394	            raise ValueError("Passing graph-write evaluation requires exercised feature")
+   395	        if metrics.get("real_provider_validation") is not True:
+   396	            raise ValueError("Passing graph-write evaluation requires real PostgreSQL validation")
+   397	        if metrics.get("provider_calls_counted") is not True:
+   398	            raise ValueError(
+   399	                "Passing graph-write evaluation requires provider-call boundary counting"
+   400	            )
+   401	        if metrics.get("validation_tier") != "candidate_runtime_real_postgresql":
+   402	            raise ValueError("Passing graph-write evaluation requires real PostgreSQL tier")
+   403	
+   404	
+   405	def _exact_required_metrics(metrics: Mapping[str, Any]) -> dict[str, Any]:
+   406	    normalized: dict[str, Any] = {}
+   407	    aliases = {
+   408	        "ndcg@5": ("ndcg@5", "ndcg_at_5"),
+   409	        "mrr": ("mrr",),
+   410	        "recall@10": ("recall@10", "recall_at_10"),

@@ -1,0 +1,6 @@
+{
+  "command": "uv run --no-sync thr eval --acceptance-manifest <fresh>/manifest.draft.json --artifact-root <fresh> --tenant resume-b-resume-51d768ac8845 --json --output <fresh>/tenant-b-validation.json",
+  "exit_code": 2,
+  "expected_failure": true,
+  "stderr": "Evaluation failed: acceptance manifest tenant_id must match explicit tenant"
+}

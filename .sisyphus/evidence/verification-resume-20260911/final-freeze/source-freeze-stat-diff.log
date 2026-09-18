@@ -1,0 +1,8 @@
+--- .sisyphus/evidence/verification-resume-20260911/final-freeze/source-freeze-stat.log	2026-09-11 14:41:53.341629887 -0300
++++ .sisyphus/evidence/verification-resume-20260911/final-freeze/source-freeze-stat-after-runs.log	2026-09-11 14:49:56.029361900 -0300
+@@ -1,4 +1,4 @@
+-observed_at_epoch 1789148513
++observed_at_epoch 1789148996
+ src/triple_hybrid_rag/capabilities.py	mtime=2026-09-11T14:38:59-0300	size=276523	sha256=4cd62d6d401b6e980e324dcdd7561cd6fd2fca1f3e14e0d22a0ce5083f8ab626
+ src/triple_hybrid_rag/tool_validator.py	mtime=2026-09-11T14:35:39-0300	size=25851	sha256=10cfc917269d95762b6cd3e080b9dfbd238b08824c9154480be581a8e4691fed
+ src/triple_hybrid_rag/infrastructure/ipc.py	mtime=2026-09-11T14:37:49-0300	size=19540	sha256=ff44b0f07067f0790d04878945758dd53bb5833b225966dbcf6d206caf96eab3

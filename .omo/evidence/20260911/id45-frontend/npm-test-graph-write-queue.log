@@ -1,0 +1,14 @@
+
+> frontend@0.0.0 test
+> vitest run --run src/components/GraphWriteQueuePanel.test.tsx
+
+
+ RUN  v2.1.9 /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+
+ ✓ src/components/GraphWriteQueuePanel.test.tsx (10 tests) 175ms
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  18:30:41
+   Duration  716ms (transform 75ms, setup 0ms, collect 119ms, tests 175ms, environment 189ms, prepare 78ms)
+

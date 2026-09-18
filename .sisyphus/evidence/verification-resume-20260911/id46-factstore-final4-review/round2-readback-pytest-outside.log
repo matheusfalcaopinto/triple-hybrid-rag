@@ -1,0 +1,203 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_____ test_candidate_metadata_uses_effective_existing_evidence_occurrence ______
+
+    @pytest.mark.asyncio
+    async def test_candidate_metadata_uses_effective_existing_evidence_occurrence() -> None:
+        conn = _CandidateConn()
+        store = AsyncPostgresGraphFactStore(_BoundPool(conn))
+    
+        candidate = _candidate([_evidence("ev-a")])
+    
+>       await store._put_candidate(conn, candidate, merge_existing=True)
+
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store-readback-round2/candidate-files/tests/test_fact_promotion_db_readback_round2.py:149: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag/graph/fact_promotion_db.py:328: in _put_candidate
+    await conn.execute(
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store-readback-round2/candidate-files/tests/test_fact_promotion_db_readback_round2.py:75: in execute
+    self.candidate_metadata = json.loads(args[18])
+                              ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+s = datetime.datetime(2026, 9, 11, 22, 25, 29, 373933), cls = None
+object_hook = None, parse_float = None, parse_int = None, parse_constant = None
+object_pairs_hook = None, kw = {}
+
+    def loads(s, *, cls=None, object_hook=None, parse_float=None,
+            parse_int=None, parse_constant=None, object_pairs_hook=None, **kw):
+        """Deserialize ``s`` (a ``str``, ``bytes`` or ``bytearray`` instance
+        containing a JSON document) to a Python object.
+    
+        ``object_hook`` is an optional function that will be called with the
+        result of any object literal decode (a ``dict``). The return value of
+        ``object_hook`` will be used instead of the ``dict``. This feature
+        can be used to implement custom decoders (e.g. JSON-RPC class hinting).
+    
+        ``object_pairs_hook`` is an optional function that will be called with the
+        result of any object literal decoded with an ordered list of pairs.  The
+        return value of ``object_pairs_hook`` will be used instead of the ``dict``.
+        This feature can be used to implement custom decoders.  If ``object_hook``
+        is also defined, the ``object_pairs_hook`` takes priority.
+    
+        ``parse_float``, if specified, will be called with the string
+        of every JSON float to be decoded. By default this is equivalent to
+        float(num_str). This can be used to use another datatype or parser
+        for JSON floats (e.g. decimal.Decimal).
+    
+        ``parse_int``, if specified, will be called with the string
+        of every JSON int to be decoded. By default this is equivalent to
+        int(num_str). This can be used to use another datatype or parser
+        for JSON integers (e.g. float).
+    
+        ``parse_constant``, if specified, will be called with one of the
+        following strings: -Infinity, Infinity, NaN.
+        This can be used to raise an exception if invalid JSON numbers
+        are encountered.
+    
+        To use a custom ``JSONDecoder`` subclass, specify it with the ``cls``
+        kwarg; otherwise ``JSONDecoder`` is used.
+        """
+        if isinstance(s, str):
+            if s.startswith('\ufeff'):
+                raise JSONDecodeError("Unexpected UTF-8 BOM (decode using utf-8-sig)",
+                                      s, 0)
+        else:
+            if not isinstance(s, (bytes, bytearray)):
+>               raise TypeError(f'the JSON object must be str, bytes or bytearray, '
+                                f'not {s.__class__.__name__}')
+E               TypeError: the JSON object must be str, bytes or bytearray, not datetime
+
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/json/__init__.py:339: TypeError
+______ test_candidate_evidence_locks_are_acquired_in_deterministic_order _______
+
+    @pytest.mark.asyncio
+    async def test_candidate_evidence_locks_are_acquired_in_deterministic_order() -> None:
+        conn = _CandidateConn()
+        store = AsyncPostgresGraphFactStore(_BoundPool(conn))
+    
+        candidate = _candidate([_evidence("ev-b"), _evidence("ev-a")])
+    
+>       await store._put_candidate(conn, candidate, merge_existing=True)
+
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store-readback-round2/candidate-files/tests/test_fact_promotion_db_readback_round2.py:165: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag/graph/fact_promotion_db.py:328: in _put_candidate
+    await conn.execute(
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store-readback-round2/candidate-files/tests/test_fact_promotion_db_readback_round2.py:75: in execute
+    self.candidate_metadata = json.loads(args[18])
+                              ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+s = datetime.datetime(2026, 9, 11, 22, 25, 29, 413587), cls = None
+object_hook = None, parse_float = None, parse_int = None, parse_constant = None
+object_pairs_hook = None, kw = {}
+
+    def loads(s, *, cls=None, object_hook=None, parse_float=None,
+            parse_int=None, parse_constant=None, object_pairs_hook=None, **kw):
+        """Deserialize ``s`` (a ``str``, ``bytes`` or ``bytearray`` instance
+        containing a JSON document) to a Python object.
+    
+        ``object_hook`` is an optional function that will be called with the
+        result of any object literal decode (a ``dict``). The return value of
+        ``object_hook`` will be used instead of the ``dict``. This feature
+        can be used to implement custom decoders (e.g. JSON-RPC class hinting).
+    
+        ``object_pairs_hook`` is an optional function that will be called with the
+        result of any object literal decoded with an ordered list of pairs.  The
+        return value of ``object_pairs_hook`` will be used instead of the ``dict``.
+        This feature can be used to implement custom decoders.  If ``object_hook``
+        is also defined, the ``object_pairs_hook`` takes priority.
+    
+        ``parse_float``, if specified, will be called with the string
+        of every JSON float to be decoded. By default this is equivalent to
+        float(num_str). This can be used to use another datatype or parser
+        for JSON floats (e.g. decimal.Decimal).
+    
+        ``parse_int``, if specified, will be called with the string
+        of every JSON int to be decoded. By default this is equivalent to
+        int(num_str). This can be used to use another datatype or parser
+        for JSON integers (e.g. float).
+    
+        ``parse_constant``, if specified, will be called with one of the
+        following strings: -Infinity, Infinity, NaN.
+        This can be used to raise an exception if invalid JSON numbers
+        are encountered.
+    
+        To use a custom ``JSONDecoder`` subclass, specify it with the ``cls``
+        kwarg; otherwise ``JSONDecoder`` is used.
+        """
+        if isinstance(s, str):
+            if s.startswith('\ufeff'):
+                raise JSONDecodeError("Unexpected UTF-8 BOM (decode using utf-8-sig)",
+                                      s, 0)
+        else:
+            if not isinstance(s, (bytes, bytearray)):
+>               raise TypeError(f'the JSON object must be str, bytes or bytearray, '
+                                f'not {s.__class__.__name__}')
+E               TypeError: the JSON object must be str, bytes or bytearray, not datetime
+
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/json/__init__.py:339: TypeError
+_ test_transaction_bound_upsert_canonical_reads_back_on_same_bound_connection __
+
+    @pytest.mark.asyncio
+    async def test_transaction_bound_upsert_canonical_reads_back_on_same_bound_connection() -> None:
+        conn = _CanonicalConn()
+        writer = _CanonicalWriter()
+        store = AsyncPostgresGraphFactStore(
+            ConnectionBoundPool(conn), canonical_writer=writer, transaction_bound=True
+        )
+    
+        fact = CanonicalGraphFact(
+            relation_id=RELATION_ID,
+            tenant_id=TENANT,
+            subject="Acme",
+            predicate="RELATED_TO",
+            object_value="Atlas",
+            confidence=0.7,
+            evidence_links=[_evidence("ev-a", occurrence_id=OCCURRENCE_ID)],
+            candidate_fact_ids=[FACT_ID],
+            valid_from=datetime(2026, 9, 11, 12, 0, 0),
+        )
+    
+>       stored = await store.upsert_canonical(fact)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store-readback-round2/candidate-files/tests/test_fact_promotion_db_readback_round2.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag/graph/fact_promotion_db.py:245: in upsert_canonical
+    stored = await self.get_canonical_fact(str(created.id))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag/graph/fact_promotion_db.py:210: in get_canonical_fact
+    row = await self._fetch_relation_by_id(relation_uuid)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag/graph/fact_promotion_db.py:401: in _fetch_relation_by_id
+    async with self.pool.acquire() as conn:
+               ^^^^^^^^^^^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py:210: in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <triple_hybrid_rag.tenant.TenantScopedPool object at 0x71bcfadf5ac0>
+kwargs = {}, tenant_id = None
+
+    @asynccontextmanager
+    async def acquire(self, **kwargs: Any) -> AsyncIterator[Any]:
+        tenant_id = self.tenant_id or get_current_tenant_id()
+        if tenant_id is None:
+>           raise PermissionError("Content database access requires a tenant context")
+E           PermissionError: Content database access requires a tenant context
+
+/mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag/tenant.py:217: PermissionError
+=============================== warnings summary ===============================
+test_fact_promotion_db_readback_round2.py::test_candidate_metadata_uses_effective_existing_evidence_occurrence
+test_fact_promotion_db_readback_round2.py::test_candidate_evidence_locks_are_acquired_in_deterministic_order
+  <string>:21: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ../mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store-readback-round2/candidate-files/tests/test_fact_promotion_db_readback_round2.py::test_candidate_metadata_uses_effective_existing_evidence_occurrence
+FAILED ../mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store-readback-round2/candidate-files/tests/test_fact_promotion_db_readback_round2.py::test_candidate_evidence_locks_are_acquired_in_deterministic_order
+FAILED ../mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store-readback-round2/candidate-files/tests/test_fact_promotion_db_readback_round2.py::test_transaction_bound_upsert_canonical_reads_back_on_same_bound_connection
+3 failed, 2 warnings in 0.65s

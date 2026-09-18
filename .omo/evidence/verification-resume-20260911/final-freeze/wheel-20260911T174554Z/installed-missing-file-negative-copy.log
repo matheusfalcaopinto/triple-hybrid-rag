@@ -1,0 +1,17 @@
+{
+  "after": {
+    "missing_interfaces_after": [],
+    "reference_present_after": false,
+    "target_exists_after": false,
+    "validation_state_after": "pending"
+  },
+  "before": {
+    "capability_id": "grammar_constrained_llm_output",
+    "feature_id": 97,
+    "missing_interfaces_before": [],
+    "package_file": "/mnt/nvme1tb/.thr-completion-resume-20260911/wheel-final-freeze-20260911T174554Z/negative-installed-copy/site-packages/triple_hybrid_rag/capabilities.py",
+    "reference_present_before": true,
+    "target_exists_before": true
+  },
+  "cwd": "/mnt/nvme1tb/.thr-completion-resume-20260911/wheel-final-freeze-20260911T174554Z/negative-installed-copy/run"
+}

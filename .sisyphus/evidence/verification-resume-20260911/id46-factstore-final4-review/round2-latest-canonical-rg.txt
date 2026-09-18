@@ -1,0 +1,25 @@
+30:from triple_hybrid_rag.graph.puppygraph import PostgresCanonicalGraphWriter
+42:        canonical_writer: Any | None = None,
+43:        transaction_bound: bool = False,
+47:        self.canonical_writer = canonical_writer or PostgresCanonicalGraphWriter(self._raw_pool)
+48:        self._transaction_bound = transaction_bound
+51:    async def transaction(self, tenant_id: str) -> AsyncIterator[AsyncPostgresGraphFactStore]:
+60:                bind_writer = getattr(self.canonical_writer, "bind_pool", None)
+61:                canonical_writer = (
+64:                    else PostgresCanonicalGraphWriter(bound_pool)
+68:                    canonical_writer=canonical_writer,
+69:                    transaction_bound=True,
+75:        if not self._transaction_bound:
+213:        return await self.get_canonical_fact(str(relation_id))
+215:    async def get_canonical_fact(self, relation_id: str) -> CanonicalGraphFact | None:
+217:        row = await self._fetch_relation_by_id(relation_uuid)
+247:    async def upsert_canonical(self, fact: CanonicalGraphFact) -> CanonicalGraphFact:
+248:        if not self._transaction_bound:
+252:        created = await self.canonical_writer.create_relation(relation)
+257:            row = await self._fetch_relation_by_id_on_connection(
+267:        canonical = await self.get_canonical_fact(relation_id)
+270:        updated = await self.canonical_writer.update_relation(
+290:        canonical = await self.get_canonical_fact(relation_id)
+293:        deleted = await self.canonical_writer.delete_relation(
+455:    async def _fetch_relation_by_id(self, relation_uuid: str) -> Any | None:
+467:    async def _fetch_relation_by_id_on_connection(

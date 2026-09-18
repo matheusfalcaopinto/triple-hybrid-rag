@@ -1,0 +1,58 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.11, pytest-9.0.2, pluggy-1.6.0
+rootdir: /mnt/nvme1tb/repos/triple-hybrid-rag
+configfile: pyproject.toml
+plugins: cov-7.0.0, asyncio-1.3.0, langsmith-0.12.2, anyio-4.12.1
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 481 items
+
+dashboard/backend/tests/test_admin_models_api.py ...............         [  3%]
+dashboard/backend/tests/test_admin_routes.py ........                    [  4%]
+dashboard/backend/tests/test_adversarial_runtime.py ........             [  6%]
+dashboard/backend/tests/test_analytics_api.py .............              [  9%]
+dashboard/backend/tests/test_answer_filing_mount.py ...                  [  9%]
+dashboard/backend/tests/test_api_contracts.py .......................... [ 15%]
+.......                                                                  [ 16%]
+dashboard/backend/tests/test_auth_routes.py .......                      [ 18%]
+dashboard/backend/tests/test_budget_runtime.py .................         [ 21%]
+dashboard/backend/tests/test_chat_checkpoint_scope.py ...                [ 22%]
+dashboard/backend/tests/test_code_archive_workflow_live.py s             [ 22%]
+dashboard/backend/tests/test_current_auth_session.py ............        [ 24%]
+dashboard/backend/tests/test_dashboard_rag_studio_api.py ....            [ 25%]
+dashboard/backend/tests/test_dashboard_read_authorization.py ......      [ 27%]
+dashboard/backend/tests/test_dashboard_uses_canonical_services.py ....   [ 27%]
+dashboard/backend/tests/test_fact_review_runtime.py ..ss                 [ 28%]
+dashboard/backend/tests/test_graph_runtime.py .....s.                    [ 30%]
+dashboard/backend/tests/test_history_durability.py ........              [ 31%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py ......sssssss [ 34%]
+                                                                         [ 34%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py .............. [ 37%]
+......s..............................                                    [ 45%]
+dashboard/backend/tests/test_middleware.py ............                  [ 47%]
+dashboard/backend/tests/test_obsidian_api_contracts.py .........         [ 49%]
+dashboard/backend/tests/test_operational_status_api.py .....             [ 50%]
+dashboard/backend/tests/test_orchestration_readiness_gate.py ...         [ 51%]
+dashboard/backend/tests/test_pipeline_wizard_actions.py ........         [ 52%]
+dashboard/backend/tests/test_provider_config_api.py .................... [ 56%]
+....................s.....................                               [ 65%]
+dashboard/backend/tests/test_provider_runtime.py .............           [ 68%]
+dashboard/backend/tests/test_query_answer_synthesis.py ................. [ 71%]
+                                                                         [ 71%]
+dashboard/backend/tests/test_session_state.py ..............             [ 74%]
+dashboard/backend/tests/test_task_12_runtime_surfaces.py .............   [ 77%]
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py ... [ 78%]
+....                                                                     [ 79%]
+dashboard/backend/tests/test_tenant_policy_api.py ......                 [ 80%]
+dashboard/backend/tests/test_tenant_routes.py ......                     [ 81%]
+dashboard/backend/tests/test_wiki_export_api.py ......                   [ 82%]
+dashboard/backend/tests/test_workflow_controls_mount.py ....             [ 83%]
+dashboard/backend/tests/test_workforce_api.py ...................        [ 87%]
+dashboard/backend/tests/test_workforce_api_live.py s                     [ 87%]
+dashboard/backend/tests/test_workforce_checkpoint_scope.py .....         [ 88%]
+dashboard/backend/tests/test_workforce_multimodal.py ..................s [ 92%]
+                                                                         [ 92%]
+dashboard/backend/tests/test_workforce_runtime.py ...........            [ 95%]
+dashboard/backend/tests/test_workforce_visual_provider.py .............. [ 97%]
+.........s                                                               [100%]
+
+================== 465 passed, 16 skipped in 69.18s (0:01:09) ==================

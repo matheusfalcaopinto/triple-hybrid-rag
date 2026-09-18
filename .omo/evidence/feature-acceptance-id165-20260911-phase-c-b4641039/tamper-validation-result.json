@@ -1,0 +1,6 @@
+{
+  "command": "uv run --no-sync thr eval --acceptance-manifest <fresh>/manifest.tampered-artifact-sha.json --artifact-root <fresh> --tenant resume-a-resume-51d768ac8845 --json --output <fresh>/tamper-validation.json",
+  "exit_code": 2,
+  "expected_failure": true,
+  "stderr": "Evaluation failed: feature acceptance evidence is not accepted: artifact_hash_mismatch:library:valid_input"
+}

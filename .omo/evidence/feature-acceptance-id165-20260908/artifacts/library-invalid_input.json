@@ -1,0 +1,60 @@
+{
+  "checks": [
+    {
+      "name": "malformed_command_does_not_generate_success_response",
+      "pass": true
+    },
+    {
+      "name": "malformed_command_remains_for_operator_inspection",
+      "pass": true
+    },
+    {
+      "name": "loop_exits_after_stop",
+      "pass": true
+    },
+    {
+      "name": "duplicate_payload_gets_distinct_files",
+      "pass": true
+    },
+    {
+      "name": "generated_filenames_do_not_accept_request_path",
+      "pass": true
+    },
+    {
+      "name": "handler_error_response_is_written_by_run_loop",
+      "pass": true
+    }
+  ],
+  "command": "uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260908/run_ipc_acceptance.py --case invalid_input --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260908/artifacts/library-invalid_input.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260908/binding.json",
+  "context": {
+    "capability_id": "file_based_ipc_for_workers",
+    "command": "uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260908/run_ipc_acceptance.py --case invalid_input --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260908/artifacts/library-invalid_input.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260908/binding.json",
+    "eval_gate_binding": {
+      "code_revision": "542f5aa2a222d5d61da5ac7d86e79552bbb35415ba52a890f89525caa04b5c77",
+      "config_fingerprint": "844053ea494ebddd3100e5e5c702a7f9cb80c79ac2e5dbab92a19eae75d25b3c",
+      "corpus_fingerprint": "939abf1b89e994682f228489e9a4e3a4e3c4f8f8ea1acd1bcd3ed006142e31f1",
+      "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+      "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+      "tenant_id": "e2e-a-0a554030f9"
+    }
+  },
+  "execution_returncode": 0,
+  "observations": {
+    "duplicate_command_files": [
+      "cmd_33d5e5ffdd3149e0a5baf5660e2fe386.json",
+      "cmd_c29b1da877f64640bda12c7da13854a8.json"
+    ],
+    "public_path_surface": "send_command generates UUID filenames; caller payload request_id is not used as a filesystem path",
+    "remaining_response_files": [],
+    "traversal_like_request_id": "../../escape/dup",
+    "unsupported_response": {
+      "error": "unsupported_action",
+      "request_id": "unsupported",
+      "status": "error",
+      "tenant_id": "e2e-a-0a554030f9"
+    }
+  },
+  "result": "pass",
+  "testcase": "id165::invalid_input",
+  "version": "feature-acceptance/v1"
+}

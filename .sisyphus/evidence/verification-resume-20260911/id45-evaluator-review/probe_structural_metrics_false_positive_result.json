@@ -1,0 +1,20 @@
+{
+  "candidate_cli_evaluation_sha256": "fb12d05b808f92ca05c7025015e74d14f882ba1fddf2f49be578e86d5cc90d64",
+  "candidate_harness_sha256": "89bfdb5760268db317991c8379a6cfed2bb48d2a63d966fc344fe18ac911d9a7",
+  "cli_validate_eval_payload": "rejected:ValueError:Promotion-eligible feature evaluation requires real-provider tier",
+  "harness_publish_eval_gate": {
+    "metadata_validation_tier": "candidate_runtime_real_postgresql",
+    "record_metrics_keys": [
+      "duplicate_effects",
+      "p95_latency_ms",
+      "pass",
+      "provider_calls",
+      "recovery_failures",
+      "serialization_violations",
+      "tenant_leaks"
+    ],
+    "record_status": "passing",
+    "status": "accepted"
+  },
+  "input": "hand_written_metrics_no_runtime_context_no_db_artifact"
+}

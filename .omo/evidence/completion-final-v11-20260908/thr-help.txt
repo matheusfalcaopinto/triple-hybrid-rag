@@ -1,0 +1,92 @@
+usage: thr [-h]
+           {dag,eval,feedback,graph-queue-status,graph-validate-granger,graph-provider-status,graph-provenance-url-health,graph-cascade-reevaluate,graph-temporal-decay,graph-event-append,graph-event-replay,graph-extract,graph-ontology-suggest,graph-fact-promote,graph-vote-tally,graph-claim-dispute,graph-contradictions,graph-importance-score,graph-credibility-score,graph-evidence-localize,graph-investigation-enqueue,graph-investigation-next,graph-investigation-status,operations,quality,workflows,skill,ingest,retrieve,feed-ingest,rollback,db-migrate,admin-bootstrap,doctor,lint,graph-check,provenance-check,eval-gates,export-wiki,stale-claims,agent-report,budget-report,workers,model,loop,investigate-next,investigate,export,vault-lint,vault-governance,code-ingest,ingest-code}
+           ...
+
+Triple-Hybrid-RAG CLI
+
+positional arguments:
+  {dag,eval,feedback,graph-queue-status,graph-validate-granger,graph-provider-status,graph-provenance-url-health,graph-cascade-reevaluate,graph-temporal-decay,graph-event-append,graph-event-replay,graph-extract,graph-ontology-suggest,graph-fact-promote,graph-vote-tally,graph-claim-dispute,graph-contradictions,graph-importance-score,graph-credibility-score,graph-evidence-localize,graph-investigation-enqueue,graph-investigation-next,graph-investigation-status,operations,quality,workflows,skill,ingest,retrieve,feed-ingest,rollback,db-migrate,admin-bootstrap,doctor,lint,graph-check,provenance-check,eval-gates,export-wiki,stale-claims,agent-report,budget-report,workers,model,loop,investigate-next,investigate,export,vault-lint,vault-governance,code-ingest,ingest-code}
+    dag                 Validate and run durable DAG execution plans through
+                        workflow checkpoints
+    eval                Run evaluation harness suites or explicit runtime
+                        candidate evaluations
+    feedback            Submit tenant-scoped dashboard feedback to the
+                        canonical feedback table
+    graph-queue-status  Show durable graph write queue status
+    graph-validate-granger
+                        Validate graph Granger metadata
+    graph-provider-status
+                        Probe a tenant-scoped graph provider read path
+    graph-provenance-url-health
+                        Validate provenance/citation URLs without fetching
+                        remote content
+    graph-cascade-reevaluate
+                        Run deterministic cascade re-evaluation
+    graph-temporal-decay
+                        Apply the graph temporal decay policy to one
+                        confidence
+    graph-event-append  Append one graph fact lifecycle event
+    graph-event-replay  Replay persisted graph fact lifecycle events for a
+                        topic
+    graph-extract       Extract tenant-scoped graph entities and relations
+                        from one text chunk
+    graph-ontology-suggest
+                        Create a pending ontology label suggestion payload
+    graph-fact-promote  Route/promote one candidate fact with provenance
+                        checks
+    graph-vote-tally    Cast blind ballots and explicitly tally one contested
+                        fact
+    graph-claim-dispute
+                        Mark two claims disputed with keep-both semantics
+    graph-contradictions
+                        Detect contradictions between candidate and existing
+                        facts
+    graph-importance-score
+                        Compute TEXXR importance for one graph fact
+    graph-credibility-score
+                        Score one source credibility assignment
+    graph-evidence-localize
+                        Resolve a candidate fact to its tenant-scoped
+                        document/chunk evidence links
+    graph-investigation-enqueue
+                        Persist a follow-up investigation topic through the
+                        graph audit queue
+    graph-investigation-next
+                        Lease the next durable graph investigation item
+    graph-investigation-status
+                        Show durable graph investigation queue state
+    operations          Read-only operational, governance, and runtime
+                        contract checks
+    quality             Run packaged quality contract checks
+    workflows           Durable workflow backend and job controls
+    skill               Print the bundled Hermes-compatible agent skill
+    ingest              Ingest a document
+    retrieve            Run a retrieval query
+    feed-ingest         Ingest configured external feeds
+    rollback            Compute disable-only feature rollback
+    db-migrate          Database migration utilities
+    admin-bootstrap     Create the first admin user with an explicit identity-
+                        admin DSN
+    doctor              Run read-only doctor governance check
+    lint                Run read-only lint governance check
+    graph-check         Run read-only graph-check governance check
+    provenance-check    Run read-only provenance-check governance check
+    eval-gates          Run read-only eval-gates governance check
+    export-wiki         Run read-only export-wiki governance check
+    stale-claims        Run read-only stale-claims governance check
+    agent-report        Show deterministic agent bias report
+    budget-report       Summarize budget audit snapshots
+    workers             Worker runtime controls
+    model               Model variant status and gated swap controls
+    loop                Autonomous loop status and bounded start
+    investigate-next    Inspect next investigation item
+    investigate         Inspect investigation queue
+    export              Export artifacts
+    vault-lint          Check links, freshness and vault structure
+    vault-governance    Validate or materialize AGENT_SCHEMA.md in a tenant
+                        vault
+    code-ingest         Scan local code source without persistence
+    ingest-code         Scan local code source without persistence
+
+options:
+  -h, --help            show this help message and exit

@@ -1,0 +1,160 @@
+{
+  "artifacts": [
+    {
+      "bytes": 3721,
+      "mtime_utc": "2026-09-11T22:13:53Z",
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/evidence/live_update_path_summary_final4.json",
+      "sha256": "124b6b712e5b371f1e680219634935b3a0ca4556c80d590dfa5cea2795cd62f0"
+    },
+    {
+      "bytes": 1785,
+      "mtime_utc": "2026-09-11T22:13:21Z",
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/evidence/live_postgres_pytest_overlay_final4.txt",
+      "sha256": "ec9a52190f12826c632d2aff2676b90c097bd0280ef969d4fb49e9cad4e53829"
+    },
+    {
+      "bytes": 143,
+      "mtime_utc": "2026-09-11T22:13:53Z",
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/evidence/live_cleanup_check_final4.txt",
+      "sha256": "c9c47eec5943b91431eb648cfb85190e87be587f4ce7fc2fdee889e49c8ec7fa"
+    },
+    {
+      "bytes": 781,
+      "mtime_utc": "2026-09-11T22:13:53Z",
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/SHA256SUMS",
+      "sha256": "b2a4463012e9eb1c6943ee8917ae907500f8447aba71f23b688b7c8b67e3a69d"
+    },
+    {
+      "bytes": 2468,
+      "mtime_utc": "2026-09-11T21:47:20Z",
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/README.md",
+      "sha256": "f171537afe05cc4102de3032c7ff64d83123bf3b8968dac60f5699298a3a1e97"
+    },
+    {
+      "bytes": 35649,
+      "mtime_utc": "2026-09-11T22:12:44Z",
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/src/triple_hybrid_rag/graph/fact_promotion_db.py",
+      "sha256": "cfc13348a9dbea94052aaf4af6e5f16674a13546147f6f677c056777dde4bdcb"
+    },
+    {
+      "bytes": 37386,
+      "mtime_utc": "2026-09-11T22:26:31Z",
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store-readback-round2/candidate-files/src/triple_hybrid_rag/graph/fact_promotion_db.py",
+      "sha256": "c5ecb704823dc8730622a0f11df6b569859eede30a39c2b0c8b0d82d60bbdedb"
+    },
+    {
+      "bytes": 9387,
+      "mtime_utc": "2026-09-11T22:26:31Z",
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store-readback-round2/candidate-files/tests/test_fact_promotion_db_readback_round2.py",
+      "sha256": "c86ad2c7d24e26b430d9becce40faa44e7a208f99c5e26f727387853ef85a296"
+    },
+    {
+      "bytes": 29942,
+      "mtime_utc": "2026-09-11T22:26:31Z",
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store-readback-round2/candidate-files/tests/test_fact_promotion_db_occurrence_live.py",
+      "sha256": "473fef2a6de1bc0184e514dbd6ac58b42a0783430d847196ea586f68ce7d16f0"
+    },
+    {
+      "bytes": 1156,
+      "mtime_utc": "2026-09-11T22:24:19Z",
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id46-factstore-final4-review/unit-pytest-final4-rerun.log",
+      "sha256": "9eb5620013a58d11bd9f65bf971d8fc71415e5c0209efab5ac87afdadf5f0b15"
+    },
+    {
+      "bytes": 702,
+      "mtime_utc": "2026-09-11T22:28:25Z",
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id46-factstore-final4-review/round2-latest-readback-pytest.log",
+      "sha256": "36fdf789171ffb1d322d0df25a8fe67a748ba32fb81220f555e118a5ecd843df"
+    },
+    {
+      "bytes": 0,
+      "mtime_utc": "2026-09-11T22:29:40Z",
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id46-factstore-final4-review/round2-latest-py-compile.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 353,
+      "mtime_utc": "2026-09-11T22:28:41Z",
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id46-factstore-final4-review/probe_public_mixed_evidence_tenant_round2_latest_result.json",
+      "sha256": "0f8132f99f4f3c70606e4d4dbb572dd413fd4a494932d4251fac8a9605e97f6a"
+    },
+    {
+      "bytes": 102,
+      "mtime_utc": "2026-09-11T22:29:07Z",
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id46-factstore-final4-review/probe_public_upsert_custom_writer_replaced_round2_result.json",
+      "sha256": "51021c7a53237b9c51272b38fd09c436a150b7adb325d2a54ad21097ebdd60a8"
+    },
+    {
+      "bytes": 266,
+      "mtime_utc": "2026-09-11T22:27:07Z",
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id46-factstore-final4-review/probe_stale_candidate_embedded_evidence_round2_result.json",
+      "sha256": "552b2c506dca5891e5df6f96db86fee066f7710bd44c4a1213d22c66f7a43f63"
+    },
+    {
+      "bytes": 435,
+      "mtime_utc": "2026-09-11T22:28:06Z",
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id46-factstore-final4-review/round2-latest-sha256.txt",
+      "sha256": "917216c95d9d6579cf01801f201cd728b424aafbe4f060a4403c7369b850a85e"
+    }
+  ],
+  "final4_root": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store",
+  "findings": [
+    {
+      "evidence": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id46-factstore-final4-review/probe_public_mixed_evidence_tenant_round2_latest_result.json",
+      "id": "mixed-tenant-evidence-link-not-rejected-before-write",
+      "minimal_repair": "Before locking/upserting evidence, require all evidence.tenant_id values equal candidate.tenant_id, or route through assert_tenant_scope for each evidence link and add a focused negative test.",
+      "severity": "high",
+      "source_lines": [
+        "round2 fact_promotion_db.py:322-365",
+        "round2 fact_promotion_db.py:530-533",
+        "round2 fact_promotion_db.py:645-672"
+      ],
+      "status": "fail",
+      "summary": "Public put_candidate accepted CandidateFactRecord tenant-a with embedded EvidenceLink tenant-b under current tenant-a context and issued an evidence insert for tenant-b plus candidate insert for tenant-a. Production RLS may abort against real asyncpg, but the store contract itself does not reject the mixed-tenant provenance object before write generation."
+    },
+    {
+      "evidence": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id46-factstore-final4-review/probe_public_upsert_custom_writer_replaced_round2_result.json",
+      "id": "custom-canonical-writer-replaced-in-public-upsert-transaction",
+      "minimal_repair": "Preserve injected writer semantics: require injected writers used in transactions to expose bind_pool and fail fast if not, or document/enforce that only bindable writers are accepted for public upsert_canonical.",
+      "severity": "medium",
+      "source_lines": [
+        "round2 fact_promotion_db.py:60-65",
+        "round2 fact_promotion_db.py:247-260"
+      ],
+      "status": "fail",
+      "summary": "Public upsert_canonical now fixes unscoped readback by entering transaction(), but transaction() silently discards an injected canonical_writer when it has no bind_pool method and constructs PostgresCanonicalGraphWriter instead. Probe showed custom_writer_calls=0 and replacement_writer_calls=1."
+    }
+  ],
+  "known_not_duplicated": [
+    "Raw-pool upsert_canonical non-transaction branch was already rejected/assigned by root; not counted as a new finding here.",
+    "New omitted-occurrence evidence links are allowed; not treated as a blocker.",
+    "Multiple evidence sources are allowed; not treated as a blocker."
+  ],
+  "positive_evidence": [
+    {
+      "artifact": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id46-factstore-final4-review/unit-pytest-final4-rerun.log",
+      "claim": "final4 focused unit tests",
+      "result": "4 passed, 3 warnings"
+    },
+    {
+      "artifact": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/evidence/live_postgres_pytest_overlay_final4.txt",
+      "claim": "final4 live PostgreSQL proof supplied by author",
+      "result": "1 passed, 23 warnings; cleanup artifact present"
+    },
+    {
+      "artifact": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id46-factstore-final4-review/round2-latest-readback-pytest.log",
+      "claim": "round2 focused readback tests on verifier overlay",
+      "result": "5 passed, 2 warnings"
+    },
+    {
+      "artifact": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id46-factstore-final4-review/probe_stale_candidate_embedded_evidence_round2_result.json",
+      "claim": "same-evidence embedded metadata uses effective occurrence and latest fields",
+      "result": "probe returned latest citation/quote with preserved occurrence"
+    }
+  ],
+  "review": "ID46 fact-store final4 plus readback-round2 bounded verifier review",
+  "review_overlay": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store-readback-round2/review-overlay-verifier-latest-20260911192824",
+  "round2_candidate_files": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store-readback-round2/candidate-files",
+  "timestamp_utc": "2026-09-11T22:29:40Z",
+  "verdict": "REQUEST_CHANGES"
+}

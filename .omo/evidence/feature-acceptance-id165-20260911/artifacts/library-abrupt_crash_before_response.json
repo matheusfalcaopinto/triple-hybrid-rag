@@ -1,0 +1,120 @@
+{
+  "checks": [
+    {
+      "name": "fresh_child_used_public_run_loop_until_forced_exit",
+      "pass": true
+    },
+    {
+      "name": "handler_entry_observed_before_response_persistence",
+      "pass": true
+    },
+    {
+      "name": "no_response_file_after_abrupt_crash",
+      "pass": true
+    },
+    {
+      "name": "fresh_restart_worker_used_public_run_loop",
+      "pass": true
+    },
+    {
+      "name": "restart_outcome_explicitly_classified",
+      "pass": true
+    },
+    {
+      "name": "full_durability_not_claimed_for_handler_entry_crash_window",
+      "pass": true
+    },
+    {
+      "name": "no_temp_residue_after_fault_injection",
+      "pass": true
+    }
+  ],
+  "command": "THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911/run_ipc_acceptance.py --case abrupt_crash_before_response --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911/artifacts/library-abrupt_crash_before_response.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911/binding.draft.json",
+  "context": {
+    "capability_id": "file_based_ipc_for_workers",
+    "eval_gate_binding": {
+      "code_revision": "156c6251b400756eb6398ead79154572aa7b20be9e398cdd1bf7d2b8033a5306",
+      "config_fingerprint": "cabee098cef7bea2d1e002ade6f78787ea5a00f43a80aea818a606c80988ee41",
+      "corpus_fingerprint": "955a4fbd9721b6b91e6452684e1706462466e473d0f2372e65e83d546a1bf8cd",
+      "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+      "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+      "tenant_id": "resume-a-resume-51d768ac8845"
+    },
+    "publication_status": "draft_hold_pending_root_freeze"
+  },
+  "execution_returncode": 0,
+  "observations": {
+    "acceptance_effect_limit": "This case proves the crash-window outcome only. If the handler entered and no response is persisted, the side-effect state is indeterminate; current full filesystem durability must not be accepted from clean-boundary cases alone.",
+    "command_file_before_crash": "cmd_d6a4f3f6ad7d42eebc1791f521ecb733.json",
+    "commands_after_crash": [],
+    "commands_after_restart": [],
+    "crash_child_log": {
+      "events": [
+        {
+          "event": "handler_entered_before_forced_process_exit",
+          "expected_tenant": "resume-a-resume-51d768ac8845",
+          "monotonic_ns": 11747697448240,
+          "request_id": "crash-before-response-001",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        }
+      ],
+      "forced_exit_before_response_persistence": true,
+      "response_files_at_handler_entry": [],
+      "seen": [
+        {
+          "action": "echo",
+          "payload": {
+            "crash_window": "after_handler_entry_before_response_persistence"
+          },
+          "request_id": "crash-before-response-001",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        }
+      ],
+      "tmp_response_files_at_handler_entry": [],
+      "used_public_run_loop": true
+    },
+    "crash_child_returncode": 97,
+    "fault_injection": "subprocess os._exit(97) from handler after handler entry and before handler returns",
+    "outcome": "indeterminate_response_after_restart_no_handler_repeat",
+    "responses_after_crash": [],
+    "responses_after_restart": [
+      {
+        "error": "indeterminate_command",
+        "message": "Worker restarted with in-flight work; handler outcome is unknown",
+        "outcome": "indeterminate",
+        "request_id": "crash-before-response-001",
+        "status": "error"
+      }
+    ],
+    "responses_before_poll_after_restart": [
+      "resp_d6a4f3f6ad7d42eebc1791f521ecb733.json"
+    ],
+    "restart_child_log": {
+      "events": [],
+      "expected_count": 0,
+      "max_runtime": 0.4,
+      "remaining_command_files_after_run_loop_return": [],
+      "response_files_after_run_loop_return": [
+        "resp_d6a4f3f6ad7d42eebc1791f521ecb733.json"
+      ],
+      "response_payloads_after_run_loop_return": [
+        {
+          "error": "indeterminate_command",
+          "message": "Worker restarted with in-flight work; handler outcome is unknown",
+          "outcome": "indeterminate",
+          "request_id": "crash-before-response-001",
+          "status": "error"
+        }
+      ],
+      "run_loop_returned": true,
+      "seen": [],
+      "stop_event_is_set_after_return": true,
+      "tmp_response_files_after_run_loop_return": [],
+      "used_public_run_loop": true
+    },
+    "restart_child_returncode": 0
+  },
+  "result": "pass",
+  "testcase": "id165::abrupt_crash_before_response",
+  "version": "feature-acceptance/v3-public-run-loop-crash-window"
+}

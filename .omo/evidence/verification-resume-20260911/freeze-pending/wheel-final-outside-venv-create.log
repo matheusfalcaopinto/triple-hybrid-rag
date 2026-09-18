@@ -1,0 +1,4 @@
+Using CPython 3.13.5
+Creating virtual environment with seed packages at: /mnt/nvme1tb/.thr-completion-resume-20260911/wheel-final-outside-20260911T143022/venv
+ + pip==26.2.1
+Activate with: source /mnt/nvme1tb/.thr-completion-resume-20260911/wheel-final-outside-20260911T143022/venv/bin/activate

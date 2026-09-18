@@ -1,0 +1,575 @@
+[
+  {
+    "step": "start",
+    "at": "2026-09-08T09:47:22.693Z",
+    "phase": "submit-and-read",
+    "frontendUrl": "https://127.0.0.1:5183",
+    "backendUrl": "http://127.0.0.1:8019",
+    "tenantA": "ops-a-fc7982d37d",
+    "tenantB": "ops-b-fc7982d37d",
+    "credentialsFilePresent": true,
+    "payloadHashes": {
+      "validCopula": "9965c563249f42ba2ef253a4fe6244a8169a8c57832cf1d0eae49ca6865ae77c",
+      "invalidCopula": "2f91e007751f0bc58092b51e9b66cee233c5a63180b44c9f2175428f740f864b",
+      "invalidCausal": "81fa1b24f3ba6be418cf8a00ded32d6af4bed1b9ac659ed24d9d35862d0ef3e8"
+    }
+  },
+  {
+    "step": "browser_console_error",
+    "at": "2026-09-08T09:47:22.912Z",
+    "text": "Failed to load resource: the server responded with a status of 401 ()"
+  },
+  {
+    "step": "login_response",
+    "at": "2026-09-08T09:47:23.561Z",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "step": "browser_console_error",
+    "at": "2026-09-08T09:47:23.596Z",
+    "text": "Failed to load resource: the server responded with a status of 403 ()"
+  },
+  {
+    "step": "browser_console_error",
+    "at": "2026-09-08T09:47:23.604Z",
+    "text": "Failed to load resource: the server responded with a status of 403 ()"
+  },
+  {
+    "step": "tenant_selected",
+    "at": "2026-09-08T09:47:23.633Z",
+    "tenant": "ops-a-fc7982d37d"
+  },
+  {
+    "step": "valid_copula_submit",
+    "at": "2026-09-08T09:47:23.680Z",
+    "status": 200,
+    "runId": "analytics-v11-copula-valid-mtshk43p-494defd1-8622-4dcb-a229-23fd9f6937eb",
+    "body": {
+      "engine": "copula",
+      "function_version": "v1",
+      "status": "ok",
+      "degraded": false,
+      "source": "triple_hybrid_rag.analytics.copula",
+      "inputs": {
+        "left_samples": [
+          0.11,
+          0.2,
+          0.31,
+          0.44,
+          0.59,
+          0.73,
+          0.88,
+          1.03
+        ],
+        "right_samples": [
+          0.09,
+          0.22,
+          0.29,
+          0.48,
+          0.55,
+          0.78,
+          0.83,
+          1.08
+        ],
+        "family": "gaussian",
+        "tail": "both",
+        "quantile": 0.8,
+        "rolling_window": 3
+      },
+      "result": {
+        "upper": {
+          "model": "deterministic_bivariate_copula",
+          "sample_count": 8,
+          "family": "gaussian",
+          "tail": "upper",
+          "quantile": 0.8,
+          "fit": {
+            "family": "gaussian",
+            "kendall_tau": 1,
+            "pearson_correlation": 1,
+            "parameter": 0.996917,
+            "method": "empirical_ranks_method_of_moments"
+          },
+          "joint_tail_probability": 0.19123,
+          "empirical_joint_tail_probability": 0.125,
+          "rolling_window": 3,
+          "time_varying_dependence": [
+            {
+              "start_index": 0,
+              "end_index": 2,
+              "kendall_tau": 1,
+              "pearson_correlation": 0.973854
+            },
+            {
+              "start_index": 1,
+              "end_index": 3,
+              "kendall_tau": 1,
+              "pearson_correlation": 0.97754
+            },
+            {
+              "start_index": 2,
+              "end_index": 4,
+              "kendall_tau": 1,
+              "pearson_correlation": 0.954852
+            },
+            {
+              "start_index": 3,
+              "end_index": 5,
+              "kendall_tau": 1,
+              "pearson_correlation": 0.949671
+            },
+            {
+              "start_index": 4,
+              "end_index": 6,
+              "kendall_tau": 1,
+              "pearson_correlation": 0.930398
+            },
+            {
+              "start_index": 5,
+              "end_index": 7,
+              "kendall_tau": 1,
+              "pearson_correlation": 0.933257
+            }
+          ],
+          "external_services_used": false
+        },
+        "lower": {
+          "model": "deterministic_bivariate_copula",
+          "sample_count": 8,
+          "family": "gaussian",
+          "tail": "lower",
+          "quantile": 0.8,
+          "fit": {
+            "family": "gaussian",
+            "kendall_tau": 1,
+            "pearson_correlation": 1,
+            "parameter": 0.996917,
+            "method": "empirical_ranks_method_of_moments"
+          },
+          "joint_tail_probability": 0.19123,
+          "empirical_joint_tail_probability": 0.125,
+          "rolling_window": 3,
+          "time_varying_dependence": [
+            {
+              "start_index": 0,
+              "end_index": 2,
+              "kendall_tau": 1,
+              "pearson_correlation": 0.973854
+            },
+            {
+              "start_index": 1,
+              "end_index": 3,
+              "kendall_tau": 1,
+              "pearson_correlation": 0.97754
+            },
+            {
+              "start_index": 2,
+              "end_index": 4,
+              "kendall_tau": 1,
+              "pearson_correlation": 0.954852
+            },
+            {
+              "start_index": 3,
+              "end_index": 5,
+              "kendall_tau": 1,
+              "pearson_correlation": 0.949671
+            },
+            {
+              "start_index": 4,
+              "end_index": 6,
+              "kendall_tau": 1,
+              "pearson_correlation": 0.930398
+            },
+            {
+              "start_index": 5,
+              "end_index": 7,
+              "kendall_tau": 1,
+              "pearson_correlation": 0.933257
+            }
+          ],
+          "external_services_used": false
+        },
+        "external_services_used": false
+      },
+      "warnings": [
+        "tail 'both' is computed as separate deterministic upper and lower analyses"
+      ],
+      "analytics_run": {
+        "run_id": "analytics-v11-copula-valid-mtshk43p-494defd1-8622-4dcb-a229-23fd9f6937eb",
+        "function_name": "copula",
+        "function_version": "v1",
+        "status": "completed",
+        "persisted": true
+      }
+    }
+  },
+  {
+    "step": "browser_console_error",
+    "at": "2026-09-08T09:47:23.694Z",
+    "text": "Failed to load resource: the server responded with a status of 422 ()"
+  },
+  {
+    "step": "invalid_copula_submit",
+    "at": "2026-09-08T09:47:23.695Z",
+    "status": 422,
+    "runId": "analytics-v11-copula-invalid-mtshk43p-f6ec7aab-22fe-452e-b499-7f2952238a4e",
+    "body": {
+      "detail": {
+        "reason": "invalid_copula_input",
+        "message": "paired samples are empty; no dependence structure to analyze"
+      }
+    }
+  },
+  {
+    "step": "browser_console_error",
+    "at": "2026-09-08T09:47:23.708Z",
+    "text": "Failed to load resource: the server responded with a status of 422 ()"
+  },
+  {
+    "step": "invalid_causal_submit",
+    "at": "2026-09-08T09:47:23.708Z",
+    "status": 422,
+    "runId": "analytics-v11-causal-invalid-mtshk43p-729b1a96-765f-46be-aa40-841864921d64",
+    "body": {
+      "detail": {
+        "reason": "invalid_causal_input",
+        "message": "nodes is empty; no Bayesian network to analyze"
+      }
+    }
+  },
+  {
+    "step": "state_written",
+    "at": "2026-09-08T09:47:23.709Z",
+    "statePath": ".sisyphus/evidence/tool-analytics-v11/analytics-v11-state.json",
+    "runIds": {
+      "copulaValid": "analytics-v11-copula-valid-mtshk43p-494defd1-8622-4dcb-a229-23fd9f6937eb",
+      "copulaInvalid": "analytics-v11-copula-invalid-mtshk43p-f6ec7aab-22fe-452e-b499-7f2952238a4e",
+      "causalInvalid": "analytics-v11-causal-invalid-mtshk43p-729b1a96-765f-46be-aa40-841864921d64"
+    }
+  },
+  {
+    "step": "read_valid_copula_tenant_a",
+    "at": "2026-09-08T09:47:23.721Z",
+    "status": 200,
+    "body": {
+      "tenant_id": "ops-a-fc7982d37d",
+      "analytics_run": {
+        "run_id": "analytics-v11-copula-valid-mtshk43p-494defd1-8622-4dcb-a229-23fd9f6937eb",
+        "function_name": "copula",
+        "function_version": "v1",
+        "status": "completed",
+        "persisted": true
+      },
+      "inputs": {
+        "tail": "both",
+        "family": "gaussian",
+        "quantile": 0.8,
+        "tenant_id": "ops-a-fc7982d37d",
+        "left_samples": [
+          0.11,
+          0.2,
+          0.31,
+          0.44,
+          0.59,
+          0.73,
+          0.88,
+          1.03
+        ],
+        "right_samples": [
+          0.09,
+          0.22,
+          0.29,
+          0.48,
+          0.55,
+          0.78,
+          0.83,
+          1.08
+        ],
+        "rolling_window": 3
+      },
+      "response": {
+        "engine": "copula",
+        "inputs": {
+          "tail": "both",
+          "family": "gaussian",
+          "quantile": 0.8,
+          "left_samples": [
+            0.11,
+            0.2,
+            0.31,
+            0.44,
+            0.59,
+            0.73,
+            0.88,
+            1.03
+          ],
+          "right_samples": [
+            0.09,
+            0.22,
+            0.29,
+            0.48,
+            0.55,
+            0.78,
+            0.83,
+            1.08
+          ],
+          "rolling_window": 3
+        },
+        "result": {
+          "lower": {
+            "fit": {
+              "family": "gaussian",
+              "method": "empirical_ranks_method_of_moments",
+              "parameter": 0.996917,
+              "kendall_tau": 1,
+              "pearson_correlation": 1
+            },
+            "tail": "lower",
+            "model": "deterministic_bivariate_copula",
+            "family": "gaussian",
+            "quantile": 0.8,
+            "sample_count": 8,
+            "rolling_window": 3,
+            "external_services_used": false,
+            "joint_tail_probability": 0.19123,
+            "time_varying_dependence": [
+              {
+                "end_index": 2,
+                "kendall_tau": 1,
+                "start_index": 0,
+                "pearson_correlation": 0.973854
+              },
+              {
+                "end_index": 3,
+                "kendall_tau": 1,
+                "start_index": 1,
+                "pearson_correlation": 0.97754
+              },
+              {
+                "end_index": 4,
+                "kendall_tau": 1,
+                "start_index": 2,
+                "pearson_correlation": 0.954852
+              },
+              {
+                "end_index": 5,
+                "kendall_tau": 1,
+                "start_index": 3,
+                "pearson_correlation": 0.949671
+              },
+              {
+                "end_index": 6,
+                "kendall_tau": 1,
+                "start_index": 4,
+                "pearson_correlation": 0.930398
+              },
+              {
+                "end_index": 7,
+                "kendall_tau": 1,
+                "start_index": 5,
+                "pearson_correlation": 0.933257
+              }
+            ],
+            "empirical_joint_tail_probability": 0.125
+          },
+          "upper": {
+            "fit": {
+              "family": "gaussian",
+              "method": "empirical_ranks_method_of_moments",
+              "parameter": 0.996917,
+              "kendall_tau": 1,
+              "pearson_correlation": 1
+            },
+            "tail": "upper",
+            "model": "deterministic_bivariate_copula",
+            "family": "gaussian",
+            "quantile": 0.8,
+            "sample_count": 8,
+            "rolling_window": 3,
+            "external_services_used": false,
+            "joint_tail_probability": 0.19123,
+            "time_varying_dependence": [
+              {
+                "end_index": 2,
+                "kendall_tau": 1,
+                "start_index": 0,
+                "pearson_correlation": 0.973854
+              },
+              {
+                "end_index": 3,
+                "kendall_tau": 1,
+                "start_index": 1,
+                "pearson_correlation": 0.97754
+              },
+              {
+                "end_index": 4,
+                "kendall_tau": 1,
+                "start_index": 2,
+                "pearson_correlation": 0.954852
+              },
+              {
+                "end_index": 5,
+                "kendall_tau": 1,
+                "start_index": 3,
+                "pearson_correlation": 0.949671
+              },
+              {
+                "end_index": 6,
+                "kendall_tau": 1,
+                "start_index": 4,
+                "pearson_correlation": 0.930398
+              },
+              {
+                "end_index": 7,
+                "kendall_tau": 1,
+                "start_index": 5,
+                "pearson_correlation": 0.933257
+              }
+            ],
+            "empirical_joint_tail_probability": 0.125
+          },
+          "external_services_used": false
+        },
+        "source": "triple_hybrid_rag.analytics.copula",
+        "status": "ok",
+        "degraded": false,
+        "warnings": [
+          "tail 'both' is computed as separate deterministic upper and lower analyses"
+        ],
+        "function_version": "v1"
+      },
+      "metadata": {
+        "status": "completed",
+        "api_route": "/v1/analytics/copula",
+        "effective_flags": {},
+        "response_status": "ok"
+      },
+      "created_at": "2026-09-08T09:47:23.646760Z",
+      "completed_at": "2026-09-08T09:47:23.658589Z",
+      "error": null
+    }
+  },
+  {
+    "step": "read_invalid_copula_tenant_a",
+    "at": "2026-09-08T09:47:23.732Z",
+    "status": 200,
+    "body": {
+      "tenant_id": "ops-a-fc7982d37d",
+      "analytics_run": {
+        "run_id": "analytics-v11-copula-invalid-mtshk43p-f6ec7aab-22fe-452e-b499-7f2952238a4e",
+        "function_name": "copula",
+        "function_version": "v1",
+        "status": "failed",
+        "persisted": true
+      },
+      "inputs": {
+        "tail": "both",
+        "family": "gaussian",
+        "quantile": 0.8,
+        "tenant_id": "ops-a-fc7982d37d",
+        "left_samples": [
+          1,
+          2,
+          3
+        ],
+        "right_samples": [],
+        "rolling_window": 3
+      },
+      "response": {},
+      "metadata": {
+        "status": "failed",
+        "api_route": "/v1/analytics/copula"
+      },
+      "created_at": "2026-09-08T09:47:23.689857Z",
+      "completed_at": "2026-09-08T09:47:23.691140Z",
+      "error": "422: {'reason': 'invalid_copula_input', 'message': 'paired samples are empty; no dependence structure to analyze'}"
+    }
+  },
+  {
+    "step": "read_invalid_causal_tenant_a",
+    "at": "2026-09-08T09:47:23.743Z",
+    "status": 200,
+    "body": {
+      "tenant_id": "ops-a-fc7982d37d",
+      "analytics_run": {
+        "run_id": "analytics-v11-causal-invalid-mtshk43p-729b1a96-765f-46be-aa40-841864921d64",
+        "function_name": "causal",
+        "function_version": "v1",
+        "status": "failed",
+        "persisted": true
+      },
+      "inputs": {
+        "nodes": [],
+        "query": "outcome",
+        "outcome": null,
+        "evidence": {},
+        "tenant_id": "ops-a-fc7982d37d",
+        "treatment": null,
+        "interventions": {},
+        "adjustment_set": []
+      },
+      "response": {},
+      "metadata": {
+        "status": "failed",
+        "api_route": "/v1/analytics/causal"
+      },
+      "created_at": "2026-09-08T09:47:23.704074Z",
+      "completed_at": "2026-09-08T09:47:23.705197Z",
+      "error": "422: {'reason': 'invalid_causal_input', 'message': 'nodes is empty; no Bayesian network to analyze'}"
+    }
+  },
+  {
+    "step": "browser_console_error",
+    "at": "2026-09-08T09:47:23.751Z",
+    "text": "Failed to load resource: the server responded with a status of 404 ()"
+  },
+  {
+    "step": "tenant_b_denied",
+    "at": "2026-09-08T09:47:23.752Z",
+    "label": "copulaValid",
+    "runId": "analytics-v11-copula-valid-mtshk43p-494defd1-8622-4dcb-a229-23fd9f6937eb",
+    "status": 404,
+    "body": {
+      "detail": "Analytics run not found"
+    }
+  },
+  {
+    "step": "browser_console_error",
+    "at": "2026-09-08T09:47:23.760Z",
+    "text": "Failed to load resource: the server responded with a status of 404 ()"
+  },
+  {
+    "step": "tenant_b_denied",
+    "at": "2026-09-08T09:47:23.761Z",
+    "label": "copulaInvalid",
+    "runId": "analytics-v11-copula-invalid-mtshk43p-f6ec7aab-22fe-452e-b499-7f2952238a4e",
+    "status": 404,
+    "body": {
+      "detail": "Analytics run not found"
+    }
+  },
+  {
+    "step": "browser_console_error",
+    "at": "2026-09-08T09:47:23.772Z",
+    "text": "Failed to load resource: the server responded with a status of 404 ()"
+  },
+  {
+    "step": "tenant_b_denied",
+    "at": "2026-09-08T09:47:23.773Z",
+    "label": "causalInvalid",
+    "runId": "analytics-v11-causal-invalid-mtshk43p-729b1a96-765f-46be-aa40-841864921d64",
+    "status": 404,
+    "body": {
+      "detail": "Analytics run not found"
+    }
+  },
+  {
+    "step": "complete",
+    "at": "2026-09-08T09:47:23.896Z",
+    "eventsPath": ".sisyphus/evidence/tool-analytics-v11/analytics-v11-events.json",
+    "screenshotPath": ".sisyphus/evidence/tool-analytics-v11/analytics-v11-final.png",
+    "statePath": ".sisyphus/evidence/tool-analytics-v11/analytics-v11-state.json",
+    "phase": "submit-and-read"
+  }
+]

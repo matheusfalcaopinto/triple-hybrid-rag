@@ -1,0 +1,7 @@
+{
+  "id": "feature-acceptance-id165-ipc-corpus-phase-b",
+  "notes": "Synthetic local IPC corpus; no providers, services, database writes, or network.",
+  "revision": "pending-root-freeze-phase-b-public-receipt-ack",
+  "tenant_a": "resume-a-resume-51d768ac8845",
+  "tenant_b": "resume-b-resume-51d768ac8845"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "feature-acceptance-id165-ipc-corpus",
+  "notes": "Synthetic local IPC corpus; no providers, services, storage, or network.",
+  "revision": "20260911-public-run-loop-v3-crash-window",
+  "tenant_a": "resume-a-resume-51d768ac8845",
+  "tenant_b": "resume-b-resume-51d768ac8845"
+}

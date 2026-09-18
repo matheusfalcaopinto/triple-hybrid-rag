@@ -1,0 +1,97 @@
+{
+  "artifacts": {
+    "all-safe-final.log": {
+      "sha256": "c39ad842c8462c30956888dcdb23d5cf58d99d64c7fed8ed5b61f96e02014c7f",
+      "size": 35469
+    },
+    "feature-matrix-check-final.log": {
+      "sha256": "b545a1d464effd426c21f4409e266a1b852841bac8d73866f3699867ae8690c3",
+      "size": 56
+    },
+    "focused-source-final.log": {
+      "sha256": "909282eb8ea69170753b2caaa828534cdfc8a4452e254b6004977145f5a0958b",
+      "size": 272
+    },
+    "frontend-npm-build-final.log": {
+      "sha256": "8eb005589125fbfe207d0007f499f864443f6c65e940ed38a3644b96537db27e",
+      "size": 2663
+    },
+    "frontend-npm-lint-final.log": {
+      "sha256": "0d4695f4da2780a75fa8d28ae5fabe88093b7de3774417c514e2ecd90774e01f",
+      "size": 35
+    },
+    "frontend-npm-test-final.log": {
+      "sha256": "04a73561dbd393749e7903f3af832ddd5c5e1a3b1b051a581f1db3e3197036ba",
+      "size": 1581
+    },
+    "mypy-final.log": {
+      "sha256": "b42bba173fb623799cb772551f792b8bb48ed7d38b19bc53febf8685e1a489c3",
+      "size": 1949
+    },
+    "openapi-contract-tests-final.log": {
+      "sha256": "d59dce84ed3ad9c12878816d66c05337412ab697d28859181d2ec5bacf6f6455",
+      "size": 99
+    },
+    "openapi-export-check-final.log": {
+      "sha256": "202b3b00f23ff4251010afb18b2e18b7f426e775336fa4d19c5918553692e2af",
+      "size": 33
+    },
+    "phase-c-runner-summary.json": {
+      "sha256": "f462293d3faa0d78afe2f526b58433e52f562ed6e8f71731545ac287997c1ffa",
+      "size": 1106
+    },
+    "ruff-check-final.log": {
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "size": 19
+    },
+    "ruff-format-final.log": {
+      "sha256": "943f95664120e80a29b66d6998a585a9c4dc7c96e8ec97955b85218a4279f29e",
+      "size": 28
+    },
+    "run_final_phase_b_verification.sh": {
+      "sha256": "cfa50f942e55c74be11b4a290160c59307fda4270331b28165d776bba2e12e46",
+      "size": 23477
+    },
+    "run_phase_c_from_launcher.py": {
+      "sha256": "c7c80199680f805334ee23dadce9fa46f02d878647efa36e6e330762bd645ca2",
+      "size": 4848
+    },
+    "security-marker-final.log": {
+      "sha256": "6f8a01a15b91883669cd45c055b2f8ff796fc822d41473d564389dc3b11ba6b0",
+      "size": 127
+    },
+    "source-after-frontend-checks.json": {
+      "sha256": "62d9c81639088e23064b46a9d856e40fe9b5a1b18687bd7c82b2229bf5b6e8da",
+      "size": 264021
+    },
+    "source-before-frontend-checks.json": {
+      "sha256": "62d9c81639088e23064b46a9d856e40fe9b5a1b18687bd7c82b2229bf5b6e8da",
+      "size": 264021
+    }
+  },
+  "failed_tests": [
+    "tests/test_adaptive_fusion.py::test_adaptive_fusion_capability_is_production_ready_with_eval_evidence",
+    "tests/test_dashboard_config.py::test_provider_readiness_sanitizes_endpoint_and_reports_no_pool",
+    "tests/test_docker_runtime.py::test_dashboard_v1_rate_limit_fails_closed_without_db_or_offline_fallback",
+    "tests/test_docker_runtime.py::test_dashboard_v1_rate_limit_does_not_trust_policy_service_after_db_outage",
+    "tests/test_langfuse_observability_api.py::test_dashboard_main_mounts_langfuse_observability_api_with_membership_auth",
+    "tests/test_redaction_api.py::test_dashboard_main_mounts_redaction_api_with_membership_authorization"
+  ],
+  "freeze_code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+  "freeze_schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+  "passed_before_stop": [
+    "feature matrix --check",
+    "source fingerprint before/after frontend checks",
+    "SHA-guarded frontend lint/test/build log reuse",
+    "ruff check",
+    "ruff format --check",
+    "mypy",
+    "security marker pytest",
+    "OpenAPI export --check",
+    "OpenAPI contract pytest",
+    "focused source pytest"
+  ],
+  "reason": "final runner stopped before dashboard/wheel because all-safe returned nonzero",
+  "stop_gate": "all-safe-final.log",
+  "verdict": "FAIL"
+}

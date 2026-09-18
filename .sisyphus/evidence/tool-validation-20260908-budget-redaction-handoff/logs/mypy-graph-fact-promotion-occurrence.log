@@ -1,0 +1,7 @@
+src/triple_hybrid_rag/evaluation/metrics.py:384: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:385: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:386: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:387: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+tests/test_graph_fact_promotion.py:364: error: Value of type "object" is not indexable  [index]
+tests/test_graph_fact_promotion.py:573: error: Unexpected keyword argument "_env_file" for "RAGConfig"  [call-arg]
+Found 2 errors in 1 file (checked 2 source files)

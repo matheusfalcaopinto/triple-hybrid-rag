@@ -1,0 +1,11 @@
+{
+  "db_publication_attempted": false,
+  "draft_status": "hold_pending_ipc_delivery_semantics_review",
+  "fixture_json": "/mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+  "hold_reason": "hold_publication_pending_root_ipc_delivery_semantics_review",
+  "publication_status": "not_published",
+  "reason": "waiting_for_root_freeze",
+  "status": "hold_pending_ipc_delivery_semantics_review",
+  "tenant_a": "resume-a-resume-51d768ac8845",
+  "tenant_b": "resume-b-resume-51d768ac8845"
+}

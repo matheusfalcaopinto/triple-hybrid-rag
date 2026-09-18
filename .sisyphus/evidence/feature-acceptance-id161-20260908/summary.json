@@ -1,0 +1,22 @@
+{
+  "accepted_preview": true,
+  "artifacts": [
+    "artifacts/invalid_input.json",
+    "artifacts/tenant_a_b.json",
+    "artifacts/valid_input.json"
+  ],
+  "binding": {
+    "code_revision": "542f5aa2a222d5d61da5ac7d86e79552bbb35415ba52a890f89525caa04b5c77",
+    "config_fingerprint": "65829669647f8d116f6f0099be626808c513f7b90ff19331bfae59f4db9c08ba",
+    "corpus_fingerprint": "789c633c689ec44b498f0bda3fb1bba0a011316c09b34a3e276a95ea60c0eb3e",
+    "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+    "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+    "tenant_id": "e2e-a-0a554030f9"
+  },
+  "blockers": [],
+  "capability_id": "pluggable_strategy_pattern",
+  "feature_id": 161,
+  "manifest": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/feature-acceptance-id161-20260908/manifest.json",
+  "status": "prepared_and_validated_without_publishing",
+  "tenant_id": "e2e-a-0a554030f9"
+}

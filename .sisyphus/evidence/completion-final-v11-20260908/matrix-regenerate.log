@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-09-08T09:55:29+00:00",
+  "summary": {
+    "inspected_candidate_source_records": 148,
+    "inspected_candidate_test_records": 28,
+    "records": 166,
+    "records_requiring_durable_restart_acceptance": 36,
+    "records_with_all_verified_declared_interfaces": 166,
+    "records_with_any_missing_verified_declared_interface": 0,
+    "records_with_metric_acceptance_requirements": 2,
+    "records_with_runtime_dependencies": 14,
+    "strict_verified_source_records": 166,
+    "strict_verified_test_records": 163,
+    "validation_accepted": 0,
+    "validation_pending": 166
+  }
+}

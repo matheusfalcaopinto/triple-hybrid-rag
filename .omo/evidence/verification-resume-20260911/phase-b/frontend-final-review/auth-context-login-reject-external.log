@@ -1,0 +1,49 @@
+
+ RUN  v2.1.9 /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+
+ ❯ ../../.sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/AuthContext.login-reject-after-pending-refresh.test.tsx (1 test | 1 failed) 145ms
+   × AuthProvider login rejection after pending refresh > must clear loading and surface an error when login transport fails after invalidating an initial refresh 144ms
+     → expected '' to be 'Connection failed' // Object.is equality
+     → expected 'true' to be 'false' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../.sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/AuthContext.login-reject-after-pending-refresh.test.tsx > AuthProvider login rejection after pending refresh > must clear loading and surface an error when login transport fails after invalidating an initial refresh
+AssertionError: expected '' to be 'Connection failed' // Object.is equality
+
+- Expected
++ Received
+
+- Connection failed
+
+ ❯ ../../.sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/AuthContext.login-reject-after-pending-refresh.test.tsx:58:58
+     56| 
+     57|     expect(screen.getByTestId('user-id').textContent).toBe('none');
+     58|     expect.soft(screen.getByTestId('error').textContent).toBe('Connect…
+       |                                                          ^
+     59|     expect.soft(screen.getByTestId('loading').textContent).toBe('false…
+     60|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  ../../.sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/AuthContext.login-reject-after-pending-refresh.test.tsx > AuthProvider login rejection after pending refresh > must clear loading and surface an error when login transport fails after invalidating an initial refresh
+AssertionError: expected 'true' to be 'false' // Object.is equality
+
+Expected: "false"
+Received: "true"
+
+ ❯ ../../.sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/AuthContext.login-reject-after-pending-refresh.test.tsx:59:60
+     57|     expect(screen.getByTestId('user-id').textContent).toBe('none');
+     58|     expect.soft(screen.getByTestId('error').textContent).toBe('Connect…
+     59|     expect.soft(screen.getByTestId('loading').textContent).toBe('false…
+       |                                                            ^
+     60|   });
+     61| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  16:40:42
+   Duration  764ms (transform 97ms, setup 0ms, collect 142ms, tests 145ms, environment 262ms, prepare 76ms)
+

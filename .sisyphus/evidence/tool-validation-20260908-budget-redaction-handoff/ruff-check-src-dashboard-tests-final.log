@@ -1,0 +1,13 @@
+F401 [*] `types.SimpleNamespace` imported but unused
+ --> dashboard/backend/tests/test_workflow_controls_mount.py:3:19
+  |
+1 | from __future__ import annotations
+2 |
+3 | from types import SimpleNamespace
+  |                   ^^^^^^^^^^^^^^^
+4 | from typing import Any, cast
+  |
+help: Remove unused import: `types.SimpleNamespace`
+
+Found 1 error.
+[*] 1 fixable with the `--fix` option.

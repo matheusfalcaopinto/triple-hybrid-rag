@@ -1,0 +1,970 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.11, pytest-9.0.2, pluggy-1.6.0
+rootdir: /mnt/nvme1tb/repos/triple-hybrid-rag
+configfile: pyproject.toml
+plugins: cov-7.0.0, asyncio-1.3.0, langsmith-0.12.2, anyio-4.12.1
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 4017 items / 341 deselected / 2 skipped / 3676 selected
+
+tests/cassettes/test_cassette_policy.py ..                               [  0%]
+tests/contracts/test_core_contracts.py ....                              [  0%]
+tests/contracts/test_fake_providers.py ........                          [  0%]
+tests/contracts/test_fake_stores.py .......                              [  0%]
+tests/contracts/test_graph_store_contract.py ..................          [  1%]
+tests/contracts/test_memory_provider_contract.py ..........              [  1%]
+tests/contracts/test_memory_store_contract.py .....                      [  1%]
+tests/contracts/test_neo4j_graph_store_contract.py ......                [  1%]
+tests/contracts/test_object_storage_contract.py .........                [  1%]
+tests/contracts/test_provider_contracts.py ......                        [  2%]
+tests/contracts/test_provider_factories.py .......................       [  2%]
+tests/contracts/test_vector_store_contract.py .........                  [  2%]
+tests/contracts/test_web_search_contract.py .....                        [  3%]
+tests/mcp/test_mcp_contract.py ......                                    [  3%]
+tests/mcp/test_mcp_readonly_tools.py ..............                      [  3%]
+tests/parity/test_no_regression.py ....                                  [  3%]
+tests/test_adaptive_fusion.py ....                                       [  3%]
+tests/test_advanced_query_planner.py ...                                 [  3%]
+tests/test_adversarial.py ......                                         [  4%]
+tests/test_adversarial_api.py ..............                             [  4%]
+tests/test_adversarial_runtime.py .............                          [  4%]
+tests/test_agent_budget_api.py ......                                    [  4%]
+tests/test_agent_session_budget.py ..............                        [  5%]
+tests/test_agent_skill.py ....                                           [  5%]
+tests/test_agent_tools_api.py ...                                        [  5%]
+tests/test_agentic_rag.py .........                                      [  5%]
+tests/test_agentic_rag_sandbox.py ..........                             [  6%]
+tests/test_analytics_advanced.py ........s................               [  6%]
+tests/test_analytics_enhanced.py ..................................      [  7%]
+tests/test_answer_filing_api.py ..                                       [  7%]
+tests/test_answer_to_corpus.py ............................ssss          [  8%]
+tests/test_api_contract_drift.py ...........                             [  8%]
+tests/test_architecture_decision_ledger.py ......                        [  9%]
+tests/test_auth_bootstrap.py .....                                       [  9%]
+tests/test_batch_embeddings.py .......                                   [  9%]
+tests/test_batch_retrieval.py .........                                  [  9%]
+tests/test_bayesian.py .......                                           [  9%]
+tests/test_bayesian_do_calculus.py ..................                    [ 10%]
+tests/test_bias_calibration.py .............                             [ 10%]
+tests/test_bias_system.py ..........                                     [ 10%]
+tests/test_bitemporal.py .......                                         [ 11%]
+tests/test_blind_voting.py ..........                                    [ 11%]
+tests/test_bluesky_jetstream.py ........................................ [ 12%]
+.......................                                                  [ 13%]
+tests/test_bm25_backend.py .....                                         [ 13%]
+tests/test_brave_search.py ...........                                   [ 13%]
+tests/test_brier_calibration.py .............                            [ 13%]
+tests/test_budget_enforcer.py ....                                       [ 13%]
+tests/test_budgeted_provider.py ................                         [ 14%]
+tests/test_canonical_cache_contract.py ..........                        [ 14%]
+tests/test_canonical_graph_provider_selection.py ..                      [ 14%]
+tests/test_canonical_ingestion_durability.py .......                     [ 14%]
+tests/test_capability_registry.py ...................................... [ 15%]
+....                                                                     [ 16%]
+tests/test_cascade_reeval.py ........                                    [ 16%]
+tests/test_chat_agent_service.py ...........                             [ 16%]
+tests/test_chunker.py .................                                  [ 17%]
+tests/test_citation_verifier.py .............                            [ 17%]
+tests/test_claim_chain_api.py ....                                       [ 17%]
+tests/test_claim_chain_export_governance.py .                            [ 17%]
+tests/test_claim_chain_workflows.py ...........                          [ 17%]
+tests/test_claim_chains.py ........                                      [ 18%]
+tests/test_claim_chains_contract.py .............                        [ 18%]
+tests/test_claim_provenance_api.py ...........                           [ 18%]
+tests/test_claim_provenance_contracts.py ......                          [ 18%]
+tests/test_claim_provenance_repository.py .....                          [ 19%]
+tests/test_cli_compatibility.py ........                                 [ 19%]
+tests/test_cli_dag.py .......                                            [ 19%]
+tests/test_cli_evaluation.py ..................                          [ 19%]
+tests/test_cli_graph.py .FFF........                                     [ 20%]
+tests/test_cli_graph_commands.py ...........                             [ 20%]
+tests/test_cli_graph_dispatch.py ..                                      [ 20%]
+tests/test_cli_graph_write_queue_interfaces.py .........                 [ 20%]
+tests/test_cli_ingestion.py .                                            [ 20%]
+tests/test_cli_operations.py ............                                [ 21%]
+tests/test_code_ast_chunking.py ....                                     [ 21%]
+tests/test_code_blast_radius.py ...                                      [ 21%]
+tests/test_code_graph.py .....                                           [ 21%]
+tests/test_code_ingestion.py ......                                      [ 21%]
+tests/test_code_retrieval_provenance.py ....                             [ 21%]
+tests/test_code_source_scanner.py ..............                         [ 22%]
+tests/test_code_wiki_export.py ..                                        [ 22%]
+tests/test_config_governance.py .......................................  [ 23%]
+tests/test_config_migration.py .....................                     [ 23%]
+tests/test_context_compression.py ........                               [ 24%]
+tests/test_context_packing.py ..                                         [ 24%]
+tests/test_contradiction_detection.py ..........                         [ 24%]
+tests/test_copula.py .......ss.......s                                   [ 24%]
+tests/test_corrective_rag.py .....                                       [ 25%]
+tests/test_cost_router.py .....                                          [ 25%]
+tests/test_credibility.py .......                                        [ 25%]
+tests/test_dashboard_config.py ......                                    [ 25%]
+tests/test_dashboard_cors_config.py ..........                           [ 25%]
+tests/test_dashboard_tenant_runtime_config.py .........                  [ 26%]
+tests/test_database_migrations.py ...........                            [ 26%]
+tests/test_database_schema.py .....                                      [ 26%]
+tests/test_dedup_tiers.py .......                                        [ 26%]
+tests/test_deployment_profiles.py ....                                   [ 26%]
+tests/test_diversity.py ......                                           [ 26%]
+tests/test_docker_runtime.py ............                                [ 27%]
+tests/test_doctor.py ....                                                [ 27%]
+tests/test_document_identity.py ...........                              [ 27%]
+tests/test_document_loader_parser_provider.py .......                    [ 27%]
+tests/test_document_receipts.py ....                                     [ 27%]
+tests/test_dual_platform.py .....                                        [ 28%]
+tests/test_dual_platform_api.py .......                                  [ 28%]
+tests/test_durable_graph_write_queue.py ......................           [ 28%]
+tests/test_embedder.py ...................                               [ 29%]
+tests/test_embedding_cache.py .........................                  [ 30%]
+tests/test_embedding_dimension_compatibility.py ...                      [ 30%]
+tests/test_entity_extraction.py ...........                              [ 30%]
+tests/test_entity_extractor.py ..                                        [ 30%]
+tests/test_evaluation_framework.py ..................................... [ 31%]
+.........                                                                [ 31%]
+tests/test_evaluation_harness.py ....................................... [ 32%]
+.......                                                                  [ 32%]
+tests/test_event_sourcing.py ............                                [ 33%]
+tests/test_evidence_chain.py ...........                                 [ 33%]
+tests/test_evt.py .....                                                  [ 33%]
+tests/test_exa_search.py ............                                    [ 34%]
+tests/test_feature_acceptance.py ....................................... [ 35%]
+..................                                                       [ 35%]
+tests/test_feature_acceptance_import.py ................                 [ 36%]
+tests/test_feature_flags.py ...........                                  [ 36%]
+tests/test_feature_inventory_cache.py .                                  [ 36%]
+tests/test_feed_coordinator.py ..............................            [ 37%]
+tests/test_feed_ingestion.py .........................................   [ 38%]
+tests/test_feedback_service_cli.py .............                         [ 38%]
+tests/test_fusion.py ....                                                [ 38%]
+tests/test_game_theory.py ...................                            [ 39%]
+tests/test_gate_metric_contract.py ..........                            [ 39%]
+tests/test_gdelt.py ............................                         [ 40%]
+tests/test_governance_api.py ..........                                  [ 40%]
+tests/test_governance_cli_export_wiki.py .....                           [ 40%]
+tests/test_governance_cli_graph_provenance.py .....                      [ 40%]
+tests/test_gpu_telemetry.py ....................                         [ 41%]
+tests/test_granger_causality.py ........                                 [ 41%]
+tests/test_graph_backends.py ................                            [ 42%]
+tests/test_graph_characterization.py ....                                [ 42%]
+tests/test_graph_fact_promotion.py ...................                   [ 42%]
+tests/test_graph_operations_api.py ...............                       [ 43%]
+tests/test_graph_write_gate_contract.py ................................ [ 43%]
+                                                                         [ 43%]
+tests/test_graph_write_queue_api_interfaces.py ............              [ 44%]
+tests/test_graph_write_runtime.py ................                       [ 44%]
+tests/test_graphiti_memory.py ...........s.........                      [ 45%]
+tests/test_hierarchical_graph.py ......                                  [ 45%]
+tests/test_hmm.py ....                                                   [ 45%]
+tests/test_http_client.py ........                                       [ 45%]
+tests/test_human_review.py .....                                         [ 45%]
+tests/test_id45_root_integration.py .............                        [ 46%]
+tests/test_importance.py ..........                                      [ 46%]
+tests/test_index_log.py ..........................                       [ 47%]
+tests/test_information_theory.py .......                                 [ 47%]
+tests/test_ingestion_db_retry.py .                                       [ 47%]
+tests/test_ingestion_graph_write_queue.py .............                  [ 47%]
+tests/test_ingestion_pipeline_cache.py ........                          [ 48%]
+tests/test_ingestion_retries.py .                                        [ 48%]
+tests/test_ingestion_service_graph_write_ids.py ..                       [ 48%]
+tests/test_institutional_monitor.py .................................... [ 49%]
+...sss..ss..................                                             [ 49%]
+tests/test_investigation_queue.py ...........                            [ 50%]
+tests/test_ipc.py .........................                              [ 50%]
+tests/test_jina_embedder.py ..............                               [ 51%]
+tests/test_jina_reranker.py ..............                               [ 51%]
+tests/test_l2_cache.py ........                                          [ 51%]
+tests/test_langfuse_export.py .......                                    [ 52%]
+tests/test_langfuse_observability_api.py ....                            [ 52%]
+tests/test_langfuse_observability_provider.py ...                        [ 52%]
+tests/test_langgraph_checkpointing.py .............                      [ 52%]
+tests/test_layout_aware_ingestion.py ..                                  [ 52%]
+tests/test_local_vrag_readiness.py ......                                [ 52%]
+tests/test_local_vrag_reranker.py .                                      [ 52%]
+tests/test_loop_manager.py ..............                                [ 53%]
+tests/test_mcp_adapter.py ........................                       [ 53%]
+tests/test_mcp_transport.py ..                                           [ 53%]
+tests/test_mem0_memory.py ................                               [ 54%]
+tests/test_mem0_sdk_contract.py ss                                       [ 54%]
+tests/test_membership_service.py ...................                     [ 54%]
+tests/test_memory_api.py ...........                                     [ 55%]
+tests/test_memory_boundaries.py ....                                     [ 55%]
+tests/test_memory_compression.py ....                                    [ 55%]
+tests/test_model_revision_binding.py ........                            [ 55%]
+tests/test_model_swap.py ......                                          [ 55%]
+tests/test_monte_carlo.py ......                                         [ 55%]
+tests/test_monte_carlo_enhanced.py ...................                   [ 56%]
+tests/test_multi_stage_rerank.py .......                                 [ 56%]
+tests/test_multimodal_retrieval.py .                                     [ 56%]
+tests/test_neo4j_adapter.py .......                                      [ 56%]
+tests/test_network_analytics.py .................                        [ 57%]
+tests/test_networkx_traversal.py .........                               [ 57%]
+tests/test_observability_redaction.py .....                              [ 57%]
+tests/test_obsidian_graph.py FFFFFFFF                                    [ 57%]
+tests/test_obsidian_parser.py ............                               [ 58%]
+tests/test_obsidian_sync.py ..........                                   [ 58%]
+tests/test_ocr_backends.py ...........                                   [ 58%]
+tests/test_ocr_mode.py .........................................         [ 59%]
+tests/test_ocr_processor.py ....s                                        [ 60%]
+tests/test_ollama_adapter.py .................                           [ 60%]
+tests/test_ontology_suggestions.py ....................                  [ 61%]
+tests/test_openai_compatible_llm_usage.py ....                           [ 61%]
+tests/test_openai_embedding_contract.py ..........                       [ 61%]
+tests/test_orchestration_api.py ........................................ [ 62%]
+.....                                                                    [ 62%]
+tests/test_orchestration_loop.py ........                                [ 62%]
+tests/test_p1_enhancements.py .......................................... [ 64%]
+....                                                                     [ 64%]
+tests/test_p2_enhancements.py .......................................... [ 65%]
+                                                                         [ 65%]
+tests/test_p3_enhancements.py .......................................... [ 66%]
+                                                                         [ 66%]
+tests/test_p4_pipeline.py .................................              [ 67%]
+tests/test_p5_advanced_rag.py ...................................        [ 68%]
+tests/test_p6_multimodal_agentic.py .................................... [ 69%]
+....                                                                     [ 69%]
+tests/test_packaged_dashboard.py ....                                    [ 69%]
+tests/test_packaged_feature_inventory.py .                               [ 69%]
+tests/test_parity_framework.py .....                                     [ 69%]
+tests/test_pdf_ocr_threshold.py .....                                    [ 69%]
+tests/test_policy_service.py .........                                   [ 70%]
+tests/test_prediction_markets.py ....................................... [ 71%]
+...                                                                      [ 71%]
+tests/test_project_oracle_integration.py ........................        [ 71%]
+tests/test_prometheus_metrics.py ....................................... [ 72%]
+............                                                             [ 73%]
+tests/test_provenance_contracts.py ....                                  [ 73%]
+tests/test_provider_readiness.py ...                                     [ 73%]
+tests/test_puppygraph.py ............                                    [ 73%]
+tests/test_quality_cli.py ..............                                 [ 74%]
+tests/test_query_cache_boundaries.py ........                            [ 74%]
+tests/test_query_expansion_hyde_unification.py ......                    [ 74%]
+tests/test_query_features.py ........                                    [ 74%]
+tests/test_query_planner.py .....                                        [ 74%]
+tests/test_query_traces.py ...                                           [ 74%]
+tests/test_queued_graph_writer.py .........................              [ 75%]
+tests/test_rate_limiter.py ...........                                   [ 75%]
+tests/test_redaction_api.py ....                                         [ 76%]
+tests/test_reranker.py .......                                           [ 76%]
+tests/test_research_capability_registry.py ....                          [ 76%]
+tests/test_retrieval_enhancements.py ..................................  [ 77%]
+tests/test_retrieval_observability_export.py ..s......                   [ 77%]
+tests/test_retrieval_occurrence_citations.py .....                       [ 77%]
+tests/test_retrieval_pipeline.py ......                                  [ 77%]
+tests/test_review_queue_tenant_isolation.py ...                          [ 77%]
+tests/test_rollback.py ........                                          [ 78%]
+tests/test_run_test_group.py ....                                        [ 78%]
+tests/test_runtime_budgets.py .......                                    [ 78%]
+tests/test_runtime_config_audit.py .....                                 [ 78%]
+tests/test_searxng_search.py .......                                     [ 78%]
+tests/test_selective_forgetting.py ........................              [ 79%]
+tests/test_self_rag.py ........                                          [ 79%]
+tests/test_semantic_boundary_planner.py .....                            [ 79%]
+tests/test_session_backends.py ......s                                   [ 79%]
+tests/test_session_budget.py .................                           [ 80%]
+tests/test_splade.py ...........s....                                    [ 80%]
+tests/test_sql_fallback.py .......................                       [ 81%]
+tests/test_sql_graph_fallback.py ...                                     [ 81%]
+tests/test_sse_streaming.py ........                                     [ 81%]
+tests/test_staged_rerank.py ...                                          [ 81%]
+tests/test_strategies.py ..........................                      [ 82%]
+tests/test_strict_reranking_contract.py ..............                   [ 82%]
+tests/test_structured_output.py ...............                          [ 83%]
+tests/test_structured_output_api.py .....................                [ 83%]
+tests/test_table_aware_canonical_ingestion.py ........                   [ 84%]
+tests/test_table_aware_ingestion.py .......                              [ 84%]
+tests/test_temporal_decay.py ................                            [ 84%]
+tests/test_temporal_submission_identity.py .....................         [ 85%]
+tests/test_temporal_workflows.py .............                           [ 85%]
+tests/test_tenant.py ........................                            [ 86%]
+tests/test_tenant_isolation.py ........................                  [ 86%]
+tests/test_tenant_runtime_config.py ............                         [ 87%]
+tests/test_tigergraph.py .........                                       [ 87%]
+tests/test_time_series.py .s....                                         [ 87%]
+tests/test_toml_config.py ...........                                    [ 88%]
+tests/test_tool_registry.py ..............                               [ 88%]
+tests/test_tool_validator.py ........                                    [ 88%]
+tests/test_triple_provenance.py .....                                    [ 88%]
+tests/test_unified_ingestion_service.py .....F.......                    [ 89%]
+tests/test_user_service.py .................                             [ 89%]
+tests/test_vault_cli.py .....                                            [ 89%]
+tests/test_vault_export.py ............................................. [ 90%]
+.................                                                        [ 91%]
+tests/test_vault_governance.py ...............................           [ 92%]
+tests/test_vault_governance_api.py ...............                       [ 92%]
+tests/test_vault_lint.py .................                               [ 93%]
+tests/test_vcr_pytest_options.py .                                       [ 93%]
+tests/test_vcr_record_provider_calls.py ...                              [ 93%]
+tests/test_web_api.py ..........                                         [ 93%]
+tests/test_web_fetcher.py ................ssss..............ss..s....... [ 94%]
+..............                                                           [ 95%]
+tests/test_web_monitoring_api.py ...............                         [ 95%]
+tests/test_web_search.py ..............................                  [ 96%]
+tests/test_web_search_providers.py ...............                       [ 96%]
+tests/test_wiki_export_contracts.py ..................                   [ 97%]
+tests/test_wiki_export_determinism.py ...                                [ 97%]
+tests/test_wiki_export_service.py ........                               [ 97%]
+tests/test_workflow_controls_api.py ........                             [ 97%]
+tests/test_workforce.py ......                                           [ 97%]
+tests/test_workforce_runtime.py ........................................ [ 99%]
+                                                                         [ 99%]
+tests/test_write_queue.py ........                                       [ 99%]
+tests/test_zep_adapter.py ............................                   [100%]
+
+=================================== FAILURES ===================================
+____ test_graph_queue_status_reads_tenant_scoped_audit_events_after_restart ____
+
+    @pytest.mark.asyncio
+    async def test_graph_queue_status_reads_tenant_scoped_audit_events_after_restart() -> None:
+        created_at = datetime(2026, 9, 8, 10, 0, tzinfo=UTC)
+        connection = _FakeConnection(
+            {
+                "tenant-a": [
+                    {
+                        "event_id": "event-a",
+                        "action": "graph.write_queue.operation",
+                        "created_at": created_at,
+                        "metadata": {
+                            "graph_write_queue": {
+                                "operation_id": "op-a",
+                                "tenant_id": "tenant-a",
+                                "topic_id": "topic-a",
+                                "entity_id": "entity-a",
+                                "operation_type": "upsert_relation",
+                                "status": "pending",
+                                "attempts": 0,
+                                "created_at": created_at.isoformat(),
+                                "updated_at": created_at.isoformat(),
+                            }
+                        },
+                    }
+                ],
+                "tenant-b": [
+                    {
+                        "event_id": "event-b",
+                        "action": "graph.write_queue.operation",
+                        "created_at": created_at,
+                        "metadata": {
+                            "graph_write_queue": {
+                                "operation_id": "op-b",
+                                "tenant_id": "tenant-b",
+                                "topic_id": "topic-a",
+                                "entity_id": "entity-b",
+                                "operation_type": "upsert_relation",
+                                "status": "failed",
+                                "attempts": 1,
+                                "error": "boom",
+                            }
+                        },
+                    }
+                ],
+            }
+        )
+    
+        payload = await graph_queue_status_payload(
+            _args("graph-queue-status", tenant="tenant-a"), pool=_FakePool(connection)
+        )
+    
+>       assert payload["status"] == "active"
+E       AssertionError: assert 'error' == 'active'
+E         
+E         - active
+E         + error
+
+tests/test_cli_graph.py:149: AssertionError
+________ test_graph_queue_status_coalesces_latest_operation_transition _________
+
+    @pytest.mark.asyncio
+    async def test_graph_queue_status_coalesces_latest_operation_transition() -> None:
+        pending_at = datetime(2026, 9, 8, 10, 0, tzinfo=UTC)
+        completed_at = datetime(2026, 9, 8, 10, 5, tzinfo=UTC)
+        connection = _FakeConnection(
+            {
+                "tenant-a": [
+                    {
+                        "event_id": "completed-event",
+                        "action": "graph.write_queue.operation",
+                        "created_at": completed_at,
+                        "metadata": {
+                            "graph_write_queue": {
+                                "operation_id": "op-transition",
+                                "tenant_id": "tenant-a",
+                                "topic_id": "topic-a",
+                                "entity_id": "entity-a",
+                                "operation_type": "upsert_relation",
+                                "status": "completed",
+                                "attempts": 1,
+                                "created_at": pending_at.isoformat(),
+                                "updated_at": completed_at.isoformat(),
+                                "completed_at": completed_at.isoformat(),
+                            }
+                        },
+                    },
+                    {
+                        "event_id": "pending-event",
+                        "action": "graph.write_queue.operation",
+                        "created_at": pending_at,
+                        "metadata": {
+                            "graph_write_queue": {
+                                "operation_id": "op-transition",
+                                "tenant_id": "tenant-a",
+                                "topic_id": "topic-a",
+                                "entity_id": "entity-a",
+                                "operation_type": "upsert_relation",
+                                "status": "pending",
+                                "attempts": 0,
+                                "created_at": pending_at.isoformat(),
+                                "updated_at": pending_at.isoformat(),
+                            }
+                        },
+                    },
+                ]
+            }
+        )
+    
+        payload = await graph_queue_status_payload(
+            _args("graph-queue-status", tenant="tenant-a"), pool=_FakePool(connection)
+        )
+    
+>       assert payload["status"] == "completed"
+E       AssertionError: assert 'error' == 'completed'
+E         
+E         - completed
+E         + error
+
+tests/test_cli_graph.py:217: AssertionError
+________ test_graph_queue_status_missing_audit_schema_is_explicit_error ________
+
+    @pytest.mark.asyncio
+    async def test_graph_queue_status_missing_audit_schema_is_explicit_error() -> None:
+        connection = _FakeConnection({}, fail=RuntimeError("relation rag_audit_events does not exist"))
+    
+        payload = await graph_queue_status_payload(
+            _args("graph-queue-status", tenant="tenant-a"), pool=_FakePool(connection)
+        )
+    
+        assert payload["status"] == "error"
+>       assert payload["error"]["type"] == "RuntimeError"
+E       AssertionError: assert 'RuntimeConfigOverrideError' == 'RuntimeError'
+E         
+E         - RuntimeError
+E         + RuntimeConfigOverrideError
+
+tests/test_cli_graph.py:234: AssertionError
+______________ test_wikilinks_materialize_note_entities_and_edges ______________
+
+    @pytest.mark.asyncio
+    async def test_wikilinks_materialize_note_entities_and_edges() -> None:
+        conn = FakeGraphConn()
+        notes = [
+            _note(
+                "Projects/Alpha.md",
+                "# Alpha\nLinks to [[Beta|Beta alias]].",
+                known_note_paths=["Projects/Alpha.md", "Projects/Beta.md"],
+            ),
+            _note("Projects/Beta.md", "---\naliases: [Beta Alias]\n---\n# Beta"),
+        ]
+    
+>       result = await _materializer(conn).materialize_notes(notes)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_obsidian_graph.py:202: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/triple_hybrid_rag/ingestion/obsidian_graph.py:132: in materialize_notes
+    await _set_local_tenant_context(conn, tenant_id)
+src/triple_hybrid_rag/ingestion/obsidian_graph.py:431: in _set_local_tenant_context
+    await execute("SELECT set_config('app.tenant_id', $1, true)", tenant_id)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_obsidian_graph.FakeGraphConn object at 0x72a3c99aff50>
+sql = "SELECT set_config('app.tenant_id', $1, true)", args = ('tenant-a',)
+
+    async def execute(self, sql: str, *args: Any) -> str:
+        if "DELETE FROM rag_relations" in sql:
+            tenant_id, relation_types, vault_id = args
+            self.relations = {
+                relation_id: relation
+                for relation_id, relation in self.relations.items()
+                if not (
+                    relation["tenant_id"] == tenant_id
+                    and relation["relation_type"] in relation_types
+                    and relation["metadata"]["obsidian"]["vault_id"] == vault_id
+                )
+            }
+            return "DELETE 1"
+        if "INSERT INTO rag_relations" in sql:
+            relation_id = uuid4()
+            self.relations[relation_id] = {
+                "id": relation_id,
+                "tenant_id": args[0],
+                "document_id": args[1],
+                "relation_type": args[2],
+                "subject_entity_id": args[3],
+                "object_entity_id": args[4],
+                "confidence": 1.0,
+                "metadata": json.loads(args[5]),
+            }
+            return "INSERT 0 1"
+>       raise AssertionError(f"Unexpected execute SQL: {sql}")
+E       AssertionError: Unexpected execute SQL: SELECT set_config('app.tenant_id', $1, true)
+
+tests/test_obsidian_graph.py:129: AssertionError
+___________________ test_alias_links_resolve_to_note_entity ____________________
+
+    @pytest.mark.asyncio
+    async def test_alias_links_resolve_to_note_entity() -> None:
+        conn = FakeGraphConn()
+        notes = [
+            _note("Daily/Today.md", "# Today\nSee [[Project Codename]]."),
+            _note("Projects/Alpha.md", "---\naliases: [Project Codename]\n---\n# Alpha"),
+        ]
+    
+>       result = await _materializer(conn).materialize_notes(notes)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_obsidian_graph.py:230: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/triple_hybrid_rag/ingestion/obsidian_graph.py:132: in materialize_notes
+    await _set_local_tenant_context(conn, tenant_id)
+src/triple_hybrid_rag/ingestion/obsidian_graph.py:431: in _set_local_tenant_context
+    await execute("SELECT set_config('app.tenant_id', $1, true)", tenant_id)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_obsidian_graph.FakeGraphConn object at 0x72a3c99cc980>
+sql = "SELECT set_config('app.tenant_id', $1, true)", args = ('tenant-a',)
+
+    async def execute(self, sql: str, *args: Any) -> str:
+        if "DELETE FROM rag_relations" in sql:
+            tenant_id, relation_types, vault_id = args
+            self.relations = {
+                relation_id: relation
+                for relation_id, relation in self.relations.items()
+                if not (
+                    relation["tenant_id"] == tenant_id
+                    and relation["relation_type"] in relation_types
+                    and relation["metadata"]["obsidian"]["vault_id"] == vault_id
+                )
+            }
+            return "DELETE 1"
+        if "INSERT INTO rag_relations" in sql:
+            relation_id = uuid4()
+            self.relations[relation_id] = {
+                "id": relation_id,
+                "tenant_id": args[0],
+                "document_id": args[1],
+                "relation_type": args[2],
+                "subject_entity_id": args[3],
+                "object_entity_id": args[4],
+                "confidence": 1.0,
+                "metadata": json.loads(args[5]),
+            }
+            return "INSERT 0 1"
+>       raise AssertionError(f"Unexpected execute SQL: {sql}")
+E       AssertionError: Unexpected execute SQL: SELECT set_config('app.tenant_id', $1, true)
+
+tests/test_obsidian_graph.py:129: AssertionError
+________________ test_embeds_materialize_distinct_relation_type ________________
+
+    @pytest.mark.asyncio
+    async def test_embeds_materialize_distinct_relation_type() -> None:
+        conn = FakeGraphConn()
+        notes = [
+            _note("Projects/Alpha.md", "# Alpha\n![[Projects/Beta]]."),
+            _note("Projects/Beta.md", "# Beta"),
+        ]
+    
+>       result = await _materializer(conn).materialize_notes(notes)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_obsidian_graph.py:246: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/triple_hybrid_rag/ingestion/obsidian_graph.py:132: in materialize_notes
+    await _set_local_tenant_context(conn, tenant_id)
+src/triple_hybrid_rag/ingestion/obsidian_graph.py:431: in _set_local_tenant_context
+    await execute("SELECT set_config('app.tenant_id', $1, true)", tenant_id)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_obsidian_graph.FakeGraphConn object at 0x72a3c99cdd60>
+sql = "SELECT set_config('app.tenant_id', $1, true)", args = ('tenant-a',)
+
+    async def execute(self, sql: str, *args: Any) -> str:
+        if "DELETE FROM rag_relations" in sql:
+            tenant_id, relation_types, vault_id = args
+            self.relations = {
+                relation_id: relation
+                for relation_id, relation in self.relations.items()
+                if not (
+                    relation["tenant_id"] == tenant_id
+                    and relation["relation_type"] in relation_types
+                    and relation["metadata"]["obsidian"]["vault_id"] == vault_id
+                )
+            }
+            return "DELETE 1"
+        if "INSERT INTO rag_relations" in sql:
+            relation_id = uuid4()
+            self.relations[relation_id] = {
+                "id": relation_id,
+                "tenant_id": args[0],
+                "document_id": args[1],
+                "relation_type": args[2],
+                "subject_entity_id": args[3],
+                "object_entity_id": args[4],
+                "confidence": 1.0,
+                "metadata": json.loads(args[5]),
+            }
+            return "INSERT 0 1"
+>       raise AssertionError(f"Unexpected execute SQL: {sql}")
+E       AssertionError: Unexpected execute SQL: SELECT set_config('app.tenant_id', $1, true)
+
+tests/test_obsidian_graph.py:129: AssertionError
+_______________ test_unresolved_link_creates_placeholder_entity ________________
+
+    @pytest.mark.asyncio
+    async def test_unresolved_link_creates_placeholder_entity() -> None:
+        conn = FakeGraphConn()
+        notes = [_note("Projects/Alpha.md", "# Alpha\nMissing [[Ghost Note]].")]
+    
+>       result = await _materializer(conn).materialize_notes(notes)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_obsidian_graph.py:260: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/triple_hybrid_rag/ingestion/obsidian_graph.py:132: in materialize_notes
+    await _set_local_tenant_context(conn, tenant_id)
+src/triple_hybrid_rag/ingestion/obsidian_graph.py:431: in _set_local_tenant_context
+    await execute("SELECT set_config('app.tenant_id', $1, true)", tenant_id)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_obsidian_graph.FakeGraphConn object at 0x72a3c99cf140>
+sql = "SELECT set_config('app.tenant_id', $1, true)", args = ('tenant-a',)
+
+    async def execute(self, sql: str, *args: Any) -> str:
+        if "DELETE FROM rag_relations" in sql:
+            tenant_id, relation_types, vault_id = args
+            self.relations = {
+                relation_id: relation
+                for relation_id, relation in self.relations.items()
+                if not (
+                    relation["tenant_id"] == tenant_id
+                    and relation["relation_type"] in relation_types
+                    and relation["metadata"]["obsidian"]["vault_id"] == vault_id
+                )
+            }
+            return "DELETE 1"
+        if "INSERT INTO rag_relations" in sql:
+            relation_id = uuid4()
+            self.relations[relation_id] = {
+                "id": relation_id,
+                "tenant_id": args[0],
+                "document_id": args[1],
+                "relation_type": args[2],
+                "subject_entity_id": args[3],
+                "object_entity_id": args[4],
+                "confidence": 1.0,
+                "metadata": json.loads(args[5]),
+            }
+            return "INSERT 0 1"
+>       raise AssertionError(f"Unexpected execute SQL: {sql}")
+E       AssertionError: Unexpected execute SQL: SELECT set_config('app.tenant_id', $1, true)
+
+tests/test_obsidian_graph.py:129: AssertionError
+_______________ test_ambiguous_link_creates_visible_placeholder ________________
+
+    @pytest.mark.asyncio
+    async def test_ambiguous_link_creates_visible_placeholder() -> None:
+        conn = FakeGraphConn()
+        notes = [
+            _note("Projects/Source.md", "# Source\nAmbiguous [[Index]]."),
+            _note("AreaA/Index.md", "# Index"),
+            _note("AreaB/Index.md", "# Index"),
+        ]
+    
+>       result = await _materializer(conn).materialize_notes(notes)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_obsidian_graph.py:285: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/triple_hybrid_rag/ingestion/obsidian_graph.py:132: in materialize_notes
+    await _set_local_tenant_context(conn, tenant_id)
+src/triple_hybrid_rag/ingestion/obsidian_graph.py:431: in _set_local_tenant_context
+    await execute("SELECT set_config('app.tenant_id', $1, true)", tenant_id)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_obsidian_graph.FakeGraphConn object at 0x72a3c99f30b0>
+sql = "SELECT set_config('app.tenant_id', $1, true)", args = ('tenant-a',)
+
+    async def execute(self, sql: str, *args: Any) -> str:
+        if "DELETE FROM rag_relations" in sql:
+            tenant_id, relation_types, vault_id = args
+            self.relations = {
+                relation_id: relation
+                for relation_id, relation in self.relations.items()
+                if not (
+                    relation["tenant_id"] == tenant_id
+                    and relation["relation_type"] in relation_types
+                    and relation["metadata"]["obsidian"]["vault_id"] == vault_id
+                )
+            }
+            return "DELETE 1"
+        if "INSERT INTO rag_relations" in sql:
+            relation_id = uuid4()
+            self.relations[relation_id] = {
+                "id": relation_id,
+                "tenant_id": args[0],
+                "document_id": args[1],
+                "relation_type": args[2],
+                "subject_entity_id": args[3],
+                "object_entity_id": args[4],
+                "confidence": 1.0,
+                "metadata": json.loads(args[5]),
+            }
+            return "INSERT 0 1"
+>       raise AssertionError(f"Unexpected execute SQL: {sql}")
+E       AssertionError: Unexpected execute SQL: SELECT set_config('app.tenant_id', $1, true)
+
+tests/test_obsidian_graph.py:129: AssertionError
+___________ test_backlinks_are_derived_from_incoming_link_relations ____________
+
+    @pytest.mark.asyncio
+    async def test_backlinks_are_derived_from_incoming_link_relations() -> None:
+        conn = FakeGraphConn()
+        notes = [
+            _note("Projects/Alpha.md", "# Alpha\nSee [[Beta]]."),
+            _note("Projects/Gamma.md", "# Gamma\nSee [[Projects/Beta]]."),
+            _note("Projects/Beta.md", "# Beta"),
+        ]
+        materializer = _materializer(conn)
+>       _ = await materializer.materialize_notes(notes)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_obsidian_graph.py:305: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/triple_hybrid_rag/ingestion/obsidian_graph.py:132: in materialize_notes
+    await _set_local_tenant_context(conn, tenant_id)
+src/triple_hybrid_rag/ingestion/obsidian_graph.py:431: in _set_local_tenant_context
+    await execute("SELECT set_config('app.tenant_id', $1, true)", tenant_id)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_obsidian_graph.FakeGraphConn object at 0x72a3c99f11f0>
+sql = "SELECT set_config('app.tenant_id', $1, true)", args = ('tenant-a',)
+
+    async def execute(self, sql: str, *args: Any) -> str:
+        if "DELETE FROM rag_relations" in sql:
+            tenant_id, relation_types, vault_id = args
+            self.relations = {
+                relation_id: relation
+                for relation_id, relation in self.relations.items()
+                if not (
+                    relation["tenant_id"] == tenant_id
+                    and relation["relation_type"] in relation_types
+                    and relation["metadata"]["obsidian"]["vault_id"] == vault_id
+                )
+            }
+            return "DELETE 1"
+        if "INSERT INTO rag_relations" in sql:
+            relation_id = uuid4()
+            self.relations[relation_id] = {
+                "id": relation_id,
+                "tenant_id": args[0],
+                "document_id": args[1],
+                "relation_type": args[2],
+                "subject_entity_id": args[3],
+                "object_entity_id": args[4],
+                "confidence": 1.0,
+                "metadata": json.loads(args[5]),
+            }
+            return "INSERT 0 1"
+>       raise AssertionError(f"Unexpected execute SQL: {sql}")
+E       AssertionError: Unexpected execute SQL: SELECT set_config('app.tenant_id', $1, true)
+
+tests/test_obsidian_graph.py:129: AssertionError
+____ test_repeated_materialization_does_not_duplicate_entities_or_relations ____
+
+    @pytest.mark.asyncio
+    async def test_repeated_materialization_does_not_duplicate_entities_or_relations() -> None:
+        conn = FakeGraphConn()
+        notes = [
+            _note("Projects/Alpha.md", "# Alpha\nSee [[Beta]]."),
+            _note("Projects/Beta.md", "# Beta"),
+        ]
+        materializer = _materializer(conn)
+    
+>       first = await materializer.materialize_notes(notes)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_obsidian_graph.py:331: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/triple_hybrid_rag/ingestion/obsidian_graph.py:132: in materialize_notes
+    await _set_local_tenant_context(conn, tenant_id)
+src/triple_hybrid_rag/ingestion/obsidian_graph.py:431: in _set_local_tenant_context
+    await execute("SELECT set_config('app.tenant_id', $1, true)", tenant_id)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_obsidian_graph.FakeGraphConn object at 0x72a3c99cf770>
+sql = "SELECT set_config('app.tenant_id', $1, true)", args = ('tenant-a',)
+
+    async def execute(self, sql: str, *args: Any) -> str:
+        if "DELETE FROM rag_relations" in sql:
+            tenant_id, relation_types, vault_id = args
+            self.relations = {
+                relation_id: relation
+                for relation_id, relation in self.relations.items()
+                if not (
+                    relation["tenant_id"] == tenant_id
+                    and relation["relation_type"] in relation_types
+                    and relation["metadata"]["obsidian"]["vault_id"] == vault_id
+                )
+            }
+            return "DELETE 1"
+        if "INSERT INTO rag_relations" in sql:
+            relation_id = uuid4()
+            self.relations[relation_id] = {
+                "id": relation_id,
+                "tenant_id": args[0],
+                "document_id": args[1],
+                "relation_type": args[2],
+                "subject_entity_id": args[3],
+                "object_entity_id": args[4],
+                "confidence": 1.0,
+                "metadata": json.loads(args[5]),
+            }
+            return "INSERT 0 1"
+>       raise AssertionError(f"Unexpected execute SQL: {sql}")
+E       AssertionError: Unexpected execute SQL: SELECT set_config('app.tenant_id', $1, true)
+
+tests/test_obsidian_graph.py:129: AssertionError
+___________ test_tenant_isolation_allows_same_vault_paths_per_tenant ___________
+
+    @pytest.mark.asyncio
+    async def test_tenant_isolation_allows_same_vault_paths_per_tenant() -> None:
+        conn = FakeGraphConn()
+        materializer = _materializer(conn)
+        tenant_a_notes = [
+            _note("Projects/Alpha.md", "# Alpha\nSee [[Beta]].", tenant_id="tenant-a"),
+            _note("Projects/Beta.md", "# Beta", tenant_id="tenant-a"),
+        ]
+        tenant_b_notes = [
+            _note("Projects/Alpha.md", "# Alpha\nSee [[Beta]].", tenant_id="tenant-b"),
+            _note("Projects/Beta.md", "# Beta", tenant_id="tenant-b"),
+        ]
+    
+>       _ = await materializer.materialize_notes(tenant_a_notes)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_obsidian_graph.py:352: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/triple_hybrid_rag/ingestion/obsidian_graph.py:132: in materialize_notes
+    await _set_local_tenant_context(conn, tenant_id)
+src/triple_hybrid_rag/ingestion/obsidian_graph.py:431: in _set_local_tenant_context
+    await execute("SELECT set_config('app.tenant_id', $1, true)", tenant_id)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_obsidian_graph.FakeGraphConn object at 0x72a3c99cdd00>
+sql = "SELECT set_config('app.tenant_id', $1, true)", args = ('tenant-a',)
+
+    async def execute(self, sql: str, *args: Any) -> str:
+        if "DELETE FROM rag_relations" in sql:
+            tenant_id, relation_types, vault_id = args
+            self.relations = {
+                relation_id: relation
+                for relation_id, relation in self.relations.items()
+                if not (
+                    relation["tenant_id"] == tenant_id
+                    and relation["relation_type"] in relation_types
+                    and relation["metadata"]["obsidian"]["vault_id"] == vault_id
+                )
+            }
+            return "DELETE 1"
+        if "INSERT INTO rag_relations" in sql:
+            relation_id = uuid4()
+            self.relations[relation_id] = {
+                "id": relation_id,
+                "tenant_id": args[0],
+                "document_id": args[1],
+                "relation_type": args[2],
+                "subject_entity_id": args[3],
+                "object_entity_id": args[4],
+                "confidence": 1.0,
+                "metadata": json.loads(args[5]),
+            }
+            return "INSERT 0 1"
+>       raise AssertionError(f"Unexpected execute SQL: {sql}")
+E       AssertionError: Unexpected execute SQL: SELECT set_config('app.tenant_id', $1, true)
+
+tests/test_obsidian_graph.py:129: AssertionError
+___ test_entity_extraction_rehydrates_stored_chunks_and_repairs_idempotently ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72a3c20c9040>
+
+    @pytest.mark.asyncio
+    async def test_entity_extraction_rehydrates_stored_chunks_and_repairs_idempotently(
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        class FakeExtractor:
+            def __init__(self, config: RAGConfig) -> None:
+                self.config = config
+    
+            async def extract(self, chunks: list[ChildChunk]) -> GraphExtractionResult:
+                assert chunks[0].metadata["source"] == "stored"
+                return GraphExtractionResult(
+                    entities=[
+                        EntityExtraction(
+                            chunk_id=str(chunks[0].id),
+                            name="Acme Corp",
+                            canonical_name="acme corp",
+                            entity_type="ORGANIZATION",
+                            mention_text="Acme Corp",
+                            confidence=0.9,
+                        )
+                    ],
+                    relations=[
+                        RelationExtraction(
+                            chunk_id=str(chunks[0].id),
+                            subject="acme corp",
+                            object="project atlas",
+                            relation_type="RELATED_TO",
+                            confidence=0.8,
+                            evidence="Acme Corp supports Project Atlas.",
+                        )
+                    ],
+                )
+    
+        RecordingEntityStore.seen_entities = set()
+        RecordingEntityStore.seen_facts = set()
+        RecordingEntityStore.calls = []
+        monkeypatch.setattr(ingestion_service, "EntityRelationExtractor", FakeExtractor)
+        monkeypatch.setattr(ingestion_service, "GraphEntityStore", RecordingEntityStore)
+        service = ingestion_service.CanonicalIngestionService(
+            tenant_id="tenant-a",
+            collection="docs",
+            pool=FakeExtractionPool([_stored_child_row()]),
+        )
+    
+        first = await service.repair_entity_extraction(
+            tenant_id="tenant-a",
+            document_id="33333333-3333-4333-8333-333333333333",
+        )
+        second = await service.repair_entity_extraction(
+            tenant_id="tenant-a",
+            document_id="33333333-3333-4333-8333-333333333333",
+        )
+    
+>       assert first["status"] == "completed"
+E       AssertionError: assert 'failed' == 'completed'
+E         
+E         - completed
+E         + failed
+
+tests/test_unified_ingestion_service.py:741: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_cli_graph.py::test_graph_queue_status_reads_tenant_scoped_audit_events_after_restart
+FAILED tests/test_cli_graph.py::test_graph_queue_status_coalesces_latest_operation_transition
+FAILED tests/test_cli_graph.py::test_graph_queue_status_missing_audit_schema_is_explicit_error
+FAILED tests/test_obsidian_graph.py::test_wikilinks_materialize_note_entities_and_edges
+FAILED tests/test_obsidian_graph.py::test_alias_links_resolve_to_note_entity
+FAILED tests/test_obsidian_graph.py::test_embeds_materialize_distinct_relation_type
+FAILED tests/test_obsidian_graph.py::test_unresolved_link_creates_placeholder_entity
+FAILED tests/test_obsidian_graph.py::test_ambiguous_link_creates_visible_placeholder
+FAILED tests/test_obsidian_graph.py::test_backlinks_are_derived_from_incoming_link_relations
+FAILED tests/test_obsidian_graph.py::test_repeated_materialization_does_not_duplicate_entities_or_relations
+FAILED tests/test_obsidian_graph.py::test_tenant_isolation_allows_same_vault_paths_per_tenant
+FAILED tests/test_unified_ingestion_service.py::test_entity_extraction_rehydrates_stored_chunks_and_repairs_idempotently
+=== 12 failed, 3636 passed, 30 skipped, 341 deselected in 112.08s (0:01:52) ====

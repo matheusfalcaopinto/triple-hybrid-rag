@@ -1,0 +1,48 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v2.1.9 /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+
+ × ../../.sisyphus/evidence/verification-resume-20260911/phase-b/auth-context-race/AuthContext.race.test.tsx > AuthContext request ordering > does not let a stale /auth/me response repopulate user after logout
+   → expected 'old@example.test' to be 'none' // Object.is equality
+ × ../../.sisyphus/evidence/verification-resume-20260911/phase-b/auth-context-race/AuthContext.race.test.tsx > AuthContext request ordering > does not let an older /auth/me response overwrite a newer login user
+   → expected 'old@example.test' to be 'new@example.test' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../.sisyphus/evidence/verification-resume-20260911/phase-b/auth-context-race/AuthContext.race.test.tsx > AuthContext request ordering > does not let a stale /auth/me response repopulate user after logout
+AssertionError: expected 'old@example.test' to be 'none' // Object.is equality
+
+Expected: "none"
+Received: "old@example.test"
+
+ ❯ ../../.sisyphus/evidence/verification-resume-20260911/phase-b/auth-context-race/AuthContext.race.test.tsx:69:52
+     67| 
+     68|     await waitFor(() => expect(screen.getByTestId('loading').textConte…
+     69|     expect(screen.getByTestId('user').textContent).toBe('none');
+       |                                                    ^
+     70|   });
+     71| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  ../../.sisyphus/evidence/verification-resume-20260911/phase-b/auth-context-race/AuthContext.race.test.tsx > AuthContext request ordering > does not let an older /auth/me response overwrite a newer login user
+AssertionError: expected 'old@example.test' to be 'new@example.test' // Object.is equality
+
+Expected: "new@example.test"
+Received: "old@example.test"
+
+ ❯ ../../.sisyphus/evidence/verification-resume-20260911/phase-b/auth-context-race/AuthContext.race.test.tsx:88:52
+     86|     pending.find((request) => request.url.endsWith('/auth/me'))!.resol…
+     87|     await waitFor(() => expect(screen.getByTestId('loading').textConte…
+     88|     expect(screen.getByTestId('user').textContent).toBe('new@example.t…
+       |                                                    ^
+     89|   });
+     90| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  16:16:02
+   Duration  660ms (transform 44ms, setup 0ms, collect 92ms, tests 172ms, environment 181ms, prepare 40ms)
+

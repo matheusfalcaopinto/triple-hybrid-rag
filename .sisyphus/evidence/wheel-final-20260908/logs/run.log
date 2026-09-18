@@ -1,0 +1,11 @@
+[1/5] Build wheel into isolated artifact dir
+Building wheel...
+Successfully built .sisyphus/evidence/wheel-final-20260908/dist/triple_hybrid_rag-1.0.0-py3-none-any.whl
+[2/5] Verify wheel archive contains declared dashboard/backend runtime modules and packaged resources
+..                                                                       [100%]
+2 passed in 5.59s
+[3/5] Run installed wheel from outside checkout without PYTHONPATH
+  × Failed to resolve `--with` requirement
+  ╰─▶ Distribution not found at:
+      file:///mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/wheel-final-20260908/outside-checkout/.sisyphus/evidence/wheel-final-20260908/dist/triple_hybrid_rag-1.0.0-py3-none-any.whl
+Kept wheel proof artifacts at: .sisyphus/evidence/wheel-final-20260908

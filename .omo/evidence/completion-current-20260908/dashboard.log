@@ -1,0 +1,1057 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.11, pytest-9.0.2, pluggy-1.6.0
+rootdir: /mnt/nvme1tb/repos/triple-hybrid-rag
+configfile: pyproject.toml
+plugins: cov-7.0.0, asyncio-1.3.0, langsmith-0.12.2, anyio-4.12.1
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 388 items
+
+dashboard/backend/tests/test_admin_models_api.py .                       [  0%]
+dashboard/backend/tests/test_admin_routes.py .......                     [  2%]
+dashboard/backend/tests/test_adversarial_runtime.py ........             [  4%]
+dashboard/backend/tests/test_analytics_api.py F......FF                  [  6%]
+dashboard/backend/tests/test_answer_filing_mount.py FFF                  [  7%]
+dashboard/backend/tests/test_api_contracts.py F.......................F. [ 13%]
+..                                                                       [ 14%]
+dashboard/backend/tests/test_auth_routes.py .......                      [ 16%]
+dashboard/backend/tests/test_budget_runtime.py .................         [ 20%]
+dashboard/backend/tests/test_chat_checkpoint_scope.py ...                [ 21%]
+dashboard/backend/tests/test_code_archive_workflow_live.py s             [ 21%]
+dashboard/backend/tests/test_dashboard_rag_studio_api.py ....            [ 22%]
+dashboard/backend/tests/test_dashboard_uses_canonical_services.py ....   [ 23%]
+dashboard/backend/tests/test_fact_review_runtime.py ..ss                 [ 24%]
+dashboard/backend/tests/test_graph_runtime.py .....s.                    [ 26%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py ......sssssss [ 29%]
+                                                                         [ 29%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py .............. [ 33%]
+....s..............................                                      [ 42%]
+dashboard/backend/tests/test_middleware.py ........                      [ 44%]
+dashboard/backend/tests/test_obsidian_api_contracts.py .........         [ 46%]
+dashboard/backend/tests/test_operational_status_api.py .....             [ 48%]
+dashboard/backend/tests/test_pipeline_wizard_actions.py FF.F             [ 49%]
+dashboard/backend/tests/test_provider_config_api.py .................... [ 54%]
+..................s..........                                            [ 61%]
+dashboard/backend/tests/test_provider_runtime.py .............           [ 65%]
+dashboard/backend/tests/test_query_answer_synthesis.py .FF.FFFFFFFFFFFFF [ 69%]
+                                                                         [ 69%]
+dashboard/backend/tests/test_session_state.py ............               [ 72%]
+dashboard/backend/tests/test_task_12_runtime_surfaces.py ...F            [ 73%]
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py .FF [ 74%]
+.FF.                                                                     [ 75%]
+dashboard/backend/tests/test_tenant_policy_api.py ......                 [ 77%]
+dashboard/backend/tests/test_tenant_routes.py ......                     [ 78%]
+dashboard/backend/tests/test_wiki_export_api.py ......                   [ 80%]
+dashboard/backend/tests/test_workflow_controls_mount.py ....             [ 81%]
+dashboard/backend/tests/test_workforce_api.py ..................         [ 85%]
+dashboard/backend/tests/test_workforce_api_live.py s                     [ 86%]
+dashboard/backend/tests/test_workforce_multimodal.py ..................s [ 90%]
+                                                                         [ 90%]
+dashboard/backend/tests/test_workforce_runtime.py ...........            [ 93%]
+dashboard/backend/tests/test_workforce_visual_provider.py .............. [ 97%]
+.........s                                                               [100%]
+
+=================================== FAILURES ===================================
+__________ test_visible_analytics_endpoints_return_contract_envelope ___________
+
+    def test_visible_analytics_endpoints_return_contract_envelope() -> None:
+        main = _load_dashboard_main()
+        client = TestClient(main.app)
+    
+        for endpoint, payload in HAPPY_PAYLOADS.items():
+            response = client.post(endpoint, json=payload)
+>           assert response.status_code == 200, (endpoint, response.text)
+E           AssertionError: ('/v1/analytics/monte-carlo', '{"detail":{"reason":"rate_limit_unavailable"}}')
+E           assert 503 == 200
+E            +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_analytics_api.py:242: AssertionError
+____________ test_analytics_routes_return_422_for_malformed_fields _____________
+
+    def test_analytics_routes_return_422_for_malformed_fields() -> None:
+        main = _load_dashboard_main()
+        client = TestClient(main.app)
+    
+        response = client.post("/v1/analytics/monte-carlo", json={"initial_value": "not-a-number"})
+    
+>       assert response.status_code == 422
+E       assert 503 == 422
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_analytics_api.py:484: AssertionError
+____ test_analytics_routes_return_degraded_empty_results_for_no_data_inputs ____
+
+    def test_analytics_routes_return_degraded_empty_results_for_no_data_inputs() -> None:
+        main = _load_dashboard_main()
+        client = TestClient(main.app)
+    
+        for endpoint, payload in DEGRADED_PAYLOADS.items():
+            response = client.post(endpoint, json=payload)
+>           assert response.status_code == 200, (endpoint, response.text)
+E           AssertionError: ('/v1/analytics/causal', '{"detail":{"reason":"rate_limit_unavailable"}}')
+E           assert 503 == 200
+E            +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_analytics_api.py:495: AssertionError
+___ test_answer_filing_mount_uses_server_subject_and_write_role[member-201] ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3f8ef3cb0>
+role = 'member', expected = 201
+
+    @pytest.mark.parametrize("role,expected", [("member", 201), ("viewer", 403)])
+    def test_answer_filing_mount_uses_server_subject_and_write_role(
+        monkeypatch: pytest.MonkeyPatch, role: str, expected: int
+    ) -> None:
+        main = _load_dashboard_main()
+        captured: dict[str, Any] = {}
+    
+        async def authorize(request: Any) -> AuthorizedMemoryContext:
+            request.state.auth_user = SimpleNamespace(roles=[role])
+            return AuthorizedMemoryContext(
+                config=cast(Any, RAGConfig)(
+                    _env_file=None, rag_config_toml_path="", rag_answer_corpus_enabled=True
+                ),
+                tenant_id="tenant-a",
+                subject_id="server-user",
+                pool=object(),
+            )
+    
+        async def ingest(self: Any, *args: Any, **kwargs: Any) -> str:
+            captured.update(kwargs)
+            assert self.tenant_id == "tenant-a" and self.subject_id == "server-user"
+            return "filed-answer"
+    
+        async def load(self: Any, **kwargs: Any) -> list[Any]:
+            return []
+    
+        monkeypatch.setattr(main, "_authorize_memory_request", authorize)
+        monkeypatch.setattr(AnswerToCorpus, "ingest_answer", ingest)
+        monkeypatch.setattr(AnswerToCorpus, "load_durable_entries", load)
+        response = TestClient(main.app).post(
+            "/v1/answer-corpus",
+            headers={"X-Tenant-ID": "evil", "X-Subject-ID": "evil", "X-Subject-Roles": "owner"},
+            json={"answer_text": "A sourced answer", "confidence": 0.9, "sources": ["doc-a"]},
+        )
+>       assert response.status_code == expected, response.text
+E       AssertionError: {"detail":{"reason":"rate_limit_unavailable"}}
+E       assert 503 == 201
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_answer_filing_mount.py:61: AssertionError
+___ test_answer_filing_mount_uses_server_subject_and_write_role[viewer-403] ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3f9a8eea0>
+role = 'viewer', expected = 403
+
+    @pytest.mark.parametrize("role,expected", [("member", 201), ("viewer", 403)])
+    def test_answer_filing_mount_uses_server_subject_and_write_role(
+        monkeypatch: pytest.MonkeyPatch, role: str, expected: int
+    ) -> None:
+        main = _load_dashboard_main()
+        captured: dict[str, Any] = {}
+    
+        async def authorize(request: Any) -> AuthorizedMemoryContext:
+            request.state.auth_user = SimpleNamespace(roles=[role])
+            return AuthorizedMemoryContext(
+                config=cast(Any, RAGConfig)(
+                    _env_file=None, rag_config_toml_path="", rag_answer_corpus_enabled=True
+                ),
+                tenant_id="tenant-a",
+                subject_id="server-user",
+                pool=object(),
+            )
+    
+        async def ingest(self: Any, *args: Any, **kwargs: Any) -> str:
+            captured.update(kwargs)
+            assert self.tenant_id == "tenant-a" and self.subject_id == "server-user"
+            return "filed-answer"
+    
+        async def load(self: Any, **kwargs: Any) -> list[Any]:
+            return []
+    
+        monkeypatch.setattr(main, "_authorize_memory_request", authorize)
+        monkeypatch.setattr(AnswerToCorpus, "ingest_answer", ingest)
+        monkeypatch.setattr(AnswerToCorpus, "load_durable_entries", load)
+        response = TestClient(main.app).post(
+            "/v1/answer-corpus",
+            headers={"X-Tenant-ID": "evil", "X-Subject-ID": "evil", "X-Subject-Roles": "owner"},
+            json={"answer_text": "A sourced answer", "confidence": 0.9, "sources": ["doc-a"]},
+        )
+>       assert response.status_code == expected, response.text
+E       AssertionError: {"detail":{"reason":"rate_limit_unavailable"}}
+E       assert 503 == 403
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_answer_filing_mount.py:61: AssertionError
+__________ test_answer_filing_mount_propagates_missing_authentication __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3f8c67a10>
+
+    def test_answer_filing_mount_propagates_missing_authentication(
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        main = _load_dashboard_main()
+    
+        async def authorize(request: Any) -> AuthorizedMemoryContext:
+            raise HTTPException(status_code=401, detail="Not authenticated")
+    
+        monkeypatch.setattr(main, "_authorize_memory_request", authorize)
+        client = TestClient(main.app)
+>       assert client.get("/v1/answer-corpus/export").status_code == 401
+E       AssertionError: assert 503 == 401
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+E        +    where <Response [503 Service Unavailable]> = get('/v1/answer-corpus/export')
+E        +      where get = <starlette.testclient.TestClient object at 0x72b3f8c7e4b0>.get
+
+dashboard/backend/tests/test_answer_filing_mount.py:80: AssertionError
+__________________ test_v1_query_returns_explainable_contract __________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3f8a4a570>
+
+    def test_v1_query_returns_explainable_contract(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        _configure_app(monkeypatch, main, pool, service)
+    
+        async def synthesize_grounded_answer(**_kwargs: Any) -> dict[str, Any]:
+            return {
+                "answer": "I cannot answer from the available retrieval evidence.",
+                "provider": {
+                    "provider_name": "deterministic_contract",
+                    "model": "fixture",
+                    "configured": True,
+                },
+                "ran": False,
+                "reason": None,
+                "generation_status": "verification_failed",
+                "answer_status": "verification_failed",
+            }
+    
+        async def verify_synthesized_answer(**_kwargs: Any) -> dict[str, str]:
+            return {"status": "verification_failed"}
+    
+        monkeypatch.setattr(
+            main, "_synthesize_grounded_answer", synthesize_grounded_answer, raising=False
+        )
+        monkeypatch.setattr(
+            main, "_verify_synthesized_answer", verify_synthesized_answer, raising=False
+        )
+    
+        client = TestClient(main.app)
+    
+        try:
+            response = client.post(
+                "/v1/query",
+                json={"query": "What is canonical?", "top_k": 3},
+                headers=TENANT_HEADERS,
+            )
+        finally:
+            _clear_app(main)
+    
+        assert response.status_code == 200
+        body = response.json()
+        assert body["api_version"] == "v1"
+        assert body["answer"]
+        assert "cannot answer" in body["answer"].lower()
+        assert body["answer_status"] == "verification_failed"
+        assert body["generation_status"] == "verification_failed"
+        assert body["trace_id"] == "trace-contract"
+        assert body["evidence"] == {"evidence-1": {"evidence_id": "evidence-1"}}
+        assert body["citations"][0]["label"] == "[c1]"
+        assert body["rerank_scores"] == [
+            {
+                "chunk_id": "00000000-0000-0000-0000-000000000021",
+                "score": 0.81,
+                "final_score": 0.73,
+            }
+        ]
+        assert body["search_results"][0]["scores"]["graph"] == 0.42
+        assert body["search_results"][0]["scores"]["rerank"] == 0.81
+        assert body["search_results"][0]["scores"]["final"] == 0.73
+        assert body["graph_paths"] == [{"source": "Entity A", "target": "Entity B"}]
+        assert body["verification_status"] == "verification_failed"
+        assert body["metadata"]["answer_generation"]["reason"] is None
+        assert body["metadata"]["answer_generation"]["ran"] is False
+        assert body["metadata"]["warnings"][0] == {
+            "channel": "graph",
+            "stage": "search",
+            "reason": "TimeoutError",
+            "degraded": True,
+        }
+        assert body["metadata"]["answer_verification"]["ran"] is True
+        history = client.get("/v1/history", headers=TENANT_HEADERS)
+>       assert history.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_api_contracts.py:735: AssertionError
+____________ test_v1_query_degrades_without_retrieval_dependencies _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3f3303110>
+
+    def test_v1_query_degrades_without_retrieval_dependencies(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        monkeypatch.setattr(
+            main, "get_settings", lambda: RAGConfig(default_tenant_id="default", rag_llm_provider="")
+        )
+    
+        response = TestClient(main.app).post("/v1/query", json={"query": "local smoke"})
+    
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_api_contracts.py:1903: AssertionError
+________________ test_pipeline_export_returns_backend_artifact _________________
+
+    def test_pipeline_export_returns_backend_artifact() -> None:
+        main = _load_dashboard_main()
+        client = TestClient(main.app)
+    
+        try:
+            response = client.post("/v1/pipelines/export", json=_pipeline_payload())
+        finally:
+            _clear_app(main)
+    
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_pipeline_wizard_actions.py:110: AssertionError
+____________ test_pipeline_export_rejects_empty_and_partial_graphs _____________
+
+    def test_pipeline_export_rejects_empty_and_partial_graphs() -> None:
+        main = _load_dashboard_main()
+        client = TestClient(main.app)
+    
+        try:
+            empty_response = client.post("/v1/pipelines/export", json={"nodes": [], "edges": []})
+            partial_payload = _pipeline_payload()
+            partial_payload["edges"] = [{"id": "missing", "source": "1", "target": "404"}]
+            partial_response = client.post("/v1/pipelines/export", json=partial_payload)
+        finally:
+            _clear_app(main)
+    
+>       assert empty_response.status_code == 422
+E       assert 503 == 422
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_pipeline_wizard_actions.py:136: AssertionError
+________ test_wizard_deploy_rejects_invalid_draft_without_success_state ________
+
+    def test_wizard_deploy_rejects_invalid_draft_without_success_state() -> None:
+        main = _load_dashboard_main()
+        client = TestClient(main.app)
+        invalid_payload = _wizard_payload()
+        invalid_payload["ingestion"]["sourceType"] = ""
+        invalid_payload["embedding"]["embedProvider"] = ""
+    
+        try:
+            response = client.post("/v1/wizard/deploy", json=invalid_payload, headers=TENANT_HEADERS)
+            runtime_overrides = dict(cast(Any, main)._runtime_config_overrides)
+        finally:
+            _clear_app(main)
+    
+>       assert response.status_code == 422
+E       assert 503 == 422
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_pipeline_wizard_actions.py:209: AssertionError
+__________ test_v1_query_returns_retrieval_only_when_llm_unconfigured __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3e8223e60>
+
+    def test_v1_query_returns_retrieval_only_when_llm_unconfigured(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        _configure_app(
+            monkeypatch,
+            main,
+            pool,
+            service,
+            RAGConfig(default_tenant_id="default", rag_llm_provider=""),
+        )
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_query_answer_synthesis.py:397: AssertionError
+_____ test_canonical_query_uses_effective_tenant_config_and_server_subject _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3eafb15e0>
+
+    def test_canonical_query_uses_effective_tenant_config_and_server_subject(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool, service = FakePool(), FakeRetrievalService()
+        base = cast(Any, RAGConfig)(_env_file=None, rag_config_toml_path="", rag_llm_provider="")
+        effective = base.model_copy(update={"rag_semantic_enabled": False})
+        _configure_app(monkeypatch, main, pool, service, base)
+        calls: list[dict[str, Any]] = []
+    
+        @main.app.middleware("http")
+        async def trusted_auth_fixture(request: Any, call_next: Any) -> Any:
+            request.state.auth_user = SimpleNamespace(user_id="trusted-server-user")
+            return await call_next(request)
+    
+        async def effective_config(
+            actual_pool: Any, tenant_id: str, *, provider_kinds: Any = ()
+        ) -> RAGConfig:
+            assert actual_pool is pool
+            assert tenant_id == "tenant-a"
+            assert provider_kinds is None
+            return cast(RAGConfig, effective)
+    
+        def service_factory(**kwargs: Any) -> FakeRetrievalService:
+            calls.append(kwargs)
+            return service
+    
+        monkeypatch.setattr(main, "_effective_tenant_config", effective_config)
+        monkeypatch.setattr(main, "create_retrieval_service", service_factory)
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query",
+                json={"query": "refund rule"},
+                headers=TENANT_HEADERS,
+            )
+        finally:
+            _clear_app(main)
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_query_answer_synthesis.py:448: AssertionError
+_____ test_failed_retrieval_closes_original_service_and_does_not_generate ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3e9828800>
+
+    def test_failed_retrieval_closes_original_service_and_does_not_generate(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+    
+        class FailedRetrieval(FakeRetrievalService):
+            async def retrieve(self, request: Any) -> RetrievalResult:
+                raise RuntimeError("synthetic retrieval failure")
+    
+        pool, service = FakePool(), FailedRetrieval()
+        _configure_app(
+            monkeypatch,
+            main,
+            pool,
+            service,
+            cast(Any, RAGConfig)(_env_file=None, rag_config_toml_path="", rag_llm_provider="ollama"),
+        )
+    
+        async def forbidden_generation(*args: Any, **kwargs: Any) -> Any:
+            raise AssertionError("generation must not run after failed retrieval")
+    
+        monkeypatch.setattr(main, "_generate_answer", forbidden_generation)
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query",
+                json={"query": "refund rule"},
+                headers=TENANT_HEADERS,
+            )
+        finally:
+            _clear_app(main)
+        assert response.status_code == 503
+>       assert response.json()["detail"]["reason"] == "retrieval_failed"
+E       AssertionError: assert 'rate_limit_unavailable' == 'retrieval_failed'
+E         
+E         - retrieval_failed
+E         + rate_limit_unavailable
+
+dashboard/backend/tests/test_query_answer_synthesis.py:498: AssertionError
+___ test_v1_query_no_provider_reports_generation_not_run_not_mocked_success ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3e8699610>
+
+    def test_v1_query_no_provider_reports_generation_not_run_not_mocked_success(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        _configure_app(
+            monkeypatch,
+            main,
+            pool,
+            service,
+            RAGConfig(default_tenant_id="default", rag_llm_provider=""),
+        )
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_query_answer_synthesis.py:523: AssertionError
+___________ test_v1_query_generated_provider_returns_verified_answer ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3e840a690>
+
+    def test_v1_query_generated_provider_returns_verified_answer(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        provider = RecordingLLMProvider(answer="Refunds require a receipt within 30 days [c1]")
+        config = RAGConfig(
+            default_tenant_id="default",
+            rag_llm_provider="openai",
+            rag_judge_enabled=False,
+        )
+        _configure_app(monkeypatch, main, pool, service, config)
+    
+        import triple_hybrid_rag.providers as providers
+    
+        monkeypatch.setattr(providers, "create_llm_provider", lambda **_kwargs: provider)
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_query_answer_synthesis.py:559: AssertionError
+________ test_v1_query_does_not_verify_answers_without_citable_evidence ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3ea3a1130>
+
+    def test_v1_query_does_not_verify_answers_without_citable_evidence(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+    
+        async def retrieve_without_evidence(request: Any) -> RetrievalResult:
+            service.requests.append(request)
+            return RetrievalResult(
+                query=request.query,
+                query_plan=QueryPlan(original_query=request.query),
+                results=[],
+                semantic_results=[],
+                metadata={
+                    "trace_id": "trace-no-evidence",
+                    "trace": {"channel_counts": {"semantic": 0, "lexical": 0, "graph": 0}},
+                    "evidence": {},
+                    "citations": [],
+                    "context_pack": [],
+                },
+            )
+    
+        service.retrieve = retrieve_without_evidence  # type: ignore[method-assign]
+        provider = RecordingLLMProvider(answer="There is no citable context.")
+        _configure_app(
+            monkeypatch,
+            main,
+            pool,
+            service,
+            RAGConfig(default_tenant_id="default", rag_llm_provider="openai"),
+        )
+    
+        import triple_hybrid_rag.providers as providers
+    
+        monkeypatch.setattr(providers, "create_llm_provider", lambda **_kwargs: provider)
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What evidence exists?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_query_answer_synthesis.py:613: AssertionError
+_________________ test_v1_query_local_vrag_reports_local_model _________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3e9ed23c0>
+
+    def test_v1_query_local_vrag_reports_local_model(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        provider = RecordingLLMProvider(answer="Refunds require a receipt within 30 days [c1]")
+        config = RAGConfig(
+            default_tenant_id="default",
+            rag_llm_provider="local_vrag",
+            local_vrag_llm_model="chat",
+            openai_model="gpt-example",
+            rag_judge_enabled=False,
+        )
+        _configure_app(monkeypatch, main, pool, service, config)
+    
+        import triple_hybrid_rag.providers as providers
+    
+        created_kwargs: list[dict[str, Any]] = []
+    
+        def create_provider(**kwargs: Any) -> RecordingLLMProvider:
+            created_kwargs.append(kwargs)
+            return provider
+    
+        monkeypatch.setattr(providers, "create_llm_provider", create_provider)
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_query_answer_synthesis.py:654: AssertionError
+_ test_v1_query_active_tenant_profile_overrides_legacy_config_only_for_tenant __
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3e7f3ee70>
+
+    def test_v1_query_active_tenant_profile_overrides_legacy_config_only_for_tenant(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        pool.seed_profile(_profile_row())
+        pool.seed_profile(
+            {
+                **_profile_row(profile_id="00000000-0000-0000-0000-000000000102"),
+                "provider_kind": "embedding",
+                "model": "embedding-must-not-generate",
+                "updated_at": datetime.now(UTC) + timedelta(seconds=1),
+            }
+        )
+        service = FakeRetrievalService()
+        profile_provider = RecordingLLMProvider(answer="Refunds require a receipt within 30 days [c1]")
+        legacy_provider = RecordingLLMProvider(answer="Legacy config answer [c1]")
+        config = RAGConfig(
+            default_tenant_id="default",
+            rag_llm_provider="openai",
+            openai_model="legacy-model",
+            rag_judge_enabled=False,
+        )
+        _configure_app(
+            monkeypatch,
+            main,
+            pool,
+            service,
+            config,
+            tenant_configs={"default": {}, "tenant-a": {}, "tenant-b": {}},
+        )
+    
+        import triple_hybrid_rag.providers as providers
+    
+        created_profile_kwargs: list[dict[str, Any]] = []
+    
+        def create_profile_provider(**kwargs: Any) -> RecordingLLMProvider:
+            created_profile_kwargs.append(kwargs)
+            return profile_provider
+    
+        monkeypatch.setattr(providers, "create_llm_provider_for_profile", create_profile_provider)
+        monkeypatch.setattr(providers, "create_llm_provider", lambda **_kwargs: legacy_provider)
+    
+        try:
+            tenant_response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+            foreign_response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=FOREIGN_TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+>       assert tenant_response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_query_answer_synthesis.py:724: AssertionError
+_ test_v1_query_stale_active_profile_returns_retrieval_only_without_provider_call _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3e8588110>
+
+    def test_v1_query_stale_active_profile_returns_retrieval_only_without_provider_call(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        pool.seed_profile(_profile_row(readiness_checked_at=datetime.now(UTC) - timedelta(minutes=16)))
+        service = FakeRetrievalService()
+        config = RAGConfig(default_tenant_id="default", rag_llm_provider="openai")
+        _configure_app(monkeypatch, main, pool, service, config)
+    
+        import triple_hybrid_rag.providers as providers
+    
+        def fail_provider_call(**_kwargs: Any) -> object:
+            raise AssertionError("provider should not be created")
+    
+        monkeypatch.setattr(providers, "create_llm_provider_for_profile", fail_provider_call)
+        monkeypatch.setattr(providers, "create_llm_provider", fail_provider_call)
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_query_answer_synthesis.py:775: AssertionError
+_ test_v1_query_secret_decryption_failure_returns_provider_error_without_leak __
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3e94cb110>
+
+    def test_v1_query_secret_decryption_failure_returns_provider_error_without_leak(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        pool.seed_profile(
+            _profile_row(
+                provider_type="openai_compatible",
+                model="profile-gpt",
+                base_url="https://api.openai.com/v1",
+                has_api_key=True,
+                secret_ciphertext="encrypted-secret-value",
+            )
+        )
+        service = FakeRetrievalService()
+        config = RAGConfig(default_tenant_id="default", rag_llm_provider="openai")
+        _configure_app(monkeypatch, main, pool, service, config)
+    
+        import triple_hybrid_rag.providers as providers
+    
+        def fail_provider_call(**_kwargs: Any) -> object:
+            raise AssertionError("provider should not be created")
+    
+        monkeypatch.setattr(providers, "create_llm_provider_for_profile", fail_provider_call)
+        monkeypatch.setattr(providers, "create_llm_provider", fail_provider_call)
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_query_answer_synthesis.py:824: AssertionError
+____ test_v1_query_generates_grounded_answer_and_filters_unknown_citations _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3e97e9430>
+
+    def test_v1_query_generates_grounded_answer_and_filters_unknown_citations(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        provider = RecordingLLMProvider()
+        config = RAGConfig(
+            default_tenant_id="default",
+            rag_llm_provider="openai",
+            rag_context_compression_max_tokens=4,
+        )
+        _configure_app(monkeypatch, main, pool, service, config)
+    
+        import triple_hybrid_rag.providers as providers
+    
+        monkeypatch.setattr(providers, "create_llm_provider", lambda **_kwargs: provider)
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_query_answer_synthesis.py:860: AssertionError
+________ test_v1_query_marks_unsupported_answer_as_verification_failed _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3e9985040>
+
+    def test_v1_query_marks_unsupported_answer_as_verification_failed(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        provider = RecordingLLMProvider(answer="Manager approval is required [c1].")
+        config = RAGConfig(default_tenant_id="default", rag_llm_provider="openai")
+        _configure_app(monkeypatch, main, pool, service, config)
+    
+        import triple_hybrid_rag.providers as providers
+    
+        monkeypatch.setattr(providers, "create_llm_provider", lambda **_kwargs: provider)
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_query_answer_synthesis.py:905: AssertionError
+_________ test_v1_query_degrades_to_retrieval_only_on_provider_failure _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3ea537140>
+
+    def test_v1_query_degrades_to_retrieval_only_on_provider_failure(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        config = RAGConfig(default_tenant_id="default", rag_llm_provider="openai")
+        _configure_app(monkeypatch, main, pool, service, config)
+    
+        import triple_hybrid_rag.providers as providers
+    
+        monkeypatch.setattr(providers, "create_llm_provider", lambda **_kwargs: FailingLLMProvider())
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_query_answer_synthesis.py:932: AssertionError
+_______ test_v1_query_uses_verified_extractive_answer_on_answer_timeout ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3eb2dc6e0>
+
+    def test_v1_query_uses_verified_extractive_answer_on_answer_timeout(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        provider = SlowLLMProvider()
+        config = RAGConfig(
+            default_tenant_id="default",
+            rag_llm_provider="openai",
+            openai_model="chat",
+            rag_runtime_provider_timeout_ms=120000,
+            rag_answer_timeout=0.01,
+        )
+        _configure_app(monkeypatch, main, pool, service, config)
+    
+        import triple_hybrid_rag.providers as providers
+    
+        monkeypatch.setattr(providers, "create_llm_provider", lambda **_kwargs: provider)
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query", json={"query": "What is the refund rule?"}, headers=TENANT_HEADERS
+            )
+        finally:
+            _clear_app(main)
+    
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_query_answer_synthesis.py:967: AssertionError
+__________ test_v1_query_denies_external_llm_for_sensitive_collection __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3e7e17da0>
+
+    def test_v1_query_denies_external_llm_for_sensitive_collection(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool = FakePool()
+        service = FakeRetrievalService()
+        config = RAGConfig(default_tenant_id="default", rag_llm_provider="openai")
+        _configure_app(
+            monkeypatch,
+            main,
+            pool,
+            service,
+            config,
+            tenant_configs={
+                "default": {},
+                "tenant-a": {"policy": {"sensitive_collections": ["restricted"]}},
+            },
+        )
+    
+        try:
+            response = TestClient(main.app).post(
+                "/v1/query",
+                json={"query": "What is the refund rule?", "collection": "restricted"},
+                headers=TENANT_HEADERS,
+            )
+        finally:
+            _clear_app(main)
+    
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_query_answer_synthesis.py:1012: AssertionError
+__________ test_gpu_telemetry_stream_reports_unavailable_without_gpu ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3e67929f0>
+
+    def test_gpu_telemetry_stream_reports_unavailable_without_gpu(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        monkeypatch.setattr(
+            main,
+            "get_settings",
+            lambda: SimpleNamespace(rag_gpu_telemetry_enabled=False),
+        )
+        client = TestClient(main.app)
+    
+        with client.stream("GET", "/v1/telemetry/gpu") as response:
+            body = next(response.iter_text())
+    
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_task_12_runtime_surfaces.py:203: AssertionError
+_ test_task_14_analytics_invalid_payloads_return_structured_422_for_each_engine _
+
+    def test_task_14_analytics_invalid_payloads_return_structured_422_for_each_engine() -> None:
+        main = _load_dashboard_main()
+        client = TestClient(main.app)
+    
+        for endpoint, payload in HAPPY_PAYLOADS.items():
+            malformed = dict(payload)
+            first_key = next(iter(malformed))
+            malformed[first_key] = {"not": "the declared type"}
+            response = client.post(endpoint, json=malformed)
+>           assert response.status_code == 422, (endpoint, response.text)
+E           AssertionError: ('/v1/analytics/monte-carlo', '{"detail":{"reason":"rate_limit_unavailable"}}')
+E           assert 503 == 422
+E            +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:142: AssertionError
+__ test_task_14_pipeline_and_wizard_invalid_inputs_have_exact_error_contracts __
+
+    def test_task_14_pipeline_and_wizard_invalid_inputs_have_exact_error_contracts() -> None:
+        main = _load_dashboard_main()
+        client = TestClient(main.app)
+    
+        pipeline = _pipeline_payload()
+        pipeline["edges"] = [{"id": "self", "source": "1", "target": "1"}]
+        pipeline_response = client.post("/v1/pipelines/export", json=pipeline)
+    
+        wizard = _wizard_payload()
+        wizard["retrieval"]["fusionMethod"] = "unsupported"
+        wizard["reranking"]["rerankProvider"] = ""
+        wizard_response = client.post("/v1/wizard/deploy", json=wizard, headers=TENANT_HEADERS)
+        runtime_overrides = dict(cast(Any, main)._runtime_config_overrides)
+    
+        _clear_app(main)
+    
+>       assert pipeline_response.status_code == 422
+E       assert 503 == 422
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:165: AssertionError
+_______________ test_task_14_history_crud_returns_stable_shapes ________________
+
+    def test_task_14_history_crud_returns_stable_shapes() -> None:
+        main = _load_dashboard_main()
+        client = TestClient(main.app)
+        cast(Any, main).query_history.clear()
+    
+        created = client.post(
+            "/v1/history",
+            json={
+                "query": "task 14 history",
+                "results_count": 2,
+                "timestamp": "2026-06-03T00:00:00+00:00",
+            },
+        )
+        listed = client.get("/v1/history?limit=1")
+>       entry_id = created.json()["id"]
+                   ^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'id'
+
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:262: KeyError
+___ test_task_14_gpu_telemetry_disabled_error_frame_is_single_terminal_event ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72b3e4dca390>
+
+    def test_task_14_gpu_telemetry_disabled_error_frame_is_single_terminal_event(
+        monkeypatch: Any,
+    ) -> None:
+        main = _load_dashboard_main()
+        monkeypatch.setattr(
+            main, "get_settings", lambda: SimpleNamespace(rag_gpu_telemetry_enabled=False)
+        )
+    
+        with TestClient(main.app).stream("GET", "/v1/telemetry/gpu") as response:
+            body = next(response.iter_text())
+    
+>       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:292: AssertionError
+=========================== short test summary info ============================
+FAILED dashboard/backend/tests/test_analytics_api.py::test_visible_analytics_endpoints_return_contract_envelope
+FAILED dashboard/backend/tests/test_analytics_api.py::test_analytics_routes_return_422_for_malformed_fields
+FAILED dashboard/backend/tests/test_analytics_api.py::test_analytics_routes_return_degraded_empty_results_for_no_data_inputs
+FAILED dashboard/backend/tests/test_answer_filing_mount.py::test_answer_filing_mount_uses_server_subject_and_write_role[member-201]
+FAILED dashboard/backend/tests/test_answer_filing_mount.py::test_answer_filing_mount_uses_server_subject_and_write_role[viewer-403]
+FAILED dashboard/backend/tests/test_answer_filing_mount.py::test_answer_filing_mount_propagates_missing_authentication
+FAILED dashboard/backend/tests/test_api_contracts.py::test_v1_query_returns_explainable_contract
+FAILED dashboard/backend/tests/test_api_contracts.py::test_v1_query_degrades_without_retrieval_dependencies
+FAILED dashboard/backend/tests/test_pipeline_wizard_actions.py::test_pipeline_export_returns_backend_artifact
+FAILED dashboard/backend/tests/test_pipeline_wizard_actions.py::test_pipeline_export_rejects_empty_and_partial_graphs
+FAILED dashboard/backend/tests/test_pipeline_wizard_actions.py::test_wizard_deploy_rejects_invalid_draft_without_success_state
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_returns_retrieval_only_when_llm_unconfigured
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_canonical_query_uses_effective_tenant_config_and_server_subject
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_failed_retrieval_closes_original_service_and_does_not_generate
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_no_provider_reports_generation_not_run_not_mocked_success
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_generated_provider_returns_verified_answer
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_does_not_verify_answers_without_citable_evidence
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_local_vrag_reports_local_model
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_active_tenant_profile_overrides_legacy_config_only_for_tenant
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_stale_active_profile_returns_retrieval_only_without_provider_call
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_secret_decryption_failure_returns_provider_error_without_leak
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_generates_grounded_answer_and_filters_unknown_citations
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_marks_unsupported_answer_as_verification_failed
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_degrades_to_retrieval_only_on_provider_failure
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_uses_verified_extractive_answer_on_answer_timeout
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_v1_query_denies_external_llm_for_sensitive_collection
+FAILED dashboard/backend/tests/test_task_12_runtime_surfaces.py::test_gpu_telemetry_stream_reports_unavailable_without_gpu
+FAILED dashboard/backend/tests/test_task_14_backend_contract_regressions.py::test_task_14_analytics_invalid_payloads_return_structured_422_for_each_engine
+FAILED dashboard/backend/tests/test_task_14_backend_contract_regressions.py::test_task_14_pipeline_and_wizard_invalid_inputs_have_exact_error_contracts
+FAILED dashboard/backend/tests/test_task_14_backend_contract_regressions.py::test_task_14_history_crud_returns_stable_shapes
+FAILED dashboard/backend/tests/test_task_14_backend_contract_regressions.py::test_task_14_gpu_telemetry_disabled_error_frame_is_single_terminal_event
+================= 31 failed, 341 passed, 16 skipped in 52.18s ==================

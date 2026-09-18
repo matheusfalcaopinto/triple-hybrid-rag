@@ -1,0 +1,92 @@
+dashboard/backend/auth_middleware.py:167:                    "SELECT id, email, display_name, is_admin, password_changed_at FROM rag_users WHERE id = $1",
+dashboard/backend/auth_middleware.py:193:                auth.is_admin = bool(user_row["is_admin"])
+dashboard/backend/auth_middleware.py:211:    """Gate — only users with the ``is_admin`` flag pass through.
+dashboard/backend/auth_middleware.py:215:    if not user.is_admin:
+dashboard/backend/auth_middleware.py:228:    ``user.roles`` so downstream guards (e.g. ``verify_tenant_owner``) can
+dashboard/backend/auth_middleware.py:269:    ``"owner"``.
+dashboard/backend/auth_middleware.py:271:    if "owner" not in user.roles:
+dashboard/backend/main.py:1172:    is_admin: bool = Field(
+dashboard/backend/main.py:1387:    if user is None or bool(getattr(user, "is_admin", False)):
+dashboard/backend/main.py:1390:    if roles.intersection({"admin", "owner"}):
+dashboard/backend/main.py:1460:            "SELECT id, email, password_hash, display_name, is_admin, created_at FROM rag_users WHERE email = $1",
+dashboard/backend/main.py:1537:                is_admin=bool(user_row["is_admin"]),
+dashboard/backend/main.py:1606:            "SELECT id, email, display_name, is_admin, created_at FROM rag_users WHERE id = $1::uuid",
+dashboard/backend/main.py:1633:            is_admin=bool(user_row["is_admin"]),
+dashboard/backend/main.py:2845:    return TenantCreatedResponse(id=body.id, display_name=body.display_name, role="owner")
+dashboard/backend/main.py:2866:        if role != "owner":
+dashboard/backend/main.py:2936:        if membership is None or membership["role"] != "owner":
+dashboard/backend/main.py:2979:        if membership is None or membership["role"] != "owner":
+dashboard/backend/main.py:3017:            is_admin=u.is_admin,
+dashboard/backend/main.py:3037:            is_admin=body.is_admin,
+dashboard/backend/main.py:3045:        is_admin=created.is_admin,
+dashboard/backend/main.py:3066:        is_admin=promoted.is_admin,
+dashboard/backend/main.py:3090:        is_admin=demoted.is_admin,
+dashboard/backend/main.py:7000:        or bool(roles.intersection({"owner", "admin", "member", "editor"})),
+dashboard/backend/main.py:7206:        is_admin=bool(getattr(user, "is_admin", False)),
+dashboard/backend/main.py:7218:    if "owner" in roles:
+dashboard/backend/main.py:7225:        is_admin=bool(getattr(user, "is_admin", False)),
+dashboard/backend/main.py:7241:        is_admin=bool(getattr(user, "is_admin", False)),
+dashboard/backend/main.py:7302:        is_admin = False
+dashboard/backend/main.py:7312:        is_admin = bool(getattr(user, "is_admin", False))
+dashboard/backend/main.py:7319:        is_admin=is_admin,
+dashboard/backend/main.py:7336:        is_admin=context.is_admin,
+dashboard/backend/main.py:7453:        is_admin=bool(getattr(user, "is_admin", False)),
+dashboard/backend/main.py:7828:        if bool(getattr(user, "is_admin", False)):
+dashboard/backend/main.py:7830:        raise HTTPException(status_code=403, detail={"reason": "admin_role_required"})
+dashboard/backend/main.py:7839:    raise HTTPException(status_code=403, detail={"reason": "admin_role_required"})
+dashboard/backend/main.py:7867:        if bool(getattr(user, "is_admin", False)):
+dashboard/backend/main.py:7872:        if roles.intersection({"admin", "owner"}):
+dashboard/backend/main.py:7881:        if roles.intersection({"admin", "owner"}):
+dashboard/backend/tests/test_tenant_routes.py:129:        "is_admin": False,
+dashboard/backend/tests/test_tenant_routes.py:164:                {"id": "acme-corp", "display_name": "Acme Corporation", "role": "owner"},
+dashboard/backend/tests/test_tenant_routes.py:181:        assert data[0] == {"id": "acme-corp", "display_name": "Acme Corporation", "role": "owner"}
+dashboard/backend/tests/test_tenant_routes.py:206:        assert data["role"] == "owner"
+dashboard/backend/tests/test_tenant_routes.py:219:        # role='owner' is hardcoded in the SQL VALUES clause, not a parameter
+dashboard/backend/tests/test_tenant_routes.py:232:            return {"role": "owner"}
+dashboard/backend/tests/test_tenant_routes.py:308:            return {"role": "owner"}
+dashboard/backend/tests/test_tenant_routes.py:351:            return {"role": "owner"}
+dashboard/backend/tests/test_session_state.py:329:                is_admin=False,
+dashboard/backend/tests/test_llm_provider_profiles_api.py:29:    "X-Subject-Roles": "owner",
+dashboard/backend/tests/test_llm_provider_profiles_api.py:35:    "X-Subject-Roles": "owner",
+dashboard/backend/tests/auth_bypass.py:33:    is_admin: bool = False,
+dashboard/backend/tests/auth_bypass.py:42:        is_admin=is_admin,
+dashboard/backend/tests/auth_bypass.py:54:    is_admin: bool = True,
+dashboard/backend/tests/auth_bypass.py:72:        is_admin: Value for :attr:`AuthSession.is_admin`.
+dashboard/backend/tests/auth_bypass.py:84:            is_admin=is_admin,
+dashboard/backend/tests/auth_bypass.py:93:        is_admin=is_admin,
+dashboard/backend/tests/test_answer_filing_mount.py:58:        headers={"X-Tenant-ID": "evil", "X-Subject-ID": "evil", "X-Subject-Roles": "owner"},
+dashboard/backend/tests/test_operational_status_api.py:48:            raise HTTPException(status_code=403, detail={"reason": "admin_role_required"})
+dashboard/backend/tests/test_operational_status_api.py:72:    roles = "admin" if admin else "member"
+dashboard/backend/tests/test_auth_routes.py:81:    "is_admin": True,
+dashboard/backend/tests/test_auth_routes.py:90:    "role": "owner",
+dashboard/backend/tests/test_admin_models_api.py:528:    assert response.json()["detail"]["reason"] == "admin_role_required"
+dashboard/backend/tests/test_admin_models_api.py:553:    assert response.json()["detail"]["reason"] == "admin_role_required"
+dashboard/backend/tests/test_workflow_controls_mount.py:20:        is_admin=False,
+dashboard/backend/tests/test_code_archive_workflow_live.py:60:            "X-Subject-Roles": "owner",
+dashboard/backend/tests/test_api_contracts.py:31:    "X-Subject-Roles": "owner",
+dashboard/backend/tests/test_admin_routes.py:86:def _make_test_session(*, is_admin: bool = False) -> AuthSession:
+dashboard/backend/tests/test_admin_routes.py:91:        is_admin=is_admin,
+dashboard/backend/tests/test_admin_routes.py:133:def _setup_auth(module: Any, *, is_admin: bool) -> AuthSession:
+dashboard/backend/tests/test_admin_routes.py:135:    session = _make_test_session(is_admin=is_admin)
+dashboard/backend/tests/test_admin_routes.py:170:    _setup_auth(main_module, is_admin=False)
+dashboard/backend/tests/test_admin_routes.py:181:    _setup_auth(main_module, is_admin=True)
+dashboard/backend/tests/test_admin_routes.py:191:            "is_admin": True,
+dashboard/backend/tests/test_admin_routes.py:206:    assert payload[0]["is_admin"] is True
+dashboard/backend/tests/test_admin_routes.py:212:    _setup_auth(main_module, is_admin=True)
+dashboard/backend/tests/test_admin_routes.py:221:        "is_admin": False,
+dashboard/backend/tests/test_admin_routes.py:234:            "is_admin": False,
+dashboard/backend/tests/test_admin_routes.py:241:    assert body["is_admin"] is False
+dashboard/backend/tests/test_admin_routes.py:247:    _setup_auth(main_module, is_admin=True)
+dashboard/backend/tests/test_admin_routes.py:261:    _setup_auth(main_module, is_admin=True)
+dashboard/backend/tests/test_admin_routes.py:271:        "is_admin": False,
+dashboard/backend/tests/test_admin_routes.py:292:    _setup_auth(main_module, is_admin=True)
+dashboard/backend/tests/test_admin_routes.py:302:        "is_admin": False,
+dashboard/backend/tests/test_admin_routes.py:320:    _setup_auth(main_module, is_admin=True)
+dashboard/backend/tests/test_provider_config_api.py:27:    "X-Subject-Roles": "owner",
+dashboard/backend/tests/test_provider_config_api.py:993:        return {"role": "admin"}
+dashboard/backend/tests/test_provider_config_api.py:1698:    assert response.json()["detail"] == {"reason": "admin_role_required"}
+dashboard/backend/tests/test_provider_config_api.py:1717:    assert denied.json()["detail"] == {"reason": "admin_role_required"}
+dashboard/backend/tests/test_provider_config_api.py:2675:            "owner",
+dashboard/backend/tests/test_provider_config_api.py:2694:            "owner",
+dashboard/backend/tests/test_provider_config_api.py:2707:        ("owner", "delete", "/v1/llm-profiles/00000000-0000-0000-0000-00000000abcd", None, 200),
+dashboard/backend/tests/test_pipeline_wizard_actions.py:329:    assert response.json()["detail"]["reason"] == "admin_role_required"

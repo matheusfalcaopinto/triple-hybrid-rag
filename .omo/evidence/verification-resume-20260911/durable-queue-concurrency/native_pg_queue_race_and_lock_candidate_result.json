@@ -1,0 +1,136 @@
+{
+  "candidate_retry_maxpool1": {
+    "conflict_error": "GraphWriteQueueError: graph write operation_id payload conflict",
+    "maxpool1_effects": [
+      "maxpool1-x",
+      "maxpool1-y"
+    ],
+    "maxpool1_sequence_ids": {
+      "maxpool1-x": 160,
+      "maxpool1-y": 161
+    },
+    "rows": [
+      {
+        "attempts": 0,
+        "operation_id": "retry-same-id",
+        "owner_id": null,
+        "result": null,
+        "sequence_id": 159,
+        "status": "pending"
+      },
+      {
+        "attempts": 1,
+        "operation_id": "maxpool1-x",
+        "owner_id": "verifier-maxpool1-x",
+        "result": "{\"operation_id\": \"maxpool1-x\"}",
+        "sequence_id": 160,
+        "status": "completed"
+      },
+      {
+        "attempts": 1,
+        "operation_id": "maxpool1-y",
+        "owner_id": "verifier-maxpool1-y",
+        "result": "{\"operation_id\": \"maxpool1-y\"}",
+        "sequence_id": 161,
+        "status": "completed"
+      }
+    ],
+    "same_id_sequence_replayed": true,
+    "status": "candidate_retry_and_maxpool1_pass"
+  },
+  "cleanup": "deleted_own_synthetic_tenant",
+  "created_at_utc": "2026-09-11T21:52:25Z",
+  "current_unlocked": {
+    "apply_reasons": [
+      "completed",
+      "completed"
+    ],
+    "b_completed_before_a_commit": true,
+    "claims": [
+      "current-b-higher-commits-first",
+      "current-a-lower-held"
+    ],
+    "effects": [
+      "current-b-higher-commits-first",
+      "current-a-lower-held"
+    ],
+    "rows": [
+      {
+        "attempts": 1,
+        "operation_id": "current-a-lower-held",
+        "owner_id": "verifier-current-a",
+        "result": "{\"operation_id\": \"current-a-lower-held\"}",
+        "sequence_id": 154,
+        "status": "completed"
+      },
+      {
+        "attempts": 1,
+        "operation_id": "current-b-higher-commits-first",
+        "owner_id": "verifier-current-b",
+        "result": "{\"operation_id\": \"current-b-higher-commits-first\"}",
+        "sequence_id": 155,
+        "status": "completed"
+      }
+    ],
+    "sequence_ids": {
+      "current-a-lower-held": 154,
+      "current-b-higher-commits-first": 155
+    },
+    "status": "reproduced_bad_order"
+  },
+  "database": "thr_completion_graph_queue_draft",
+  "durable_queue_source_sha256": "97e77c4c155669dc94ecc2c11cc36b83c66328cfa033e235939d89dc17722358",
+  "identity_dsn_label": "5fc2b823dd0c84f6",
+  "locked_candidate": {
+    "apply_reasons": [
+      "completed",
+      "completed"
+    ],
+    "b_done_while_a_held": false,
+    "c_done_while_a_held": true,
+    "claims": [
+      "locked-a-lower-held",
+      "locked-b-waits-for-a"
+    ],
+    "effects": [
+      "locked-a-lower-held",
+      "locked-b-waits-for-a"
+    ],
+    "rows": [
+      {
+        "attempts": 1,
+        "operation_id": "locked-a-lower-held",
+        "owner_id": "verifier-locked-a",
+        "result": "{\"operation_id\": \"locked-a-lower-held\"}",
+        "sequence_id": 156,
+        "status": "completed"
+      },
+      {
+        "attempts": 0,
+        "operation_id": "locked-c-unrelated-progress",
+        "owner_id": null,
+        "result": null,
+        "sequence_id": 157,
+        "status": "pending"
+      },
+      {
+        "attempts": 1,
+        "operation_id": "locked-b-waits-for-a",
+        "owner_id": "verifier-locked-b",
+        "result": "{\"operation_id\": \"locked-b-waits-for-a\"}",
+        "sequence_id": 158,
+        "status": "completed"
+      }
+    ],
+    "sequence_ids": {
+      "locked-a-lower-held": 156,
+      "locked-b-waits-for-a": 158,
+      "locked-c-unrelated-progress": 157
+    },
+    "status": "candidate_blocks_same_scope_and_preserves_fifo"
+  },
+  "runtime_dsn_label": "9f8bac49d82b2803",
+  "schema_ready": true,
+  "status": "pass",
+  "tenant_id": "verifier-queue-20260911215225-710638"
+}

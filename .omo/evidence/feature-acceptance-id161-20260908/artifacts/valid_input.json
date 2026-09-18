@@ -1,0 +1,92 @@
+{
+  "checks": [
+    {
+      "name": "registered_two_strategies",
+      "observed": [
+        "alpha",
+        "beta"
+      ],
+      "passed": true
+    },
+    {
+      "name": "selected_configured_strategy",
+      "observed": "alpha",
+      "passed": true
+    },
+    {
+      "name": "swapped_strategy_at_runtime",
+      "observed": {
+        "public_config_mutated": true,
+        "strategy": "beta"
+      },
+      "passed": true
+    },
+    {
+      "name": "search_result_fields_preserved",
+      "observed": {
+        "alt_text": null,
+        "chunk_id": "66b3a40e-3536-5b9f-871c-6d506c63ed06",
+        "collection": "library-contract",
+        "document_id": "f5b5cca7-7d15-518f-b58f-c4b0cc3c6a1e",
+        "final_score": 0.82,
+        "graph_score": 0.040999999999999995,
+        "image_data": null,
+        "is_table": false,
+        "lexical_score": 0.08199999999999999,
+        "metadata": {
+          "collection": "library-contract",
+          "custom_implementation": true,
+          "quality_claim": "protocol_only_no_model_quality",
+          "strategy": "beta_strategy",
+          "tenant_id": "e2e-a-0a554030f9"
+        },
+        "modality": "text",
+        "occurrence_id": "3b524ca1-cd58-5d51-870d-3ee89b7ad5fe",
+        "page": 1,
+        "parent_chunk": null,
+        "parent_id": "0a9dc631-52b3-5547-b5bd-f4bded96faba",
+        "rerank_score": 0.41,
+        "rrf_score": 0.02733333333333333,
+        "semantic_score": 0.16399999999999998,
+        "source_channel": "semantic",
+        "table_context": null,
+        "text": "beta result for strategy protocol",
+        "title": "beta synthetic title"
+      },
+      "passed": true
+    },
+    {
+      "name": "kwargs_forwarded",
+      "observed": {
+        "collection": "library-contract",
+        "tenant_id": "e2e-a-0a554030f9"
+      },
+      "passed": true
+    }
+  ],
+  "command": "uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260908/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260908 --tenant-id e2e-a-0a554030f9",
+  "context": {
+    "capability_id": "pluggable_strategy_pattern",
+    "command": "uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260908/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260908 --tenant-id e2e-a-0a554030f9",
+    "eval_gate_binding": {
+      "code_revision": "542f5aa2a222d5d61da5ac7d86e79552bbb35415ba52a890f89525caa04b5c77",
+      "config_fingerprint": "65829669647f8d116f6f0099be626808c513f7b90ff19331bfae59f4db9c08ba",
+      "corpus_fingerprint": "789c633c689ec44b498f0bda3fb1bba0a011316c09b34a3e276a95ea60c0eb3e",
+      "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+      "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+      "tenant_id": "e2e-a-0a554030f9"
+    },
+    "tenant_id": "e2e-a-0a554030f9"
+  },
+  "execution_returncode": 0,
+  "notes": {
+    "custom_strategy_implementations": true,
+    "external_network": false,
+    "model_inference": false,
+    "production_auth_or_rls_proof": false,
+    "storage": false
+  },
+  "result": "pass",
+  "testcase": "id161_pluggable_strategy_acceptance::valid_input",
+  "version": "feature-acceptance/v1"
+}

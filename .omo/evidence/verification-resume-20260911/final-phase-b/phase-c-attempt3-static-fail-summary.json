@@ -1,0 +1,69 @@
+{
+  "artifacts": {
+    "feature-matrix-check-final.log": {
+      "sha256": "b545a1d464effd426c21f4409e266a1b852841bac8d73866f3699867ae8690c3",
+      "size": 56
+    },
+    "frontend-npm-build-final.log": {
+      "sha256": "8eb005589125fbfe207d0007f499f864443f6c65e940ed38a3644b96537db27e",
+      "size": 2663
+    },
+    "frontend-npm-lint-final.log": {
+      "sha256": "0d4695f4da2780a75fa8d28ae5fabe88093b7de3774417c514e2ecd90774e01f",
+      "size": 35
+    },
+    "frontend-npm-test-final.log": {
+      "sha256": "04a73561dbd393749e7903f3af832ddd5c5e1a3b1b051a581f1db3e3197036ba",
+      "size": 1581
+    },
+    "mypy-final.log": {
+      "sha256": "6267429d7b96edf4e76bbf4d006b395763418fb3dab9faded4ad98f737edf4e9",
+      "size": 3132
+    },
+    "phase-c-runner-summary.json": {
+      "sha256": "e8129b248ece0a56371cfba4db2b19f5d5ecc861ab85ce54effb99293a99b4b0",
+      "size": 1106
+    },
+    "ruff-check-final.log": {
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "size": 19
+    },
+    "ruff-format-final.log": {
+      "sha256": "943f95664120e80a29b66d6998a585a9c4dc7c96e8ec97955b85218a4279f29e",
+      "size": 28
+    },
+    "run_final_phase_b_verification.sh": {
+      "sha256": "336c1cfe914ac2da3e3d783c95e9544967646edeffd6d2d4d02ce1b275f7bc10",
+      "size": 23375
+    },
+    "run_phase_c_from_launcher.py": {
+      "sha256": "c7c80199680f805334ee23dadce9fa46f02d878647efa36e6e330762bd645ca2",
+      "size": 4848
+    },
+    "source-after-frontend-checks.json": {
+      "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+      "feature_records": 166,
+      "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+      "sha256": "62d9c81639088e23064b46a9d856e40fe9b5a1b18687bd7c82b2229bf5b6e8da",
+      "size": 264021,
+      "validation_states": {
+        "pending": 166
+      }
+    },
+    "source-before-frontend-checks.json": {
+      "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+      "feature_records": 166,
+      "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+      "sha256": "62d9c81639088e23064b46a9d856e40fe9b5a1b18687bd7c82b2229bf5b6e8da",
+      "size": 264021,
+      "validation_states": {
+        "pending": 166
+      }
+    }
+  },
+  "freeze_code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+  "freeze_schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+  "reason": "final runner stopped before all-safe/dashboard/wheel because mypy returned nonzero",
+  "stop_gate": "mypy-final.log",
+  "verdict": "FAIL"
+}

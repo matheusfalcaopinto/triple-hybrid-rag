@@ -1,0 +1,36 @@
+{
+  "artifacts": {
+    "feature-matrix-check-final.log": {
+      "sha256": "caa83a6c58dc03c56f63ee1c34a0bea0e76dacb90ff39e2fbbf296b978344f01",
+      "size": 67
+    },
+    "phase-c-runner-summary.json": {
+      "sha256": "9508092f439965bd761f006bc82eeaabc5ac8239e95c1d85291a38eeaf6258b8",
+      "size": 1106
+    },
+    "run_final_phase_b_verification.sh": {
+      "sha256": "cfa50f942e55c74be11b4a290160c59307fda4270331b28165d776bba2e12e46",
+      "size": 23477
+    },
+    "run_phase_c_from_launcher.py": {
+      "sha256": "c7c80199680f805334ee23dadce9fa46f02d878647efa36e6e330762bd645ca2",
+      "size": 4848
+    },
+    "source-before-frontend-checks.json": {
+      "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+      "feature_records": 166,
+      "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+      "sha256": "62d9c81639088e23064b46a9d856e40fe9b5a1b18687bd7c82b2229bf5b6e8da",
+      "size": 264021,
+      "validation_states": {
+        "pending": 166
+      }
+    }
+  },
+  "freeze_code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+  "freeze_schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+  "note": "all-safe-final.log remains the preserved pre-fix attempt5 failure; no post-fix all-safe rerun was reached in this attempt",
+  "reason": "fresh final runner attempt after 34-pass test-only fix stopped before all-safe because matrix --check reports stale",
+  "stop_gate": "feature-matrix-check-final.log",
+  "verdict": "FAIL"
+}

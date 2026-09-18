@@ -1,0 +1,3 @@
+REPRODUCED_COMMIT_ORDER_OVERTAKE
+effects=higher-seq-commits-first,lower-seq-delayed-commit
+committed_sequence_order=lower-seq-delayed-commit,higher-seq-commits-first

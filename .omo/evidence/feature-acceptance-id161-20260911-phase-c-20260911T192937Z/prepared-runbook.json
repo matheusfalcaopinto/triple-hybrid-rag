@@ -1,0 +1,39 @@
+{
+  "artifact_root": ".sisyphus/evidence/feature-acceptance-id161-20260911-phase-c-20260911T192937Z",
+  "capability_id": "pluggable_strategy_pattern",
+  "database_source": "THR_AGENT_DATABASE_URL literal extracted from backend_source_20260911_entry.py; assigned to DATABASE_URL and THR_ACCEPTANCE_DB_URL only in process env",
+  "do_not_execute_before": "explicit root NEWFREEZE",
+  "environment": {
+    "RAG_STRATEGY": "alpha",
+    "UV_CACHE_DIR": "/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache"
+  },
+  "feature_id": 161,
+  "fixture_json": "/mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+  "git_head": "42311ba3c9a9ab166ae12f0e9953d915043d1d75",
+  "planned_commands_template": {
+    "publish": "RAG_STRATEGY=alpha DATABASE_URL=<launcher THR_AGENT_DATABASE_URL> UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync thr eval --acceptance-manifest .sisyphus/evidence/<fresh>/manifest.json --artifact-root .sisyphus/evidence/<fresh> --tenant resume-a-resume-51d768ac8845 --persist-acceptance --json --output .sisyphus/evidence/<fresh>/publish-result.json",
+    "runner": "RAG_STRATEGY=alpha DATABASE_URL=<launcher THR_AGENT_DATABASE_URL> THR_ACCEPTANCE_DB_URL=<same> UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/<fresh>/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/<fresh> --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+    "validate": "RAG_STRATEGY=alpha DATABASE_URL=<launcher THR_AGENT_DATABASE_URL> UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync thr eval --acceptance-manifest .sisyphus/evidence/<fresh>/manifest.json --artifact-root .sisyphus/evidence/<fresh> --tenant resume-a-resume-51d768ac8845 --json --output .sisyphus/evidence/<fresh>/import-validation.json"
+  },
+  "planned_steps_after_NEWFREEZE": [
+    "load synthetic PG55439 runtime URL from launcher AST without printing it",
+    "run copied public-contract runner to produce manifest.draft.json and artifacts",
+    "copy manifest.draft.json to manifest.json for formal import path if runner still emits draft filename",
+    "validate via docs/FEATURE_ACCEPTANCE.md thr eval --acceptance-manifest --artifact-root --tenant --json --output",
+    "publish via same command plus --persist-acceptance and DATABASE_URL runtime synthetic55439",
+    "read back tenant A and tenant B gate state and run tamper-negative validation against a copied/tampered artifact",
+    "record config/model/corpus/schema/code hashes and state that full166 is not complete"
+  ],
+  "runner_copy": ".sisyphus/evidence/feature-acceptance-id161-20260911-phase-c-20260911T192937Z/run_id161_strategy_acceptance.py",
+  "safe_executor_script": ".sisyphus/evidence/feature-acceptance-id161-20260911-phase-c-20260911T192937Z/run_after_newfreeze.py",
+  "secret_handling": "runtime database URL is loaded inside Python and passed via subprocess env; not written to evidence or stdout by the prepared script",
+  "source_hashes": {
+    ".sisyphus/evidence/feature-acceptance-id161-20260911-phase-c-20260911T192937Z/run_id161_strategy_acceptance.py": "39c50088bdfeb0f24d261a9fa3ebecbf8386b23e409184be8c24af02c0cb3493",
+    "docs/FEATURE_ACCEPTANCE.md": "151668aaedb0f06976b15465f792adeaa48398c60ee0e2724c36eb7c35435185",
+    "src/triple_hybrid_rag/cli_evaluation.py": "ca49ad274a3ec18a691c8081ff01bbfd551b88ac34d020e16eee788df623d709",
+    "src/triple_hybrid_rag/evaluation/feature_acceptance_import.py": "832a054f97c016005fe10cc161a1f38e8d964841f6f91c4490ebd6bfc4322c47",
+    "src/triple_hybrid_rag/evaluation/gate_binding.py": "9ed59b46501e55c201b2935ecef78028241dc999ed8db80a7bca2df3ee52d4fc",
+    "src/triple_hybrid_rag/retrieval/strategies.py": "e8489d44c9e6dbef437d3d92058534d78c57e6aa4d2dc8876c6b0b10eebd8343"
+  },
+  "status": "prepared_hold_pending_root_NEWFREEZE_safe_executor_ready"
+}

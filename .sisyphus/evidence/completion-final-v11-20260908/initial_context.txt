@@ -1,0 +1,160 @@
+--- pyproject.toml ---
+1: [project]
+2: name = "triple-hybrid-rag"
+3: version = "1.0.0"
+4: description = "Triple-Hybrid RAG System: Lexical + Semantic + Graph retrieval with multimodal embeddings"
+5: readme = "README.md"
+6: license = {text = "MIT"}
+7: requires-python = ">=3.12"
+8: authors = [
+9:     {name = "Triple-Hybrid-RAG Team"}
+10: ]
+11: keywords = [
+12:     "rag",
+13:     "retrieval-augmented-generation",
+14:     "vector-search",
+15:     "knowledge-graph",
+16:     "multimodal",
+17:     "embeddings",
+18:     "puppygraph",
+19:     "postgresql",
+20:     "pgvector",
+21: ]
+22: classifiers = [
+23:     "Development Status :: 4 - Beta",
+24:     "Intended Audience :: Developers",
+25:     "License :: OSI Approved :: MIT License",
+26:     "Programming Language :: Python :: 3",
+27:     "Programming Language :: Python :: 3.12",
+28:     "Topic :: Scientific/Engineering :: Artificial Intelligence",
+29: ]
+30: 
+31: dependencies = [
+32:     # Configuration
+33:     "pydantic>=2.0.0",
+34:     "pydantic-settings>=2.12.0",
+35:     "python-dotenv>=1.1.0",
+36:     # Database
+37:     "psycopg[binary]>=3.1.0",
+38:     "asyncpg>=0.29.0",
+39:     # HTTP/API
+40:     "httpx>=0.27.0",
+41:     "aiohttp>=3.9.0",
+42:     "openai>=1.40.0",
+43:     "tenacity>=9.0.0",
+44:     # Vector operations
+45:     "numpy>=1.26.0",
+46:     # Document loading
+47:     "PyMuPDF>=1.24.0",
+48:     "pypdf>=4.0.0",
+49:     "python-docx>=1.1.0",
+50:     "openpyxl>=3.1.0",
+51:     "Pillow>=10.0.0",
+52:     # Graph (PuppyGraph Bolt/Cypher)
+53:     "neo4j>=5.20.0",
+54:     # Observability (optional)
+55:     "prometheus-client>=0.20.0",
+56:     # Rich TUI
+57:     "rich>=13.0.0",
+58:     "uvicorn>=0.40.0",
+59:     "fastapi>=0.128.0",
+60:     "python-multipart>=0.0.21",
+61:     "tiktoken>=0.13.0",
+62:     "jinja2",
+63:     "cryptography>=48.0.0",
+64:     # Authentication
+65:     "bcrypt>=4.0.0",
+66:     "PyJWT>=2.0.0",
+67: ]
+68: 
+69: [project.optional-dependencies]
+70: # Local ML models for reranking
+71: ml = [
+72:     "sentence-transformers>=2.5.0",
+73:     "sentencepiece>=0.2.0",
+74:     "torch>=2.2.0",
+75:     "transformers>=4.40.0",
+76: ]
+77: 
+78: # OCR support (Tesseract fallback)
+79: ocr = [
+80:     "pytesseract>=0.3.10",
+81: ]
+82: 
+83: # Named integrations are optional and loaded only after explicit configuration.
+84: agents = ["langgraph", "langgraph-checkpoint-postgres", "temporalio", "triple-hybrid-rag[structured]"]
+85: memory = ["graphiti-core", "mem0ai", "zep-cloud"]
+86: observability = ["opentelemetry-sdk", "langfuse"]
+87: graph = ["networkx", "pyTigerGraph"]
+88: web = ["playwright", "readability-lxml", "trafilatura", "websockets", "feedparser"]
+89: analytics = ["scipy>=1.15"]
+90: supabase = ["supabase"]
+91: mcp = ["mcp>=1.26,<2"]
+92: structured = ["jsonschema>=4.26,<5"]
+93: 
+94: # Full installation (all features)
+95: full = [
+96:     "triple-hybrid-rag[ml,ocr,agents,memory,observability,graph,web,analytics,supabase,mcp,structured]",
+97: ]
+98: 
+99: [dependency-groups]
+100: dev = [
+101:     "pytest>=8.0.0",
+102:     "pytest-asyncio==1.3.0",
+103:     "pytest-cov>=4.0.0",
+104:     "ruff>=0.6.0",
+105:     "mypy>=1.11.0",
+106: ]
+107: 
+108: [project.scripts]
+109: thr = "triple_hybrid_rag.cli:main"
+110: thr-dashboard = "triple_hybrid_rag.dev:main"
+111: thr-mcp = "triple_hybrid_rag.mcp_server:main"
+112: 
+113: [build-system]
+114: requires = ["hatchling"]
+115: build-backend = "hatchling.build"
+116: 
+117: [tool.hatch.build.targets.wheel]
+118: packages = ["src/triple_hybrid_rag"]
+119: 
+120: [tool.hatch.build.targets.wheel.force-include]
+121: "skills/triple-hybrid-rag/SKILL.md" = "triple_hybrid_rag/skills/triple-hybrid-rag/SKILL.md"
+122: "database" = "triple_hybrid_rag/database"
+123: "dashboard/__init__.py" = "dashboard/__init__.py"
+124: "dashboard/backend/__init__.py" = "dashboard/backend/__init__.py"
+125: "dashboard/backend/main.py" = "dashboard/backend/main.py"
+126: "dashboard/backend/_bootstrap.py" = "dashboard/backend/_bootstrap.py"
+127: "dashboard/backend/auth_middleware.py" = "dashboard/backend/auth_middleware.py"
+128: "dashboard/backend/budget_runtime.py" = "dashboard/backend/budget_runtime.py"
+129: "dashboard/backend/dual_platform_runtime.py" = "dashboard/backend/dual_platform_runtime.py"
+130: "dashboard/backend/docker_runtime_api.py" = "dashboard/backend/docker_runtime_api.py"
+131: "dashboard/backend/operational_status.py" = "dashboard/backend/operational_status.py"
+132: "dashboard/backend/provider_runtime.py" = "dashboard/backend/provider_runtime.py"
+133: "dashboard/backend/workflow_controls_runtime.py" = "dashboard/backend/workflow_controls_runtime.py"
+134: "dashboard/backend/session_store.py" = "dashboard/backend/session_store.py"
+135: "dashboard/backend/adversarial_runtime.py" = "dashboard/backend/adversarial_runtime.py"
+136: "dashboard/backend/chat_runtime.py" = "dashboard/backend/chat_runtime.py"
+137: "dashboard/backend/fact_review_runtime.py" = "dashboard/backend/fact_review_runtime.py"
+138: "dashboard/backend/graph_operations_runtime.py" = "dashboard/backend/graph_operations_runtime.py"
+139: "dashboard/backend/graph_runtime.py" = "dashboard/backend/graph_runtime.py"
+140: "dashboard/backend/orchestration_runtime.py" = "dashboard/backend/orchestration_runtime.py"
+141: "dashboard/backend/workforce_multimodal.py" = "dashboard/backend/workforce_multimodal.py"
+142: "dashboard/backend/workforce_runtime.py" = "dashboard/backend/workforce_runtime.py"
+143: "dashboard/backend/workforce_visual_provider.py" = "dashboard/backend/workforce_visual_provider.py"
+144: "dashboard/htmx/__init__.py" = "dashboard/htmx/__init__.py"
+145: "dashboard/htmx/routes.py" = "dashboard/htmx/routes.py"
+146: "dashboard/htmx/templates" = "dashboard/htmx/templates"
+147: "dashboard/frontend/dist" = "dashboard/frontend/dist"
+148: 
+149: [tool.pytest.ini_options]
+--- scripts/run_test_group.py ---
+13: DASHBOARD_TESTS_ROOT = REPO_ROOT / "dashboard" / "backend" / "tests"
+19:     "dashboard": "contract or integration",
+20:     "all-safe": "not (security or slow or requires_docker or requires_api_key or requires_gpu or requires_browser)",
+28:     "dashboard": (DASHBOARD_TESTS_ROOT,),
+29:     "all-safe": (TESTS_ROOT,),
+55:         command.append("--block-network")
+61:     _ = parser.add_argument(
+67:     _ = parser.add_argument(
+68:         "--block-network",

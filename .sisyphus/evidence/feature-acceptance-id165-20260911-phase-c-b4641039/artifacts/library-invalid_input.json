@@ -1,0 +1,118 @@
+{
+  "checks": [
+    {
+      "name": "malformed_command_generates_error_response",
+      "pass": true
+    },
+    {
+      "name": "malformed_command_did_not_call_handler",
+      "pass": true
+    },
+    {
+      "name": "duplicate_payload_gets_distinct_files",
+      "pass": true
+    },
+    {
+      "name": "generated_filenames_do_not_accept_request_path",
+      "pass": true
+    },
+    {
+      "name": "unsupported_action_response_is_durable_receipt",
+      "pass": true
+    },
+    {
+      "name": "unknown_safe_ack_rejected",
+      "pass": true
+    },
+    {
+      "name": "unsafe_ack_ids_rejected",
+      "pass": true
+    },
+    {
+      "name": "unsafe_response_filename_not_receipted",
+      "pass": true
+    }
+  ],
+  "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/run_ipc_acceptance.py --case invalid_input --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/artifacts/library-invalid_input.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/binding.draft.json",
+  "context": {
+    "capability_id": "file_based_ipc_for_workers",
+    "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/run_ipc_acceptance.py --case invalid_input --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/artifacts/library-invalid_input.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/binding.draft.json",
+    "eval_gate_binding": {
+      "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+      "config_fingerprint": "6e5e98d4742aafab4c00ad972bfbfbd9e748f7b70c05802718926c4d69f9f265",
+      "corpus_fingerprint": "104522a2540f0c28793ee84084564d60fe1fb19fffb274ace81aa9435c042ff8",
+      "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+      "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+      "tenant_id": "resume-a-resume-51d768ac8845"
+    },
+    "publication_status": "draft_not_published_pending_root_freeze"
+  },
+  "execution_returncode": 0,
+  "observations": {
+    "duplicate_command_files": [
+      "cmd_4c4ce9fc1ddb44519b53bbd4977fc723.json",
+      "cmd_5237c3e696534da68e4ce7709986e83c.json"
+    ],
+    "malformed_response": {
+      "error": "invalid_command_json",
+      "message": "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+      "outcome": "failed",
+      "request_id": "cmd_malformed",
+      "status": "error"
+    },
+    "public_path_surface": "send_command generates UUID filenames; caller request_id is payload only and is not used as a filesystem path",
+    "traversal_like_request_id": "../../escape/dup",
+    "unknown_ack_error": "FileNotFoundError",
+    "unsafe_ack_errors": [
+      "ValueError",
+      "ValueError",
+      "ValueError",
+      "ValueError"
+    ],
+    "unsafe_receipts": [],
+    "unsupported_child_log": {
+      "events": [
+        {
+          "event": "handler_set_stop_event_before_return",
+          "monotonic_ns": 20330435377440,
+          "request_id": "unsupported",
+          "seen_count": 1
+        }
+      ],
+      "expected_count": 1,
+      "max_runtime": 0.0,
+      "remaining_command_files_after_run_loop_return": [],
+      "response_files_after_run_loop_return": [
+        "resp_c31c5a43dd9e469db83583c137e2621c.json"
+      ],
+      "response_payloads_after_run_loop_return": [
+        {
+          "error": "unsupported_action",
+          "request_id": "unsupported",
+          "status": "error",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        }
+      ],
+      "run_loop_returned": true,
+      "seen": [
+        {
+          "action": "unknown",
+          "request_id": "unsupported",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        }
+      ],
+      "stop_event_is_set_after_return": true,
+      "tmp_files_after_run_loop_return": [],
+      "used_public_run_loop": true
+    },
+    "unsupported_response": {
+      "error": "unsupported_action",
+      "request_id": "unsupported",
+      "status": "error",
+      "tenant_id": "resume-a-resume-51d768ac8845"
+    }
+  },
+  "result": "pass",
+  "testcase": "id165::invalid_input",
+  "version": "feature-acceptance/v1"
+}

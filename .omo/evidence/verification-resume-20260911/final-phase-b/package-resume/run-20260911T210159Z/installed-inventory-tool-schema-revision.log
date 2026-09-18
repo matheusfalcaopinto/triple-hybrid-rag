@@ -1,0 +1,3 @@
+Traceback (most recent call last):
+  File "<stdin>", line 88, in <module>
+AssertionError: ('6', ['dashboard/backend/main.py', 'dashboard/frontend/src/components/QueryInterface.tsx', 'dashboard/frontend/src/components/RagStudio.tsx', 'dashboard/frontend/src/hooks/useApi.ts', 'src/triple_hybrid_rag/cli.py', 'src/triple_hybrid_rag/retrieval/adaptive_fusion.py'], ['.sisyphus/evidence/task-7.1-adaptive-fusion.txt', 'dashboard/backend/main.py', 'dashboard/frontend/src/components/QueryInterface.tsx', 'dashboard/frontend/src/components/RagStudio.tsx', 'dashboard/frontend/src/hooks/useApi.ts', 'src/triple_hybrid_rag/cli.py', 'src/triple_hybrid_rag/retrieval/adaptive_fusion.py'])

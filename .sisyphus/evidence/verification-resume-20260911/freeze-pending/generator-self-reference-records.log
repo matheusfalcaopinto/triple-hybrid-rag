@@ -1,0 +1,24 @@
+json_path /mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag/resources/feature_implementation_matrix.json
+markdown_path /mnt/nvme1tb/repos/triple-hybrid-rag/docs/FEATURE_IMPLEMENTATION_MATRIX.md
+current_top_level_keys ['code_revision', 'declared_interface_coverage', 'generated_at', 'legacy_lifecycle_distribution', 'missing_interface_records', 'records', 'schema_revision', 'summary']
+generated_inventory_top_level_keys ['declared_interface_coverage', 'generated_at', 'legacy_lifecycle_distribution', 'missing_interface_records', 'records', 'summary']
+current_has_code_revision True
+generated_inventory_has_code_revision False
+current_has_schema_revision True
+generated_inventory_has_schema_revision False
+record_count_current 166
+record_count_generated 166
+generated_record_code_revision_count 0
+generated_record_schema_revision_count 0
+markdown_contains_code_revision_line False
+code_revision dd10488baa9adeee5df4f56c87e9000d548028d717f158c86427954000cbc1c2
+schema_revision abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34
+feature_json_exists True
+feature_json_under_runtime_root True
+feature_json_size 1960598
+source_line 13: from triple_hybrid_rag.evaluation.gate_binding import code_revision, schema_revision
+source_line 24: def _inventory(records: list[dict[str, Any]], generated_at: str) -> dict[str, Any]:
+source_line 94:                 f"Code revision after generating the packaged inventory: `{code_revision()}`",
+source_line 95:                 f"Schema revision: `{schema_revision()}`",
+source_line 209:     JSON_PATH.write_text(json.dumps(inventory, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+source_line 211:     MARKDOWN_PATH.write_text(_markdown(inventory), encoding="utf-8")

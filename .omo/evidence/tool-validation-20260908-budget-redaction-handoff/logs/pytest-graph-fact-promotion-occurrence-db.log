@@ -1,0 +1,65 @@
+......F............ssss                                                  [100%]
+=================================== FAILURES ===================================
+_____ test_repeated_occurrences_do_not_count_as_independent_corroboration ______
+
+    @pytest.mark.asyncio
+    async def test_repeated_occurrences_do_not_count_as_independent_corroboration() -> None:
+        store = InMemoryGraphFactStore()
+        service = GraphFactPromotionService(store=store)
+        first = await service.submit_candidate(
+            _candidate(
+                "chunk-1",
+                [_evidence("ev-1", "doc-1", "chunk-1", occurrence_id="occurrence-1")],
+                occurrence_id="occurrence-1",
+            )
+        )
+        await service.submit_candidate(
+            _candidate(
+                "chunk-1-repeat",
+                [_evidence("ev-2", "doc-1", "chunk-1", occurrence_id="occurrence-2")],
+                occurrence_id="occurrence-2",
+            )
+        )
+    
+>       result = await service.promote_candidate(first.fact_id)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_graph_fact_promotion.py:393: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/triple_hybrid_rag/graph/fact_promotion.py:529: in promote_candidate
+    provenance = _canonical_provenance(candidate, evidence_links)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/triple_hybrid_rag/graph/fact_promotion.py:830: in _canonical_provenance
+    primary, occurrence_id = _canonical_primary_evidence(candidate, evidence_links)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+candidate = CandidateFactRecord(fact_id='d3b28430-14f4-5883-8d49-43197393740e', tenant_id='tenant-a', document_id='doc-1', chunk_i...moted_relation_id=None, review_required=False, created_at=datetime.datetime(2026, 9, 8, 7, 15, 3, 633732), metadata={})
+evidence_links = [EvidenceLink(evidence_id='ev-1', tenant_id='tenant-a', owner_type=<ArtifactKind.RELATION: 'relation'>, owner_id='cand...='occurrence-2', created_at=datetime.datetime(2026, 4, 29, 12, 0), metadata={'quote': 'Acme supports Project Atlas.'})]
+
+    def _canonical_primary_evidence(
+        candidate: CandidateFactRecord, evidence_links: list[EvidenceLink]
+    ) -> tuple[EvidenceLink, str]:
+        matching_evidence = [
+            evidence
+            for evidence in evidence_links
+            if evidence.tenant_id == candidate.tenant_id
+            and evidence.document_id == candidate.document_id
+            and evidence.chunk_id == candidate.chunk_id
+        ]
+        matching_occurrence_ids = {
+            evidence.occurrence_id for evidence in matching_evidence if evidence.occurrence_id
+        }
+        if candidate.occurrence_id:
+            if candidate.occurrence_id not in matching_occurrence_ids:
+                if matching_occurrence_ids:
+                    raise ValueError("candidate occurrence_id conflicts with matching evidence")
+                raise ValueError("candidate occurrence_id has no matching evidence")
+            if matching_occurrence_ids != {candidate.occurrence_id}:
+>               raise ValueError("candidate occurrence_id conflicts with matching evidence")
+E               ValueError: candidate occurrence_id conflicts with matching evidence
+
+src/triple_hybrid_rag/graph/fact_promotion.py:865: ValueError
+=========================== short test summary info ============================
+FAILED tests/test_graph_fact_promotion.py::test_repeated_occurrences_do_not_count_as_independent_corroboration
+1 failed, 18 passed, 4 skipped in 0.66s

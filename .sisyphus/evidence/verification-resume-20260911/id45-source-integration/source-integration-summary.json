@@ -1,0 +1,73 @@
+{
+  "all_safe_failures": [
+    "tests/test_cli_graph.py::test_graph_queue_status_reads_tenant_scoped_audit_events_after_restart",
+    "tests/test_cli_graph.py::test_graph_queue_status_coalesces_latest_operation_transition",
+    "tests/test_cli_graph.py::test_graph_queue_status_missing_audit_schema_is_explicit_error",
+    "8 tests in tests/test_obsidian_graph.py failing on unexpected SELECT set_config(app.tenant_id, $1, true) in FakeGraphConn.execute",
+    "tests/test_unified_ingestion_service.py::test_entity_extraction_rehydrates_stored_chunks_and_repairs_idempotently returns status failed instead of completed"
+  ],
+  "announced_freeze": {
+    "code_revision": "47efddd1d72fd633b2ca2fcfe930baa2b2f46b3900fb0a48473228ec27affad4",
+    "schema_revision": "c47297797f9a968f8bee523ed5ea0dd8a9706cebbef3e25bac334d5875c3f647"
+  },
+  "checks": {
+    "all_safe_group": {
+      "failure_extract": "all-safe-failure-extract.log",
+      "failure_extract_sha256": "301714bcf1d80d486ab4928ffe9c248c8d2fa3f6794333e31359e85afaddba6d",
+      "log": "all-safe.log",
+      "result": "FAIL",
+      "sha256": "032d9c5fdfab10c8dc473ccbc6516a0b121ef4f48f1cebd0d646388fc3b880f5"
+    },
+    "dashboard_backend_group": {
+      "log": "dashboard.log",
+      "result": "PASS",
+      "sha256": "5878789f62952685154bde5232bb025319b0759092d6febdc9c78744769d999d"
+    },
+    "format_excluding_broken_fixture": {
+      "log": "ruff-format-excluding-broken-fixture.log",
+      "result": "PASS",
+      "sha256": "144df94af54c83ffbce27842d275a7a5eba712d4686c550d42aa669094a2f838"
+    },
+    "matrix_check": {
+      "log": "feature-matrix-check.log",
+      "result": "FAIL",
+      "sha256": "caa83a6c58dc03c56f63ee1c34a0bea0e76dacb90ff39e2fbbf296b978344f01",
+      "tail": "Feature inventory is stale; run scripts/generate_feature_matrix.py\n"
+    },
+    "mypy_all_tests_file_list": {
+      "log": "mypy-file-list.log",
+      "result": "FAIL_command_scope_preexisting_test_typing_noise",
+      "sha256": "98d694a1b426c115f6236d0ba5d46c8795577000e5ae6642ef10bd8fcc9eaaf7"
+    },
+    "mypy_source_backend": {
+      "log": "mypy-source-backend.log",
+      "result": "PASS",
+      "sha256": "bb71116415f28a22d607d2e0ecef78c9580e09d37617f23f21bc6fb9be7c49e2"
+    },
+    "ruff_excluding_broken_fixture": {
+      "log": "ruff-check-excluding-broken-fixture.log",
+      "result": "PASS",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    "ruff_raw": {
+      "log": "ruff-check.log",
+      "result": "FAIL_known_intentional_fixture",
+      "sha256": "37b194524bca106f90d4de5fb2f9c91ad3ae411d052d0ba140fdebca692b0aa8"
+    }
+  },
+  "freeze_purity": "BROKEN: code_revision changed between before and after observations; schema unchanged.",
+  "generated_at_utc": "2026-09-11T21:34:26Z",
+  "notes": [
+    "No source/package edits were made by verifier; evidence/doc lane only.",
+    "all-safe-status.txt has rc capture bug from the shell wrapper; authoritative result is all-safe.log and suite-status.txt."
+  ],
+  "observed_after": {
+    "code_revision": "235316f6c15e34c657dd6a7c14b0ee33109feff8969013bd8eb2e8b3274ddbca",
+    "schema_revision": "c47297797f9a968f8bee523ed5ea0dd8a9706cebbef3e25bac334d5875c3f647"
+  },
+  "observed_before": {
+    "code_revision": "47efddd1d72fd633b2ca2fcfe930baa2b2f46b3900fb0a48473228ec27affad4",
+    "schema_revision": "c47297797f9a968f8bee523ed5ea0dd8a9706cebbef3e25bac334d5875c3f647"
+  },
+  "verdict": "FAIL"
+}

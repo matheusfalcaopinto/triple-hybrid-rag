@@ -1,0 +1,9 @@
+{
+  "error": "Passing graph-write eval publication requires actual runtime execution",
+  "error_type": "ValueError",
+  "module_files": {
+    "graph_write_runtime": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/evaluation/graph_write_runtime.py",
+    "harness": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/evaluation/harness.py"
+  },
+  "status": "rejected"
+}

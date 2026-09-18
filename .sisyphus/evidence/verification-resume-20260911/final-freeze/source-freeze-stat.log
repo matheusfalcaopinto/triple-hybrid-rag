@@ -1,0 +1,12 @@
+observed_at_epoch 1789148513
+src/triple_hybrid_rag/capabilities.py	mtime=2026-09-11T14:38:59-0300	size=276523	sha256=4cd62d6d401b6e980e324dcdd7561cd6fd2fca1f3e14e0d22a0ce5083f8ab626
+src/triple_hybrid_rag/tool_validator.py	mtime=2026-09-11T14:35:39-0300	size=25851	sha256=10cfc917269d95762b6cd3e080b9dfbd238b08824c9154480be581a8e4691fed
+src/triple_hybrid_rag/infrastructure/ipc.py	mtime=2026-09-11T14:37:49-0300	size=19540	sha256=ff44b0f07067f0790d04878945758dd53bb5833b225966dbcf6d206caf96eab3
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json	mtime=2026-09-11T14:39:47-0300	size=1981110	sha256=d6b375fb1d4bb9412d4f053794231a56f4683e4877a19c865f8be4fda8aa64be
+docs/FEATURE_IMPLEMENTATION_MATRIX.md	mtime=2026-09-11T14:39:47-0300	size=17354	sha256=92f147635b1952b78664bf159099470d8176fa35b5dbf74eda2f7aa0851db501
+scripts/generate_feature_matrix.py	mtime=2026-09-11T14:08:07-0300	size=9871	sha256=1820c4faee2fa15d3163200f7493917b8807bae4800b26770f5c82afa8fc0a49
+tests/test_ipc.py	mtime=2026-09-11T14:33:00-0300	size=22480	sha256=0189970fc9eacfe058052a681f44e98b376eecb03fb7685914790a1802e2805d
+tests/test_packaged_feature_inventory.py	mtime=2026-09-11T14:36:16-0300	size=2526	sha256=ad91aca99917c8a7b58589b7de95f550ff6388f3c54f09c125c3860cabf224c1
+tests/test_tool_validator.py	mtime=2026-09-11T14:36:06-0300	size=8363	sha256=810e6d046212cbc2bd9ed0e265336938690c631f31f12e8e5bafe4241d72f3fe
+tests/test_capability_registry.py	mtime=2026-09-11T14:08:00-0300	size=59419	sha256=576e46e4fb70eed88d407c538a9afaca9e5e47d1ed373f89927167e43aef3b66
+dashboard/backend/tests/test_api_contracts.py	mtime=2026-09-11T14:27:25-0300	size=78521	sha256=ae10b5d266a616951056601084492637aafe22fadad42c1cafa6db51ad4e6fff

@@ -1,0 +1,586 @@
+I001 [*] Import block is un-sorted or un-formatted
+  --> dashboard/backend/provider_runtime.py:8:1
+   |
+ 6 |   """
+ 7 |
+ 8 | / from __future__ import annotations
+ 9 | |
+10 | | import json
+11 | | from collections.abc import Callable, Mapping, Sequence
+12 | | from datetime import UTC, datetime
+13 | | from typing import Any
+14 | |
+15 | | from fastapi import HTTPException
+16 | |
+17 | | from triple_hybrid_rag.config import RAGConfig
+18 | | from triple_hybrid_rag.providers import config_with_profile_overrides
+19 | | from triple_hybrid_rag.provider_secrets import ProviderSecretUnavailableError, decrypt_secret
+   | |_____________________________________________________________________________________________^
+20 |
+21 |   ProviderFactory = Callable[..., object]
+   |
+help: Organize imports
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> examples/basic_usage.py:11:1
+   |
+ 9 |   """
+10 |
+11 | / import asyncio
+12 | | from uuid import uuid4
+13 | |
+14 | | # Import from the library
+15 | | from triple_hybrid_rag import RAGConfig, get_settings
+16 | | from triple_hybrid_rag.core import (
+17 | |     HierarchicalChunker,
+18 | |     MultimodalEmbedder,
+19 | |     RRFFusion,
+20 | |     EntityRelationExtractor,
+21 | |     GraphEntityStore,
+22 | | )
+23 | | from triple_hybrid_rag.types import SearchResult, SearchChannel
+   | |_______________________________________________________________^
+   |
+help: Organize imports
+
+F401 [*] `triple_hybrid_rag.RAGConfig` imported but unused
+  --> examples/basic_usage.py:15:31
+   |
+14 | # Import from the library
+15 | from triple_hybrid_rag import RAGConfig, get_settings
+   |                               ^^^^^^^^^
+16 | from triple_hybrid_rag.core import (
+17 |     HierarchicalChunker,
+   |
+help: Remove unused import: `triple_hybrid_rag.RAGConfig`
+
+F401 [*] `triple_hybrid_rag.core.MultimodalEmbedder` imported but unused
+  --> examples/basic_usage.py:18:5
+   |
+16 | from triple_hybrid_rag.core import (
+17 |     HierarchicalChunker,
+18 |     MultimodalEmbedder,
+   |     ^^^^^^^^^^^^^^^^^^
+19 |     RRFFusion,
+20 |     EntityRelationExtractor,
+   |
+help: Remove unused import
+
+F401 [*] `triple_hybrid_rag.core.EntityRelationExtractor` imported but unused
+  --> examples/basic_usage.py:20:5
+   |
+18 |     MultimodalEmbedder,
+19 |     RRFFusion,
+20 |     EntityRelationExtractor,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+21 |     GraphEntityStore,
+22 | )
+   |
+help: Remove unused import
+
+F401 [*] `triple_hybrid_rag.core.GraphEntityStore` imported but unused
+  --> examples/basic_usage.py:21:5
+   |
+19 |     RRFFusion,
+20 |     EntityRelationExtractor,
+21 |     GraphEntityStore,
+   |     ^^^^^^^^^^^^^^^^
+22 | )
+23 | from triple_hybrid_rag.types import SearchResult, SearchChannel
+   |
+help: Remove unused import
+
+W293 [*] Blank line contains whitespace
+  --> examples/basic_usage.py:28:1
+   |
+26 | async def main():
+27 |     """Main example function."""
+28 |     
+   | ^^^^
+29 |     # ═══════════════════════════════════════════════════════════════════════════
+30 |     # 1. CONFIGURATION
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+  --> examples/basic_usage.py:32:1
+   |
+30 |     # 1. CONFIGURATION
+31 |     # ═══════════════════════════════════════════════════════════════════════════
+32 |     
+   | ^^^^
+33 |     # Get settings from environment variables / .env file
+34 |     config = get_settings()
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+  --> examples/basic_usage.py:35:1
+   |
+33 |     # Get settings from environment variables / .env file
+34 |     config = get_settings()
+35 |     
+   | ^^^^
+36 |     print("Triple-Hybrid-RAG Configuration")
+37 |     print("=" * 50)
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+  --> examples/basic_usage.py:51:1
+   |
+49 |     print(f"  Multimodal: {config.rag_multimodal_embedding_enabled}")
+50 |     print()
+51 |     
+   | ^^^^
+52 |     # ═══════════════════════════════════════════════════════════════════════════
+53 |     # 2. CHUNKING
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+  --> examples/basic_usage.py:55:1
+   |
+53 |     # 2. CHUNKING
+54 |     # ═══════════════════════════════════════════════════════════════════════════
+55 |     
+   | ^^^^
+56 |     # Sample document text
+57 |     sample_text = """
+   |
+help: Remove whitespace from blank line
+
+W293 Blank line contains whitespace
+  --> examples/basic_usage.py:59:1
+   |
+57 |     sample_text = """
+58 |     # Company Refund Policy
+59 |     
+   | ^^^^
+60 |     ## Section 1: General Guidelines
+   |
+help: Remove whitespace from blank line
+
+W293 Blank line contains whitespace
+  --> examples/basic_usage.py:61:1
+   |
+60 |     ## Section 1: General Guidelines
+61 |     
+   | ^^^^
+62 |     Our company provides a 30-day refund policy for all purchases. Customers may
+63 |     request a full refund within 30 days of purchase if the product is in its
+   |
+help: Remove whitespace from blank line
+
+W293 Blank line contains whitespace
+  --> examples/basic_usage.py:65:1
+   |
+63 |     request a full refund within 30 days of purchase if the product is in its
+64 |     original condition with all packaging materials.
+65 |     
+   | ^^^^
+66 |     For digital products, refunds are processed within 5-7 business days. Physical
+67 |     products require the item to be returned to our warehouse before the refund
+   |
+help: Remove whitespace from blank line
+
+W293 Blank line contains whitespace
+  --> examples/basic_usage.py:69:1
+   |
+67 |     products require the item to be returned to our warehouse before the refund
+68 |     is processed.
+69 |     
+   | ^^^^
+70 |     ## Section 2: Eligibility
+   |
+help: Remove whitespace from blank line
+
+W293 Blank line contains whitespace
+  --> examples/basic_usage.py:71:1
+   |
+70 |     ## Section 2: Eligibility
+71 |     
+   | ^^^^
+72 |     To be eligible for a refund, customers must:
+73 |     - Provide proof of purchase (receipt or order confirmation)
+   |
+help: Remove whitespace from blank line
+
+W293 Blank line contains whitespace
+  --> examples/basic_usage.py:76:1
+   |
+74 |     - Return the product in unused condition
+75 |     - Include all original accessories and packaging
+76 |     
+   | ^^^^
+77 |     Items purchased during sales or with promotional discounts may have different
+78 |     refund terms as specified at the time of purchase.
+   |
+help: Remove whitespace from blank line
+
+W293 Blank line contains whitespace
+  --> examples/basic_usage.py:79:1
+   |
+77 |     Items purchased during sales or with promotional discounts may have different
+78 |     refund terms as specified at the time of purchase.
+79 |     
+   | ^^^^
+80 |     ## Section 3: Contact Information
+   |
+help: Remove whitespace from blank line
+
+W293 Blank line contains whitespace
+  --> examples/basic_usage.py:81:1
+   |
+80 |     ## Section 3: Contact Information
+81 |     
+   | ^^^^
+82 |     For refund requests, contact our customer service team:
+83 |     - Email: support@company.com
+   |
+help: Remove whitespace from blank line
+
+W293 Blank line contains whitespace
+  --> examples/basic_usage.py:86:1
+   |
+84 |     - Phone: 1-800-COMPANY
+85 |     - Hours: Monday-Friday, 9 AM - 5 PM EST
+86 |     
+   | ^^^^
+87 |     John Smith is the Customer Service Manager and can be reached at
+88 |     john.smith@company.com for escalated issues.
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+  --> examples/basic_usage.py:90:1
+   |
+88 |     john.smith@company.com for escalated issues.
+89 |     """
+90 |     
+   | ^^^^
+91 |     # Initialize chunker
+92 |     chunker = HierarchicalChunker(config)
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+  --> examples/basic_usage.py:93:1
+   |
+91 |     # Initialize chunker
+92 |     chunker = HierarchicalChunker(config)
+93 |     
+   | ^^^^
+94 |     # Create document ID
+95 |     document_id = uuid4()
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+  --> examples/basic_usage.py:97:1
+   |
+95 |     document_id = uuid4()
+96 |     tenant_id = "example-tenant"
+97 |     
+   | ^^^^
+98 |     # Split into hierarchical chunks
+99 |     parent_chunks, child_chunks = chunker.split_document(
+   |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> examples/basic_usage.py:104:1
+    |
+102 |         tenant_id=tenant_id,
+103 |     )
+104 |     
+    | ^^^^
+105 |     print("Chunking Results")
+106 |     print("=" * 50)
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> examples/basic_usage.py:111:1
+    |
+109 |     print(f"Child Chunks: {len(child_chunks)}")
+110 |     print()
+111 |     
+    | ^^^^
+112 |     for i, parent in enumerate(parent_chunks):
+113 |         print(f"Parent {i+1}: {parent.token_count} tokens, {len(parent.children)} children")
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> examples/basic_usage.py:116:1
+    |
+114 |         if parent.section_heading:
+115 |             print(f"  Section: {parent.section_heading}")
+116 |     
+    | ^^^^
+117 |     print()
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> examples/basic_usage.py:118:1
+    |
+117 |     print()
+118 |     
+    | ^^^^
+119 |     # ═══════════════════════════════════════════════════════════════════════════
+120 |     # 3. EMBEDDING (simulated - requires embedding server)
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> examples/basic_usage.py:122:1
+    |
+120 |     # 3. EMBEDDING (simulated - requires embedding server)
+121 |     # ═══════════════════════════════════════════════════════════════════════════
+122 |     
+    | ^^^^
+123 |     print("Embedding (simulated)")
+124 |     print("=" * 50)
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> examples/basic_usage.py:145:1
+    |
+143 |     print("  await store.store(result, child_chunks, tenant_id, document_id)")
+144 |     print()
+145 |     
+    | ^^^^
+146 |     # ═══════════════════════════════════════════════════════════════════════════
+147 |     # 4. RETRIEVAL FUSION (demonstration)
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> examples/basic_usage.py:149:1
+    |
+147 |     # 4. RETRIEVAL FUSION (demonstration)
+148 |     # ═══════════════════════════════════════════════════════════════════════════
+149 |     
+    | ^^^^
+150 |     print("RRF Fusion Demonstration")
+151 |     print("=" * 50)
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> examples/basic_usage.py:152:1
+    |
+150 |     print("RRF Fusion Demonstration")
+151 |     print("=" * 50)
+152 |     
+    | ^^^^
+153 |     # Create sample search results (in real usage, these come from database)
+154 |     lexical_results = [
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> examples/basic_usage.py:172:1
+    |
+170 |         ),
+171 |     ]
+172 |     
+    | ^^^^
+173 |     semantic_results = [
+174 |         SearchResult(
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> examples/basic_usage.py:191:1
+    |
+189 |         ),
+190 |     ]
+191 |     
+    | ^^^^
+192 |     # Graph results (simulated - would come from PuppyGraph)
+193 |     graph_results = []
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> examples/basic_usage.py:194:1
+    |
+192 |     # Graph results (simulated - would come from PuppyGraph)
+193 |     graph_results = []
+194 |     
+    | ^^^^
+195 |     # Initialize fusion
+196 |     fusion = RRFFusion(config)
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> examples/basic_usage.py:197:1
+    |
+195 |     # Initialize fusion
+196 |     fusion = RRFFusion(config)
+197 |     
+    | ^^^^
+198 |     # Fuse results
+199 |     fused_results = fusion.fuse(
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> examples/basic_usage.py:205:1
+    |
+203 |         top_k=5,
+204 |     )
+205 |     
+    | ^^^^
+206 |     print(f"Input: {len(lexical_results)} lexical + {len(semantic_results)} semantic + {len(graph_results)} graph")
+207 |     print(f"Output: {len(fused_results)} fused results")
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> examples/basic_usage.py:209:1
+    |
+207 |     print(f"Output: {len(fused_results)} fused results")
+208 |     print()
+209 |     
+    | ^^^^
+210 |     for i, result in enumerate(fused_results):
+211 |         print(f"Result {i+1}:")
+    |
+help: Remove whitespace from blank line
+
+W293 [*] Blank line contains whitespace
+   --> examples/basic_usage.py:217:1
+    |
+215 |         print(f"  Text: {result.text[:80]}...")
+216 |         print()
+217 |     
+    | ^^^^
+218 |     print("=" * 50)
+219 |     print("Example complete!")
+    |
+help: Remove whitespace from blank line
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> hf_papers_research/filter_ultimate_rag.py:1:1
+  |
+1 | / from __future__ import annotations
+2 | |
+3 | | import json
+4 | | import re
+5 | | from pathlib import Path
+  | |________________________^
+  |
+help: Organize imports
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> hf_papers_research/group_and_matrix_ultimate_rag.py:1:1
+  |
+1 | / from __future__ import annotations
+2 | |
+3 | | import csv
+4 | | import json
+5 | | import re
+6 | | from pathlib import Path
+  | |________________________^
+  |
+help: Organize imports
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> hf_papers_research/ingest_additional_arxiv.py:1:1
+  |
+1 | / from __future__ import annotations
+2 | |
+3 | | import json
+4 | | import re
+5 | | import sys
+6 | | import xml.etree.ElementTree as ET
+7 | | from pathlib import Path
+8 | |
+9 | | import scrape_hf_papers as base
+  | |_______________________________^
+  |
+help: Organize imports
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> hf_papers_research/scrape_hf_papers.py:1:1
+   |
+ 1 | / from __future__ import annotations
+ 2 | |
+ 3 | | import json
+ 4 | | import random
+ 5 | | import re
+ 6 | | import sys
+ 7 | | import time
+ 8 | | from dataclasses import asdict, dataclass, field
+ 9 | | from pathlib import Path
+10 | | from typing import Any
+11 | | from urllib.parse import quote_plus
+12 | |
+13 | | import requests
+   | |_______________^
+   |
+help: Organize imports
+
+F401 [*] `urllib.parse.quote_plus` imported but unused
+  --> hf_papers_research/scrape_hf_papers.py:11:26
+   |
+ 9 | from pathlib import Path
+10 | from typing import Any
+11 | from urllib.parse import quote_plus
+   |                          ^^^^^^^^^^
+12 |
+13 | import requests
+   |
+help: Remove unused import: `urllib.parse.quote_plus`
+
+B007 Loop control variable `date_start` not used within loop body
+   --> hf_papers_research/scrape_hf_papers.py:364:16
+    |
+362 |     raw_dir = output_dir / "raw_openalex_search"
+363 |     raw_dir.mkdir(parents=True, exist_ok=True)
+364 |     for month, date_start, date_end in MONTH_RANGES:
+    |                ^^^^^^^^^^
+365 |         start_date = f"{month}-01"
+366 |         if month.endswith("-02"):
+    |
+help: Rename unused `date_start` to `_date_start`
+
+B007 Loop control variable `date_end` not used within loop body
+   --> hf_papers_research/scrape_hf_papers.py:364:28
+    |
+362 |     raw_dir = output_dir / "raw_openalex_search"
+363 |     raw_dir.mkdir(parents=True, exist_ok=True)
+364 |     for month, date_start, date_end in MONTH_RANGES:
+    |                            ^^^^^^^^
+365 |         start_date = f"{month}-01"
+366 |         if month.endswith("-02"):
+    |
+help: Rename unused `date_end` to `_date_end`
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> hf_papers_research/synthesize_ultimate_rag_plan.py:1:1
+  |
+1 | / from __future__ import annotations
+2 | |
+3 | | import json
+4 | | from pathlib import Path
+  | |________________________^
+  |
+help: Organize imports
+
+invalid-syntax: Expected an expression
+ --> tests/fixtures/codebase_sample/python_app/src/sample_app/broken.py:2:19
+  |
+1 | def broken(value: int) -> int:
+2 |     return value +
+  |                   ^
+  |
+
+Found 47 errors.
+[*] 35 fixable with the `--fix` option (11 hidden fixes can be enabled with the `--unsafe-fixes` option).

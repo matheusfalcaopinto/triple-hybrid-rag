@@ -1,0 +1,8 @@
+start {"step":"start","at":"2026-09-08T10:40:09.867Z","phase":"run","frontendUrl":"https://127.0.0.1:5183","backendUrl":"http://127.0.0.1:8019","tenantId":"admin-config-v12-mtsjfzwr","foreignTenantId":"foreign-config-v12-mtsjfzwr","memberFixturePresent":true,"allowExistingTenant":false,"validWizardPayloadHash":"a1ed16b357d34e8d21ac4d95bdc286b3013ba7fd60144b2d97a741ffe97e7a17","expectedWizardOverridesHash":"a73c373b0dd0088b88ef9756b62f6bcdd37fa24c2028a9474697a1524295068a"}
+admin_browser_console_error {"step":"admin_browser_console_error","at":"2026-09-08T10:40:10.059Z","text":"Failed to load resource: the server responded with a status of 401 ()"}
+admin_login_response {"step":"admin_login_response","at":"2026-09-08T10:40:10.668Z","status":200,"ok":true}
+admin_browser_console_error {"step":"admin_browser_console_error","at":"2026-09-08T10:40:10.690Z","text":"Failed to load resource: the server responded with a status of 403 ()"}
+admin_browser_console_error {"step":"admin_browser_console_error","at":"2026-09-08T10:40:10.690Z","text":"Failed to load resource: the server responded with a status of 403 ()"}
+admin_browser_console_error {"step":"admin_browser_console_error","at":"2026-09-08T10:40:10.701Z","text":"Failed to load resource: the server responded with a status of 401 (Unauthorized)"}
+create_synthetic_tenant {"step":"create_synthetic_tenant","at":"2026-09-08T10:40:10.703Z","status":401,"ok":false,"payload":{"detail":"Not authenticated — missing session [redacted]"}}
+error {"step":"error","at":"2026-09-08T10:40:10.719Z","message":"create synthetic tenant expected HTTP 200, got 401: {\"detail\":\"Not authenticated — missing session [redacted]}"}

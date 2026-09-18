@@ -1,0 +1,871 @@
+[
+  {
+    "step": "start",
+    "at": "2026-09-08T09:28:16.653Z",
+    "frontendUrl": "https://127.0.0.1:5183",
+    "backendUrl": "https://127.0.0.1:8019",
+    "tenantA": "ops-a-fc7982d37d",
+    "tenantB": "ops-b-fc7982d37d",
+    "credentialsFilePresent": true,
+    "validInputExpected": true
+  },
+  {
+    "step": "browser_console_error",
+    "at": "2026-09-08T09:28:16.875Z",
+    "text": "Failed to load resource: the server responded with a status of 401 ()"
+  },
+  {
+    "step": "visible",
+    "at": "2026-09-08T09:28:16.905Z",
+    "label": "login email"
+  },
+  {
+    "step": "login_response",
+    "at": "2026-09-08T09:28:17.581Z",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "step": "browser_console_error",
+    "at": "2026-09-08T09:28:17.615Z",
+    "text": "Failed to load resource: the server responded with a status of 403 ()"
+  },
+  {
+    "step": "visible",
+    "at": "2026-09-08T09:28:17.616Z",
+    "label": "tenant selector"
+  },
+  {
+    "step": "browser_console_error",
+    "at": "2026-09-08T09:28:17.617Z",
+    "text": "Failed to load resource: the server responded with a status of 403 ()"
+  },
+  {
+    "step": "tenant_selected",
+    "at": "2026-09-08T09:28:17.684Z",
+    "tenant": "ops-a-fc7982d37d"
+  },
+  {
+    "step": "visible",
+    "at": "2026-09-08T09:28:18.070Z",
+    "label": "Operations & Governance"
+  },
+  {
+    "step": "visible",
+    "at": "2026-09-08T09:28:18.100Z",
+    "label": "MCP status endpoint"
+  },
+  {
+    "step": "visible",
+    "at": "2026-09-08T09:28:18.103Z",
+    "label": "TLS status endpoint"
+  },
+  {
+    "step": "visible",
+    "at": "2026-09-08T09:28:18.108Z",
+    "label": "Rate-limit status endpoint"
+  },
+  {
+    "step": "visible",
+    "at": "2026-09-08T09:28:18.111Z",
+    "label": "Vault governance"
+  },
+  {
+    "step": "status_endpoint_tenant_a",
+    "at": "2026-09-08T09:28:18.282Z",
+    "endpoint": "/v1/mcp/status",
+    "status": 200,
+    "ok": true,
+    "payload": {
+      "api_version": "v1",
+      "tenant_id": "ops-a-fc7982d37d",
+      "status": "ok",
+      "enabled": true,
+      "transport": "http",
+      "http": {
+        "enabled": true,
+        "configured_path": "/mcp",
+        "mounted": true
+      },
+      "read_only": true,
+      "tool_count": 11,
+      "tools": [
+        {
+          "name": "thr_query",
+          "read_only": true
+        },
+        {
+          "name": "thr_get_chunk",
+          "read_only": true
+        },
+        {
+          "name": "thr_multi_get",
+          "read_only": true
+        },
+        {
+          "name": "thr_graph_neighbors",
+          "read_only": true
+        },
+        {
+          "name": "thr_schema_validate",
+          "read_only": true
+        },
+        {
+          "name": "thr_provenance_check",
+          "read_only": true
+        },
+        {
+          "name": "thr_eval_gate_status",
+          "read_only": true
+        },
+        {
+          "name": "thr_ingestion_status",
+          "read_only": true
+        },
+        {
+          "name": "thr_health",
+          "read_only": true
+        },
+        {
+          "name": "thr_metrics",
+          "read_only": true
+        },
+        {
+          "name": "thr_export",
+          "read_only": true
+        }
+      ],
+      "mutable_tools": [],
+      "limits": {
+        "max_top_k": 10,
+        "max_chunk_bytes": 8192,
+        "max_multi_get_count": 20,
+        "max_graph_depth": 2,
+        "max_graph_nodes": 100,
+        "max_graph_edges": 200,
+        "timeout_ms": 2500,
+        "max_response_bytes": 1000000
+      },
+      "reason": "HTTP/SSE transport explicitly enabled"
+    }
+  },
+  {
+    "step": "status_endpoint_tenant_a",
+    "at": "2026-09-08T09:28:18.346Z",
+    "endpoint": "/v1/security/tls/status",
+    "status": 200,
+    "ok": true,
+    "payload": {
+      "api_version": "v1",
+      "tenant_id": "ops-a-fc7982d37d",
+      "status": "configured",
+      "request_scheme": "http",
+      "active": false,
+      "configured": true,
+      "certificate_present": true,
+      "private_key_present": true,
+      "missing": []
+    }
+  },
+  {
+    "step": "status_endpoint_tenant_a",
+    "at": "2026-09-08T09:28:18.366Z",
+    "endpoint": "/v1/admin/rate-limit/status",
+    "status": 200,
+    "ok": true,
+    "payload": {
+      "api_version": "v1",
+      "tenant_id": "ops-a-fc7982d37d",
+      "status": "ok",
+      "enforcement": {
+        "middleware_configured": true,
+        "counters_available": true,
+        "durable": true,
+        "scope": "tenant_subject_session_endpoint_ip",
+        "budget_enforcer_enabled": true
+      },
+      "limits": {
+        "default": {
+          "name": "default",
+          "rpm_limit": 100,
+          "tpm_limit": 100000,
+          "window_seconds": 60
+        },
+        "providers": {
+          "default": {
+            "name": "default",
+            "rpm_limit": 100,
+            "tpm_limit": 100000,
+            "window_seconds": 60
+          },
+          "jina": {
+            "name": "jina",
+            "rpm_limit": 60,
+            "tpm_limit": 1000000,
+            "window_seconds": 60
+          },
+          "jina_embeddings": {
+            "name": "jina_embeddings",
+            "rpm_limit": 60,
+            "tpm_limit": 1000000,
+            "window_seconds": 60
+          },
+          "jina_rerank": {
+            "name": "jina_rerank",
+            "rpm_limit": 60,
+            "tpm_limit": 500000,
+            "window_seconds": 60
+          },
+          "openai": {
+            "name": "openai",
+            "rpm_limit": 500,
+            "tpm_limit": 150000,
+            "window_seconds": 60
+          }
+        }
+      },
+      "usage": {
+        "rpm": 17,
+        "tpm": 0,
+        "rpm_limit": 100,
+        "tpm_limit": 100000
+      }
+    }
+  },
+  {
+    "step": "vault_source_selected",
+    "at": "2026-09-08T09:28:18.423Z",
+    "source": "snapshot_export"
+  },
+  {
+    "step": "vault_required_frontmatter_set",
+    "at": "2026-09-08T09:28:18.428Z",
+    "value": "tenant_id, source"
+  },
+  {
+    "step": "vault_materialize_checked",
+    "at": "2026-09-08T09:28:18.524Z",
+    "checked": true
+  },
+  {
+    "step": "visible",
+    "at": "2026-09-08T09:28:18.644Z",
+    "label": "vault report response"
+  },
+  {
+    "step": "vault_reports_tenant_a_after_run",
+    "at": "2026-09-08T09:28:18.674Z",
+    "status": 200,
+    "ok": true,
+    "payload": {
+      "reports": [
+        {
+          "roles": [
+            "admin",
+            "owner"
+          ],
+          "report": {
+            "vault": {
+              "tenant_id": "ops-a-fc7982d37d"
+            },
+            "report": {
+              "passed": true,
+              "summary": {
+                "total_issues": 0,
+                "issues_by_type": {}
+              },
+              "violations": {},
+              "rules_applied": [
+                "check_links",
+                "check_frontmatter",
+                "check_tags",
+                "check_agent_schema"
+              ]
+            },
+            "source": "snapshot_export",
+            "status": "pass",
+            "enabled": true,
+            "tenant_id": "ops-a-fc7982d37d",
+            "feature_id": 150,
+            "identities": {
+              "tenant_id": "ops-a-fc7982d37d",
+              "code_revision": "6f2a17d0b0ffe0f2b93c4f249a0e6528298a7694d3fef9111605f60bcd98f038",
+              "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+              "model_fingerprint": "f4f12d99a47a63ed55d318e4434ab97bdd28beebe5924e9aa8e06ab26cd8e0dd",
+              "config_fingerprint": "80537be9fc36f7aacd582b79d143ef0d88b27717cfd4df6fa2a761e09ea51cdd",
+              "corpus_fingerprint": "31413394cbd91cde3334bfc7e9ad4a1c337a2b9f0f73ea0fc9dcf2d01559d5ee",
+              "agent_schema_contract_version": "thr-vault-agent-schema-v1"
+            },
+            "subject_id": "dbceccc6-b398-4bf6-930a-9c348b608c9a",
+            "materialized": {
+              "created": false,
+              "enabled": true,
+              "written": true,
+              "contract_version": "thr-vault-agent-schema-v1"
+            },
+            "capability_id": "vault_governance_agent_schema_md"
+          },
+          "request": {
+            "rules": {
+              "check_tags": true,
+              "check_links": true,
+              "forbidden_tags": [
+                "needs-review"
+              ],
+              "check_frontmatter": true,
+              "required_frontmatter": [
+                "tenant_id",
+                "source"
+              ]
+            },
+            "source": "snapshot_export",
+            "collection": "general",
+            "materialize": true,
+            "note_bundle_present": false
+          },
+          "contract": "vault-governance.api.report.v1",
+          "report_id": "vault-governance-report:pass:20c73776-2aa7-40ef-9c1a-291c1ac64892",
+          "tenant_id": "ops-a-fc7982d37d",
+          "feature_id": 150,
+          "subject_id": "dbceccc6-b398-4bf6-930a-9c348b608c9a",
+          "capability_id": "vault_governance_agent_schema_md",
+          "action_version": "vault-governance-api.v1",
+          "outcome": "pass",
+          "created_at": "2026-09-08T09:28:18.613736+00:00"
+        },
+        {
+          "roles": [
+            "admin",
+            "owner"
+          ],
+          "report": {
+            "vault": {
+              "tenant_id": "ops-a-fc7982d37d"
+            },
+            "report": {
+              "passed": true,
+              "summary": {
+                "total_issues": 0,
+                "issues_by_type": {}
+              },
+              "violations": {},
+              "rules_applied": [
+                "check_links",
+                "check_frontmatter",
+                "check_tags",
+                "check_agent_schema"
+              ]
+            },
+            "source": "snapshot_export",
+            "status": "pass",
+            "enabled": true,
+            "tenant_id": "ops-a-fc7982d37d",
+            "feature_id": 150,
+            "identities": {
+              "tenant_id": "ops-a-fc7982d37d",
+              "code_revision": "6f2a17d0b0ffe0f2b93c4f249a0e6528298a7694d3fef9111605f60bcd98f038",
+              "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+              "model_fingerprint": "f4f12d99a47a63ed55d318e4434ab97bdd28beebe5924e9aa8e06ab26cd8e0dd",
+              "config_fingerprint": "80537be9fc36f7aacd582b79d143ef0d88b27717cfd4df6fa2a761e09ea51cdd",
+              "corpus_fingerprint": "0e2ad9d320df8310042c1290b679764e5ce168f132b0c910b624d4dab4f2f2b5",
+              "agent_schema_contract_version": "thr-vault-agent-schema-v1"
+            },
+            "subject_id": "dbceccc6-b398-4bf6-930a-9c348b608c9a",
+            "materialized": {
+              "created": true,
+              "enabled": true,
+              "written": true,
+              "contract_version": "thr-vault-agent-schema-v1"
+            },
+            "capability_id": "vault_governance_agent_schema_md"
+          },
+          "request": {
+            "rules": {
+              "check_tags": true,
+              "check_links": true,
+              "forbidden_tags": [
+                "needs-review"
+              ],
+              "check_frontmatter": true,
+              "required_frontmatter": [
+                "tenant_id",
+                "source"
+              ]
+            },
+            "source": "snapshot_export",
+            "collection": "general",
+            "materialize": true,
+            "note_bundle_present": false
+          },
+          "contract": "vault-governance.api.report.v1",
+          "report_id": "vault-governance-report:pass:bd301a55-2852-4db2-9990-379ee6b528f8",
+          "tenant_id": "ops-a-fc7982d37d",
+          "feature_id": 150,
+          "subject_id": "dbceccc6-b398-4bf6-930a-9c348b608c9a",
+          "capability_id": "vault_governance_agent_schema_md",
+          "action_version": "vault-governance-api.v1",
+          "outcome": "pass",
+          "created_at": "2026-09-08T09:27:51.333840+00:00"
+        },
+        {
+          "roles": [
+            "admin",
+            "owner"
+          ],
+          "report": {
+            "vault": {
+              "tenant_id": "ops-a-fc7982d37d"
+            },
+            "report": {
+              "passed": false,
+              "summary": {
+                "total_issues": 1,
+                "issues_by_type": {
+                  "missing_agent_schema": 1
+                }
+              },
+              "violations": {
+                "check_agent_schema": [
+                  {
+                    "file": "AGENT_SCHEMA.md",
+                    "line": 1,
+                    "type": "missing_agent_schema",
+                    "message": "Vault governance contract AGENT_SCHEMA.md is missing"
+                  }
+                ]
+              },
+              "rules_applied": [
+                "check_links",
+                "check_frontmatter",
+                "check_tags",
+                "check_agent_schema"
+              ]
+            },
+            "source": "snapshot_export",
+            "status": "fail",
+            "enabled": true,
+            "tenant_id": "ops-a-fc7982d37d",
+            "feature_id": 150,
+            "identities": {
+              "tenant_id": "ops-a-fc7982d37d",
+              "code_revision": "a72bac50f545919d92838c31d7da2d71845c2be3a0fe5ae9a53d7e844cf1bd3e",
+              "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+              "model_fingerprint": "f4f12d99a47a63ed55d318e4434ab97bdd28beebe5924e9aa8e06ab26cd8e0dd",
+              "config_fingerprint": "80537be9fc36f7aacd582b79d143ef0d88b27717cfd4df6fa2a761e09ea51cdd",
+              "corpus_fingerprint": "771276c5a431b47dde13040f2868f1b3dc0c479fc3e272c748eb04449a32bddc",
+              "agent_schema_contract_version": "thr-vault-agent-schema-v1"
+            },
+            "subject_id": "dbceccc6-b398-4bf6-930a-9c348b608c9a",
+            "materialized": null,
+            "capability_id": "vault_governance_agent_schema_md"
+          },
+          "request": {
+            "rules": {
+              "check_tags": true,
+              "check_links": true,
+              "forbidden_tags": [
+                "needs-review"
+              ],
+              "check_frontmatter": true,
+              "required_frontmatter": [
+                "tenant_id",
+                "source"
+              ]
+            },
+            "source": "snapshot_export",
+            "collection": "general",
+            "materialize": false,
+            "note_bundle_present": false
+          },
+          "contract": "vault-governance.api.report.v1",
+          "report_id": "vault-governance-report:fail:6f293f74-531c-410c-8f42-3c6ce7b8d461",
+          "tenant_id": "ops-a-fc7982d37d",
+          "feature_id": 150,
+          "subject_id": "dbceccc6-b398-4bf6-930a-9c348b608c9a",
+          "capability_id": "vault_governance_agent_schema_md",
+          "action_version": "vault-governance-api.v1",
+          "outcome": "fail",
+          "created_at": "2026-09-08T09:15:31.505892+00:00"
+        },
+        {
+          "roles": [
+            "admin",
+            "owner"
+          ],
+          "report": {
+            "vault": {
+              "tenant_id": "ops-a-fc7982d37d"
+            },
+            "report": {
+              "passed": false,
+              "summary": {
+                "total_issues": 1,
+                "issues_by_type": {
+                  "missing_agent_schema": 1
+                }
+              },
+              "violations": {
+                "check_agent_schema": [
+                  {
+                    "file": "AGENT_SCHEMA.md",
+                    "line": 1,
+                    "type": "missing_agent_schema",
+                    "message": "Vault governance contract AGENT_SCHEMA.md is missing"
+                  }
+                ]
+              },
+              "rules_applied": [
+                "check_links",
+                "check_frontmatter",
+                "check_tags",
+                "check_agent_schema"
+              ]
+            },
+            "source": "configured_vault",
+            "status": "fail",
+            "enabled": true,
+            "tenant_id": "ops-a-fc7982d37d",
+            "feature_id": 150,
+            "identities": {
+              "tenant_id": "ops-a-fc7982d37d",
+              "code_revision": "a72bac50f545919d92838c31d7da2d71845c2be3a0fe5ae9a53d7e844cf1bd3e",
+              "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+              "model_fingerprint": "f4f12d99a47a63ed55d318e4434ab97bdd28beebe5924e9aa8e06ab26cd8e0dd",
+              "config_fingerprint": "80537be9fc36f7aacd582b79d143ef0d88b27717cfd4df6fa2a761e09ea51cdd",
+              "corpus_fingerprint": "7a97186d0cc61829c165cd6429012a1303318dc2c76b1de1d47e7aa438b0f381",
+              "agent_schema_contract_version": "thr-vault-agent-schema-v1"
+            },
+            "subject_id": "dbceccc6-b398-4bf6-930a-9c348b608c9a",
+            "materialized": null,
+            "capability_id": "vault_governance_agent_schema_md"
+          },
+          "request": {
+            "rules": {
+              "check_tags": true,
+              "check_links": true,
+              "forbidden_tags": [
+                "needs-review"
+              ],
+              "check_frontmatter": true,
+              "required_frontmatter": [
+                "tenant_id",
+                "source"
+              ]
+            },
+            "source": "configured_vault",
+            "collection": "general",
+            "materialize": false,
+            "note_bundle_present": false
+          },
+          "contract": "vault-governance.api.report.v1",
+          "report_id": "vault-governance-report:fail:6ad456b2-4473-4c50-8103-4dcadd9a7580",
+          "tenant_id": "ops-a-fc7982d37d",
+          "feature_id": 150,
+          "subject_id": "dbceccc6-b398-4bf6-930a-9c348b608c9a",
+          "capability_id": "vault_governance_agent_schema_md",
+          "action_version": "vault-governance-api.v1",
+          "outcome": "fail",
+          "created_at": "2026-09-08T09:14:19.243220+00:00"
+        }
+      ]
+    }
+  },
+  {
+    "step": "fresh_vault_report_passed",
+    "at": "2026-09-08T09:28:18.674Z",
+    "report_id": "vault-governance-report:pass:20c73776-2aa7-40ef-9c1a-291c1ac64892",
+    "outcome": "pass",
+    "status": "pass",
+    "passed": true,
+    "materializedPath": false,
+    "materializedCreated": true,
+    "materializedFiles": 0,
+    "materialized": false
+  },
+  {
+    "step": "browser_console_error",
+    "at": "2026-09-08T09:28:18.747Z",
+    "text": "Failed to load resource: the server responded with a status of 403 ()"
+  },
+  {
+    "step": "browser_console_error",
+    "at": "2026-09-08T09:28:18.752Z",
+    "text": "Failed to load resource: the server responded with a status of 403 ()"
+  },
+  {
+    "step": "visible",
+    "at": "2026-09-08T09:28:18.791Z",
+    "label": "sidebar after reload"
+  },
+  {
+    "step": "visible",
+    "at": "2026-09-08T09:28:19.204Z",
+    "label": "Operations & Governance after reload"
+  },
+  {
+    "step": "vault_report_reload_tenant_a",
+    "at": "2026-09-08T09:28:19.424Z",
+    "status": 200,
+    "ok": true,
+    "report_id": "vault-governance-report:pass:20c73776-2aa7-40ef-9c1a-291c1ac64892",
+    "payload": {
+      "report": {
+        "roles": [
+          "admin",
+          "owner"
+        ],
+        "report": {
+          "vault": {
+            "tenant_id": "ops-a-fc7982d37d"
+          },
+          "report": {
+            "passed": true,
+            "summary": {
+              "total_issues": 0,
+              "issues_by_type": {}
+            },
+            "violations": {},
+            "rules_applied": [
+              "check_links",
+              "check_frontmatter",
+              "check_tags",
+              "check_agent_schema"
+            ]
+          },
+          "source": "snapshot_export",
+          "status": "pass",
+          "enabled": true,
+          "tenant_id": "ops-a-fc7982d37d",
+          "feature_id": 150,
+          "identities": {
+            "tenant_id": "ops-a-fc7982d37d",
+            "code_revision": "6f2a17d0b0ffe0f2b93c4f249a0e6528298a7694d3fef9111605f60bcd98f038",
+            "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+            "model_fingerprint": "f4f12d99a47a63ed55d318e4434ab97bdd28beebe5924e9aa8e06ab26cd8e0dd",
+            "config_fingerprint": "80537be9fc36f7aacd582b79d143ef0d88b27717cfd4df6fa2a761e09ea51cdd",
+            "corpus_fingerprint": "31413394cbd91cde3334bfc7e9ad4a1c337a2b9f0f73ea0fc9dcf2d01559d5ee",
+            "agent_schema_contract_version": "thr-vault-agent-schema-v1"
+          },
+          "subject_id": "dbceccc6-b398-4bf6-930a-9c348b608c9a",
+          "materialized": {
+            "created": false,
+            "enabled": true,
+            "written": true,
+            "contract_version": "thr-vault-agent-schema-v1"
+          },
+          "capability_id": "vault_governance_agent_schema_md"
+        },
+        "request": {
+          "rules": {
+            "check_tags": true,
+            "check_links": true,
+            "forbidden_tags": [
+              "needs-review"
+            ],
+            "check_frontmatter": true,
+            "required_frontmatter": [
+              "tenant_id",
+              "source"
+            ]
+          },
+          "source": "snapshot_export",
+          "collection": "general",
+          "materialize": true,
+          "note_bundle_present": false
+        },
+        "contract": "vault-governance.api.report.v1",
+        "report_id": "vault-governance-report:pass:20c73776-2aa7-40ef-9c1a-291c1ac64892",
+        "tenant_id": "ops-a-fc7982d37d",
+        "feature_id": 150,
+        "subject_id": "dbceccc6-b398-4bf6-930a-9c348b608c9a",
+        "capability_id": "vault_governance_agent_schema_md",
+        "action_version": "vault-governance-api.v1",
+        "outcome": "pass",
+        "created_at": "2026-09-08T09:28:18.613736+00:00"
+      },
+      "reloaded": true
+    }
+  },
+  {
+    "step": "vault_reports_tenant_b_isolation",
+    "at": "2026-09-08T09:28:19.517Z",
+    "status": 200,
+    "ok": true,
+    "payload": {
+      "reports": []
+    }
+  },
+  {
+    "step": "tenant_switched",
+    "at": "2026-09-08T09:28:19.558Z",
+    "tenant": "ops-b-fc7982d37d"
+  },
+  {
+    "step": "status_endpoint_tenant_b",
+    "at": "2026-09-08T09:28:19.744Z",
+    "endpoint": "/v1/mcp/status",
+    "status": 200,
+    "ok": true,
+    "payload": {
+      "api_version": "v1",
+      "tenant_id": "ops-b-fc7982d37d",
+      "status": "ok",
+      "enabled": true,
+      "transport": "http",
+      "http": {
+        "enabled": true,
+        "configured_path": "/mcp",
+        "mounted": true
+      },
+      "read_only": true,
+      "tool_count": 11,
+      "tools": [
+        {
+          "name": "thr_query",
+          "read_only": true
+        },
+        {
+          "name": "thr_get_chunk",
+          "read_only": true
+        },
+        {
+          "name": "thr_multi_get",
+          "read_only": true
+        },
+        {
+          "name": "thr_graph_neighbors",
+          "read_only": true
+        },
+        {
+          "name": "thr_schema_validate",
+          "read_only": true
+        },
+        {
+          "name": "thr_provenance_check",
+          "read_only": true
+        },
+        {
+          "name": "thr_eval_gate_status",
+          "read_only": true
+        },
+        {
+          "name": "thr_ingestion_status",
+          "read_only": true
+        },
+        {
+          "name": "thr_health",
+          "read_only": true
+        },
+        {
+          "name": "thr_metrics",
+          "read_only": true
+        },
+        {
+          "name": "thr_export",
+          "read_only": true
+        }
+      ],
+      "mutable_tools": [],
+      "limits": {
+        "max_top_k": 10,
+        "max_chunk_bytes": 8192,
+        "max_multi_get_count": 20,
+        "max_graph_depth": 2,
+        "max_graph_nodes": 100,
+        "max_graph_edges": 200,
+        "timeout_ms": 2500,
+        "max_response_bytes": 1000000
+      },
+      "reason": "HTTP/SSE transport explicitly enabled"
+    }
+  },
+  {
+    "step": "status_endpoint_tenant_b",
+    "at": "2026-09-08T09:28:19.797Z",
+    "endpoint": "/v1/security/tls/status",
+    "status": 200,
+    "ok": true,
+    "payload": {
+      "api_version": "v1",
+      "tenant_id": "ops-b-fc7982d37d",
+      "status": "configured",
+      "request_scheme": "http",
+      "active": false,
+      "configured": true,
+      "certificate_present": true,
+      "private_key_present": true,
+      "missing": []
+    }
+  },
+  {
+    "step": "status_endpoint_tenant_b",
+    "at": "2026-09-08T09:28:19.816Z",
+    "endpoint": "/v1/admin/rate-limit/status",
+    "status": 200,
+    "ok": true,
+    "payload": {
+      "api_version": "v1",
+      "tenant_id": "ops-b-fc7982d37d",
+      "status": "ok",
+      "enforcement": {
+        "middleware_configured": true,
+        "counters_available": true,
+        "durable": true,
+        "scope": "tenant_subject_session_endpoint_ip",
+        "budget_enforcer_enabled": true
+      },
+      "limits": {
+        "default": {
+          "name": "default",
+          "rpm_limit": 100,
+          "tpm_limit": 100000,
+          "window_seconds": 60
+        },
+        "providers": {
+          "default": {
+            "name": "default",
+            "rpm_limit": 100,
+            "tpm_limit": 100000,
+            "window_seconds": 60
+          },
+          "jina": {
+            "name": "jina",
+            "rpm_limit": 60,
+            "tpm_limit": 1000000,
+            "window_seconds": 60
+          },
+          "jina_embeddings": {
+            "name": "jina_embeddings",
+            "rpm_limit": 60,
+            "tpm_limit": 1000000,
+            "window_seconds": 60
+          },
+          "jina_rerank": {
+            "name": "jina_rerank",
+            "rpm_limit": 60,
+            "tpm_limit": 500000,
+            "window_seconds": 60
+          },
+          "openai": {
+            "name": "openai",
+            "rpm_limit": 500,
+            "tpm_limit": 150000,
+            "window_seconds": 60
+          }
+        }
+      },
+      "usage": {
+        "rpm": 18,
+        "tpm": 0,
+        "rpm_limit": 100,
+        "tpm_limit": 100000
+      }
+    }
+  },
+  {
+    "step": "complete",
+    "at": "2026-09-08T09:28:20.241Z",
+    "screenshotPath": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/tool-ops-v9/ops-vault-mcp-tls-rate-final.png",
+    "eventsPath": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/tool-ops-v9/ops-vault-mcp-tls-rate-events.json"
+  }
+]

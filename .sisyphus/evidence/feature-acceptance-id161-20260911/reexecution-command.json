@@ -1,0 +1,13 @@
+{
+  "database_scope": "127.0.0.1:55439/thr_completion",
+  "database_url_env": "THR_ACCEPTANCE_DB_URL",
+  "fixture_json": "/mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+  "freeze_required_before_formal_reexecution": true,
+  "generate_manifest_draft": "UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260911/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant-id resume-a-resume-51d768ac8845 --tenant-b resume-b-resume-51d768ac8845 --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+  "publication_requires_explicit_root_authorization": true,
+  "publish_after_authorization": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync thr eval --acceptance-manifest .sisyphus/evidence/feature-acceptance-id161-20260911/manifest.draft.json --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant resume-a-resume-51d768ac8845 --persist-acceptance --json --output .sisyphus/evidence/feature-acceptance-id161-20260911/publish-result.json",
+  "status": "draft_hold_pending_root_freeze",
+  "tenant_a": "resume-a-resume-51d768ac8845",
+  "tenant_b": "resume-b-resume-51d768ac8845",
+  "validate_cli_dry_run_no_db_write": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync thr eval --acceptance-manifest .sisyphus/evidence/feature-acceptance-id161-20260911/manifest.draft.json --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant resume-a-resume-51d768ac8845 --json --output .sisyphus/evidence/feature-acceptance-id161-20260911/import-validation.json"
+}

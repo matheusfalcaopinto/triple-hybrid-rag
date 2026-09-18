@@ -1,0 +1,4 @@
+Using CPython 3.13.5
+Creating virtual environment with seed packages at: .sisyphus/evidence/verification-resume-20260911/freeze-pending/wheel-run-20260911T142256/venv
+ + pip==26.2.1
+Activate with: source .sisyphus/evidence/verification-resume-20260911/freeze-pending/wheel-run-20260911T142256/venv/bin/activate

@@ -1,0 +1,13 @@
+error: Failed to parse tests/fixtures/codebase_sample/python_app/src/sample_app/broken.py:2:19: Expected an expression
+Would reformat: dashboard/backend/provider_runtime.py
+Would reformat: examples/basic_usage.py
+Would reformat: hf_papers_research/filter_ultimate_rag.py
+Would reformat: hf_papers_research/group_and_matrix_ultimate_rag.py
+Would reformat: hf_papers_research/ingest_additional_arxiv.py
+Would reformat: hf_papers_research/scrape_hf_papers.py
+Would reformat: hf_papers_research/synthesize_ultimate_rag_plan.py
+Would reformat: src/triple_hybrid_rag/api/dual_platform.py
+Would reformat: tests/test_code_retrieval_provenance.py
+Would reformat: tests/test_governance_cli_contract.py
+Would reformat: tests/test_graph_fact_promotion.py
+11 files would be reformatted, 635 files already formatted

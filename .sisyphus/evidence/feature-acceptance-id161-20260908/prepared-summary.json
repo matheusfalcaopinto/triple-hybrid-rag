@@ -1,0 +1,37 @@
+{
+  "binding_config_policy": "runner uses RAGConfig() for eval binding/import preview to match importer CLI defaults; router selection uses actual RAGConfig(rag_strategy=...) and public rag_strategy mutation/re-router fallback",
+  "binding_tenant_id": "e2e-a-0a554030f9",
+  "capability_id": "pluggable_strategy_pattern",
+  "db_publish_readback_deferred": true,
+  "feature_id": 161,
+  "final_run_outputs_expected": [
+    "corpus/strategy-contract.txt",
+    "artifacts/valid_input.json",
+    "artifacts/invalid_input.json",
+    "artifacts/tenant_a_b.json",
+    "manifest.json",
+    "summary.json"
+  ],
+  "intended_command": "uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260908/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260908 --tenant-id e2e-a-0a554030f9",
+  "prepared_at": "2026-09-08T10:29:14.936807+00:00",
+  "prepared_files": {
+    "README.md": {
+      "bytes": 2003,
+      "sha256": "f4b5fa38e5c8f21a1724db44e236a46e8c78b78e5a1f5dedc1af05ac72a45164"
+    },
+    "current-feature-record.json": {
+      "bytes": 691,
+      "sha256": "ed3276c5299c6866a9517d7b97fd51a5a069a9cb7e0568444eea0797cd393b55"
+    },
+    "run_id161_strategy_acceptance.py": {
+      "bytes": 17775,
+      "sha256": "3a5e897872f12618182ae060a0a88c6dfa36cb4a35f705f6597b1fc5d62d9c64"
+    }
+  },
+  "publish_deferred": true,
+  "reason_not_executed": "root requested DO NOT execute until FINAL_PYTHON_FREEZE and matrix regen/importer coordination",
+  "status": "prepared_not_executed",
+  "strategy_context_b_label": "strategy-context-b-no-db-fk",
+  "tenant_case_claim": "strategy-context isolation, kwargs forwarding, and custom guard propagation only; no production auth/RLS proof",
+  "updated_at": "2026-09-08T10:36:33.779305+00:00"
+}

@@ -1,0 +1,31 @@
+{
+  "command": "lint",
+  "status": "pass",
+  "tenant": "default",
+  "collection": null,
+  "summary": {
+    "passed": true,
+    "finding_count": 0,
+    "error_count": 0,
+    "warning_count": 0,
+    "message": "governance lint passed"
+  },
+  "findings": [],
+  "dependencies": [],
+  "metadata": {
+    "framework_version": "governance.v1",
+    "read_only": true,
+    "lint_scope": "governance_data_contracts",
+    "source_code_lint_invoked": false,
+    "mutates_files": false,
+    "capability_count": 169,
+    "feature_completion_scope_count": 166,
+    "feature_completion_missing_verified_module_evidence_count": 166,
+    "feature_completion_candidate_code_reference_count": 0,
+    "feature_completion_missing_verified_interface_evidence_count": 166,
+    "feature_completion_pending_validation_count": 166,
+    "config_field_count": 427,
+    "tool_schema_checked_count": 33,
+    "tool_schema_error_count": 0
+  }
+}

@@ -1,0 +1,18 @@
+WHEEL .sisyphus/evidence/wheel-final-v12-20260908/dist/triple_hybrid_rag-1.0.0-py3-none-any.whl size=1818936
+entries 332
+dashboard/backend/main.py True
+dashboard/backend/budget_runtime.py True
+dashboard/backend/workforce_runtime.py True
+triple_hybrid_rag/dashboard_server.py True
+triple_hybrid_rag/mcp_server.py True
+triple_hybrid_rag-1.0.0.dist-info/entry_points.txt True
+entry_points: [console_scripts] | thr = triple_hybrid_rag.cli:main | thr-dashboard = triple_hybrid_rag.dev:main | thr-mcp = triple_hybrid_rag.mcp_server:main
+WHEEL .sisyphus/evidence/wheel-final-v13-20260908/dist/triple_hybrid_rag-1.0.0-py3-none-any.whl size=1829834
+entries 333
+dashboard/backend/main.py True
+dashboard/backend/budget_runtime.py True
+dashboard/backend/workforce_runtime.py True
+triple_hybrid_rag/dashboard_server.py True
+triple_hybrid_rag/mcp_server.py True
+triple_hybrid_rag-1.0.0.dist-info/entry_points.txt True
+entry_points: [console_scripts] | thr = triple_hybrid_rag.cli:main | thr-dashboard = triple_hybrid_rag.dev:main | thr-mcp = triple_hybrid_rag.mcp_server:main

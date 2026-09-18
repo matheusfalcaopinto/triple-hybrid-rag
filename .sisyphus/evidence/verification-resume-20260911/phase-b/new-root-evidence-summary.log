@@ -1,0 +1,22 @@
+temporal_path=/mnt/nvme1tb/.thr-completion-resume-20260911/temporal-proof-canonical-20260911T184109Z/evidence/temporal-real-proof-summary.json
+temporal_sha256=9763ad868f66ccd3bc3de6c23450f2f10db400549e1beadaaee9012226b02afe
+temporal_bytes=9147
+navigation_path=/mnt/nvme1tb/.thr-completion-resume-20260911/navigation-audit/phase-b-admin-htmx-fixed/summary.json
+navigation_sha256=cc36775adc5c2a0c18d68b5317c52aab7ecc6e891e5db2be2212d5cbb4e94e89
+navigation_bytes=21908
+temporal_ready {'configured': True, 'ready': True, 'status': 'ready'}
+temporal_success True completed completed
+temporal_steps_count 12 ['parse', 'ocr', 'chunk', 'embed', 'store', 'extract', 'resolve', 'promote', 'summarize', 'reindex', 'repair', 'delete']
+temporal_db_rows_count 1
+temporal_tenant_b_can_read_tenant_a_job False
+temporal_duplicate_claimed_existing False duplicate_error None
+temporal_restart_first_worker_returncode -9
+temporal_restart_events_count 4 [{'event': 'handler', 'idempotency_key': 'temporal-proof-restart-6ca7a7cce5:temporal_effect_proof:temporal-restart-idem-6ca7a7cce5:parse', 'job_id': 'temporal-restart-job-6ca7a7cce5', 'mode': 'crash', 'step': 'parse', 'tenant_id': 'temporal-proof-restart-6ca7a7cce5'}, {'event': 'handler', 'idempotency_key': 'temporal-proof-restart-6ca7a7cce5:temporal_effect_proof:temporal-restart-idem-6ca7a7cce5:effect', 'job_id': 'temporal-restart-job-6ca7a7cce5', 'mode': 'crash', 'step': 'effect', 'tenant_id': 'temporal-proof-restart-6ca7a7cce5'}, {'completed': True, 'event': 'reconcile', 'idempotency_key': 'temporal-proof-restart-6ca7a7cce5:temporal_effect_proof:temporal-restart-idem-6ca7a7cce5:effect', 'job_id': 'temporal-restart-job-6ca7a7cce5', 'mode': 'resume', 'step': 'effect', 'tenant_id': 'temporal-proof-restart-6ca7a7cce5'}, {'event': 'handler', 'idempotency_key': 'temporal-proof-restart-6ca7a7cce5:temporal_effect_proof:temporal-restart-idem-6ca7a7cce5:finalize', 'job_id': 'temporal-restart-job-6ca7a7cce5', 'mode': 'resume', 'step': 'finalize', 'tenant_id': 'temporal-proof-restart-6ca7a7cce5'}]
+temporal_restart_success True error None
+temporal_restart_job temporal-restart-job-6ca7a7cce5
+nav_finished True results 24 responses 74 exceptions 0 blocked 0
+nav_result Users rendered True renderFailure False headings ['Admin: User Management'] responses [('/api/admin/users', 200), ('/api/admin/users', 200)] text 18-users.txt screenshot 18-users.png
+nav_result Configuration rendered True renderFailure False headings ['Configuration'] responses [('/api/config', 200), ('/api/config', 200), ('/api/config', 200)] text 02-configuration.txt screenshot 02-configuration.png
+nav_result Dashboard rendered True renderFailure False headings ['Dashboard'] responses [] text 01-dashboard.txt screenshot 01-dashboard.png
+nav_status_counts {401: 1, 200: 71, 403: 2}
+nav_403_paths [('GET', '/api/metrics')]

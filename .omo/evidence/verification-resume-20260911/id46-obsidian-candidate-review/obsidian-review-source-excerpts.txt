@@ -1,0 +1,1118 @@
+   500	    return graph_notes
+   501	
+   502	
+   503	@dataclass(frozen=True)
+   504	class _NoteIndex:
+   505	    by_path: dict[str, ObsidianGraphNote]
+   506	    paths_by_target: dict[str, list[str]]
+   507	
+   508	
+   509	def _build_note_index(notes: list[ObsidianGraphNote]) -> _NoteIndex:
+   510	    by_path = {_stable_note_path(note.note_path): note for note in notes}
+   511	    paths_by_target: dict[str, set[str]] = {}
+   512	    for note_path, note in by_path.items():
+   513	        posix = PurePosixPath(note_path)
+   514	        targets = {
+   515	            _normalize_link_target(note_path),
+   516	            _normalize_link_target(posix.with_suffix("").as_posix()),
+   517	            _normalize_link_target(posix.stem),
+   518	        }
+   519	        for alias in cast(list[object], note.metadata.get("aliases", [])):
+   520	            alias_value = str(alias).strip()
+   521	            if alias_value:
+   522	                targets.add(_normalize_link_target(alias_value))
+   523	        for target in targets:
+   524	            paths_by_target.setdefault(target.casefold(), set()).add(note_path)
+   525	    return _NoteIndex(
+   526	        by_path=by_path,
+   527	        paths_by_target={
+   528	            target: sorted(paths, key=str.casefold)
+   529	            for target, paths in paths_by_target.items()
+   530	        },
+   531	    )
+   532	
+   533	
+   534	def _iter_link_groups(
+   535	    note: ObsidianGraphNote,
+   536	) -> list[tuple[LinkKind, str, list[dict[str, object]]]]:
+   537	    wikilinks = [
+   538	        dict(link, embed=False)
+   539	        for link in cast(list[dict[str, object]], note.metadata.get("wikilinks", []))
+   540	    ]
+   541	    embeds = [
+   542	        dict(link, embed=True)
+   543	        for link in cast(list[dict[str, object]], note.metadata.get("embeds", []))
+   544	    ]
+   545	    return [
+   546	        ("wikilink", OBSIDIAN_LINK_RELATION_TYPE, wikilinks),
+   547	        ("embed", OBSIDIAN_EMBED_RELATION_TYPE, embeds),
+   548	    ]
+   549	
+   550	
+   551	def _resolve_link_target(
+   552	    *,
+   553	    link: dict[str, object],
+   554	    source_note: ObsidianGraphNote,
+   555	    note_index: _NoteIndex,
+   556	) -> _TargetResolution:
+   557	    target = str(link.get("target") or "").strip()
+   558	    normalized = _normalize_link_target(target)
+   559	    candidates = note_index.paths_by_target.get(normalized.casefold(), [])
+   560	    if len(candidates) == 1:
+   561	        target_path = candidates[0]
+   562	        return _TargetResolution(
+   563	            state="resolved",
+   564	            entity_name=_note_entity_name(source_note.vault_id, target_path),
+   565	            canonical_name=_note_canonical_name(source_note.vault_id, target_path),
+   566	            target_path=target_path,
+   567	            target_title=PurePosixPath(target_path).stem,
+   568	            candidates=candidates,
+   569	        )
+   570	    state: ResolutionState = "ambiguous" if candidates else "unresolved"
+   571	    return _TargetResolution(
+   572	        state=state,
+   573	        entity_name=_unresolved_entity_name(source_note.vault_id, normalized, state),
+   574	        canonical_name=_unresolved_canonical_name(
+   575	            source_note.vault_id, normalized, state
+   576	        ),
+   577	        target_path=None,
+   578	        target_title=target,
+   579	        candidates=candidates,
+   580	    )
+   581	
+   582	
+   583	def _note_entity_name(vault_id: str, note_path: str) -> str:
+   584	    return f"obsidian:{vault_id}:{_stable_note_path(note_path)}"
+   585	
+   586	
+   587	def _note_canonical_name(vault_id: str, note_path: str) -> str:
+   588	    return _note_entity_name(vault_id, note_path).casefold()
+   589	
+   590	
+   591	def _unresolved_entity_name(
+   592	    vault_id: str, normalized_target: str, state: ResolutionState
+   593	) -> str:
+   594	    return f"obsidian:{vault_id}:{state}:{normalized_target}"
+   595	
+   596	
+   597	def _unresolved_canonical_name(
+   598	    vault_id: str,
+   599	    normalized_target: str,
+   600	    state: ResolutionState,
+   601	) -> str:
+   602	    return _unresolved_entity_name(vault_id, normalized_target, state).casefold()
+   603	
+   604	
+   605	def _note_entity_metadata(note: ObsidianGraphNote) -> dict[str, Any]:
+   606	    return {
+   607	        "obsidian": {
+   608	            "schema_version": OBSIDIAN_GRAPH_SCHEMA_VERSION,
+   609	            "identity": f"{note.tenant_id}:{note.vault_id}:{note.note_path}",
+   610	            "vault_id": note.vault_id,
+   611	            "vault_name": note.vault_name,
+   612	            "note_path": note.note_path,
+   613	            "note_title": note.metadata.get("note_title")
+   614	            or PurePosixPath(note.note_path).stem,
+   615	            "aliases": note.metadata.get("aliases", []),
+   616	            "resolution_state": "resolved",
+   617	        }
+   618	    }
+   619	
+   620	
+   621	def _target_entity_metadata(
+   622	    *,
+   623	    source_note: ObsidianGraphNote,
+   624	    link: dict[str, object],
+   625	    resolution: _TargetResolution,
+   626	) -> dict[str, Any]:
+   627	    return {
+   628	        "obsidian": {
+   629	            "schema_version": OBSIDIAN_GRAPH_SCHEMA_VERSION,
+   630	            "vault_id": source_note.vault_id,
+   631	            "vault_name": source_note.vault_name,
+   632	            "note_path": resolution.target_path,
+   633	            "target": link.get("target"),
+   634	            "normalized_target": _normalize_link_target(str(link.get("target") or "")),
+   635	            "resolution_state": resolution.state,
+   636	            "candidate_paths": resolution.candidates,
+   637	        }
+   638	    }
+   639	
+   640	
+   641	def _relation_metadata(
+   642	    *,
+   643	    source_note: ObsidianGraphNote,
+   644	    link: dict[str, object],
+   645	    link_kind: LinkKind,
+   646	    resolution: _TargetResolution,
+   647	    evidence: dict[str, Any] | None = None,
+   648	) -> dict[str, Any]:
+   649	    metadata = {
+   650	        "obsidian": {
+   651	            "schema_version": OBSIDIAN_GRAPH_SCHEMA_VERSION,
+   652	            "vault_id": source_note.vault_id,
+   653	            "vault_name": source_note.vault_name,
+   654	            "stale": False,
+   655	        },
+   656	        "source_note_path": source_note.note_path,
+   657	        "source_identity": f"{source_note.tenant_id}:{source_note.vault_id}:{source_note.note_path}",
+   658	        "target": link.get("target"),
+   659	        "target_note_path": resolution.target_path,
+   660	        "target_identity": (
+   661	            f"{source_note.tenant_id}:{source_note.vault_id}:{resolution.target_path}"
+   662	            if resolution.target_path
+   663	            else None
+   664	        ),
+   665	        "normalized_target": _normalize_link_target(str(link.get("target") or "")),
+   666	        "resolution_state": resolution.state,
+   667	        "candidate_paths": resolution.candidates,
+   668	        "link_kind": link_kind,
+   669	        "alias": link.get("alias"),
+   670	        "heading": link.get("heading"),
+   671	        "block_id": link.get("block_id"),
+   672	        "source": link.get("source"),
+   673	        "dedupe_key": _relation_dedupe_key(source_note, link, link_kind, resolution),
+   674	        "identity_version": "obsidian-relation-origin-v2"
+   675	        if "origin" in link
+   676	        else "obsidian-relation-legacy-v1",
+   677	    }
+   678	    if evidence is not None:
+   679	        metadata["evidence"] = evidence
+   680	    return metadata
+   681	
+   682	
+   683	def _relation_dedupe_key(
+   684	    source_note: ObsidianGraphNote,
+   685	    link: dict[str, object],
+   686	    link_kind: LinkKind,
+   687	    resolution: _TargetResolution,
+   688	) -> str:
+   689	    material = json.dumps(
+   690	        {
+   691	            "vault_id": source_note.vault_id,
+   692	            "source_note_path": source_note.note_path,
+   693	            "target": link.get("target"),
+   694	            "target_note_path": resolution.target_path,
+   695	            "state": resolution.state,
+   696	            "kind": link_kind,
+   697	            "alias": link.get("alias"),
+   698	            "heading": link.get("heading"),
+   699	            "block_id": link.get("block_id"),
+   700	            "source": link.get("source"),
+   701	            **({"origin": link["origin"]} if "origin" in link else {}),
+   702	        },
+   703	        sort_keys=True,
+   704	    )
+   705	    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+   706	
+   707	
+   708	async def _resolve_link_evidence(
+   709	    *, conn: Any, source_note: ObsidianGraphNote, link: dict[str, object]
+   710	) -> dict[str, Any]:
+   711	    origin = link.get("origin")
+   712	    if not isinstance(origin, dict):
+   713	        return _document_link_evidence(
+   714	            source_note=source_note, origin=None, reason="legacy_link_without_origin"
+   715	        )
+   716	
+   717	    source_domain = origin.get("source_domain")
+   718	    if source_domain != "body":
+   719	        _validate_non_body_origin(origin, link)
+   720	        return _document_link_evidence(
+   721	            source_note=source_note, origin=origin, reason="document_only_source_domain"
+   722	        )
+   723	
+   724	    char_start, char_end, raw_text = _validated_body_origin(origin, link)
+   725	    rows = await conn.fetch(
+   726	        """
+   727	        SELECT o.id::text AS occurrence_id, o.chunk_id::text AS chunk_id,
+   728	               o.start_char_offset AS occurrence_start_char_offset,
+   729	               o.end_char_offset AS occurrence_end_char_offset,
+   730	               o.chunker_version AS occurrence_chunker_version,
+   731	               o.metadata AS occurrence_metadata,
+   732	               c.text AS chunk_text,
+   733	               c.start_char_offset AS chunk_start_char_offset,
+   734	               c.end_char_offset AS chunk_end_char_offset,
+   735	               c.metadata AS chunk_metadata
+   736	        FROM rag_chunk_occurrences o
+   737	        JOIN rag_child_chunks c
+   738	          ON c.tenant_id = o.tenant_id
+   739	         AND c.document_id = o.document_id
+   740	         AND c.id = o.chunk_id
+   741	        WHERE o.tenant_id = $1
+   742	          AND o.document_id = $2::uuid
+   743	          AND o.start_char_offset IS NOT NULL
+   744	          AND o.end_char_offset IS NOT NULL
+   745	          AND c.start_char_offset IS NOT NULL
+   746	          AND c.end_char_offset IS NOT NULL
+   747	          AND COALESCE(c.metadata #>> '{obsidian,stale}', 'false') != 'true'
+   748	          AND o.start_char_offset <= $3
+   749	          AND o.end_char_offset >= $4
+   750	          AND c.start_char_offset <= $3
+   751	          AND c.end_char_offset >= $4
+   752	        ORDER BY o.index_in_document, o.id
+   753	        """,
+   754	        source_note.tenant_id,
+   755	        str(source_note.document_id),
+   756	        char_start,
+   757	        char_end,
+   758	    )
+   759	    current_source_hash = _current_obsidian_source_hash(source_note)
+   760	    if current_source_hash is None:
+   761	        return _document_link_evidence(
+   762	            source_note=source_note,
+   763	            origin=origin,
+   764	            reason="missing_current_source_hash",
+   765	        )
+   766	    matching_rows = [
+   767	        row
+   768	        for row in rows
+   769	        if _row_matches_current_generation(row=row, source_hash=current_source_hash)
+   770	        and _row_slice_matches_origin(
+   771	            row=row, char_start=char_start, char_end=char_end, raw_text=raw_text
+   772	        )
+   773	    ]
+   774	    if len(matching_rows) != 1:
+   775	        return _document_link_evidence(
+   776	            source_note=source_note,
+   777	            origin=origin,
+   778	            reason="ambiguous_occurrence" if matching_rows else "missing_occurrence",
+   779	        )
+   780	
+   781	    row = matching_rows[0]
+   782	    return {
+   783	        **_document_link_evidence(source_note=source_note, origin=origin, reason=None),
+   784	        "resolution_state": "occurrence",
+   785	        "chunk_id": str(row["chunk_id"]),
+   786	        "occurrence_id": str(row["occurrence_id"]),
+   787	        "occurrence_span_offsets": {
+   788	            "char_start": row["occurrence_start_char_offset"],
+   789	            "char_end": row["occurrence_end_char_offset"],
+   790	        },
+   791	    }
+   792	
+   793	
+   794	def _validate_link_origins(notes: list[ObsidianGraphNote]) -> None:
+   795	    for note in notes:
+   796	        for _, _, links in _iter_link_groups(note):
+   797	            for link in links:
+   798	                origin = link.get("origin")
+   799	                if origin is None:
+   800	                    continue
+   801	                if not isinstance(origin, dict):
+   802	                    raise ValueError("obsidian link origin must be an object")
+   803	                if origin.get("source_domain") == "body":
+   804	                    _validated_body_origin(origin, link)
+   805	                else:
+   806	                    _validate_non_body_origin(origin, link)
+   807	
+   808	
+   809	def _validate_non_body_origin(origin: dict[str, Any], link: dict[str, object]) -> None:
+   810	    if origin.get("schema_version") != "obsidian-link-origin/v1":
+   811	        raise ValueError("unsupported obsidian link origin schema")
+   812	    if origin.get("source_domain") != "frontmatter":
+   813	        raise ValueError("unsupported obsidian link origin source domain")
+   814	    if origin.get("char_start") is not None or origin.get("char_end") is not None:
+   815	        raise ValueError(
+   816	            "frontmatter obsidian link origin must not include body offsets"
+   817	        )
+   818	    line_values: dict[str, int] = {}
+   819	    for key in ("line_start", "line_end"):
+   820	        value = origin.get(key)
+   821	        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+   822	            raise ValueError(
+   823	                "obsidian link origin line numbers must be positive integers"
+   824	            )
+   825	        line_values[key] = value
+   826	    if line_values["line_end"] < line_values["line_start"]:
+   827	        raise ValueError("obsidian link origin line range is invalid")
+   828	    raw_text = origin.get("raw_text")
+   829	    if not isinstance(raw_text, str) or not raw_text:
+   830	        raise ValueError("obsidian link origin raw_text must be non-empty")
+   831	    _validate_raw_link_matches_link(raw_text, link)
+   832	
+   833	
+   834	def _validated_body_origin(
+   835	    origin: dict[str, Any], link: dict[str, object]
+   836	) -> tuple[int, int, str]:
+   837	    if origin.get("schema_version") != "obsidian-link-origin/v1":
+   838	        raise ValueError("unsupported obsidian link origin schema")
+   839	    raw_text = origin.get("raw_text")
+   840	    if not isinstance(raw_text, str) or not raw_text:
+   841	        raise ValueError("obsidian link origin raw_text must be non-empty")
+   842	    char_start = origin.get("char_start")
+   843	    char_end = origin.get("char_end")
+   844	    if (
+   845	        isinstance(char_start, bool)
+   846	        or isinstance(char_end, bool)
+   847	        or not isinstance(char_start, int)
+   848	        or not isinstance(char_end, int)
+   849	        or char_start < 0
+   850	        or char_end <= char_start
+   851	        or char_end - char_start != len(raw_text)
+   852	    ):
+   853	        raise ValueError(
+   854	            "obsidian link origin body offsets must be a valid raw_text span"
+   855	        )
+   856	    body_text_length = origin.get("body_text_length")
+   857	    if (
+   858	        isinstance(body_text_length, bool)
+   859	        or not isinstance(body_text_length, int)
+   860	        or body_text_length < char_end
+   861	    ):
+   862	        raise ValueError("obsidian link origin body span is out of bounds")
+   863	    line_values: dict[str, int] = {}
+   864	    for key in ("line_start", "line_end"):
+   865	        value = origin.get(key)
+   866	        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+   867	            raise ValueError(
+   868	                "obsidian link origin line numbers must be positive integers"
+   869	            )
+   870	        line_values[key] = value
+   871	    if line_values["line_end"] < line_values["line_start"]:
+   872	        raise ValueError("obsidian link origin line range is invalid")
+   873	    _validate_raw_link_matches_link(raw_text, link)
+   874	    return char_start, char_end, raw_text
+   875	
+   876	
+   877	def _validate_raw_link_matches_link(raw_text: str, link: dict[str, object]) -> None:
+   878	    match = _OBSIDIAN_RAW_LINK_PATTERN.fullmatch(raw_text)
+   879	    if not match:
+   880	        raise ValueError("obsidian link origin raw_text must be one complete wikilink")
+   881	    raw_link = _parse_raw_link(match.group(2))
+   882	    expected_embed = bool(link.get("embed"))
+   883	    if bool(match.group(1)) != expected_embed:
+   884	        raise ValueError("obsidian link origin embed flag mismatch")
+   885	    for key in ("target", "alias", "heading", "block_id"):
+   886	        if raw_link[key] != link.get(key):
+   887	            raise ValueError(
+   888	                "obsidian link origin raw_text does not match link metadata"
+   889	            )
+   890	
+   891	
+   892	def _parse_raw_link(raw_value: str) -> dict[str, str | None]:
+   893	    target_part, alias = _split_once(raw_value.strip(), "|")
+   894	    target = target_part.strip()
+   895	    heading = None
+   896	    block_id = None
+   897	    if "#" in target:
+   898	        target, heading = _split_once(target, "#")
+   899	        heading = heading.strip() if heading is not None else None
+   900	        heading = heading or None
+   901	    if "^" in target:
+   902	        target, block_id = _split_once(target, "^")
+   903	        block_id = block_id.strip() if block_id is not None else None
+   904	        block_id = block_id or None
+   905	    return {
+   906	        "target": target.strip(),
+   907	        "alias": alias.strip() if alias else None,
+   908	        "heading": heading,
+   909	        "block_id": block_id,
+   910	    }
+   911	
+   912	
+   913	def _current_obsidian_source_hash(source_note: ObsidianGraphNote) -> str | None:
+   914	    source_hash = source_note.metadata.get("source_hash")
+   915	    return source_hash if isinstance(source_hash, str) and source_hash else None
+   916	
+   917	
+   918	def _row_matches_current_generation(*, row: Any, source_hash: str) -> bool:
+   919	    if row["occurrence_chunker_version"] != CHUNKER_CONTRACT_VERSION:
+   920	        return False
+   921	    occurrence_obsidian = _json_dict(row["occurrence_metadata"]).get("obsidian", {})
+   922	    chunk_obsidian = _json_dict(row["chunk_metadata"]).get("obsidian", {})
+   923	    if not isinstance(occurrence_obsidian, dict) or not isinstance(
+   924	        chunk_obsidian, dict
+   925	    ):
+   926	        return False
+   927	    for metadata in (occurrence_obsidian, chunk_obsidian):
+   928	        if metadata.get("sync_schema_version") != OBSIDIAN_SYNC_SCHEMA_VERSION:
+   929	            return False
+   930	        if metadata.get("source_hash") != source_hash:
+   931	            return False
+   932	        if metadata.get("chunk_generation_id") != source_hash:
+   933	            return False
+   934	    return True
+   935	
+   936	
+   937	def _row_slice_matches_origin(
+   938	    *, row: Any, char_start: int, char_end: int, raw_text: str
+   939	) -> bool:
+   940	    chunk_start = row["chunk_start_char_offset"]
+   941	    chunk_text = row["chunk_text"]
+   942	    if isinstance(chunk_start, bool) or not isinstance(chunk_start, int):
+   943	        return False
+   944	    if not isinstance(chunk_text, str):
+   945	        return False
+   946	    relative_start = char_start - chunk_start
+   947	    relative_end = char_end - chunk_start
+   948	    if relative_start < 0 or relative_end > len(chunk_text):
+   949	        return False
+   950	    return chunk_text[relative_start:relative_end] == raw_text
+   951	
+   952	
+   953	def _split_once(value: str, separator: str) -> tuple[str, str | None]:
+   954	    if separator not in value:
+   955	        return value, None
+   956	    left, right = value.split(separator, 1)
+   957	    return left, right
+   958	
+   959	
+   960	def _document_link_evidence(
+   961	    *, source_note: ObsidianGraphNote, origin: dict[str, Any] | None, reason: str | None
+   962	) -> dict[str, Any]:
+   963	    source_domain = str(
+   964	        origin.get("source_domain") if isinstance(origin, dict) else "legacy"
+   965	    )
+   966	    char_start = origin.get("char_start") if isinstance(origin, dict) else None
+   967	    char_end = origin.get("char_end") if isinstance(origin, dict) else None
+   968	    evidence = {
+   969	        "schema_version": "obsidian-link-evidence/v1",
+   970	        "document_id": str(source_note.document_id),
+   971	        "chunk_id": None,
+   972	        "occurrence_id": None,
+   973	        "span_offsets": {"char_start": char_start, "char_end": char_end},
+   974	        "source_domain": source_domain,
+   975	        "raw_text": str(origin.get("raw_text") or "")
+   976	        if isinstance(origin, dict)
+   977	        else "",
+   978	        "resolution_state": "document_only",
+   979	    }
+   980	    if reason is not None:
+   981	        evidence["reason"] = reason
+   982	    return evidence
+   983	
+   984	
+   985	async def _upsert_entity(
+   986	    *,
+   987	    conn: Any,
+   988	    tenant_id: str,
+   989	    document_id: UUID,
+   990	    entity_type: str,
+   991	    name: str,
+   992	    canonical_name: str,
+   993	    description: str,
+   994	    metadata: dict[str, Any],
+   995	) -> UUID:
+   996	    provenance = TripleProvenance.from_metadata(
+   997	        metadata | {"source": str(document_id), "extraction_method": "obsidian_graph"},
+   998	        default_confidence=1.0,
+   999	    )
+  1000	    row = await conn.fetchrow(
+  1001	        """
+  1002	        INSERT INTO rag_entities (
+  1003	            tenant_id, document_id, entity_type, name, canonical_name, description, metadata
+  1004	        ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+  1005	        ON CONFLICT (tenant_id, canonical_name)
+  1006	        DO UPDATE SET
+  1007	            document_id = EXCLUDED.document_id,
+  1008	            entity_type = EXCLUDED.entity_type,
+  1009	            name = EXCLUDED.name,
+  1010	            description = EXCLUDED.description,
+  1011	            metadata = EXCLUDED.metadata
+  1012	        RETURNING id
+  1013	        """,
+  1014	        tenant_id,
+  1015	        document_id,
+  1016	        entity_type,
+  1017	        name,
+  1018	        canonical_name,
+  1019	        description,
+  1020	        json.dumps(metadata | provenance.to_metadata()),
+  1021	    )
+  1022	    return cast(UUID, row["id"])
+  1023	
+  1024	
+  1025	async def _upsert_relation(
+  1026	    *,
+  1027	    conn: Any,
+  1028	    tenant_id: str,
+  1029	    document_id: UUID,
+  1030	    relation_type: str,
+  1031	    subject_entity_id: UUID,
+  1032	    object_entity_id: UUID,
+  1033	    metadata: dict[str, Any],
+  1034	) -> UUID:
+  1035	    provenance = TripleProvenance.from_metadata(
+  1036	        metadata | {"source": str(document_id), "extraction_method": "obsidian_graph"},
+  1037	        default_confidence=1.0,
+  1038	    )
+  1039	    stored_metadata = metadata | provenance.to_metadata()
+  1040	    relation_id = await _existing_or_stable_relation_id(
+  1041	        conn=conn,
+  1042	        tenant_id=tenant_id,
+  1043	        metadata=metadata,
+  1044	    )
+  1045	    row = await conn.fetchrow(
+  1046	        """
+  1047	        INSERT INTO rag_relations (
+  1048	            id, tenant_id, document_id, relation_type, subject_entity_id,
+  1049	            object_entity_id, confidence, metadata
+  1050	        ) VALUES ($1::uuid, $2, $3, $4, $5, $6, 1.0, $7::jsonb)
+  1051	        ON CONFLICT (id) DO UPDATE SET
+  1052	            document_id = EXCLUDED.document_id,
+  1053	            relation_type = EXCLUDED.relation_type,
+  1054	            subject_entity_id = EXCLUDED.subject_entity_id,
+  1055	            object_entity_id = EXCLUDED.object_entity_id,
+  1056	            confidence = EXCLUDED.confidence,
+  1057	            metadata = EXCLUDED.metadata
+  1058	        WHERE rag_relations.tenant_id = EXCLUDED.tenant_id
+  1059	        RETURNING id
+  1060	        """,
+  1061	        str(relation_id),
+  1062	        tenant_id,
+  1063	        document_id,
+  1064	        relation_type,
+  1065	        subject_entity_id,
+  1066	        object_entity_id,
+  1067	        json.dumps(stored_metadata),
+  1068	    )
+  1069	    return UUID(str(row["id"]))
+  1070	
+  1071	
+  1072	async def _existing_or_stable_relation_id(
+  1073	    *, conn: Any, tenant_id: str, metadata: dict[str, Any]
+  1074	) -> UUID:
+  1075	    dedupe_key = str(metadata["dedupe_key"])
+  1076	    row = await conn.fetchrow(
+  1077	        """
+  1078	        SELECT id::text AS id
+  1079	        FROM rag_relations
+  1080	        WHERE tenant_id = $1
+  1081	          AND metadata #>> '{dedupe_key}' = $2
+  1082	          AND COALESCE(metadata #>> '{obsidian,stale}', 'false') != 'true'
+  1083	        ORDER BY created_at, id
+  1084	        LIMIT 1
+  1085	        """,
+  1086	        tenant_id,
+  1087	        dedupe_key,
+  1088	    )
+  1089	    if row:
+  1090	        return UUID(str(row["id"]))
+  1091	    return uuid5(NAMESPACE_URL, f"obsidian-relation:{tenant_id}:{dedupe_key}")
+  1092	
+  1093	
+  1094	async def _mark_absent_obsidian_relations_stale(
+  1095	    conn: Any, tenant_id: str, vault_id: str, active_relation_ids: set[UUID]
+  1096	) -> None:
+  1097	    stale_relation_ids = await conn.fetch(
+  1098	        """
+  1099	        UPDATE rag_relations
+  1100	        SET metadata = jsonb_set(
+  1101	            COALESCE(metadata, '{}'::jsonb),
+  1102	            '{obsidian,stale}',
+  1103	            'true'::jsonb,
+  1104	            true
+  1105	        )
+  1106	        WHERE tenant_id = $1
+  1107	          AND relation_type = ANY($2::text[])
+  1108	          AND COALESCE(metadata #>> '{obsidian,vault_id}', '') = $3
+  1109	          AND COALESCE(metadata #>> '{obsidian,stale}', 'false') != 'true'
+  1110	          AND NOT (id = ANY($4::uuid[]))
+  1111	        RETURNING id::text AS id
+  1112	        """,
+  1113	        tenant_id,
+  1114	        [OBSIDIAN_LINK_RELATION_TYPE, OBSIDIAN_EMBED_RELATION_TYPE],
+  1115	        vault_id,
+  1116	        [str(relation_id) for relation_id in active_relation_ids],
+  1117	    )
+  1118	    for row in stale_relation_ids:
+  1119	        await _delete_generated_relation_evidence(
+  1120	            conn=conn, tenant_id=tenant_id, relation_id=UUID(str(row["id"]))
+  1121	        )
+  1122	
+  1123	
+  1124	async def _sync_relation_evidence(
+  1125	    *, conn: Any, tenant_id: str, relation_id: UUID, evidence: dict[str, Any]
+  1126	) -> None:
+  1127	    if evidence.get("resolution_state") != "occurrence" or not evidence.get(
+  1128	        "occurrence_id"
+  1129	    ):
+  1130	        await _delete_generated_relation_evidence(
+  1131	            conn=conn, tenant_id=tenant_id, relation_id=relation_id
+  1132	        )
+  1133	        return
+  1134	    await _upsert_relation_evidence(
+  1135	        conn=conn,
+  1136	        evidence=_relation_evidence_link(
+  1137	            tenant_id=tenant_id, relation_id=relation_id, evidence=evidence
+  1138	        ),
+  1139	    )
+  1140	
+  1141	
+  1142	def _relation_evidence_link(
+  1143	    *, tenant_id: str, relation_id: UUID, evidence: dict[str, Any]
+  1144	) -> EvidenceLink:
+  1145	    span_offsets = evidence.get("span_offsets")
+  1146	    if not isinstance(span_offsets, dict):
+  1147	        raise ValueError("occurrence evidence must include span offsets")
+  1148	    char_start = int(span_offsets["char_start"])
+  1149	    char_end = int(span_offsets["char_end"])
+  1150	    occurrence_id = str(evidence["occurrence_id"])
+  1151	    document_id = str(evidence["document_id"])
+  1152	    chunk_id = str(evidence["chunk_id"])
+  1153	    evidence_id = _relation_evidence_public_id(
+  1154	        tenant_id=tenant_id,
+  1155	        relation_id=relation_id,
+  1156	        occurrence_id=occurrence_id,
+  1157	        char_start=char_start,
+  1158	        char_end=char_end,
+  1159	    )
+  1160	    return EvidenceLink(
+  1161	        evidence_id=evidence_id,
+  1162	        tenant_id=tenant_id,
+  1163	        owner_type=ArtifactKind.RELATION,
+  1164	        owner_id=str(relation_id),
+  1165	        document_id=document_id,
+  1166	        chunk_id=chunk_id,
+  1167	        occurrence_id=occurrence_id,
+  1168	        span_offsets=SpanOffsets(char_start=char_start, char_end=char_end),
+  1169	        weight=1.0,
+  1170	        extractor_id="obsidian-graph",
+  1171	        model_id="deterministic-parser",
+  1172	        provider="postgresql",
+  1173	        provider_version=OBSIDIAN_GRAPH_SCHEMA_VERSION,
+  1174	        citation_label=f"[O:{str(relation_id)[:8]}]",
+  1175	        metadata={
+  1176	            "obsidian": {
+  1177	                "schema_version": OBSIDIAN_GRAPH_SCHEMA_VERSION,
+  1178	                "evidence_schema_version": _OBSIDIAN_RELATION_EVIDENCE_SCHEMA_VERSION,
+  1179	            },
+  1180	            "evidence_text": str(evidence.get("raw_text") or ""),
+   120	        backlinks = _count_backlinks(note_by_path)
+   121	
+   122	        counts: dict[str, int] = {
+   123	            "notes": 0,
+   124	            "chunks": 0,
+   125	            "tags": 0,
+   126	            "links": 0,
+   127	            "backlinks": sum(backlinks.values()),
+   128	            "embeds": 0,
+   129	            "unresolved_links": 0,
+   130	            "stale_notes": 0,
+   131	            "skipped_notes": 0,
+   132	        }
+   133	        errors: list[str] = []
+   134	
+   135	        scoped_pool = TenantScopedPool(self.pool, request.tenant_id)
+   136	        async with scoped_pool.acquire() as conn:
+   137	            async with conn.transaction():
+   138	                for note_path, note in note_by_path.items():
+   139	                    try:
+   140	                        note_counts = await self._sync_note(
+   141	                            conn=conn,
+   142	                            request=request,
+   143	                            vault_id=vault_id,
+   144	                            note_path=note_path,
+   145	                            note=note,
+   146	                            backlink_count=backlinks.get(note_path, 0),
+   147	                        )
+   148	                    except (
+   149	                        Exception
+   150	                    ) as exc:  # pragma: no cover - defensive DB failure path
+   151	                        logger.exception(
+   152	                            "Failed to sync Obsidian note %s: %s", note_path, exc
+   153	                        )
+   154	                        errors.append(f"{note_path}: {exc}")
+   155	                        continue
+   156	                    for key, value in note_counts.items():
+   157	                        counts[key] += value
+   158	
+   159	                counts["stale_notes"] = await self._mark_stale_missing_notes(
+   160	                    conn=conn,
+   161	                    tenant_id=request.tenant_id,
+   162	                    vault_id=vault_id,
+   163	                    present_paths=manifest_paths,
+   164	                )
+   165	
+   166	        return ObsidianSyncResult(
+   167	            tenant_id=request.tenant_id,
+   168	            vault_id=vault_id,
+   169	            vault_name=request.vault_name,
+   170	            errors=errors,
+   171	            **counts,
+   172	        )
+   173	
+   174	    def _normalize_notes(
+   175	        self, notes: list[ObsidianSyncNote]
+   176	    ) -> dict[str, ObsidianSyncNote]:
+   177	        note_by_path: dict[str, ObsidianSyncNote] = {}
+   178	        for note in notes:
+   179	            note_by_path[_stable_note_path(note.path)] = note
+   180	        return dict(sorted(note_by_path.items(), key=lambda item: item[0].casefold()))
+   181	
+   182	    async def _sync_note(
+   183	        self,
+   184	        *,
+   185	        conn: Any,
+   186	        request: ObsidianSyncRequest,
+   187	        vault_id: str,
+   188	        note_path: str,
+   189	        note: ObsidianSyncNote,
+   190	        backlink_count: int,
+   191	    ) -> dict[str, int]:
+   192	        obsidian = _obsidian_payload(note.parsed.metadata)
+   193	        source_hash = str(
+   194	            obsidian.get("source_hash") or _hash_text(note.parsed.body_text)
+   195	        )
+   196	        existing = await _fetch_existing_document(
+   197	            conn, request.tenant_id, vault_id, note_path
+   198	        )
+   199	        document_id = UUID(str(existing["id"])) if existing else uuid4()
+   200	        file_name = PurePosixPath(note_path).name
+   201	        file_path = f"obsidian://{vault_id}/{note_path}"
+   202	        title = str(obsidian.get("note_title") or PurePosixPath(note_path).stem)
+   203	        tags = cast(list[str], obsidian.get("tags", []))
+   204	        source_identity = _note_source_identity(
+   205	            tenant_id=request.tenant_id,
+   206	            file_path=file_path,
+   207	            source_hash=source_hash,
+   208	        )
+   209	        metadata = _document_metadata(
+   210	            request=request,
+   211	            vault_id=vault_id,
+   212	            note_path=note_path,
+   213	            obsidian=obsidian,
+   214	            source_hash=source_hash,
+   215	            backlink_count=backlink_count,
+   216	            source_identity=source_identity,
+   217	        )
+   218	        if existing and _row_obsidian(existing).get("source_hash") == source_hash:
+   219	            await _clear_stale(conn, existing["id"])
+   220	            await _upsert_document_source(
+   221	                conn=conn,
+   222	                tenant_id=request.tenant_id,
+   223	                document_id=document_id,
+   224	                source_identity=source_identity,
+   225	                file_name=file_name,
+   226	                file_path=file_path,
+   227	                metadata=metadata,
+   228	            )
+   229	            await _upsert_document_collection(
+   230	                conn=conn,
+   231	                tenant_id=request.tenant_id,
+   232	                document_id=document_id,
+   233	                collection=request.collection,
+   234	            )
+   235	            return {"skipped_notes": 1}
+   236	
+   237	        parent_chunks, child_chunks = self.chunker.split_document(
+   238	            text=note.parsed.body_text,
+   239	            document_id=document_id,
+   240	            tenant_id=request.tenant_id,
+   241	        )
+   242	        _attach_obsidian_metadata(
+   243	            parent_chunks=parent_chunks,
+   244	            child_chunks=child_chunks,
+   245	            note_path=note_path,
+   246	            vault_id=vault_id,
+   247	            obsidian=obsidian,
+   248	            source_hash=source_hash,
+   249	        )
+   250	
+   251	        file_hash = _identity_content_hash(
+   252	            request.tenant_id, vault_id, note_path, source_hash
+   253	        )
+   254	
+   255	        if existing:
+   256	            await _update_document(
+   257	                conn=conn,
+   258	                document_id=document_id,
+   259	                file_hash=file_hash,
+   260	                source_identity=source_identity,
+   261	                file_name=file_name,
+   262	                file_path=file_path,
+   263	                collection=request.collection,
+   264	                title=title,
+   265	                tags=tags,
+   266	                metadata=metadata,
+   267	            )
+   268	        else:
+   269	            await _insert_document(
+   270	                conn=conn,
+   271	                document_id=document_id,
+   272	                tenant_id=request.tenant_id,
+   273	                file_hash=file_hash,
+   274	                source_identity=source_identity,
+   275	                file_name=file_name,
+   276	                file_path=file_path,
+   277	                collection=request.collection,
+   278	                title=title,
+   279	                tags=tags,
+   280	                metadata=metadata,
+   281	            )
+   282	        await _upsert_document_source(
+   283	            conn=conn,
+   284	            tenant_id=request.tenant_id,
+   285	            document_id=document_id,
+   286	            source_identity=source_identity,
+   287	            file_name=file_name,
+   288	            file_path=file_path,
+   289	            metadata=metadata,
+   290	        )
+   291	        await _upsert_document_collection(
+   292	            conn=conn,
+   293	            tenant_id=request.tenant_id,
+   294	            document_id=document_id,
+   295	            collection=request.collection,
+   296	        )
+   297	
+   298	        await _insert_chunks(
+   299	            conn,
+   300	            parent_chunks,
+   301	            child_chunks,
+   302	            request.tenant_id,
+   303	            vault_id,
+   304	            note_path,
+   305	            str(source_identity.source_id),
+   306	        )
+   307	        return {
+   308	            "notes": 1,
+   309	            "chunks": len(parent_chunks) + len(child_chunks),
+   310	            "tags": len(cast(list[object], obsidian.get("tags", []))),
+   311	            "links": len(cast(list[object], obsidian.get("wikilinks", []))),
+   312	            "embeds": len(cast(list[object], obsidian.get("embeds", []))),
+   313	            "unresolved_links": len(
+   314	                cast(list[object], obsidian.get("unresolved_links", []))
+   315	            ),
+   316	        }
+   317	
+   318	    async def _mark_stale_missing_notes(
+   319	        self,
+   320	        *,
+   321	        conn: Any,
+   322	        tenant_id: str,
+   323	        vault_id: str,
+   324	        present_paths: set[str],
+   325	    ) -> int:
+   326	        existing_paths = await conn.fetch(
+   327	            """
+   328	            SELECT id, metadata
+   329	            FROM rag_documents
+   330	            WHERE tenant_id = $1
+   331	              AND metadata #>> '{obsidian,vault_id}' = $2
+   332	              AND COALESCE(metadata #>> '{obsidian,sync_schema_version}', '') = $3
+   333	            """,
+   334	            tenant_id,
+   335	            vault_id,
+   336	            OBSIDIAN_SYNC_SCHEMA_VERSION,
+   337	        )
+   338	        stale_count = 0
+   339	        for row in existing_paths:
+   340	            obsidian = _row_obsidian(row)
+   341	            note_path = str(obsidian.get("note_path") or "")
+   342	            if note_path in present_paths:
+   343	                continue
+   344	            metadata = _row_metadata(row)
+   345	            obsidian["stale"] = True
+   346	            metadata["obsidian"] = obsidian
+   347	            await conn.execute(
+   348	                """
+   349	                UPDATE rag_documents
+   350	                SET metadata = $2::jsonb,
+   351	                    ingestion_status = 'completed',
+   352	                    updated_at = TIMEZONE('utc', NOW())
+   353	                WHERE id = $1
+   354	                """,
+   355	                row["id"],
+   356	                json.dumps(metadata),
+   357	            )
+   358	            await conn.execute(
+   359	                """
+   360	                UPDATE rag_parent_chunks
+   361	                SET metadata = jsonb_set(
+   362	                    COALESCE(metadata, '{}'::jsonb),
+   363	                    '{obsidian,stale}',
+   364	                    'true'::jsonb,
+   365	                    true
+   366	                )
+   367	                WHERE document_id = $1 AND tenant_id = $2
+   368	                """,
+   369	                row["id"],
+   370	                tenant_id,
+   371	            )
+   372	            await conn.execute(
+   373	                """
+   374	                UPDATE rag_child_chunks
+   375	                SET metadata = jsonb_set(
+   376	                    COALESCE(metadata, '{}'::jsonb),
+   377	                    '{obsidian,stale}',
+   378	                    'true'::jsonb,
+   379	                    true
+   380	                )
+   381	                WHERE document_id = $1 AND tenant_id = $2
+   382	                """,
+   383	                row["id"],
+   384	                tenant_id,
+   385	            )
+   386	            stale_count += 1
+   387	        return stale_count
+   388	
+   389	
+   390	def _resolve_vault_id(request: ObsidianSyncRequest) -> str:
+  2520	            "category": "Graph",
+  2521	            "type": "array",
+  2522	            "description": "Allowed ontology entity labels",
+  2523	        },
+  2524	        "rag_ontology_allowed_relation_types": {
+  2525	            "category": "Graph",
+  2526	            "type": "array",
+  2527	            "description": "Allowed ontology relation labels",
+  2528	        },
+  2529	        "rag_ontology_suggestion_confidence_threshold": {
+  2530	            "category": "Graph",
+  2531	            "type": "float",
+  2532	            "description": "Ontology suggestion confidence threshold",
+  2533	        },
+  2534	        "rag_ontology_unknown_label_policy": {
+  2535	            "category": "Graph",
+  2536	            "type": "string",
+  2537	            "description": "Policy for unknown ontology labels",
+  2538	        },
+  2539	        # Observability
+  2540	        "rag_metrics_enabled": {
+  2541	            "category": "Observability",
+  2542	            "type": "boolean",
+  2543	            "description": "Enable Prometheus metrics",
+  2544	        },
+  2545	        "log_level": {"category": "Observability", "type": "string", "description": "Log level"},
+  2546	    }
+  2547	    return metadata
+  2548	
+  2549	
+  2550	async def get_config_metadata(
+  2551	    request: Request, db_pool: Any, *, mutable_only: bool = True
+  2552	) -> dict[str, dict]:
+  2553	    """Get configuration parameter metadata, enriching provider fields with active profiles."""
+  2554	    tenant_id = (
+  2555	        await _authorized_route_tenant(request, pool=db_pool) if request is not None else "default"
+  2556	    )
+  2557	    db_pool = _content_pool_for_tenant(db_pool, tenant_id)
+  2558	    metadata = (
+  2559	        _filter_mutable_config_metadata(_build_config_metadata())
+  2560	        if mutable_only
+  2561	        else _filter_readable_config_metadata(_build_config_metadata())
+  2562	    )
+  2563	
+  2564	    # Populate provider dropdown options from active profiles
+  2565	    if db_pool:
+  2566	        try:
+  2567	            async with db_pool.acquire() as conn:
+  2568	                profiles = await conn.fetch(
+  2569	                    """
+  2570	                    SELECT display_name, provider_kind, id
+  2571	                    FROM rag_llm_provider_profiles
+  2572	                    WHERE tenant_id = $1 AND deleted_at IS NULL
+  2573	                    ORDER BY provider_kind, display_name
+  2574	                    """,
+  2575	                    tenant_id,
+  2576	                )
+  2577	                kind_map: dict[str, list[dict[str, str]]] = {}
+  2578	                for p in profiles:
+  2579	                    kind = p["provider_kind"]
+  2580	                    kind_map.setdefault(kind, []).append(
+  2581	                        {
+  2582	                            "value": str(p["id"]),
+  2583	                            "label": p["display_name"],
+  2584	                        }
+  2585	                    )
+  2586	                if "embedding" in kind_map:
+  2587	                    metadata["rag_embed_provider"]["options"] = kind_map["embedding"]
+  2588	                if "reranker" in kind_map:
+  2589	                    metadata["rag_rerank_provider"]["options"] = kind_map["reranker"]
+  2590	                if "llm" in kind_map:
+  2591	                    metadata["rag_llm_provider"]["options"] = kind_map["llm"]
+  2592	                if "ocr" in kind_map:
+  2593	                    metadata["rag_ocr_provider"]["options"] = kind_map["ocr"]
+  2594	        except Exception:
+  2595	            pass  # Degraded mode — no dropdown options
+  2596	
+  2597	    return metadata
+  2598	
+  2599	
+  2600	@app.get("/api/config")
+  2601	async def get_config(
+  2602	    request: Request = None,  # type: ignore[assignment]
+  2603	    db_pool: Annotated[DashboardDBPool | None, Depends(get_optional_db_pool)] = None,
+  2604	):
+  2605	    """Get current configuration with metadata."""
+  2606	    tenant_id = (
+  2607	        await _authorized_route_tenant(request, pool=db_pool) if request is not None else "default"
+  2608	    )
+  2609	    db_pool = _content_pool_for_tenant(db_pool, tenant_id)
+  2610	    db_overrides = await _legacy_config_overrides_for_read(db_pool, tenant_id=tenant_id)
+  2611	    config = await _effective_tenant_config(db_pool, tenant_id)
+  2612	    metadata = await get_config_metadata(request, db_pool, mutable_only=False)
+  2613	
+  2614	    # Build response with values and metadata
+  2615	    result = {}
+  2616	    for key, meta in metadata.items():
+  2617	        value = db_overrides.get(key, getattr(config, key, None))
+  2618	        if _is_secret_config_key(key):
+  2619	            value = _redacted(value)
+  2620	        result[key] = {
+  2621	            "value": value,
+  2622	            **meta,
+  2623	        }
+  2624	
+  2625	    # Get unique categories
+  2626	    categories = sorted({m["category"] for m in metadata.values()})
+  2627	
+  2628	    audit_history = await _legacy_config_audit_history_for_read(db_pool, tenant_id=tenant_id)
+  2629	
+  2630	    return {"config": result, "categories": categories, "audit_history": audit_history}
+  2631	
+  2632	
+  2633	@app.post("/api/config")
+  2634	async def update_config(
+  2635	    update: ConfigUpdate,
+  2636	    request: Request = None,  # type: ignore[assignment]
+  2637	    pool: Annotated[DashboardDBPool | None, Depends(get_optional_db_pool)] = None,
+  2638	):
+  2639	    if request is not None:
+  2640	        await _require_admin_role(request)
+  2641	    if not isinstance(update.updates, dict):
+  2642	        raise HTTPException(status_code=422, detail={"reason": "updates_must_be_object"})
+  2643	
+  2644	    tenant_id = await _authorized_route_tenant(request, pool=pool)
+  2645	    scoped_pool = _content_pool_for_tenant(pool, tenant_id) if hasattr(pool, "acquire") else pool
+  2646	    actor = (
+  2647	        _subject_from_request(request, fallback="dashboard-admin")
+  2648	        if request is not None
+  2649	        else "dashboard-admin"
+  2650	    )
+  2651	    metadata = await get_config_metadata(request, scoped_pool)
+  2652	    effective_config = await _effective_tenant_config(pool, tenant_id)
+  2653	
+  2654	    rejected: list[str] = []
+  2655	    errors: dict[str, str] = {}
+  2656	    candidate_updates: dict[str, Any] = {}
+  2657	    for key, value in update.updates.items():
+  2658	        if _is_secret_config_key(key):
+  2659	            rejected.append(key)
+  2660	            errors[key] = (
+  2661	                "Secret-like runtime overrides are rejected; configure provider profile secrets instead"
+  2662	            )
+  2663	            continue
+  2664	        candidate_updates[key] = value
+  2665	
+  2666	    accepted, validation_errors = _validate_legacy_config_updates(
+  2667	        effective_config, candidate_updates, metadata
+  2668	    )
+  2669	    if validation_errors:
+  2670	        raise HTTPException(
+  2671	            status_code=422,
+  2672	            detail={
+  2673	                "reason": "invalid_config_updates",
+  2674	                "errors": validation_errors,
+  2675	                "rejected_keys": rejected,
+  2676	            },
+  2677	        )
+  2678	
+  2679	    persistence = {
+  2680	        "mode": ConfigOverrideStore.persistence_mode,
+  2681	        "persisted": False,
+  2682	        "reason": "no_mutable_updates",
+  2683	        "env_mutated": False,
+  2684	        "message": "No mutable runtime overrides were accepted; .env and database were not modified",
+  2685	    }

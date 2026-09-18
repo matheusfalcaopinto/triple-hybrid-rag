@@ -1,0 +1,26 @@
+F811 Redefinition of unused `test_ingestion_job_contracts_parse_json_string_payloads` from line 1457
+    --> dashboard/backend/tests/test_api_contracts.py:1483:5
+     |
+1483 | def test_ingestion_job_contracts_parse_json_string_payloads() -> None:
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `test_ingestion_job_contracts_parse_json_string_payloads` redefined here
+1484 |     main = _load_dashboard_main()
+1485 |     row = {
+     |
+    ::: dashboard/backend/tests/test_api_contracts.py:1457:5
+     |
+1457 | def test_ingestion_job_contracts_parse_json_string_payloads() -> None:
+     |     ------------------------------------------------------- previous definition of `test_ingestion_job_contracts_parse_json_string_payloads` here
+1458 |     main = _load_dashboard_main()
+1459 |     row = {
+     |
+help: Remove definition: `test_ingestion_job_contracts_parse_json_string_payloads`
+
+invalid-syntax: Expected an expression
+ --> tests/fixtures/codebase_sample/python_app/src/sample_app/broken.py:2:19
+  |
+1 | def broken(value: int) -> int:
+2 |     return value +
+  |                   ^
+  |
+
+Found 2 errors.

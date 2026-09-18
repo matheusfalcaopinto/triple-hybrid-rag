@@ -1,0 +1,17 @@
+{
+  "created_at_utc": "2026-09-11T21:48:24Z",
+  "old_artifacts_not_proof": [
+    "repro_enqueue_apply_lock_insufficient.py",
+    "repro_enqueue_apply_lock_insufficient.log"
+  ],
+  "reason": "The prior hand-constructed model pre-created a committed higher-sequence row while an earlier same-scope enqueue was held. That state does not prove failure of a candidate that acquires the same scope lock before sequence allocation/INSERT, because the higher enqueue would have had to acquire that lock first and should block.",
+  "remaining_valid_claim": "Unlocked enqueue race remains plausible but requires actual PostgreSQL/native queue evidence.",
+  "required_next_evidence": [
+    "Run native PostgresGraphWriteQueue enqueue with lower-sequence transaction held after INSERT/fetchrow and before commit.",
+    "Start a same-scope native enqueue concurrently and observe whether it commits/claims/applies before the lower sequence commits.",
+    "Evaluate an external candidate that locks before SELECT/INSERT using actual PostgreSQL behavior, including unrelated-scope progress, maxpool1 sequential behavior, and same-id retry."
+  ],
+  "supersedes": ".sisyphus/evidence/verification-resume-20260911/durable-queue-concurrency/durable-queue-concurrency-summary.json",
+  "supersedes_sha256": "3d77c52d8273151df87680345ae044f276c3b15a776c2a7154881c89767e8f49",
+  "verdict_update": "RETRACT previous enqueue+apply-lock-insufficient negative claim as proof"
+}

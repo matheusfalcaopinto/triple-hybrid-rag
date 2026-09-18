@@ -1,0 +1,31 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v2.1.9 /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+
+ ❯ ../../.sisyphus/evidence/verification-resume-20260911/phase-b/tenant-context-race/TenantContext.pending-switch.test.tsx (1 test | 1 failed) 134ms
+   × TenantProvider pending initial lookup tenant switch race > marks the selected tenant ready when PATCH succeeds after invalidating a pending initial GET 133ms
+     → expected 'true' to be 'false' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../.sisyphus/evidence/verification-resume-20260911/phase-b/tenant-context-race/TenantContext.pending-switch.test.tsx > TenantProvider pending initial lookup tenant switch race > marks the selected tenant ready when PATCH succeeds after invalidating a pending initial GET
+AssertionError: expected 'true' to be 'false' // Object.is equality
+
+Expected: "false"
+Received: "true"
+
+ ❯ ../../.sisyphus/evidence/verification-resume-20260911/phase-b/tenant-context-race/TenantContext.pending-switch.test.tsx:102:55
+    100| 
+    101|     expect(screen.getByTestId('tenant-id').textContent).toBe('tenant-b…
+    102|     expect(screen.getByTestId('loading').textContent).toBe('false');
+       |                                                       ^
+    103|     expect(screen.getByTestId('ready').textContent).toBe('true');
+    104|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  16:20:29
+   Duration  578ms (transform 59ms, setup 0ms, collect 105ms, tests 134ms, environment 191ms, prepare 49ms)
+

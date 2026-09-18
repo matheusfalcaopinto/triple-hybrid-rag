@@ -1,0 +1,61 @@
+{
+  "future_run_contract": {
+    "default_checks": "freeze assert, C2 broad-log reuse manifest, HTMX focused proof hash check, current source code/schema/matrix check, targeted HTMX backend, targeted frontend lint/tests/build, wheel build/install, installed live TestClient, installed inventory/tool schema parity, entrypoints, thr lint json, mutation negative, manifest.",
+    "requires": "FREEZE_PATH, EXPECTED_CODE_REVISION, EXPECTED_SCHEMA_REVISION, and live wheel-test env values supplied by launcher wrapper."
+  },
+  "prepared_at_utc": "2026-09-11T20:39:24.047909+00:00",
+  "reason": "C4 frontend fix/final freeze pending; package-only runner prepared without rerunning all-safe/dashboard or C3 wheel.",
+  "reused_previous_broad_binding": {
+    "bound_freeze": "C2",
+    "code_revision": "cd8630c4fb5bf7a1f273900eadd8d66d1cc2bc83559519312927558504028ea4",
+    "logs": {
+      "all_safe": {
+        "path": ".sisyphus/evidence/verification-resume-20260911/final-phase-b/all-safe-final.log",
+        "result": "3479 passed, 30 skipped, 339 deselected in 110.67s",
+        "sha256": "9c646129b7f3aca6c55cf6478ec367140a808e26003bee8c939c75254d205709"
+      },
+      "dashboard": {
+        "path": ".sisyphus/evidence/verification-resume-20260911/final-phase-b/dashboard-final.log",
+        "result": "465 passed, 16 skipped in 69.18s",
+        "sha256": "c29f4d37bfe78a1962572facbb5a4e2176e2b03be7676f184d8c10943e403d5a"
+      },
+      "openapi_export": {
+        "path": ".sisyphus/evidence/verification-resume-20260911/final-phase-b/openapi-export-check-final.log",
+        "result": "OpenAPI v1 contract check passed",
+        "sha256": "202b3b00f23ff4251010afb18b2e18b7f426e775336fa4d19c5918553692e2af"
+      },
+      "security_marker": {
+        "path": ".sisyphus/evidence/verification-resume-20260911/final-phase-b/security-marker-final.log",
+        "result": "64 passed, 2 skipped, 4263 deselected in 6.31s",
+        "sha256": "ffb424906d31f29e27e04cf52e08e5b53a276711294ae89cd988afc3fe1c2dd5"
+      }
+    },
+    "note": "These logs are previous broad evidence only and are not current-freeze broad proof if the future expected code revision differs.",
+    "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34"
+  },
+  "root_focused_htmx_template_proof": {
+    "after": {
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/logs/htmx-template-compat-after.log",
+      "result": "13 passed in 1.17s",
+      "sha256": "b7819626b9e8c2283fdc2a47754064f012f265920c0c5bf7005751698bbc8186"
+    },
+    "before": {
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/logs/htmx-template-compat-before.log",
+      "result": "3 failed, 10 deselected in 0.75s",
+      "sha256": "0d58db43122a737fd4fd4b1ce8b8752a1b76a999b38c1083205fee5a04c50bdf"
+    }
+  },
+  "scripts": {
+    "run_package_resume_after_freeze.sh": {
+      "bytes": 18372,
+      "path": ".sisyphus/evidence/verification-resume-20260911/final-phase-b/run_package_resume_after_freeze.sh",
+      "sha256": "ae6331f42fe21968d36002d70a981d0703f57712888d2c09849b641a74a25430"
+    },
+    "run_package_resume_from_launcher.py": {
+      "bytes": 5045,
+      "path": ".sisyphus/evidence/verification-resume-20260911/final-phase-b/run_package_resume_from_launcher.py",
+      "sha256": "b411809c027868f1919baf553d93ed1f3bbab9b273ba45327fb4c5a40548a952"
+    }
+  },
+  "verdict": "PREPARED_NOT_EXECUTED"
+}

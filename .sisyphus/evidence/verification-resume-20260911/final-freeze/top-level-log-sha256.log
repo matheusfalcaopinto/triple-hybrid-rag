@@ -1,0 +1,9 @@
+8f16babd7f331f0d19fb40a90c8ae9117d6675261735874fef370ebdaeefa82a  .sisyphus/evidence/verification-resume-20260911/final-freeze/all-safe-final-freeze.log
+dc3afd972e6c5cf7ce77cf34e6e954491554150bcd4d59ece1336c0fe6249150  .sisyphus/evidence/verification-resume-20260911/final-freeze/dashboard-final-freeze.log
+b545a1d464effd426c21f4409e266a1b852841bac8d73866f3699867ae8690c3  .sisyphus/evidence/verification-resume-20260911/final-freeze/feature-matrix-check-final.log
+40b4011b1d7b6991b7c44f893c1f2bacf3eb6dbf2bf377fd99dd9142150f91d7  .sisyphus/evidence/verification-resume-20260911/final-freeze/focused-ipc-packaging-governance-final.log
+4feb6f43e2005cba602cad1a8c46d42234530cd7f31876a332a1b159d342b6b4  .sisyphus/evidence/verification-resume-20260911/final-freeze/mypy-final-freeze-src-backend-rootchangedtests-rerun.log
+e86bf014331086897d9e2a397d82bb7ac10b373024700ce34125aac40ef3a243  .sisyphus/evidence/verification-resume-20260911/final-freeze/mypy-final-freeze-src-backend-rootchangedtests.log
+82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18  .sisyphus/evidence/verification-resume-20260911/final-freeze/ruff-check-final-freeze-excluding-broken-fixture.log
+e5d31ac98cb4f1e6cf38e3cd0954a7ede6f07ea4196847961d2af25fd4db614a  .sisyphus/evidence/verification-resume-20260911/final-freeze/ruff-format-final-freeze-excluding-broken-fixture.log
+730508a19cfadbf76f69b881088d232758e3efd39297dbc5b447ebc9f8bc56f2  .sisyphus/evidence/verification-resume-20260911/final-freeze/source-freeze-stat.log

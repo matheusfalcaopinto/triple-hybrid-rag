@@ -1,0 +1,7 @@
+...                                                                      [100%]
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_installed_wheel_live.py::test_wheel_contains_top_level_dashboard_backend_runtime_modules
+PASSED tests/test_installed_wheel_live.py::test_installed_dashboard_and_resources
+PASSED tests/test_installed_wheel_live.py::test_installed_dashboard_invalid_database_url_fails_public_api_checks
+3 passed in 5.99s

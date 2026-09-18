@@ -1,0 +1,8 @@
+{
+  "metrics_pass": true,
+  "publication_status": "not_published",
+  "reason": "waiting_for_root_new_freeze_revision_and_publication_authorization",
+  "status": "executed_not_published",
+  "tenant_a": "resume-a-resume-51d768ac8845",
+  "tenant_b": "resume-b-resume-51d768ac8845"
+}

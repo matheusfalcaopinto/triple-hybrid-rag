@@ -1,0 +1,22 @@
+src/triple_hybrid_rag/evaluation/metrics.py:384: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:385: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:386: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/evaluation/metrics.py:387: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/core/rate_limiter.py:502: error: Name "Any" is not defined  [name-defined]
+src/triple_hybrid_rag/core/rate_limiter.py:502: note: Did you forget to import it from "typing"? (Suggestion: "from typing import Any")
+src/triple_hybrid_rag/core/rate_limiter.py:615: error: Name "_hash_optional" is not defined  [name-defined]
+src/triple_hybrid_rag/core/rate_limiter.py:627: error: Name "Any" is not defined  [name-defined]
+src/triple_hybrid_rag/core/rate_limiter.py:627: note: Did you forget to import it from "typing"? (Suggestion: "from typing import Any")
+src/triple_hybrid_rag/core/rate_limiter.py:665: error: Name "_hash_optional" is not defined  [name-defined]
+src/triple_hybrid_rag/web/bluesky_jetstream.py:361: error: List item 0 has incompatible type "str"; expected "Subprotocol"  [list-item]
+src/triple_hybrid_rag/api/vault_governance.py:368: error: Item "None" of "Any | None" has no attribute "execute"  [union-attr]
+src/triple_hybrid_rag/api/vault_governance.py:397: error: Item "None" of "Any | None" has no attribute "fetch"  [union-attr]
+src/triple_hybrid_rag/pipeline/builder.py:23: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:24: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:62: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:63: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:64: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:65: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+src/triple_hybrid_rag/pipeline/builder.py:66: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]
+dashboard/backend/main.py:7574: error: Returning Any from function declared to return "str"  [no-any-return]
+Found 8 errors in 4 files (checked 312 source files)

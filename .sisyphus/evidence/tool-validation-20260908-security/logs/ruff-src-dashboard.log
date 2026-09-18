@@ -1,0 +1,264 @@
+I001 [*] Import block is un-sorted or un-formatted
+   --> dashboard/backend/main.py:62:1
+    |
+ 60 |       sys.path.insert(0, str(_DASHBOARD_PROJECT_ROOT / "src"))
+ 61 |
+ 62 | / from dashboard.backend import (  # noqa: E402
+ 63 | |     _bootstrap,  # noqa: F401
+ 64 | |     graph_runtime,
+ 65 | |     workforce_runtime,
+ 66 | | )
+ 67 | | from dashboard.backend.adversarial_runtime import (  # noqa: E402
+ 68 | |     build_dashboard_adversarial_executor,
+ 69 | | )
+ 70 | | from dashboard.backend.auth_middleware import (  # noqa: E402
+ 71 | |     get_current_user,
+ 72 | |     require_admin,
+ 73 | | )
+ 74 | | from dashboard.backend.auth_middleware import (  # noqa: E402
+ 75 | |     set_pool as set_auth_pool,
+ 76 | | )
+ 77 | | from dashboard.backend.chat_runtime import (  # noqa: E402
+ 78 | |     DashboardChatRuntimeDeps,
+ 79 | |     chat_stream_events,
+ 80 | | )
+ 81 | | from dashboard.backend.docker_runtime_api import build_docker_runtime_router  # noqa: E402
+ 82 | | from dashboard.backend.fact_review_runtime import (  # noqa: E402
+ 83 | |     FactReviewRuntime,
+ 84 | |     review_candidate_fact_transition,
+ 85 | | )
+ 86 | | from dashboard.backend.graph_operations_runtime import build_graph_operations_context  # noqa: E402
+ 87 | | from dashboard.backend.operational_status import build_operational_status_router  # noqa: E402
+ 88 | | from dashboard.backend.session_store import (  # noqa: E402
+ 89 | |     DEFAULT_SESSION_TTL_SECONDS,
+ 90 | |     SessionRecord,
+ 91 | |     SessionStore,
+ 92 | |     _parse_command_count,
+ 93 | | )
+ 94 | | from triple_hybrid_rag.agents.budgeted_provider import (  # noqa: E402
+ 95 | |     BudgetedLLMProvider,
+ 96 | |     TokenPricing,
+ 97 | | )
+ 98 | | from triple_hybrid_rag.agents.session_budget import (  # noqa: E402
+ 99 | |     BUDGET_METADATA_KEY,  # noqa: E402
+100 | |     BudgetSessionBinding,
+101 | |     SessionBudgetError,
+102 | |     resolve_budget_session,
+103 | | )
+104 | | from triple_hybrid_rag.analytics import (  # noqa: E402
+105 | |     ANALYTICS_STATUS_COMPLETED,
+106 | |     ANALYTICS_STATUS_FAILED,
+107 | |     AnalyticsRunRepository,
+108 | |     BayesianNetwork,
+109 | |     MonteCarloSimulationConfig,
+110 | |     NetworkGraph,
+111 | |     SIRSimulationConfig,
+112 | |     run_causal_analysis,
+113 | |     run_copula_analysis,
+114 | |     run_evt_tail_risk,
+115 | |     run_game_theory,
+116 | |     run_information_metrics,
+117 | |     run_monte_carlo,
+118 | |     run_network_analytics,
+119 | |     run_regime_detection,
+120 | |     run_time_series_analysis,
+121 | | )
+122 | | from triple_hybrid_rag.analytics.repository import AnalyticsRunConflictError  # noqa: E402
+123 | | from triple_hybrid_rag.api.adversarial import (  # noqa: E402
+124 | |     AuthorizedAdversarialContext,
+125 | |     build_adversarial_router,
+126 | | )
+127 | | from triple_hybrid_rag.api.agent_budget import (  # noqa: E402
+128 | |     AuthorizedAgentBudgetContext,
+129 | |     build_agent_budget_router,
+130 | | )
+131 | | from triple_hybrid_rag.api.agent_tools import (  # noqa: E402
+132 | |     AuthorizedToolRegistryContext,
+133 | |     build_agent_tools_router,
+134 | | )
+135 | | from triple_hybrid_rag.api.answer_filing import (  # noqa: E402
+136 | |     AuthorizedAnswerFilingContext,
+137 | |     build_answer_filing_router,
+138 | | )
+139 | | from triple_hybrid_rag.api.dual_platform import (  # noqa: E402
+140 | |     AuthorizedDualPlatformContext,
+141 | |     build_dual_platform_router,
+142 | | )
+143 | | from triple_hybrid_rag.api.governance import (  # noqa: E402
+144 | |     AuthorizedGovernanceContext,
+145 | |     build_governance_router,
+146 | | )
+147 | | from triple_hybrid_rag.api.graph_operations import (  # noqa: E402
+148 | |     AuthorizedGraphOperationsContext,
+149 | |     build_graph_operations_router,
+150 | | )
+151 | | from triple_hybrid_rag.api.human_review import (  # noqa: E402
+152 | |     AuthorizedHumanReviewContext,
+153 | |     build_human_review_router,
+154 | | )
+155 | | from triple_hybrid_rag.api.memory import (  # noqa: E402
+156 | |     AuthorizedMemoryContext,
+157 | |     build_memory_router,
+158 | | )
+159 | | from triple_hybrid_rag.api.observability import (  # noqa: E402
+160 | |     AuthorizedObservabilityContext,
+161 | |     build_observability_router,
+162 | | )
+163 | | from triple_hybrid_rag.api.orchestration import (  # noqa: E402
+164 | |     AuthorizedOrchestrationContext,
+165 | |     build_orchestration_router,
+166 | | )
+167 | | from triple_hybrid_rag.api.redaction import (  # noqa: E402
+168 | |     AuthorizedRedactionContext,
+169 | |     build_redaction_router,
+170 | | )
+171 | | from triple_hybrid_rag.api.vault_governance import (  # noqa: E402
+172 | |     AuthorizedVaultGovernanceContext,
+173 | |     build_vault_governance_router,
+174 | | )
+175 | | from triple_hybrid_rag.api.web import AuthorizedWebContext, build_web_router  # noqa: E402
+176 | | from triple_hybrid_rag.api.web_monitoring import (  # noqa: E402
+177 | |     AuthorizedWebMonitoringContext,
+178 | |     build_web_monitoring_router,
+179 | |     configured_changedetection_profiles,
+180 | | )
+181 | | from triple_hybrid_rag.feedback import (  # noqa: E402
+182 | |     DashboardFeedbackRepository,
+183 | |     FeedbackSubmission,
+184 | |     FeedbackValidationError,
+185 | |     feedback_persistence_error,
+186 | | )
+187 | | from triple_hybrid_rag.api.workflows import (  # noqa: E402
+188 | |     AuthorizedWorkflowControlContext,
+189 | |     build_workflows_router,
+190 | | )
+191 | | from triple_hybrid_rag.api.workforce import (  # noqa: E402
+192 | |     AuthorizedWorkforceContext,
+193 | |     build_workforce_router,
+194 | | )
+195 | | from triple_hybrid_rag.auth.hashing import verify_password  # noqa: E402
+196 | | from triple_hybrid_rag.auth.models import (  # noqa: E402
+197 | |     AuthSession,
+198 | |     LoginRequest,
+199 | |     LoginResponse,
+200 | |     TenantSummary,
+201 | |     UserPublic,
+202 | |     UserWithTenants,
+203 | | )
+204 | | from triple_hybrid_rag.auth.user_service import UserService  # noqa: E402
+205 | | from triple_hybrid_rag.config import (  # noqa: E402
+206 | |     ConfigAuditLogRecord,
+207 | |     ConfigOverrideStore,
+208 | |     RAGConfig,
+209 | |     get_settings,
+210 | |     reset_settings,
+211 | |     should_verify_tls_for_url,
+212 | | )
+213 | | from triple_hybrid_rag.core.chunker import HierarchicalChunker  # noqa: E402
+214 | | from triple_hybrid_rag.core.embedder import get_embedder, reset_embedder  # noqa: E402
+215 | | from triple_hybrid_rag.core.entity_extractor import (  # noqa: E402
+216 | |     EntityRelationExtractor,
+217 | |     GraphEntityStore,
+218 | | )
+219 | | from triple_hybrid_rag.core.local_vrag_embedder import LocalVisualRAGEmbedder  # noqa: E402
+220 | | from triple_hybrid_rag.core.local_vrag_ocr import LocalVisualRAGOCR  # noqa: E402
+221 | | from triple_hybrid_rag.core.local_vrag_reranker import LocalVisualRAGReranker  # noqa: E402
+222 | | from triple_hybrid_rag.core.provider_readiness import (  # noqa: E402
+223 | |     probe_provider_readiness,
+224 | | )
+225 | | from triple_hybrid_rag.core.rate_limiter import RateLimiter, RateLimitScope  # noqa: E402
+226 | | from triple_hybrid_rag.graph.ontology_suggestions import (  # noqa: E402
+227 | |     AsyncDBOntologySuggestionRepository,
+228 | |     OntologySuggestion,
+229 | |     OntologySuggestionLabelKind,
+230 | |     OntologySuggestionStatus,
+231 | | )
+232 | | from triple_hybrid_rag.infrastructure.docker_runtime import get_docker_runtime_manager  # noqa: E402
+233 | | from triple_hybrid_rag.ingestion import service as ingestion_service  # noqa: E402
+234 | | from triple_hybrid_rag.ingestion.loaders import DocumentLoader  # noqa: E402
+235 | | from triple_hybrid_rag.mcp_adapter import MCPReadOnlyAdapter, MCPSessionClaims  # noqa: E402
+236 | | from triple_hybrid_rag.policy import SubjectContext, TenantPolicyError  # noqa: E402
+237 | | from triple_hybrid_rag.prometheus_metrics import register_metrics  # noqa: E402
+238 | | from triple_hybrid_rag.retrieval import service as retrieval_service  # noqa: E402
+239 | | from triple_hybrid_rag.tenant import TenantScopedPool  # noqa: E402
+240 | | from triple_hybrid_rag.types import ChildChunk, Modality, ParentChunk, SearchResult  # noqa: E402
+241 | | from triple_hybrid_rag.workflow_controls import resolve_workflow_database  # noqa: E402
+242 | | from triple_hybrid_rag.workflows import (  # noqa: E402
+243 | |     AsyncDBWorkflowJobStore,
+244 | |     LocalDBWorkflowRunner,
+245 | |     WorkflowDefinition,
+246 | |     WorkflowJobState,
+247 | |     WorkflowStep,
+248 | | )
+    | |_^
+249 |
+250 |   htmx_router: Any
+    |
+help: Organize imports
+
+F821 Undefined name `Any`
+   --> src/triple_hybrid_rag/core/rate_limiter.py:502:30
+    |
+500 |     """Durable tenant-scoped rate limiter backed by ``rag_rate_limit_buckets``."""
+501 |
+502 |     def __init__(self, pool: Any, **kwargs: Any) -> None:
+    |                              ^^^
+503 |         super().__init__(**kwargs)
+504 |         self._pool = pool
+    |
+
+F821 Undefined name `Any`
+   --> src/triple_hybrid_rag/core/rate_limiter.py:502:45
+    |
+500 |     """Durable tenant-scoped rate limiter backed by ``rag_rate_limit_buckets``."""
+501 |
+502 |     def __init__(self, pool: Any, **kwargs: Any) -> None:
+    |                                             ^^^
+503 |         super().__init__(**kwargs)
+504 |         self._pool = pool
+    |
+
+F821 Undefined name `_hash_optional`
+   --> src/triple_hybrid_rag/core/rate_limiter.py:615:21
+    |
+613 |                     resolved_scope.action,
+614 |                     resolved_scope.provider,
+615 |                     _hash_optional(resolved_scope.ip_address),
+    |                     ^^^^^^^^^^^^^^
+616 |                 )
+617 |         usage = {str(row["metric"]): int(row["used"]) for row in rows}
+    |
+
+F821 Undefined name `Any`
+   --> src/triple_hybrid_rag/core/rate_limiter.py:627:15
+    |
+625 |     async def _check_durable_bucket(
+626 |         self,
+627 |         conn: Any,
+    |               ^^^
+628 |         *,
+629 |         scope: RateLimitScope,
+    |
+
+F821 Undefined name `_hash_optional`
+   --> src/triple_hybrid_rag/core/rate_limiter.py:665:13
+    |
+663 |             scope.action or DEFAULT_ACTION,
+664 |             scope.provider,
+665 |             _hash_optional(scope.ip_address),
+    |             ^^^^^^^^^^^^^^
+666 |             metric,
+667 |             window_start,
+    |
+
+N818 Exception name `_DurableRateLimitExceeded` should be named with an Error suffix
+   --> src/triple_hybrid_rag/core/rate_limiter.py:711:7
+    |
+711 | class _DurableRateLimitExceeded(Exception):
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^
+712 |     def __init__(self, decision: RateLimitDecision) -> None:
+713 |         super().__init__("rate limit exceeded")
+    |
+
+Found 7 errors.
+[*] 1 fixable with the `--fix` option.

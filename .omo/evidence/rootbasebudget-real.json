@@ -1,0 +1,23 @@
+{
+  "blocked_before_effect": true,
+  "blocked_tenant_id": "budget-proof-blocked-2e95fb5b-3409-4640-96d9-f6016e1aec38",
+  "budget_session_id_prefix": "budget:cec38ef10",
+  "created_at": "2026-09-08T06:44:08.613641+00:00",
+  "different_tenant_status": "session_not_found",
+  "first_call_completion_tokens": 4,
+  "first_call_prompt_tokens": 20,
+  "first_call_total_tokens": 24,
+  "http_chat_calls": 1,
+  "model": "gemma3:270m-it-qat",
+  "ollama_base_url": "http://127.0.0.1:11435",
+  "postgres_scope": "127.0.0.1:55439/thr_completion",
+  "provider": "ollama",
+  "replay_added_http_calls": 0,
+  "schema_version": 1,
+  "scope": "synthetic-local-budget-proof",
+  "status_reserved_tokens": 0,
+  "status_used_cost": 0.0,
+  "status_used_tokens": 24,
+  "tenant_id": "budget-proof-tenant-bede7b34-d761-4f33-a9aa-fc9beb067901",
+  "text_recorded": false
+}

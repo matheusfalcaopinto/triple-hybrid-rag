@@ -1,0 +1,16 @@
+{
+  "_dashboard_frontend_dist_digests": {
+    "error": "TypeError",
+    "message": "_dashboard_frontend_dist_digests() missing 1 required positional argument: 'dashboard_root'"
+  },
+  "_dashboard_frontend_source_digests": {
+    "error": "AttributeError",
+    "message": "module 'triple_hybrid_rag.evaluation.gate_binding' has no attribute '_dashboard_frontend_source_digests'"
+  },
+  "_runtime_file_digests": {
+    "error": "TypeError",
+    "message": "_runtime_file_digests() missing 1 required positional argument: 'package_root'"
+  },
+  "code_revision": "235316f6c15e34c657dd6a7c14b0ee33109feff8969013bd8eb2e8b3274ddbca",
+  "schema_revision": "c47297797f9a968f8bee523ed5ea0dd8a9706cebbef3e25bac334d5875c3f647"
+}

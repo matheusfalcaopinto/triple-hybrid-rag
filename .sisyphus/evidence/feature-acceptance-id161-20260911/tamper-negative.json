@@ -1,0 +1,8 @@
+{
+  "command_returncode": 2,
+  "expected_rejection": "artifact_hash_mismatch",
+  "persist_acceptance_used": false,
+  "status": "pass",
+  "stderr": "Evaluation failed: feature acceptance evidence is not accepted: artifact_hash_mismatch:library:valid_input\n",
+  "stdout": ""
+}

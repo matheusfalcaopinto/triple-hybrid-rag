@@ -1,0 +1,2 @@
+default_tenant_id = "e2e-a-0a554030f9"
+rag_feature_acceptance_runtime_enabled = false

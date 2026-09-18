@@ -1,0 +1,6 @@
+{
+  "feature_id": 165,
+  "capability_id": "file_based_ipc_for_workers",
+  "description": "Acceptance fixtures for production IPCWorker filesystem command/response behavior. No model, network, or database input is used.",
+  "cases": ["valid_input", "invalid_input", "tenant_a_b"]
+}

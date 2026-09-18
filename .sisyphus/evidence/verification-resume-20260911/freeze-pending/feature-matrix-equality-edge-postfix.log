@@ -1,0 +1,8 @@
+direct_current_eq_generated True
+declared_interface_coverage True dict dict
+generated_at True str str
+legacy_lifecycle_distribution True dict dict
+missing_interface_records True list list
+records True list list
+summary True dict dict
+markdown_direct_equal True

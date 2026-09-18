@@ -1,0 +1,15 @@
+TenantContext pending-initial-GET tenant switch verification
+source=/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/src/context/TenantContext.tsx
+source_sha256=8f0a09c990a3a1b07872314a4897da04f7d3c3d4c878a12bcd4230ebdd23b97e
+external_test=/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/phase-b/tenant-context-race/TenantContext.pending-switch.test.tsx
+external_test_sha256=6aa4d5224bdfb44f461177e9546ac6e634930cca8d2a1d7025a00c4ab401710a
+vitest_log=/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/phase-b/tenant-context-race/vitest-tenant-context-expanded.log
+vitest_log_sha256=c4a605c00344ecdf53c79f0352aa901d93c4a9bab5920c3cf317f3c44af5a14f
+command=cd dashboard/frontend && NODE_PATH="$PWD/node_modules" npx vitest run --config ../../.sisyphus/evidence/verification-resume-20260911/phase-b/tenant-context-race/vitest.tenant-context.config.ts
+result=FAIL: 1 failed, 1 passed. The failing assertion expected loading=false after PATCH persisted tenant-b while the stale initial GET was ignored; received loading=true. The old-user pending PATCH guard test passed.
+
+Relevant source lines:
+56-79 refreshSession sets loading=true/isReady=false, ignores stale GET via generation/request checks, and only this path sets loading=false/readyUserId/isReady=true.
+85-116 persistLatestSelection PATCH success updates session/tenant/subject/error and returns without setting loading=false, readyUserId, or isReady.
+118-140 setTenantId increments refreshRequestRef before queuing PATCH, invalidating an initial GET that is still pending.
+143-145 effective readiness requires isReady && readyUserId === userId && tenantIsAllowed.

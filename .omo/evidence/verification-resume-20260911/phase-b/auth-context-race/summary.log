@@ -1,0 +1,31 @@
+AuthContext bounded race verification, 2026-09-11.
+
+Verdict: FAIL for current AuthContext request ordering.
+
+Source evidence:
+- dashboard/frontend/src/context/AuthContext.tsx:34 starts refreshUser with no request generation, abort controller, or mounted/session epoch guard.
+- dashboard/frontend/src/context/AuthContext.tsx:38 awaits /auth/me.
+- dashboard/frontend/src/context/AuthContext.tsx:50 and :57 write user/tenants after the awaited response.
+- dashboard/frontend/src/context/AuthContext.tsx:88-90 writes login user/tenants.
+- dashboard/frontend/src/context/AuthContext.tsx:93-103 writes logout null/empty state.
+- Because login/logout do not invalidate an in-flight refreshUser, an older /auth/me response can apply after the newer user action.
+
+Reproduction evidence:
+- Temporary external Vitest harness: .sisyphus/evidence/verification-resume-20260911/phase-b/auth-context-race/AuthContext.race.test.tsx
+- Config: .sisyphus/evidence/verification-resume-20260911/phase-b/auth-context-race/vitest.auth-context.config.ts
+- Command, from dashboard/frontend with NODE_PATH=$PWD/node_modules:
+  npx vitest run --config ../../.sisyphus/evidence/verification-resume-20260911/phase-b/auth-context-race/vitest.auth-context.config.ts --reporter verbose
+- Result log: .sisyphus/evidence/verification-resume-20260911/phase-b/auth-context-race/vitest-auth-context-race.log
+- Result: 2 failed.
+  1. stale /auth/me response after logout repopulated user as old@example.test; expected none.
+  2. older /auth/me response after a newer login overwrote new@example.test with old@example.test.
+
+Significance:
+- This can make the UI appear logged in immediately after logout if an initial /auth/me request returns late.
+- This can display or authorize UI state for the wrong authenticated subject after a successful login if an older refresh returns afterward.
+- This is an actual unresolved source bug in AuthContext, separate from matrix staleness and separate from TenantContext races being fixed elsewhere.
+
+Artifact hashes:
+75290343cc2030f0740a425edf5833f8078162475af4aaf5683b6eaec25d863c  AuthContext.race.test.tsx
+791a825997e7e46a01bc6e82c3da679e3efc436dc8dea7d451bb0e808c49565b  vitest-auth-context-race.log
+9e94045984195ad8b4f078abf017ef0a4fa9c4733d1295b3cc6b0c61c42d5bb4  vitest.auth-context.config.ts

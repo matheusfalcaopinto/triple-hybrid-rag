@@ -1,0 +1,87 @@
+{
+  "artifacts": {
+    "cleanup": {
+      "path": ".sisyphus/evidence/verification-resume-20260911/durable-queue-concurrency/native_pg_queue_race_cleanup_check.json",
+      "sha256": "baafdd8a24adff45c25ce224e214dbf36bfc4c8c42ee23153121a83d05ca0758"
+    },
+    "log": {
+      "path": ".sisyphus/evidence/verification-resume-20260911/durable-queue-concurrency/native_pg_queue_race_and_lock_candidate.log",
+      "sha256": "cbbe32c5a7f9e9006c27180b1fb9fd751ab505e3f3049dd5e70d8c54b879b248"
+    },
+    "result": {
+      "path": ".sisyphus/evidence/verification-resume-20260911/durable-queue-concurrency/native_pg_queue_race_and_lock_candidate_result.json",
+      "sha256": "e60090e054f226acea7fcfeb62acbc154c523805f312263c03b8caf9013f53a2"
+    },
+    "script": {
+      "path": ".sisyphus/evidence/verification-resume-20260911/durable-queue-concurrency/native_pg_queue_race_and_lock_candidate.py",
+      "sha256": "235547c24df30983cf5567295de8a33edd212fc3d9eb77772700814ee87a478b"
+    }
+  },
+  "claim": "PostgresGraphWriteQueue preserves same-scope FIFO under concurrent enqueue transactions.",
+  "cleanup": {
+    "queue_rows_after_cleanup": 0,
+    "tenant_rows_after_cleanup": 0
+  },
+  "created_at_utc": "2026-09-11T21:53:19Z",
+  "database": "thr_completion_graph_queue_draft",
+  "external_candidate_result": {
+    "claims": [
+      "locked-a-lower-held",
+      "locked-b-waits-for-a"
+    ],
+    "effects": [
+      "locked-a-lower-held",
+      "locked-b-waits-for-a"
+    ],
+    "interpretation": "Taking the same scope advisory transaction lock before SELECT/INSERT blocks same-scope B until A commits, while unrelated-scope C can still enqueue; sequential maxpool1 and same-id replay/conflict behavior remained intact in this external candidate.",
+    "maxpool1_effects": [
+      "maxpool1-x",
+      "maxpool1-y"
+    ],
+    "payload_conflict_error": "GraphWriteQueueError: graph write operation_id payload conflict",
+    "retry_and_maxpool1_status": "candidate_retry_and_maxpool1_pass",
+    "same_id_sequence_replayed": true,
+    "same_scope_b_done_while_a_held": false,
+    "sequence_ids": {
+      "locked-a-lower-held": 156,
+      "locked-b-waits-for-a": 158,
+      "locked-c-unrelated-progress": 157
+    },
+    "status": "candidate_blocks_same_scope_and_preserves_fifo",
+    "unrelated_scope_c_done_while_a_held": true
+  },
+  "native_current_source_result": {
+    "b_completed_before_a_commit": true,
+    "claims": [
+      "current-b-higher-commits-first",
+      "current-a-lower-held"
+    ],
+    "effects": [
+      "current-b-higher-commits-first",
+      "current-a-lower-held"
+    ],
+    "interpretation": "A lower sequence row was held uncommitted after native INSERT; B completed enqueue, was claimed, and applied before A committed.",
+    "sequence_ids": {
+      "current-a-lower-held": 154,
+      "current-b-higher-commits-first": 155
+    },
+    "status": "reproduced_bad_order"
+  },
+  "retraction": {
+    "effect": "Previous hand-constructed enqueue+apply-lock-insufficient proof is retracted; it did not model same-scope lock acquisition before INSERT.",
+    "path": ".sisyphus/evidence/verification-resume-20260911/durable-queue-concurrency/durable-queue-concurrency-retraction-20260911.json",
+    "sha256": "568b71cab85077c15a87f27a4fb75d50bbf7adab1c8c3a289e3349251af1adea"
+  },
+  "source_under_test": {
+    "evidence_lines": {
+      "advisory_lock_key": "598-602",
+      "apply_scope_lock_after_claim": "223-256",
+      "claim_lower_sequence_check": "168-196",
+      "enqueue_without_scope_lock": "73-132"
+    },
+    "file": "src/triple_hybrid_rag/graph/durable_queue.py",
+    "sha256": "97e77c4c155669dc94ecc2c11cc36b83c66328cfa033e235939d89dc17722358"
+  },
+  "stop_condition": "Current product source fails native FIFO race proof; product fix belongs to root-owned durable_queue.py. External candidate gives a minimal repair shape but is not product acceptance.",
+  "verdict": "FAIL current source; PASS external locked-enqueue candidate proof shape"
+}

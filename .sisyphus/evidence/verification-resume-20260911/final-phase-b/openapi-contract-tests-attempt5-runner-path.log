@@ -1,0 +1,5 @@
+ERROR: not found: /mnt/nvme1tb/repos/triple-hybrid-rag/tests/test_api_contract_drift.py::test_workforce_openapi_exposes_v1_contract
+(no match in any of [<Module test_api_contract_drift.py>])
+
+
+no tests ran in 0.03s

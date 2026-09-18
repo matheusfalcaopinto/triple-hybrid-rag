@@ -1,0 +1,7 @@
+exists True size 307533
+openapi 3.1.0
+paths 198
+/v1/providers/structured-output True
+/v1/agents/loop True
+/v1/workforce/runs False
+/v1/admin/docker/status True

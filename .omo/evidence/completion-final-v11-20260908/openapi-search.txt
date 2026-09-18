@@ -1,0 +1,127 @@
+scripts/export_openapi.py:1:"""Export or check the dashboard OpenAPI contract projection."""
+scripts/export_openapi.py:111:    spec = importlib.util.spec_from_file_location("dashboard_backend_openapi_export", module_path)
+scripts/export_openapi.py:122:        "openapi": schema.get("openapi"),
+scripts/export_openapi.py:165:            errors.append(f"Missing OpenAPI path: {path}")
+scripts/export_openapi.py:171:                f"Missing OpenAPI methods for {path}: {', '.join(sorted(missing_methods))}"
+scripts/export_openapi.py:176:            errors.append(f"Unexpected OpenAPI path: {path}")
+scripts/export_openapi.py:181:                f"Unexpected OpenAPI methods for {path}: {', '.join(sorted(extra_methods))}"
+scripts/export_openapi.py:197:    projection = _v1_projection(dashboard_main.app.openapi())
+scripts/export_openapi.py:211:        print("OpenAPI v1 contract check passed")
+dashboard/backend/tests/test_ingestion_review_queue_api.py:370:def test_review_queue_list_detail_and_openapi_paths(monkeypatch: Any) -> None:
+dashboard/backend/tests/test_ingestion_review_queue_api.py:385:        paths = main.app.openapi()["paths"]
+dashboard/backend/tests/test_llm_provider_profiles_api.py:1535:def test_llm_profile_openapi_includes_route_contract(monkeypatch: Any) -> None:
+dashboard/backend/tests/test_llm_provider_profiles_api.py:1540:        paths = main.app.openapi()["paths"]
+dashboard/backend/tests/test_answer_filing_mount.py:81:    assert "/v1/answer-corpus" in client.get("/openapi.json").json()["paths"]
+dashboard/backend/tests/test_workflow_controls_mount.py:29:def test_dashboard_openapi_mounts_workflow_controls_paths() -> None:
+dashboard/backend/tests/test_workflow_controls_mount.py:32:    cast(Any, main.app).openapi_schema = None
+dashboard/backend/tests/test_workflow_controls_mount.py:33:    schema = main.app.openapi()
+src/triple_hybrid_rag/resources/feature_ledger.json:5071:    "capability_id": "fastapi_openapi_docs",
+src/triple_hybrid_rag/resources/feature_ledger.json:5087:    "name": "FastAPI OpenAPI docs",
+src/triple_hybrid_rag/resources/feature_ledger.json:5096:        "openapi_schema"
+dashboard/backend/tests/test_wiki_export_api.py:351:def test_wiki_export_openapi_paths_are_registered() -> None:
+dashboard/backend/tests/test_wiki_export_api.py:353:    schema = main.app.openapi()
+dashboard/backend/tests/test_workforce_api.py:472:def test_workforce_openapi_exposes_v1_contract(path: str) -> None:
+dashboard/backend/tests/test_workforce_api.py:475:    openapi = client.get("/openapi.json").json()
+dashboard/backend/tests/test_workforce_api.py:477:    assert path in openapi["paths"]
+dashboard/backend/main.py:7283:app.openapi_schema = None
+dashboard/backend/main.py:7316:app.openapi_schema = None
+dashboard/backend/main.py:12652:    return {"api_version": "v1", "export": _wiki_export_public(job)}
+dashboard/backend/main.py:12669:    return {"api_version": "v1", "export": _wiki_export_public(job)}
+dashboard/backend/tests/test_api_contracts.py:1849:def test_openapi_exposes_required_v1_paths() -> None:
+dashboard/backend/tests/test_api_contracts.py:1851:    schema = main.app.openapi()
+tests/test_redaction_api.py:136:    dashboard_main.app.openapi_schema = None
+tests/test_redaction_api.py:137:    schema = dashboard_main.app.openapi()
+tests/test_langfuse_observability_api.py:210:    dashboard_main.app.openapi_schema = None
+tests/test_langfuse_observability_api.py:211:    schema = dashboard_main.app.openapi()
+src/triple_hybrid_rag/capabilities.py:1789:    ("openapi", ("dashboard/backend/main.py", "dashboard/backend/tests/test_api_contracts.py")),
+src/triple_hybrid_rag/capabilities.py:2303:        "fastapi_openapi_docs",
+src/triple_hybrid_rag/capabilities.py:2307:            "scripts/export_openapi.py",
+src/triple_hybrid_rag/capabilities.py:4996:    "fastapi_openapi_docs": (
+src/triple_hybrid_rag/capabilities.py:5000:            "routes": ("operations openapi-export",),
+src/triple_hybrid_rag/capabilities.py:5052:_LEDGER_EXPLICIT_INTERFACE_BINDINGS["fastapi_openapi_docs"] = {
+src/triple_hybrid_rag/capabilities.py:5053:    **_LEDGER_EXPLICIT_INTERFACE_BINDINGS.get("fastapi_openapi_docs", {}),
+src/triple_hybrid_rag/capabilities.py:5055:        *_LEDGER_EXPLICIT_INTERFACE_BINDINGS.get("fastapi_openapi_docs", {}).get("library", ()),
+src/triple_hybrid_rag/capabilities.py:5059:            "routes": ("GET /openapi.json",),
+tests/test_structured_output_api.py:232:    assert "/v1/providers/structured-output" in main.app.openapi()["paths"]
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:37533:            "test_memory_api_crud_search_export_delete_and_retention_preserve_source_fields",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:37862:            "test_memory_api_crud_search_export_delete_and_retention_preserve_source_fields",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:38146:            "test_memory_api_crud_search_export_delete_and_retention_preserve_source_fields",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:47187:            "_operation_openapi_export",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:47517:            "_operation_openapi_export",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:48249:            "_operation_openapi_export",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:48632:            "_operation_openapi_export",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:49014:            "_operation_openapi_export",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:49398:            "_operation_openapi_export",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:50288:            "_operation_openapi_export",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:50649:            "_operation_openapi_export",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:53150:            "_operation_openapi_export",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:53802:            "_operation_openapi_export",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:53880:        "scripts/export_openapi.py",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:53982:      "capability_id": "fastapi_openapi_docs",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:54003:              "operations openapi-export"
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:54015:              "GET /openapi.json"
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:54031:      "ledger_capability_id": "fastapi_openapi_docs",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:54037:          "openapi_schema"
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:54044:      "name": "FastAPI OpenAPI docs",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:54052:          "openapi_schema"
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:54137:          "path": "scripts/export_openapi.py",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:54163:            "_operation_openapi_export",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:54185:            "test_api_reference_tracks_openapi_v1_contract",
+tests/test_answer_filing_api.py:47:def test_answer_filing_api_ingest_search_export_delete_without_body_scope_spoofing() -> None:
+tests/test_memory_api.py:75:def test_memory_api_crud_search_export_delete_and_retention_preserve_source_fields() -> None:
+tests/test_memory_api.py:128:    assert [item["memory_id"] for item in exported.json()["memories"]] == ["mem-api-1"]
+tests/test_docs_consistency.py:26:EXPORT_OPENAPI = ROOT / "scripts" / "export_openapi.py"
+tests/test_docs_consistency.py:132:    from scripts import export_openapi
+tests/test_docs_consistency.py:134:    app = export_openapi._load_dashboard_main().app
+tests/test_docs_consistency.py:135:    route_paths = export_openapi._v1_route_projection(app)
+tests/test_docs_consistency.py:136:    required_paths = export_openapi.REQUIRED_V1_PATHS
+tests/test_docs_consistency.py:228:def test_api_reference_tracks_openapi_v1_contract() -> None:
+tests/test_governance_api.py:373:def test_dashboard_main_mounts_governance_openapi_paths() -> None:
+tests/test_governance_api.py:375:    schema = dashboard_main.app.openapi()
+src/triple_hybrid_rag/api/memory.py:241:    @api.get("/export")
+tests/test_dual_platform_api.py:219:def test_dashboard_main_mounts_dual_platform_openapi_and_authorizes_execution(
+tests/test_dual_platform_api.py:247:    dashboard_main.app.openapi_schema = None
+tests/test_dual_platform_api.py:248:    schema = dashboard_main.app.openapi()
+tests/test_api_contract_drift.py:1:"""API contract drift checks for the dashboard OpenAPI export."""
+tests/test_api_contract_drift.py:20:EXPORT_OPENAPI_PATH = PROJECT_ROOT / "scripts" / "export_openapi.py"
+tests/test_api_contract_drift.py:44:export_openapi = _load_module("scripts_export_openapi_for_contract_test", EXPORT_OPENAPI_PATH)
+tests/test_api_contract_drift.py:60:    assert ref.startswith("#/"), f"external OpenAPI ref is not supported in projection: {ref}"
+tests/test_api_contract_drift.py:64:        assert isinstance(current, dict), f"OpenAPI ref crosses non-object segment {part}: {ref}"
+tests/test_api_contract_drift.py:65:        assert part in current, f"OpenAPI ref does not resolve: {ref}"
+tests/test_api_contract_drift.py:140:def test_openapi_export_check_passes_and_detects_drift(monkeypatch: pytest.MonkeyPatch) -> None:
+tests/test_api_contract_drift.py:141:    monkeypatch.setattr(sys, "argv", ["export_openapi.py", "--check"])
+tests/test_api_contract_drift.py:143:    assert export_openapi.main() == 0
+tests/test_api_contract_drift.py:145:    monkeypatch.setattr(export_openapi, "_v1_route_projection", lambda _app: {"/v1/ghost": {"get"}})
+tests/test_api_contract_drift.py:146:    monkeypatch.setattr(sys, "argv", ["export_openapi.py", "--check"])
+tests/test_api_contract_drift.py:148:    assert export_openapi.main() == 1
+tests/test_api_contract_drift.py:152:    dashboard_main = export_openapi._load_dashboard_main()
+tests/test_api_contract_drift.py:153:    projection = export_openapi._v1_projection(cast(dict[str, Any], dashboard_main.app.openapi()))
+tests/test_api_contract_drift.py:154:    route_projection = export_openapi._v1_route_projection(dashboard_main.app)
+tests/test_api_contract_drift.py:161:    dashboard_main = export_openapi._load_dashboard_main()
+tests/test_api_contract_drift.py:162:    projection = export_openapi._v1_projection(cast(dict[str, Any], dashboard_main.app.openapi()))
+src/triple_hybrid_rag/api/answer_filing.py:186:    @api.get("/export")
+src/triple_hybrid_rag/cli_operations.py:41:    "openapi-export",
+src/triple_hybrid_rag/cli_operations.py:139:    openapi = operations_subparsers.add_parser(
+src/triple_hybrid_rag/cli_operations.py:140:        "openapi-export",
+src/triple_hybrid_rag/cli_operations.py:141:        help="Export the FastAPI OpenAPI schema without starting dashboard services",
+src/triple_hybrid_rag/cli_operations.py:143:    openapi.add_argument("--output", default=None)
+src/triple_hybrid_rag/cli_operations.py:195:    if command == "openapi-export":
+src/triple_hybrid_rag/cli_operations.py:196:        return _operation_openapi_export(args), 0
+src/triple_hybrid_rag/cli_operations.py:463:def _operation_openapi_export(args: argparse.Namespace) -> dict[str, Any]:
+src/triple_hybrid_rag/cli_operations.py:468:            "openapi-export",
+src/triple_hybrid_rag/cli_operations.py:473:    schema = app.openapi()
+src/triple_hybrid_rag/cli_operations.py:480:        "openapi-export",
+src/triple_hybrid_rag/cli_operations.py:483:        version=schema.get("openapi"),
+tests/test_workflow_controls_api.py:310:def test_workflows_openapi_exposes_contract_paths() -> None:
+tests/test_workflow_controls_api.py:318:    schema = _client(context).get("/openapi.json").json()
+tests/test_cli_operations.py:48:        ["openapi-export"],
+tests/test_cli_operations.py:272:def test_openapi_export_writes_schema_without_starting_services(tmp_path: Path) -> None:
+tests/test_cli_operations.py:273:    schema_path = tmp_path / "openapi.json"
+tests/test_cli_operations.py:274:    exit_code, payload = _run(["openapi-export", "--output", str(schema_path)])
+tests/test_installed_wheel_live.py:62:    schema = client.get('/openapi.json').json()
+tests/test_retrieval_observability_export.py:64:        "api_key": "sk-raw-export-secret-123456789",
+tests/test_capability_registry.py:468:        158: "openapi-export",
+tests/test_capability_registry.py:484:    openapi_docs = next(record for record in records if record["feature_id"] == 158)
+tests/test_capability_registry.py:485:    assert openapi_docs["missing_interfaces"] == []
+tests/test_capability_registry.py:486:    assert "dashboard/backend/main.py" in openapi_docs["interface_evidence"]["library"]
+tests/test_capability_registry.py:1139:        158: "scripts/export_openapi.py",

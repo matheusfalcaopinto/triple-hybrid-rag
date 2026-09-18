@@ -1,0 +1,2 @@
+tests/fixtures/codebase_sample/python_app/src/sample_app/broken.py:2: error: Invalid syntax  [syntax]
+Found 1 error in 1 file (errors prevented further checking)

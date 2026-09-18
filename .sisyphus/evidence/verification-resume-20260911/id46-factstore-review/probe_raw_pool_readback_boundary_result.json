@@ -1,0 +1,8 @@
+{
+  "error": "Content database access requires a tenant context",
+  "error_type": "PermissionError",
+  "module_file": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/live-overlay-20260911215758/src/triple_hybrid_rag/graph/fact_promotion_db.py",
+  "scenario": "AsyncPostgresGraphFactStore constructed with raw pool; put_candidate scopes write by candidate.tenant_id, then get_candidate uses self.pool with no tenant context",
+  "source": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/live-overlay-20260911215758/src/triple_hybrid_rag/graph/fact_promotion_db.py",
+  "status": "confirmed_error"
+}

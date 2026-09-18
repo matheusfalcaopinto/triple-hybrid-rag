@@ -1,0 +1,95 @@
+.F..                                                                     [100%]
+=================================== FAILURES ===================================
+_ test_postgres_fact_promotion_preserves_occurrence_through_reload_and_canonical _
+
+    @pytest.mark.asyncio
+    async def test_postgres_fact_promotion_preserves_occurrence_through_reload_and_canonical() -> None:
+        raw_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
+        tenant = f"graph-promotion-occurrence-{uuid4().hex}"
+        document_a = f"doc-occurrence-a-{uuid4().hex}"
+        chunk_a = f"chunk-occurrence-a-{uuid4().hex}"
+        occurrence_a = f"occurrence-a-{uuid4().hex}"
+        try:
+            store = AsyncPostgresGraphFactStore(TenantScopedPool(raw_pool, tenant))
+            service = GraphFactPromotionService(store=store)
+            first = await service.submit_candidate(
+                _candidate(
+                    tenant,
+                    chunk_a,
+                    [
+                        _evidence(
+                            tenant,
+                            "ev-occurrence-a",
+                            document_a,
+                            chunk_a,
+                            quote="Acme supports Atlas with a specific occurrence.",
+                            occurrence_id=occurrence_a,
+                        )
+                    ],
+                    document_id=document_a,
+                    occurrence_id=occurrence_a,
+                )
+            )
+            await service.submit_candidate(
+                _candidate(
+                    tenant,
+                    "chunk-occurrence-b",
+                    [
+                        _evidence(
+                            tenant,
+                            "ev-occurrence-b",
+                            "doc-occurrence-b",
+                            "chunk-occurrence-b",
+                            quote="Another source corroborates Acme and Atlas.",
+                        )
+                    ],
+                    document_id="doc-occurrence-b",
+                )
+            )
+    
+            restarted = AsyncPostgresGraphFactStore(TenantScopedPool(raw_pool, tenant))
+            reloaded = await restarted.get_candidate(first.fact_id)
+            assert reloaded is not None
+            assert reloaded.occurrence_id == occurrence_a
+            assert reloaded.evidence_links[0].occurrence_id == occurrence_a
+    
+>           promoted = await GraphFactPromotionService(store=restarted).promote_candidate(first.fact_id)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_graph_fact_promotion_db.py:238: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/triple_hybrid_rag/graph/fact_promotion.py:529: in promote_candidate
+    provenance = _canonical_provenance(candidate, evidence_links)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/triple_hybrid_rag/graph/fact_promotion.py:830: in _canonical_provenance
+    primary, occurrence_id = _canonical_primary_evidence(candidate, evidence_links)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+candidate = CandidateFactRecord(fact_id='1f87515c-7004-50cc-906f-6ef9bdfb3315', tenant_id='graph-promotion-occurrence-d01708cfe3f7...currence-d01708cfe3f74eaea9edfb43d8cea57c', 'acme corp', 'RELATED_TO', 'project atlas'], 'graph_fact_promotion': True})
+evidence_links = [EvidenceLink(evidence_id='ev-occurrence-a', tenant_id='graph-promotion-occurrence-d01708cfe3f74eaea9edfb43d8cea57c', ...e and Atlas.', 'source_uri': 'fixture://graph-promotion-occurrence-d01708cfe3f74eaea9edfb43d8cea57c/ev-occurrence-b'})]
+
+    def _canonical_primary_evidence(
+        candidate: CandidateFactRecord, evidence_links: list[EvidenceLink]
+    ) -> tuple[EvidenceLink, str]:
+        matching_evidence = [
+            evidence
+            for evidence in evidence_links
+            if evidence.tenant_id == candidate.tenant_id
+            and evidence.document_id == candidate.document_id
+            and evidence.chunk_id == candidate.chunk_id
+        ]
+        matching_occurrence_ids = {
+            evidence.occurrence_id for evidence in matching_evidence if evidence.occurrence_id
+        }
+        if candidate.occurrence_id:
+            if candidate.occurrence_id not in matching_occurrence_ids:
+                if matching_occurrence_ids:
+                    raise ValueError("candidate occurrence_id conflicts with matching evidence")
+>               raise ValueError("candidate occurrence_id has no matching evidence")
+E               ValueError: candidate occurrence_id has no matching evidence
+
+src/triple_hybrid_rag/graph/fact_promotion.py:863: ValueError
+=========================== short test summary info ============================
+FAILED tests/test_graph_fact_promotion_db.py::test_postgres_fact_promotion_preserves_occurrence_through_reload_and_canonical
+1 failed, 3 passed in 0.73s

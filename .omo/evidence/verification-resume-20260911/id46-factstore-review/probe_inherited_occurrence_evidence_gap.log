@@ -1,0 +1,30 @@
+{
+  "candidate_insert_occurrence_arg": "c358b6fe-d63e-43a5-923f-9a9f2f0d7237",
+  "captured_evidence_occurrence_before_upsert": null,
+  "execute_count": 3,
+  "execute_summaries": [
+    {
+      "arg_count": 1,
+      "contains_candidate_insert": false,
+      "contains_evidence_insert": false
+    },
+    {
+      "arg_count": 26,
+      "contains_candidate_insert": false,
+      "contains_evidence_insert": true
+    },
+    {
+      "arg_count": 23,
+      "contains_candidate_insert": true,
+      "contains_evidence_insert": false
+    }
+  ],
+  "fetch_count": 2,
+  "inherited_candidate_occurrence": "c358b6fe-d63e-43a5-923f-9a9f2f0d7237",
+  "module_file": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/live-overlay-20260911215758/src/triple_hybrid_rag/graph/fact_promotion_db.py",
+  "scenario": "save_candidate merge_existing=False, existing row has occurrence_id, incoming candidate/evidence omit occurrence_id",
+  "serialized_candidate_metadata_occurrence": "c358b6fe-d63e-43a5-923f-9a9f2f0d7237",
+  "serialized_metadata_evidence_occurrence": null,
+  "source": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/live-overlay-20260911215758/src/triple_hybrid_rag/graph/fact_promotion_db.py",
+  "status": "confirmed"
+}

@@ -1,0 +1,8 @@
+.....                                                                    [100%]
+=============================== warnings summary ===============================
+test_fact_promotion_db_readback_round2.py::test_candidate_metadata_uses_effective_existing_evidence_occurrence
+test_fact_promotion_db_readback_round2.py::test_candidate_evidence_locks_are_acquired_in_deterministic_order
+  <string>:21: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 2 warnings in 0.45s

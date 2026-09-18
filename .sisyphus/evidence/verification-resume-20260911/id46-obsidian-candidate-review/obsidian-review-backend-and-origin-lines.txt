@@ -1,0 +1,584 @@
+ 12050	            graph_store_metadata={},
+ 12051	        )
+ 12052	    except graph_runtime.GraphDashboardRuntimeError as exc:
+ 12053	        raise HTTPException(
+ 12054	            status_code=503,
+ 12055	            detail={"reason": "graph_provider_unavailable", "message": str(exc)},
+ 12056	        ) from exc
+ 12057	
+ 12058	
+ 12059	# Obsidian and wiki export compatibility routes
+ 12060	
+ 12061	_OBSIDIAN_NOT_ENABLED_WARNING = (
+ 12062	    "Obsidian ingestion is not enabled. "
+ 12063	    "Set rag_obsidian_ingestion_enabled=true to use this feature."
+ 12064	)
+ 12065	
+ 12066	
+ 12067	def _obsidian_enabled() -> bool:
+ 12068	    try:
+ 12069	        return bool(getattr(get_settings(), "rag_obsidian_ingestion_enabled", False))
+ 12070	    except Exception:
+ 12071	        return False
+ 12072	
+ 12073	
+ 12074	def _empty_obsidian_manifest(vault_id: str, vault_name: str, source_kind: str) -> dict[str, Any]:
+ 12075	    return {
+ 12076	        "schema_version": "obsidian-vault-snapshot/v1",
+ 12077	        "vault_id": vault_id,
+ 12078	        "vault_name": vault_name,
+ 12079	        "source_kind": source_kind,
+ 12080	        "snapshot_id": f"empty-{uuid.uuid4()}",
+ 12081	        "files": [],
+ 12082	        "total_files": 0,
+ 12083	        "total_size_bytes": 0,
+ 12084	        "skipped_directories": [],
+ 12085	    }
+ 12086	
+ 12087	
+ 12088	def acquire_local_obsidian_vault_snapshot(vault_path: str, vault_id: str, vault_name: str) -> Any:
+ 12089	    if not _obsidian_enabled():
+ 12090	        return _empty_obsidian_manifest(vault_id, vault_name, "backend_local_path")
+ 12091	    try:
+ 12092	        from triple_hybrid_rag.ingestion.obsidian import (
+ 12093	            acquire_local_obsidian_vault_snapshot as _real_acquire_local,
+ 12094	        )
+ 12095	
+ 12096	        config = get_settings()
+ 12097	        return _real_acquire_local(
+ 12098	            vault_path, vault_id=vault_id, vault_name=vault_name, config=config
+ 12099	        )
+ 12100	    except ImportError as exc:
+ 12101	        logger.warning("Obsidian module not available: %s", exc)
+ 12102	        return _empty_obsidian_manifest(vault_id, vault_name, "backend_local_path")
+ 12103	    except Exception as exc:
+ 12104	        logger.exception("Obsidian local snapshot acquisition failed")
+ 12105	        raise HTTPException(
+ 12106	            status_code=500,
+ 12107	            detail={"reason": "obsidian_snapshot_failed", "detail": str(exc)},
+ 12108	        ) from exc
+ 12109	
+ 12110	
+ 12111	def acquire_uploaded_obsidian_snapshot(body: dict[str, Any]) -> Any:
+ 12112	    vault_id = str(body.get("vault_id", ""))
+ 12113	    vault_name = str(body.get("vault_name", ""))
+ 12114	    if not _obsidian_enabled():
+ 12115	        return _empty_obsidian_manifest(vault_id, vault_name, "uploaded_snapshot")
+ 12116	    try:
+ 12117	        from triple_hybrid_rag.ingestion.obsidian import (
+ 12118	            ObsidianSnapshotFile,
+ 12119	            ObsidianVaultSnapshotManifest,
+ 12120	        )
+ 12121	
+ 12122	        files = body.get("files", []) or []
+ 12123	        if not files:
+ 12124	            return _empty_obsidian_manifest(vault_id, vault_name, "uploaded_snapshot")
+ 12125	        snapshot_files: list[Any] = []
+ 12126	        for item in files:
+ 12127	            path = str(item.get("path", ""))
+ 12128	            text = str(item.get("text", ""))
+ 12129	            content_bytes = text.encode("utf-8")
+ 12130	            snapshot_files.append(
+ 12131	                ObsidianSnapshotFile(
+ 12132	                    path=path,
+ 12133	                    size_bytes=len(content_bytes),
+ 12134	                    sha256=hashlib.sha256(content_bytes).hexdigest(),
+ 12135	                )
+ 12136	            )
+ 12137	        snapshot_material = "\n".join(f"{f.path}:{f.sha256}" for f in snapshot_files)
+ 12138	        return ObsidianVaultSnapshotManifest(
+ 12139	            schema_version="obsidian-vault-snapshot/v1",
+ 12140	            vault_id=vault_id,
+ 12141	            vault_name=vault_name,
+ 12142	            source_kind="uploaded_snapshot",
+ 12143	            snapshot_id=hashlib.sha256(snapshot_material.encode("utf-8")).hexdigest(),
+ 12144	            files=snapshot_files,
+ 12145	            total_files=len(snapshot_files),
+ 12146	            total_size_bytes=sum(f.size_bytes for f in snapshot_files),
+ 12147	        )
+ 12148	    except ImportError as exc:
+ 12149	        logger.warning("Obsidian module not available: %s", exc)
+ 12150	        return _empty_obsidian_manifest(vault_id, vault_name, "uploaded_snapshot")
+ 12151	    except Exception as exc:
+ 12152	        logger.exception("Obsidian upload snapshot acquisition failed")
+ 12153	        raise HTTPException(
+ 12154	            status_code=500,
+ 12155	            detail={"reason": "obsidian_snapshot_failed", "detail": str(exc)},
+ 12156	        ) from exc
+ 12157	
+ 12158	
+ 12159	def _read_local_obsidian_note_files(vault_path: str) -> dict[str, str]:
+ 12160	    if not _obsidian_enabled():
+ 12161	        return {}
+ 12162	    try:
+ 12163	        vault = Path(vault_path).expanduser().resolve()
+ 12164	        if not vault.is_dir():
+ 12165	            return {}
+ 12166	        notes: dict[str, str] = {}
+ 12167	        for file_path in vault.rglob("*.md"):
+ 12168	            if any(skipped in file_path.parts for skipped in (".obsidian", ".trash", ".git")):
+ 12169	                continue
+ 12170	            try:
+ 12171	                relative = str(file_path.relative_to(vault))
+ 12172	                notes[relative] = file_path.read_text(encoding="utf-8")
+ 12173	            except (OSError, ValueError):
+ 12174	                continue
+ 12175	        return notes
+ 12176	    except Exception as exc:
+ 12177	        logger.warning("Obsidian local note file read failed: %s", exc)
+ 12178	        return {}
+ 12179	
+ 12180	
+ 12181	def _read_uploaded_obsidian_note_files(body: dict[str, Any]) -> dict[str, str]:
+ 12182	    if not _obsidian_enabled():
+ 12183	        return {}
+ 12184	    try:
+ 12185	        files = body.get("files", []) or []
+ 12186	        return {
+ 12187	            str(item.get("path", "")): str(item.get("text", ""))
+ 12188	            for item in files
+ 12189	            if item.get("path")
+ 12190	        }
+ 12191	    except Exception as exc:
+ 12192	        logger.warning("Obsidian uploaded note file read failed: %s", exc)
+ 12193	        return {}
+ 12194	
+ 12195	
+ 12196	async def _obsidian_document_ids_by_path(
+ 12197	    db_pool: Any, *, tenant_id: str, vault_id: str
+ 12198	) -> dict[str, uuid.UUID]:
+ 12199	    async with TenantScopedPool(db_pool, tenant_id).acquire() as conn:
+ 12200	        rows = await conn.fetch(
+ 12201	            """
+ 12202	            SELECT id::text AS id, metadata #>> '{obsidian,note_path}' AS note_path
+ 12203	            FROM rag_documents
+ 12204	            WHERE tenant_id = $1
+ 12205	              AND metadata #>> '{obsidian,vault_id}' = $2
+ 12206	              AND metadata #>> '{obsidian,sync_schema_version}' = $3
+ 12207	              AND COALESCE(metadata #>> '{obsidian,stale}', 'false') != 'true'
+ 12208	            """,
+ 12209	            tenant_id,
+ 12210	            vault_id,
+ 12211	            "obsidian-sync/v1",
+ 12212	        )
+ 12213	    document_ids: dict[str, uuid.UUID] = {}
+ 12214	    for row in rows:
+ 12215	        note_path = row.get("note_path")
+ 12216	        if not note_path:
+ 12217	            continue
+ 12218	        document_ids[str(note_path)] = uuid.UUID(str(row["id"]))
+ 12219	    return document_ids
+ 12220	
+ 12221	async def _run_obsidian_sync(**kwargs: Any) -> dict[str, Any]:
+ 12222	    job_id: str = kwargs.get("job_id", f"obsidian-job-{uuid.uuid4()}")
+ 12223	    tenant_id: str = kwargs.get("tenant_id", "default")
+ 12224	    vault_id: str = kwargs.get("vault_id", "")
+ 12225	    vault_name: str = kwargs.get("vault_name", "")
+ 12226	    manifest = kwargs.get("manifest", {})
+ 12227	    note_files: dict[str, str] = kwargs.get("note_files", {}) or {}
+ 12228	
+ 12229	    if not _obsidian_enabled():
+ 12230	        return {
+ 12231	            "job_id": job_id,
+ 12232	            "status": "not_enabled",
+ 12233	            "result": {},
+ 12234	            "graph_result": {},
+ 12235	            "manifest": (
+ 12236	                manifest.to_public_dict() if hasattr(manifest, "to_public_dict") else manifest
+ 12237	            ),
+ 12238	            "warnings": [_OBSIDIAN_NOT_ENABLED_WARNING],
+ 12239	        }
+ 12240	
+ 12241	    try:
+ 12242	        from triple_hybrid_rag.ingestion.obsidian import (
+ 12243	            ObsidianParseRequest,
+ 12244	            parse_obsidian_note,
+ 12245	        )
+ 12246	        from triple_hybrid_rag.ingestion.obsidian_graph import (
+ 12247	            ObsidianGraphMaterializer,
+ 12248	            graph_notes_from_sync_notes,
+ 12249	        )
+ 12250	        from triple_hybrid_rag.ingestion.obsidian_sync import (
+ 12251	            ObsidianSyncNote,
+ 12252	            ObsidianSyncRequest,
+ 12253	            ObsidianSyncService,
+ 12254	        )
+ 12255	    except ImportError as exc:
+ 12256	        logger.warning("Obsidian sync modules not available: %s", exc)
+ 12257	        manifest_dict = (
+ 12258	            manifest.to_public_dict() if hasattr(manifest, "to_public_dict") else manifest
+ 12259	        )
+ 12260	        return {
+ 12261	            "job_id": job_id,
+ 12262	            "status": "not_enabled",
+ 12263	            "result": {},
+ 12264	            "graph_result": {},
+ 12265	            "manifest": manifest_dict,
+ 12266	            "warnings": [
+ 12267	                "Obsidian sync modules are not available. Ensure the obsidian extra is installed."
+ 12268	            ],
+ 12269	        }
+ 12270	
+ 12271	    if not note_files:
+ 12272	        manifest_dict = (
+ 12273	            manifest.to_public_dict() if hasattr(manifest, "to_public_dict") else manifest
+ 12274	        )
+ 12275	        return {
+ 12276	            "job_id": job_id,
+ 12277	            "status": "completed",
+ 12278	            "result": {"notes": 0, "chunks": 0},
+ 12279	            "graph_result": {},
+ 12280	            "manifest": manifest_dict,
+ 12281	        }
+ 12282	
+ 12283	    try:
+ 12284	        db_pool = await _resolve_db_pool()
+ 12285	        config = await _effective_tenant_config(db_pool, tenant_id)
+ 12286	        scoped_pool = TenantScopedPool(db_pool, tenant_id)
+ 12287	        sync_notes: list[Any] = []
+ 12288	        for note_path, note_text in note_files.items():
+ 12289	            parsed = parse_obsidian_note(
+ 12290	                ObsidianParseRequest(
+ 12291	                    text=note_text,
+ 12292	                    vault_id=vault_id,
+ 12293	                    vault_name=vault_name,
+ 12294	                    note_path=note_path,
+ 12295	                )
+ 12296	            )
+ 12297	            sync_notes.append(ObsidianSyncNote(path=note_path, parsed=parsed))
+ 12298	
+ 12299	        sync_request = ObsidianSyncRequest(
+ 12300	            tenant_id=tenant_id,
+ 12301	            vault_name=vault_name,
+ 12302	            vault_id=vault_id,
+ 12303	            manifest=manifest,
+ 12304	            notes=sync_notes,
+ 12305	            import_run_id=job_id,
+ 12306	        )
+ 12307	        sync_service = ObsidianSyncService(pool=scoped_pool, config=config)
+ 12308	        sync_result = await sync_service.sync(sync_request)
+ 12309	
+ 12310	        graph_result_data: dict[str, Any] = {}
+ 12311	        if getattr(config, "rag_obsidian_graph_enabled", False):
+ 12312	            try:
+ 12313	                graph_materializer = ObsidianGraphMaterializer(pool=scoped_pool, config=config)
+ 12314	                graph_notes = graph_notes_from_sync_notes(
+ 12315	                    tenant_id=tenant_id,
+ 12316	                    vault_id=vault_id,
+ 12317	                    vault_name=vault_name,
+ 12318	                    notes=sync_notes,
+ 12319	                    document_ids_by_path=await _obsidian_document_ids_by_path(
+ 12320	                        scoped_pool, tenant_id=tenant_id, vault_id=vault_id
+ 12321	                    ),
+ 12322	                )
+ 12323	                if graph_notes:
+ 12324	                    graph_result = await graph_materializer.materialize_notes(
+ 12325	                        graph_notes,
+ 12326	                        graph_write_request_id=f"obsidian-sync:{job_id}:vault:{vault_id}:materialize-notes:v1",
+ 12327	                    )
+ 12328	                    graph_result_data = graph_result.to_json_dict()
+ 12329	            except Exception as graph_exc:
+ 12330	                logger.warning("Obsidian graph materialization failed: %s", graph_exc)
+ 12331	                graph_result_data = {"error": str(graph_exc)}
+ 12332	
+ 12333	        manifest_dict = (
+ 12334	            manifest.to_public_dict() if hasattr(manifest, "to_public_dict") else manifest
+ 12335	        )
+ 12336	        return {
+ 12337	            "job_id": job_id,
+ 12338	            "status": "completed",
+ 12339	            "result": sync_result.to_json_dict()
+ 12340	            if hasattr(sync_result, "to_json_dict")
+ 12341	            else vars(sync_result),
+ 12342	            "graph_result": graph_result_data,
+ 12343	            "manifest": manifest_dict,
+ 12344	        }
+ 12345	    except Exception as exc:
+ 12346	        logger.exception("Obsidian sync failed")
+ 12347	        manifest_dict = (
+ 12348	            manifest.to_public_dict() if hasattr(manifest, "to_public_dict") else manifest
+ 12349	        )
+ 12350	        return {
+ 12351	            "job_id": job_id,
+ 12352	            "status": "failed",
+ 12353	            "result": {},
+ 12354	            "graph_result": {},
+ 12355	            "manifest": manifest_dict,
+ 12356	            "error": str(exc),
+ 12357	        }
+ 12358	
+ 12359	
+ 12360	def _public_obsidian_metadata(metadata: Any) -> dict[str, Any]:
+ 12361	    data = _plain_metadata_dict(metadata)
+ 12362	    obsidian = dict(data.get("obsidian", {}) or {})
+ 12363	    obsidian.pop("source_fingerprint", None)
+ 12364	    return obsidian
+ 12365	
+ 12366	
+ 12367	def _obsidian_note_payload(row: Any) -> dict[str, Any]:
+ 12368	    obsidian = _public_obsidian_metadata(_row_get(row, "metadata", {}))
+ 12369	    return {
+ 12370	        "document_id": str(_row_get(row, "id")),
+ 12400	    roots = [
+ 12401	        item
+ 12402	        for item in str(getattr(config, "rag_obsidian_allowed_roots", "") or "").split(",")
+ 12403	        if item.strip()
+ 12404	    ]
+ 12405	    if not roots:
+ 12406	        raise HTTPException(
+ 12407	            status_code=400,
+ 12408	            detail="Obsidian local sync not allowed: no allowed roots configured (rag_obsidian_allowed_roots is empty)",
+ 12409	        )
+ 12410	    resolved = Path(path).expanduser().resolve()
+ 12411	    if not any(str(resolved).startswith(str(Path(root).expanduser().resolve())) for root in roots):
+ 12412	        raise HTTPException(
+ 12413	            status_code=400, detail="Obsidian vault path is outside configured allowed roots"
+ 12414	        )
+ 12415	
+ 12416	
+ 12417	@app.post("/v1/obsidian/sync/local", status_code=201)
+ 12418	async def v1_obsidian_sync_local(
+ 12419	    body: ObsidianSyncRequest,
+ 12420	    request: Request,
+ 12421	    db_pool: Annotated[Any, Depends(get_db_pool)],
+ 12422	):
+ 12423	    db_pool = _content_pool_for_tenant(
+ 12424	        db_pool, await _authorized_route_tenant(request, pool=db_pool)
+ 12425	    )
+ 12426	    tenant_id = await _authorized_route_tenant(request, pool=db_pool)
+ 12427	    vault_path = body.vault_path
+ 12428	    _validate_obsidian_local_path(vault_path)
+ 12429	    manifest = acquire_local_obsidian_vault_snapshot(
+ 12430	        vault_path, body.vault_id or "default", body.vault_name or body.vault_id or "Obsidian Vault"
+ 12431	    )
+ 12432	    notes = _read_local_obsidian_note_files(vault_path)
+ 12433	    result = await _run_obsidian_sync(
+ 12434	        tenant_id=tenant_id,
+ 12435	        source_kind="backend_local_path",
+ 12436	        vault_id=body.vault_id,
+ 12437	        vault_name=body.vault_name,
+ 12438	        manifest=manifest,
+ 12439	        note_files=notes,
+ 12440	    )
+ 12441	    return {"api_version": "v1", **result}
+ 12442	
+ 12443	
+ 12444	@app.post("/v1/obsidian/sync/upload", status_code=201)
+ 12445	async def v1_obsidian_sync_upload(
+ 12446	    body: ObsidianSyncRequest,
+ 12447	    request: Request,
+ 12448	    db_pool: Annotated[Any, Depends(get_db_pool)],
+ 12449	):
+ 12450	    db_pool = _content_pool_for_tenant(
+ 12451	        db_pool, await _authorized_route_tenant(request, pool=db_pool)
+ 12452	    )
+ 12453	    tenant_id = await _authorized_route_tenant(request, pool=db_pool)
+ 12454	    for item in body.files:
+ 12455	        _validate_obsidian_note_path(str(item.get("path", "")))
+ 12456	    upload_id = f"obsidian-upload-{uuid.uuid4()}"
+ 12457	    manifest = acquire_uploaded_obsidian_snapshot(body.model_dump())
+ 12458	    notes = _read_uploaded_obsidian_note_files(body.model_dump())
+ 12459	    result = await _run_obsidian_sync(
+ 12460	        tenant_id=tenant_id,
+ 12461	        upload_id=upload_id,
+ 12462	        source_kind="uploaded_snapshot",
+ 12463	        vault_id=body.vault_id,
+ 12464	        vault_name=body.vault_name,
+ 12465	        manifest=manifest,
+ 12466	        note_files=notes,
+ 12467	    )
+ 12468	    return {"api_version": "v1", **result}
+ 12469	
+ 12470	
+ 12471	@app.get("/v1/obsidian/sync/{job_id}")
+ 12472	async def v1_obsidian_sync_status(
+ 12473	    job_id: str, request: Request, db_pool: Annotated[Any, Depends(get_db_pool)]
+ 12474	):
+ 12475	    pool = db_pool or await _resolve_db_pool()
+ 12476	    tenant_id = await _authorized_route_tenant(request, pool=pool)
+ 12477	    pool = _content_pool_for_tenant(pool, tenant_id)
+ 12478	    if pool is None:
+ 12479	        raise HTTPException(status_code=503, detail="Database unavailable")
+ 12480	    async with pool.acquire() as conn:
+ 12481	        row = await conn.fetchrow(
+ 12482	            """
+ 12483	            SELECT job_id, tenant_id, workflow_name, status, payload, metadata, error, created_at, updated_at
+ 12484	            FROM rag_workflow_jobs
+ 12485	            WHERE tenant_id = $1 AND job_id = $2 AND workflow_name = $3
+   700	            "source": link.get("source"),
+   701	            **({"origin": link["origin"]} if "origin" in link else {}),
+   702	        },
+   703	        sort_keys=True,
+   704	    )
+   705	    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+   706	
+   707	
+   708	async def _resolve_link_evidence(
+   709	    *, conn: Any, source_note: ObsidianGraphNote, link: dict[str, object]
+   710	) -> dict[str, Any]:
+   711	    origin = link.get("origin")
+   712	    if not isinstance(origin, dict):
+   713	        return _document_link_evidence(
+   714	            source_note=source_note, origin=None, reason="legacy_link_without_origin"
+   715	        )
+   716	
+   717	    source_domain = origin.get("source_domain")
+   718	    if source_domain != "body":
+   719	        _validate_non_body_origin(origin, link)
+   720	        return _document_link_evidence(
+   721	            source_note=source_note, origin=origin, reason="document_only_source_domain"
+   722	        )
+   723	
+   724	    char_start, char_end, raw_text = _validated_body_origin(origin, link)
+   725	    rows = await conn.fetch(
+   726	        """
+   727	        SELECT o.id::text AS occurrence_id, o.chunk_id::text AS chunk_id,
+   728	               o.start_char_offset AS occurrence_start_char_offset,
+   729	               o.end_char_offset AS occurrence_end_char_offset,
+   730	               o.chunker_version AS occurrence_chunker_version,
+   731	               o.metadata AS occurrence_metadata,
+   732	               c.text AS chunk_text,
+   733	               c.start_char_offset AS chunk_start_char_offset,
+   734	               c.end_char_offset AS chunk_end_char_offset,
+   735	               c.metadata AS chunk_metadata
+   736	        FROM rag_chunk_occurrences o
+   737	        JOIN rag_child_chunks c
+   738	          ON c.tenant_id = o.tenant_id
+   739	         AND c.document_id = o.document_id
+   740	         AND c.id = o.chunk_id
+   741	        WHERE o.tenant_id = $1
+   742	          AND o.document_id = $2::uuid
+   743	          AND o.start_char_offset IS NOT NULL
+   744	          AND o.end_char_offset IS NOT NULL
+   745	          AND c.start_char_offset IS NOT NULL
+   746	          AND c.end_char_offset IS NOT NULL
+   747	          AND COALESCE(c.metadata #>> '{obsidian,stale}', 'false') != 'true'
+   748	          AND o.start_char_offset <= $3
+   749	          AND o.end_char_offset >= $4
+   750	          AND c.start_char_offset <= $3
+   751	          AND c.end_char_offset >= $4
+   752	        ORDER BY o.index_in_document, o.id
+   753	        """,
+   754	        source_note.tenant_id,
+   755	        str(source_note.document_id),
+   756	        char_start,
+   757	        char_end,
+   758	    )
+   759	    current_source_hash = _current_obsidian_source_hash(source_note)
+   760	    if current_source_hash is None:
+   761	        return _document_link_evidence(
+   762	            source_note=source_note,
+   763	            origin=origin,
+   764	            reason="missing_current_source_hash",
+   765	        )
+   766	    matching_rows = [
+   767	        row
+   768	        for row in rows
+   769	        if _row_matches_current_generation(row=row, source_hash=current_source_hash)
+   770	        and _row_slice_matches_origin(
+   771	            row=row, char_start=char_start, char_end=char_end, raw_text=raw_text
+   772	        )
+   773	    ]
+   774	    if len(matching_rows) != 1:
+   775	        return _document_link_evidence(
+   776	            source_note=source_note,
+   777	            origin=origin,
+   778	            reason="ambiguous_occurrence" if matching_rows else "missing_occurrence",
+   779	        )
+   780	
+   781	    row = matching_rows[0]
+   782	    return {
+   783	        **_document_link_evidence(source_note=source_note, origin=origin, reason=None),
+   784	        "resolution_state": "occurrence",
+   785	        "chunk_id": str(row["chunk_id"]),
+   786	        "occurrence_id": str(row["occurrence_id"]),
+   787	        "occurrence_span_offsets": {
+   788	            "char_start": row["occurrence_start_char_offset"],
+   789	            "char_end": row["occurrence_end_char_offset"],
+   790	        },
+   791	    }
+   792	
+   793	
+   794	def _validate_link_origins(notes: list[ObsidianGraphNote]) -> None:
+   795	    for note in notes:
+   796	        for _, _, links in _iter_link_groups(note):
+   797	            for link in links:
+   798	                origin = link.get("origin")
+   799	                if origin is None:
+   800	                    continue
+   801	                if not isinstance(origin, dict):
+   802	                    raise ValueError("obsidian link origin must be an object")
+   803	                if origin.get("source_domain") == "body":
+   804	                    _validated_body_origin(origin, link)
+   805	                else:
+   806	                    _validate_non_body_origin(origin, link)
+   807	
+   808	
+   809	def _validate_non_body_origin(origin: dict[str, Any], link: dict[str, object]) -> None:
+   810	    if origin.get("schema_version") != "obsidian-link-origin/v1":
+   811	        raise ValueError("unsupported obsidian link origin schema")
+   812	    if origin.get("source_domain") != "frontmatter":
+   813	        raise ValueError("unsupported obsidian link origin source domain")
+   814	    if origin.get("char_start") is not None or origin.get("char_end") is not None:
+   815	        raise ValueError(
+   816	            "frontmatter obsidian link origin must not include body offsets"
+   817	        )
+   818	    line_values: dict[str, int] = {}
+   819	    for key in ("line_start", "line_end"):
+   820	        value = origin.get(key)
+   930	        if metadata.get("source_hash") != source_hash:
+   931	            return False
+   932	        if metadata.get("chunk_generation_id") != source_hash:
+   933	            return False
+   934	    return True
+   935	
+   936	
+   937	def _row_slice_matches_origin(
+   938	    *, row: Any, char_start: int, char_end: int, raw_text: str
+   939	) -> bool:
+   940	    chunk_start = row["chunk_start_char_offset"]
+   941	    chunk_text = row["chunk_text"]
+   942	    if isinstance(chunk_start, bool) or not isinstance(chunk_start, int):
+   943	        return False
+   944	    if not isinstance(chunk_text, str):
+   945	        return False
+   946	    relative_start = char_start - chunk_start
+   947	    relative_end = char_end - chunk_start
+   948	    if relative_start < 0 or relative_end > len(chunk_text):
+   949	        return False
+   950	    return chunk_text[relative_start:relative_end] == raw_text
+   951	
+   952	
+   953	def _split_once(value: str, separator: str) -> tuple[str, str | None]:
+   954	    if separator not in value:
+   955	        return value, None
+   956	    left, right = value.split(separator, 1)
+   957	    return left, right
+   958	
+   959	
+   960	def _document_link_evidence(
+   961	    *, source_note: ObsidianGraphNote, origin: dict[str, Any] | None, reason: str | None
+   962	) -> dict[str, Any]:
+   963	    source_domain = str(
+   964	        origin.get("source_domain") if isinstance(origin, dict) else "legacy"
+   965	    )
+   966	    char_start = origin.get("char_start") if isinstance(origin, dict) else None
+   967	    char_end = origin.get("char_end") if isinstance(origin, dict) else None
+   968	    evidence = {
+   969	        "schema_version": "obsidian-link-evidence/v1",
+   970	        "document_id": str(source_note.document_id),
+   971	        "chunk_id": None,
+   972	        "occurrence_id": None,
+   973	        "span_offsets": {"char_start": char_start, "char_end": char_end},
+   974	        "source_domain": source_domain,
+   975	        "raw_text": str(origin.get("raw_text") or "")
+   976	        if isinstance(origin, dict)
+   977	        else "",
+   978	        "resolution_state": "document_only",
+   979	    }
+   980	    if reason is not None:
+   981	        evidence["reason"] = reason
+   982	    return evidence
+   983	
+   984	
+   985	async def _upsert_entity(

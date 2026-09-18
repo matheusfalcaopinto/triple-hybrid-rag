@@ -1,0 +1,2 @@
+error: Failed to parse tests/fixtures/codebase_sample/python_app/src/sample_app/broken.py:2:19: Expected an expression
+700 files already formatted

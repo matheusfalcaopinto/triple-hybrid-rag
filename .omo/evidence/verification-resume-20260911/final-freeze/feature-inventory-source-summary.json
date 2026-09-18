@@ -1,0 +1,5108 @@
+{
+  "package_file": "/mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag/capabilities.py",
+  "record_count": 166,
+  "records_requiring_durable_restart_acceptance": 68,
+  "records_with_actual_module_evidence": 166,
+  "records_with_interface_evidence": 166,
+  "records_with_missing_interfaces": 0,
+  "records_with_runtime_dependencies": 45,
+  "records_with_runtime_flags": 18,
+  "records_with_verified_evidence": 166,
+  "selected_fields": [
+    {
+      "capability_id": "lexical_retrieval_postgres_fts",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 1,
+      "flag": "rag_lexical_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/retrieval/stores.py"
+        ]
+      },
+      "ledger_capability_id": "lexical_retrieval_postgres_fts",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "semantic_retrieval_pgvector_hnsw",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 2,
+      "flag": "rag_semantic_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/core/embedder.py",
+          "src/triple_hybrid_rag/retrieval/stores.py"
+        ]
+      },
+      "ledger_capability_id": "semantic_retrieval_pgvector_hnsw",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "graph_retrieval_sql_cte",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 3,
+      "flag": "rag_graph_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphPathSummary.tsx",
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/graph/sql_fallback.py"
+        ]
+      },
+      "ledger_capability_id": "graph_retrieval_sql_cte",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "rrf_fusion",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 4,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/core/fusion.py"
+        ]
+      },
+      "ledger_capability_id": "rrf_fusion",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "bm25",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 5,
+      "flag": "rag_bm25_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/retrieval/stores.py"
+        ]
+      },
+      "ledger_capability_id": "bm25_lexical_backend",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "research.adaptive_search_depth",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 6,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/retrieval/adaptive_fusion.py"
+        ]
+      },
+      "ledger_capability_id": "adaptive_fusion",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "research.retrieve_then_verify_routing",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 7,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/retrieval/query_features.py",
+          "src/triple_hybrid_rag/retrieval/query_router.py"
+        ]
+      },
+      "ledger_capability_id": "adaptive_query_routing",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "query_expansion",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 8,
+      "flag": "rag_query_expansion_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/retrieval/query_expansion.py"
+        ]
+      },
+      "ledger_capability_id": "query_expansion",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "hyde",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 9,
+      "flag": "rag_hyde_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/retrieval/hyde.py"
+        ]
+      },
+      "ledger_capability_id": "hyde_query_transformation",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "splade",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 10,
+      "flag": "rag_splade_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/retrieval/splade.py"
+        ]
+      },
+      "ledger_capability_id": "splade_sparse_retrieval",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "multi_stage_rerank",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 11,
+      "flag": "rag_multistage_rerank_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/core/reranker.py",
+          "src/triple_hybrid_rag/retrieval/multi_stage_rerank.py"
+        ]
+      },
+      "ledger_capability_id": "multi_stage_reranking",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "staged_reranking_contracts",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 12,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/core/reranker.py",
+          "src/triple_hybrid_rag/retrieval/multi_stage_rerank.py"
+        ]
+      },
+      "ledger_capability_id": "staged_reranking_contracts",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "self_rag",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 13,
+      "flag": "rag_self_rag_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/retrieval/self_rag.py"
+        ]
+      },
+      "ledger_capability_id": "self_rag_reflection",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "corrective_rag",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 14,
+      "flag": "rag_corrective_rag_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/retrieval/corrective_rag.py"
+        ]
+      },
+      "ledger_capability_id": "corrective_rag",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "agentic_rag",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 15,
+      "flag": "rag_agentic_rag_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/retrieval/agentic_rag.py",
+          "src/triple_hybrid_rag/retrieval/agentic_rag_checkpointing.py"
+        ]
+      },
+      "ledger_capability_id": "agentic_rag",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "diversity_optimization",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 16,
+      "flag": "rag_diversity_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/retrieval/diversity.py"
+        ]
+      },
+      "ledger_capability_id": "diversity_optimization_mmr_dpp",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "context_compression",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 17,
+      "flag": "rag_context_compression_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/retrieval/context_compression.py"
+        ]
+      },
+      "ledger_capability_id": "context_compression",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "batch_retrieval",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 18,
+      "flag": "rag_batch_coalesce_window_ms",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/retrieval/batch.py"
+        ]
+      },
+      "ledger_capability_id": "batch_retrieval_processing",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "retrieval_caching",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 19,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/retrieval/caching.py",
+          "src/triple_hybrid_rag/retrieval/service.py"
+        ]
+      },
+      "ledger_capability_id": "retrieval_caching",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "observability_in_retrieval",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 20,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/retrieval/observability.py"
+        ]
+      },
+      "ledger_capability_id": "observability_in_retrieval",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "context_packing",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 21,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/retrieval/context_packing.py"
+        ]
+      },
+      "ledger_capability_id": "context_packing",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "hierarchical_retrieval",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 22,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/core/chunker.py",
+          "src/triple_hybrid_rag/retrieval/hierarchical.py"
+        ]
+      },
+      "ledger_capability_id": "hierarchical_retrieval",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "hierarchical_parent_child_chunking",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 23,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx",
+          "dashboard/frontend/src/components/WizardFlow.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/core/chunker.py",
+          "src/triple_hybrid_rag/ingestion/service.py"
+        ]
+      },
+      "ledger_capability_id": "hierarchical_parent_child_chunking",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "semantic_boundary_planning",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 24,
+      "flag": "rag_semantic_chunking_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx",
+          "dashboard/frontend/src/components/WizardFlow.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/core/semantic_boundary_planner.py"
+        ]
+      },
+      "ledger_capability_id": "semantic_boundary_planning",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "document_receipts_plus_idempotency",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 25,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx",
+          "dashboard/frontend/src/components/WizardFlow.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/ingestion/ingest.py",
+          "src/triple_hybrid_rag/ingestion/service.py"
+        ]
+      },
+      "ledger_capability_id": "document_receipts_plus_idempotency",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "ocr_gundam_tiling",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 26,
+      "flag": "rag_ocr_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx",
+          "dashboard/frontend/src/components/WizardFlow.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/core/local_vrag_ocr.py",
+          "src/triple_hybrid_rag/ingestion/ocr.py"
+        ]
+      },
+      "ledger_capability_id": "ocr_gundam_tiling",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "ocr_backend_switching",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 27,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/ingestion/ingest.py",
+          "src/triple_hybrid_rag/ingestion/ocr.py"
+        ]
+      },
+      "ledger_capability_id": "ocr_backend_switching",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "multimodal_retrieval",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 28,
+      "flag": "rag_multimodal_embedding_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx",
+          "dashboard/frontend/src/components/WizardFlow.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/core/embedder.py",
+          "src/triple_hybrid_rag/core/local_vrag_embedder.py",
+          "src/triple_hybrid_rag/retrieval/multimodal.py"
+        ]
+      },
+      "ledger_capability_id": "multimodal_embeddings",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "batch_embeddings",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 29,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx",
+          "dashboard/frontend/src/components/WizardFlow.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/core/embedder.py",
+          "src/triple_hybrid_rag/core/jina_embedder.py",
+          "src/triple_hybrid_rag/core/local_vrag_embedder.py"
+        ]
+      },
+      "ledger_capability_id": "batch_embeddings",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "embedding_cache",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 30,
+      "flag": "rag_embedding_cache_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx",
+          "dashboard/frontend/src/components/WizardFlow.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/core/embedding_cache.py"
+        ]
+      },
+      "ledger_capability_id": "embedding_cache",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "matryoshka_embedding_truncation",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 31,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx",
+          "dashboard/frontend/src/components/WizardFlow.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/core/embedder.py",
+          "src/triple_hybrid_rag/core/jina_embedder.py"
+        ]
+      },
+      "ledger_capability_id": "matryoshka_embedding_truncation",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "pipelined_ingestion",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 32,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx",
+          "dashboard/frontend/src/components/WizardFlow.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/ingestion/pipeline.py"
+        ]
+      },
+      "ledger_capability_id": "pipelined_ingestion",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "retry_logic_tenacity",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 33,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx",
+          "dashboard/frontend/src/components/WizardFlow.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/ingestion/service.py"
+        ]
+      },
+      "ledger_capability_id": "retry_logic_tenacity",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "3_tier_deduplication",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 34,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx",
+          "dashboard/frontend/src/components/WizardFlow.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/ingestion/dedup.py"
+        ]
+      },
+      "ledger_capability_id": "3_tier_deduplication",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "ocr_quality_validation",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 35,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx",
+          "dashboard/frontend/src/components/WizardFlow.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/ingestion/ocr.py"
+        ]
+      },
+      "ledger_capability_id": "ocr_quality_validation",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "table_aware_ingestion",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 36,
+      "flag": "rag_semantic_chunking_preserve_tables",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/cli_ingestion.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/ingestion/service.py",
+          "src/triple_hybrid_rag/ingestion/table_aware.py"
+        ]
+      },
+      "ledger_capability_id": "table_aware_ingestion",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "ingestion_job_store",
+        "tenant_scoped_pool",
+        "workflow_job_store"
+      ],
+      "runtime_flags": [
+        "rag_semantic_chunking_preserve_tables"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "code_aware_ingestion",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 37,
+      "flag": "rag_code_ingestion_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/ingestion/code_aware.py",
+          "src/triple_hybrid_rag/retrieval/service.py"
+        ]
+      },
+      "ledger_capability_id": "code_aware_ingestion",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "obsidian_vault_ingestion",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 38,
+      "flag": "rag_obsidian_ingestion_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx",
+          "dashboard/frontend/src/components/ObsidianVaultManager.tsx",
+          "dashboard/frontend/src/components/WizardFlow.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/ingestion/obsidian.py",
+          "src/triple_hybrid_rag/ingestion/obsidian_sync.py"
+        ]
+      },
+      "ledger_capability_id": "obsidian_vault_ingestion",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "feed_ingestion_rss_gdelt",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 39,
+      "flag": "rag_feed_ingestion_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/ingestion/feed_coordinator.py",
+          "src/triple_hybrid_rag/ingestion/feed_ingestion.py",
+          "src/triple_hybrid_rag/ingestion/gdelt.py"
+        ]
+      },
+      "ledger_capability_id": "feed_ingestion_rss_gdelt",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "audit_event_store",
+        "feed_coordinator",
+        "tenant_scoped_pool",
+        "workflow_job_store"
+      ],
+      "runtime_flags": [
+        "rag_feed_ingestion_enabled",
+        "feed_rss_enabled",
+        "feed_gdelt_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "pdf_rendering_with_ocr_fallback",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 40,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FileUpload.tsx",
+          "dashboard/frontend/src/components/WizardFlow.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/ingestion/layout.py",
+          "src/triple_hybrid_rag/ingestion/loaders.py",
+          "src/triple_hybrid_rag/ingestion/ocr.py"
+        ]
+      },
+      "ledger_capability_id": "pdf_rendering_with_ocr_fallback",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "postgres_sql_graph_store",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 41,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/graph_runtime.py",
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphConfigDrawer.tsx",
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/backends.py",
+          "src/triple_hybrid_rag/graph/schema.py",
+          "src/triple_hybrid_rag/graph/sql_fallback.py"
+        ]
+      },
+      "ledger_capability_id": "postgres_sql_graph_store",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "puppygraph_client",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 42,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/graph_runtime.py",
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphConfigDrawer.tsx",
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/backends.py",
+          "src/triple_hybrid_rag/graph/puppygraph.py",
+          "src/triple_hybrid_rag/graph/schema.py"
+        ]
+      },
+      "ledger_capability_id": "puppygraph_client",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "neo4j_adapter",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 43,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/graph_runtime.py",
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphConfigDrawer.tsx",
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/backends.py",
+          "src/triple_hybrid_rag/graph/neo4j_adapter.py",
+          "src/triple_hybrid_rag/graph/schema.py"
+        ]
+      },
+      "ledger_capability_id": "neo4j_adapter",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "tigergraph_integration",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 44,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/graph_runtime.py",
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphConfigDrawer.tsx",
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/backends.py",
+          "src/triple_hybrid_rag/graph/schema.py",
+          "src/triple_hybrid_rag/graph/tigergraph.py"
+        ]
+      },
+      "ledger_capability_id": "tigergraph_integration",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "research.multimodal_kg",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 45,
+      "flag": "feature.research.multimodal_kg",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/graph_runtime.py",
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphConfigDrawer.tsx",
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/write_queue.py",
+          "src/triple_hybrid_rag/retrieval/multimodal.py"
+        ]
+      },
+      "ledger_capability_id": "graph_write_serialization",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "research.citation_url_health_checks",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 46,
+      "flag": "feature.research.citation_url_health_checks",
+      "interface_evidence": {
+        "API": [
+          "src/triple_hybrid_rag/api/graph_operations.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/evidence_chain.py",
+          "src/triple_hybrid_rag/provenance.py"
+        ]
+      },
+      "ledger_capability_id": "per_triple_provenance",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "sql_fallback_adapter",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 47,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/graph_runtime.py",
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphConfigDrawer.tsx",
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/backends.py",
+          "src/triple_hybrid_rag/graph/sql_fallback.py"
+        ]
+      },
+      "ledger_capability_id": "sql_fallback_adapter",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "networkx_traversals",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 48,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/graph_runtime.py",
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphConfigDrawer.tsx",
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/networkx_traversal.py"
+        ]
+      },
+      "ledger_capability_id": "networkx_traversals",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "entity_extraction_ner_plus_relations",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 49,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/graph_operations.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/components/ReviewQueue.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/core/entity_extractor.py"
+        ]
+      },
+      "ledger_capability_id": "entity_extraction_ner_plus_relations",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "ontology_suggestions",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 50,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/graph_operations.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/components/OntologyReview.tsx",
+          "dashboard/frontend/src/components/ReviewQueue.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/ontology_suggestions.py"
+        ]
+      },
+      "ledger_capability_id": "ontology_suggestions",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "graph_promotion",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 51,
+      "flag": "rag_graph_promotion_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/graph_operations.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/components/ReviewQueue.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/fact_promotion.py",
+          "src/triple_hybrid_rag/graph/fact_promotion_db.py"
+        ]
+      },
+      "ledger_capability_id": "fact_promotion_pipeline",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "contested_graph_with_blind_voting",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 52,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/graph_operations.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/components/ReviewQueue.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/blind_voting.py",
+          "src/triple_hybrid_rag/graph/voting.py"
+        ]
+      },
+      "ledger_capability_id": "contested_graph_with_blind_voting",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "cascade_re_evaluation",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 53,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "src/triple_hybrid_rag/api/graph_operations.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/cascade_reeval.py"
+        ]
+      },
+      "ledger_capability_id": "cascade_re_evaluation",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "audit_event_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "bi_temporal_facts",
+      "declared_interfaces": [
+        "library"
+      ],
+      "feature_id": 54,
+      "flag": null,
+      "interface_evidence": {
+        "library": [
+          "src/triple_hybrid_rag/graph/backends.py"
+        ]
+      },
+      "ledger_capability_id": "bi_temporal_facts",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "temporal_decay_by_information_type",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 55,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/graph_runtime.py",
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/graph_operations.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphConfigDrawer.tsx",
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/temporal_decay.py"
+        ]
+      },
+      "ledger_capability_id": "temporal_decay_by_information_type",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "event_sourced_graph",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 56,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/graph_runtime.py",
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/graph_operations.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphConfigDrawer.tsx",
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/event_sourcing.py"
+        ]
+      },
+      "ledger_capability_id": "event_sourced_graph",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "audit_event_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "contradiction_detection",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 57,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/graph_operations.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/components/ReviewQueue.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/contradiction_detection.py"
+        ]
+      },
+      "ledger_capability_id": "contradiction_detection",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "research.graph_text_evidence_localization",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 58,
+      "flag": "feature.research.graph_text_evidence_localization",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/graph_operations.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/components/ReviewQueue.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/claim_chains.py",
+          "src/triple_hybrid_rag/graph/evidence_chain.py"
+        ]
+      },
+      "ledger_capability_id": "claim_chains",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "investigation_queue",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 59,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/graph_operations.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/components/ReviewQueue.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/investigation_queue.py"
+        ]
+      },
+      "ledger_capability_id": "investigation_queue",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "audit_event_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "importance_scoring_texxr",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 60,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/graph_operations.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/components/ReviewQueue.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/importance.py"
+        ]
+      },
+      "ledger_capability_id": "importance_scoring_texxr",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "source_credibility_hierarchy",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 61,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/graph_operations.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_graph.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GraphViewer.tsx",
+          "dashboard/frontend/src/components/ReviewQueue.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/credibility.py"
+        ]
+      },
+      "ledger_capability_id": "source_credibility_hierarchy",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "5_layer_hierarchical_graph",
+      "declared_interfaces": [
+        "library"
+      ],
+      "feature_id": 62,
+      "flag": null,
+      "interface_evidence": {
+        "library": [
+          "src/triple_hybrid_rag/core/chunker.py",
+          "src/triple_hybrid_rag/graph/tigergraph.py",
+          "src/triple_hybrid_rag/retrieval/hierarchical.py"
+        ]
+      },
+      "ledger_capability_id": "5_layer_hierarchical_graph",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "granger_causality_edge_validation",
+      "declared_interfaces": [
+        "library"
+      ],
+      "feature_id": 63,
+      "flag": null,
+      "interface_evidence": {
+        "library": [
+          "src/triple_hybrid_rag/analytics/time_series.py",
+          "src/triple_hybrid_rag/graph/granger_causality.py"
+        ]
+      },
+      "ledger_capability_id": "granger_causality_edge_validation",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "research.planner_executor_verifier_agents",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 64,
+      "flag": "feature.research.planner_executor_verifier_agents",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/BidirectionalChat.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/agents/orchestration_loop.py",
+          "src/triple_hybrid_rag/agents/tool_registry.py",
+          "src/triple_hybrid_rag/workflows.py"
+        ]
+      },
+      "ledger_capability_id": "react_agent_pattern",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "langgraph_checkpointing",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 65,
+      "flag": "rag_agentic_rag_checkpointing_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/BidirectionalChat.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/config.py",
+          "src/triple_hybrid_rag/retrieval/agentic_rag_checkpointing.py",
+          "src/triple_hybrid_rag/workflows.py"
+        ]
+      },
+      "ledger_capability_id": "langgraph_checkpointing",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "langgraph",
+        "langgraph_checkpoint_postgres",
+        "psycopg",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [
+        "rag_agentic_rag_checkpointing_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "research.abstain_clarify_policy",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 66,
+      "flag": "feature.research.abstain_clarify_policy",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/agent_tools.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/WorkforcePanel.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/agents/orchestration_loop.py",
+          "src/triple_hybrid_rag/agents/tool_registry.py"
+        ]
+      },
+      "ledger_capability_id": "structured_tool_registry",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "adversarial_synthesis_protocol",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 67,
+      "flag": "rag_adversarial_synthesis_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/adversarial_runtime.py",
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/adversarial.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AdversarialPanel.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/agents/adversarial.py",
+          "src/triple_hybrid_rag/agents/adversarial_runtime.py",
+          "src/triple_hybrid_rag/agents/orchestration_loop.py"
+        ]
+      },
+      "ledger_capability_id": "adversarial_synthesis_protocol",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "tenant_scoped_pool",
+        "workflow_job_store",
+        "workflow_runner"
+      ],
+      "runtime_flags": [
+        "rag_adversarial_synthesis_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "agent_bias_system_with_track_records",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 68,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AnalyticsPanel.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/agents/bias_calibration.py",
+          "src/triple_hybrid_rag/agents/bias_system.py"
+        ]
+      },
+      "ledger_capability_id": "agent_bias_system_with_track_records",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "contrarian_agent",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 69,
+      "flag": "rag_adversarial_synthesis_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/adversarial_runtime.py",
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/adversarial.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AdversarialPanel.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/agents/adversarial.py",
+          "src/triple_hybrid_rag/agents/adversarial_runtime.py",
+          "src/triple_hybrid_rag/agents/orchestration_loop.py"
+        ]
+      },
+      "ledger_capability_id": "contrarian_agent",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "tenant_scoped_pool",
+        "workflow_job_store",
+        "workflow_runner"
+      ],
+      "runtime_flags": [
+        "rag_adversarial_synthesis_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "budget_enforcement_agent",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 70,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/agent_budget.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AutonomousLoopPanel.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/agents/budget_enforcer.py",
+          "src/triple_hybrid_rag/agents/orchestration_loop.py"
+        ]
+      },
+      "ledger_capability_id": "budget_enforcement_agent",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "multi_agent_workforce",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 71,
+      "flag": "rag_agentic_rag_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "dashboard/backend/workforce_runtime.py",
+          "src/triple_hybrid_rag/api/workforce.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/WorkforcePanel.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/agents/orchestration_loop.py",
+          "src/triple_hybrid_rag/agents/workforce.py",
+          "src/triple_hybrid_rag/agents/workforce_runtime.py"
+        ]
+      },
+      "ledger_capability_id": "multi_agent_workforce",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "tenant_scoped_pool",
+        "workflow_job_store",
+        "workflow_runner"
+      ],
+      "runtime_flags": [
+        "rag_agentic_rag_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "human_in_the_loop",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 72,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/human_review.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AutonomousLoopPanel.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/agents/orchestration_loop.py",
+          "src/triple_hybrid_rag/workflows.py"
+        ]
+      },
+      "ledger_capability_id": "human_in_the_loop",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "autonomous_orchestration_loop",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 73,
+      "flag": "rag_loop_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/orchestration.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AutonomousLoopPanel.tsx",
+          "dashboard/frontend/src/components/BidirectionalChat.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/agents/orchestration_loop.py",
+          "src/triple_hybrid_rag/core/loop_manager.py"
+        ]
+      },
+      "ledger_capability_id": "autonomous_orchestration_loop",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "jsonschema",
+        "structured_extra",
+        "tenant_scoped_pool",
+        "workflow_job_store",
+        "workflow_runner"
+      ],
+      "runtime_flags": [
+        "rag_loop_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "dual_platform_parallel_execution",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 75,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/dual_platform_runtime.py",
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/dual_platform.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/BidirectionalChat.tsx",
+          "dashboard/frontend/src/components/OperationsGovernancePage.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/agents/dual_platform.py",
+          "src/triple_hybrid_rag/agents/orchestration_loop.py"
+        ]
+      },
+      "ledger_capability_id": "dual_platform_parallel_execution",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "monte_carlo_simulation",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 76,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AnalyticsPanel.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/analytics/monte_carlo.py",
+          "src/triple_hybrid_rag/analytics/monte_carlo_enhanced.py"
+        ]
+      },
+      "ledger_capability_id": "monte_carlo_simulation",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "analytics_run_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "bayesian_networks_plus_do_calculus",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 77,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AnalyticsPanel.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/analytics/bayesian.py"
+        ]
+      },
+      "ledger_capability_id": "bayesian_networks_plus_do_calculus",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "analytics_run_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "network_centrality_plus_contagion",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 78,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AnalyticsPanel.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/analytics/network_analytics.py"
+        ]
+      },
+      "ledger_capability_id": "network_centrality_plus_contagion",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "analytics_run_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "extreme_value_theory_tail_risk",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 79,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AnalyticsPanel.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/analytics/evt.py"
+        ]
+      },
+      "ledger_capability_id": "extreme_value_theory_tail_risk",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "analytics_run_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "hidden_markov_models_regime_detection",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 80,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AnalyticsPanel.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/analytics/hmm.py"
+        ]
+      },
+      "ledger_capability_id": "hidden_markov_models_regime_detection",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "analytics_run_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "information_theory_metrics",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 81,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AnalyticsPanel.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/analytics/information_theory.py"
+        ]
+      },
+      "ledger_capability_id": "information_theory_metrics",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "analytics_run_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "granger_causality_plus_var",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 82,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AnalyticsPanel.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/analytics/time_series.py",
+          "src/triple_hybrid_rag/graph/granger_causality.py"
+        ]
+      },
+      "ledger_capability_id": "granger_causality_plus_var",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "analytics_run_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "copula_models_joint_tail_risk",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 83,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AnalyticsPanel.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/analytics/copula.py"
+        ]
+      },
+      "ledger_capability_id": "copula_models_joint_tail_risk",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "analytics_run_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "game_theory_nash_equilibrium",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 84,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AnalyticsPanel.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/analytics/game_theory.py"
+        ]
+      },
+      "ledger_capability_id": "game_theory_nash_equilibrium",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "analytics_run_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "research.rag_extraction_defenses",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 85,
+      "flag": "rag_evidence_chain_confidence_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AnalyticsPanel.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/graph/evidence_chain_confidence.py"
+        ]
+      },
+      "ledger_capability_id": "evidence_chain_confidence_computation",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "analytics_run_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [
+        "rag_evidence_chain_confidence_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "brier_score_calibration",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 86,
+      "flag": "rag_brier_calibration_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AnalyticsPanel.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/evaluation/brier_calibration.py"
+        ]
+      },
+      "ledger_capability_id": "brier_score_calibration",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "analytics_run_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [
+        "rag_brier_calibration_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "provider.local_vrag",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 87,
+      "flag": "rag_local_vrag_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AdminModelSetup.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/core/local_vrag_embedder.py",
+          "src/triple_hybrid_rag/core/local_vrag_reranker.py",
+          "src/triple_hybrid_rag/providers.py"
+        ]
+      },
+      "ledger_capability_id": "local_vrag_provider",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "provider.jina_embedding",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 88,
+      "flag": "rag_jina_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AdminModelSetup.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/core/embedder.py",
+          "src/triple_hybrid_rag/core/jina_embedder.py",
+          "src/triple_hybrid_rag/providers.py"
+        ]
+      },
+      "ledger_capability_id": "jina_embedding_provider",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "provider.jina_rerank",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 89,
+      "flag": "rag_jina_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AdminModelSetup.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/core/jina_reranker.py",
+          "src/triple_hybrid_rag/core/reranker.py",
+          "src/triple_hybrid_rag/providers.py",
+          "src/triple_hybrid_rag/retrieval/multi_stage_rerank.py"
+        ]
+      },
+      "ledger_capability_id": "jina_reranker_provider",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "openai_compatible_llm",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 90,
+      "flag": "rag_llm_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AdminModelSetup.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/core/http_client.py",
+          "src/triple_hybrid_rag/providers.py"
+        ]
+      },
+      "ledger_capability_id": "openai_compatible_llm",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "provider.ollama",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 91,
+      "flag": "rag_llm_provider",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AdminModelSetup.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/core/ollama_adapter.py",
+          "src/triple_hybrid_rag/providers.py"
+        ]
+      },
+      "ledger_capability_id": "ollama_adapter",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "http_inference_client",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 92,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/ProvidersPage.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/core/http_client.py",
+          "src/triple_hybrid_rag/providers.py"
+        ]
+      },
+      "ledger_capability_id": "http_inference_client",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "model_readiness_pre_flight",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 93,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AdminModelSetup.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/core/http_client.py",
+          "src/triple_hybrid_rag/providers.py"
+        ]
+      },
+      "ledger_capability_id": "model_readiness_pre_flight",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "provider_readiness_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "model_variant_swapping",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 94,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AdminModelSetup.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/core/model_swap.py",
+          "src/triple_hybrid_rag/providers.py"
+        ]
+      },
+      "ledger_capability_id": "model_variant_swapping",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "runtime_db_overlay_for_config",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 95,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AdminModelSetup.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/governance/config_governance.py",
+          "src/triple_hybrid_rag/providers.py"
+        ]
+      },
+      "ledger_capability_id": "runtime_db_overlay_for_config",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "audit_event_store",
+        "runtime_config_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "admin_model_setup_dashboard",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 96,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AdminModelSetup.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/providers.py"
+        ]
+      },
+      "ledger_capability_id": "admin_model_setup_dashboard",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "audit_event_store",
+        "runtime_config_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "grammar_constrained_llm_output",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 97,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/structured_output.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/ProvidersPage.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/core/structured_output.py",
+          "src/triple_hybrid_rag/providers.py"
+        ]
+      },
+      "ledger_capability_id": "grammar_constrained_llm_output",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [
+        "jsonschema",
+        "structured_extra"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "2_tier_llm_cost_routing",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 98,
+      "flag": "rag_llm_cost_routing_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/OperationsGovernancePage.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/core/cost_router.py",
+          "src/triple_hybrid_rag/providers.py"
+        ]
+      },
+      "ledger_capability_id": "2_tier_llm_cost_routing",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [
+        "cost_router"
+      ],
+      "runtime_flags": [
+        "rag_llm_cost_routing_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "streaming_chat_sse",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 99,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/BidirectionalChat.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/core/http_client.py",
+          "src/triple_hybrid_rag/providers.py"
+        ]
+      },
+      "ledger_capability_id": "streaming_chat_sse",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "postgres_backed_memory",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 100,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/memory.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/api/memory.py",
+          "src/triple_hybrid_rag/memory/base.py",
+          "src/triple_hybrid_rag/memory/types.py"
+        ]
+      },
+      "ledger_capability_id": "postgres_backed_memory",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "graphiti_memory",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 101,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/memory.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/api/memory.py",
+          "src/triple_hybrid_rag/memory/__init__.py",
+          "src/triple_hybrid_rag/memory/base.py",
+          "src/triple_hybrid_rag/memory_graphiti.py"
+        ]
+      },
+      "ledger_capability_id": "graphiti_memory",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "mem0_memory",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 102,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/memory.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/api/memory.py",
+          "src/triple_hybrid_rag/memory/__init__.py",
+          "src/triple_hybrid_rag/memory/base.py",
+          "src/triple_hybrid_rag/memory_mem0.py"
+        ]
+      },
+      "ledger_capability_id": "mem0_memory",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "session_state_sqlite_supabase",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 103,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "dashboard/backend/session_store.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/session_backends.py"
+        ]
+      },
+      "ledger_capability_id": "session_state_sqlite_supabase",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "zep_cloud_integration",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 104,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "src/triple_hybrid_rag/api/memory.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/api/memory.py",
+          "src/triple_hybrid_rag/memory/base.py",
+          "src/triple_hybrid_rag/memory/zep_adapter.py"
+        ]
+      },
+      "ledger_capability_id": "zep_cloud_integration",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "research.memory_compression",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 105,
+      "flag": "rag_memory_compression_enabled",
+      "interface_evidence": {
+        "API": [
+          "src/triple_hybrid_rag/api/memory.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/api/memory.py",
+          "src/triple_hybrid_rag/memory/base.py",
+          "src/triple_hybrid_rag/memory_compression.py"
+        ]
+      },
+      "ledger_capability_id": "memory_compression",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "research.selective_forgetting",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 106,
+      "flag": "rag_selective_forgetting_enabled",
+      "interface_evidence": {
+        "API": [
+          "src/triple_hybrid_rag/api/memory.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/api/memory.py",
+          "src/triple_hybrid_rag/memory/base.py",
+          "src/triple_hybrid_rag/memory/selective_forgetting.py"
+        ]
+      },
+      "ledger_capability_id": "selective_forgetting_decay_based_archiving",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "index_md_plus_log_md_for_retrieval",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 107,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "src/triple_hybrid_rag/api/memory.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/api/memory.py",
+          "src/triple_hybrid_rag/export/index_log.py"
+        ]
+      },
+      "ledger_capability_id": "index_md_plus_log_md_for_retrieval",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "web_search",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 108,
+      "flag": "rag_web_search_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/web.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/web/fetcher.py",
+          "src/triple_hybrid_rag/web_search.py"
+        ]
+      },
+      "ledger_capability_id": "web_search_framework",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "searxng_provider",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 109,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "src/triple_hybrid_rag/api/web.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/web/fetcher.py",
+          "src/triple_hybrid_rag/web_search.py"
+        ]
+      },
+      "ledger_capability_id": "searxng_provider",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "brave_search_provider",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 110,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "src/triple_hybrid_rag/api/web.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/web/fetcher.py",
+          "src/triple_hybrid_rag/web_search.py"
+        ]
+      },
+      "ledger_capability_id": "brave_search_provider",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "exa_search_provider",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 111,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "src/triple_hybrid_rag/api/web.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/web/fetcher.py",
+          "src/triple_hybrid_rag/web_search.py"
+        ]
+      },
+      "ledger_capability_id": "exa_search_provider",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "web_search_security_ssrf_url_validation",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 112,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/web.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/web/fetcher.py",
+          "src/triple_hybrid_rag/web_search.py"
+        ]
+      },
+      "ledger_capability_id": "web_search_security_ssrf_url_validation",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "web_fetch",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 113,
+      "flag": "rag_web_fetch_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/web.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/web/fetcher.py"
+        ]
+      },
+      "ledger_capability_id": "web_result_fetching_playwright",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "gdelt_event_ingestion",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 114,
+      "flag": "rag_feed_ingestion_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/ingestion/feed_coordinator.py",
+          "src/triple_hybrid_rag/ingestion/gdelt.py"
+        ]
+      },
+      "ledger_capability_id": "gdelt_event_ingestion",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "audit_event_store",
+        "feed_coordinator",
+        "tenant_scoped_pool",
+        "workflow_job_store"
+      ],
+      "runtime_flags": [
+        "rag_feed_ingestion_enabled",
+        "feed_gdelt_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "rss_feed_ingestion",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 115,
+      "flag": "rag_feed_ingestion_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/ingestion/feed_coordinator.py",
+          "src/triple_hybrid_rag/ingestion/feed_ingestion.py"
+        ]
+      },
+      "ledger_capability_id": "rss_feed_ingestion",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "audit_event_store",
+        "feed_coordinator",
+        "tenant_scoped_pool",
+        "workflow_job_store"
+      ],
+      "runtime_flags": [
+        "rag_feed_ingestion_enabled",
+        "feed_rss_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "bluesky_jetstream",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 116,
+      "flag": "rag_feed_ingestion_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/web/bluesky_jetstream.py"
+        ]
+      },
+      "ledger_capability_id": "bluesky_jetstream_social_sentiment",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "audit_event_store",
+        "feed_coordinator",
+        "tenant_scoped_pool",
+        "workflow_job_store"
+      ],
+      "runtime_flags": [
+        "rag_feed_ingestion_enabled",
+        "feed_bluesky_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "prediction_markets",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 117,
+      "flag": "rag_feed_ingestion_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/web/prediction_markets.py"
+        ]
+      },
+      "ledger_capability_id": "prediction_markets_integration",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "audit_event_store",
+        "feed_coordinator",
+        "tenant_scoped_pool",
+        "workflow_job_store"
+      ],
+      "runtime_flags": [
+        "rag_feed_ingestion_enabled",
+        "feed_markets_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "institutional_monitoring_changedetection_io",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 118,
+      "flag": "rag_institutional_monitor_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/web_monitoring.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/web/institutional_monitor.py"
+        ]
+      },
+      "ledger_capability_id": "institutional_monitoring_changedetection_io",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "audit_event_store",
+        "tenant_scoped_pool",
+        "workflow_job_store"
+      ],
+      "runtime_flags": [
+        "rag_institutional_monitor_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "code_wiki_export",
+      "declared_interfaces": [
+        "library",
+        "CLI"
+      ],
+      "feature_id": 119,
+      "flag": null,
+      "interface_evidence": {
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/export/vault_export.py",
+          "src/triple_hybrid_rag/export/wiki.py"
+        ]
+      },
+      "ledger_capability_id": "code_wiki_export",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "general_markdown_vault_export",
+      "declared_interfaces": [
+        "library",
+        "CLI"
+      ],
+      "feature_id": 120,
+      "flag": null,
+      "interface_evidence": {
+        "CLI": [
+          "src/triple_hybrid_rag/cli_vault.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli_vault.py",
+          "src/triple_hybrid_rag/export/vault_export.py",
+          "src/triple_hybrid_rag/export/wiki.py"
+        ]
+      },
+      "ledger_capability_id": "general_markdown_vault_export",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "vault_linting",
+      "declared_interfaces": [
+        "library",
+        "CLI"
+      ],
+      "feature_id": 121,
+      "flag": null,
+      "interface_evidence": {
+        "CLI": [
+          "src/triple_hybrid_rag/cli_vault.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli_vault.py",
+          "src/triple_hybrid_rag/export/vault_lint.py"
+        ]
+      },
+      "ledger_capability_id": "vault_linting",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "file_answer_to_vault",
+      "declared_interfaces": [
+        "library",
+        "CLI"
+      ],
+      "feature_id": 122,
+      "flag": null,
+      "interface_evidence": {
+        "CLI": [
+          "src/triple_hybrid_rag/cli_vault.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli_vault.py",
+          "src/triple_hybrid_rag/export/vault_export.py",
+          "src/triple_hybrid_rag/ingestion/answer_to_corpus.py"
+        ]
+      },
+      "ledger_capability_id": "file_answer_to_vault",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "dashboard_rag_studio",
+      "declared_interfaces": [
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 123,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/App.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx"
+        ]
+      },
+      "ledger_capability_id": "dashboard_rag_studio",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "mcp_read_only_adapter",
+      "declared_interfaces": [
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 124,
+      "flag": "rag_mcp_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/mcp_adapter.py",
+          "src/triple_hybrid_rag/mcp_contract.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/OperationsGovernancePage.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ]
+      },
+      "ledger_capability_id": "mcp_read_only_adapter",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "governance_cli_v1",
+      "declared_interfaces": [
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 125,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/governance.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/App.tsx",
+          "dashboard/frontend/src/components/OperationsGovernancePage.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ]
+      },
+      "ledger_capability_id": "governance_cli_v1",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "htmx_dashboard",
+      "declared_interfaces": [
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 126,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/App.tsx",
+          "dashboard/frontend/src/components/HTMXDashboard.tsx"
+        ]
+      },
+      "ledger_capability_id": "htmx_dashboard",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "https_with_tls",
+      "declared_interfaces": [
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 127,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/OperationsGovernancePage.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ]
+      },
+      "ledger_capability_id": "https_with_tls",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "multi_step_wizard_ui",
+      "declared_interfaces": [
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 128,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/WizardFlow.tsx"
+        ]
+      },
+      "ledger_capability_id": "multi_step_wizard_ui",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "audit_event_store",
+        "runtime_config_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "history_replay_ui",
+      "declared_interfaces": [
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 129,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "dashboard/backend/session_store.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/HistoryPanel.tsx"
+        ]
+      },
+      "ledger_capability_id": "history_replay_ui",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "flow_editor_for_pipeline_builder",
+      "declared_interfaces": [
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 131,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/PipelineFlowEditor.tsx"
+        ]
+      },
+      "ledger_capability_id": "flow_editor_for_pipeline_builder",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "bidirectional_chat_ui",
+      "declared_interfaces": [
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 132,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/BidirectionalChat.tsx"
+        ]
+      },
+      "ledger_capability_id": "bidirectional_chat_ui",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "prometheus_metrics",
+      "declared_interfaces": [
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 133,
+      "flag": "rag_metrics_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/MetricsDashboard.tsx"
+        ]
+      },
+      "ledger_capability_id": "prometheus_metrics",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "gpu_telemetry_dashboard",
+      "declared_interfaces": [
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 134,
+      "flag": "rag_gpu_telemetry_enabled",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/GPUTelemetry.tsx"
+        ]
+      },
+      "ledger_capability_id": "gpu_telemetry_dashboard",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [
+        "rag_gpu_telemetry_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "evaluation_framework",
+      "declared_interfaces": [
+        "library",
+        "CLI"
+      ],
+      "feature_id": 135,
+      "flag": null,
+      "interface_evidence": {
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/cli_evaluation.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/evaluation/harness.py",
+          "src/triple_hybrid_rag/evaluation/judge.py",
+          "src/triple_hybrid_rag/evaluation/metrics.py",
+          "src/triple_hybrid_rag/evaluation/runtime_runner.py"
+        ]
+      },
+      "ledger_capability_id": "evaluation_framework",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "eval_run_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "eval_gate_system",
+      "declared_interfaces": [
+        "library",
+        "CLI"
+      ],
+      "feature_id": 136,
+      "flag": null,
+      "interface_evidence": {
+        "CLI": [
+          "src/triple_hybrid_rag/governance/eval_gates.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/evaluation/gate_binding.py",
+          "src/triple_hybrid_rag/evaluation/harness.py",
+          "src/triple_hybrid_rag/governance/eval_gates.py"
+        ]
+      },
+      "ledger_capability_id": "eval_gate_system",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "eval_gate_store",
+        "eval_run_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "vcr_cassette_testing",
+      "declared_interfaces": [
+        "library",
+        "CLI"
+      ],
+      "feature_id": 137,
+      "flag": null,
+      "interface_evidence": {
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/cli_quality.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli_quality.py",
+          "src/triple_hybrid_rag/testing/cassettes.py"
+        ]
+      },
+      "ledger_capability_id": "vcr_cassette_testing",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "parity_migration_testing",
+      "declared_interfaces": [
+        "library",
+        "CLI"
+      ],
+      "feature_id": 138,
+      "flag": null,
+      "interface_evidence": {
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/cli_quality.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli_quality.py",
+          "src/triple_hybrid_rag/testing/parity.py"
+        ]
+      },
+      "ledger_capability_id": "parity_migration_testing",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "tool_validation_harness",
+      "declared_interfaces": [
+        "library",
+        "CLI"
+      ],
+      "feature_id": 139,
+      "flag": null,
+      "interface_evidence": {
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/governance/framework.py",
+          "src/triple_hybrid_rag/governance/lint.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/tool_validator.py"
+        ]
+      },
+      "ledger_capability_id": "tool_validation_harness",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "end_to_end_platform_tests",
+      "declared_interfaces": [
+        "library",
+        "CLI"
+      ],
+      "feature_id": 140,
+      "flag": null,
+      "interface_evidence": {
+        "CLI": [
+          "src/triple_hybrid_rag/cli_operations.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/evaluation/harness.py"
+        ]
+      },
+      "ledger_capability_id": "end_to_end_platform_tests",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "tenant_isolation",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 141,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_operations.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/context/tenantHelpers.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/tenant.py"
+        ]
+      },
+      "ledger_capability_id": "tenant_isolation",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "provider_endpoint_security",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 142,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/governance/redaction.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/ProvidersPage.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/core/http_client.py",
+          "src/triple_hybrid_rag/governance/redaction.py",
+          "src/triple_hybrid_rag/provider_secrets.py"
+        ]
+      },
+      "ledger_capability_id": "provider_endpoint_security",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "secret_redaction",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 143,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/redaction.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_operations.py",
+          "src/triple_hybrid_rag/governance/redaction.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/OperationsGovernancePage.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/governance/redaction.py",
+          "src/triple_hybrid_rag/observability.py"
+        ]
+      },
+      "ledger_capability_id": "secret_redaction",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "observability_otel",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 144,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_operations.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/OperationsGovernancePage.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/observability.py"
+        ]
+      },
+      "ledger_capability_id": "observability_otel",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "query_trace_store"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "langfuse_observability",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 145,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/observability.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_operations.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/OperationsGovernancePage.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/observability.py",
+          "src/triple_hybrid_rag/providers.py"
+        ]
+      },
+      "ledger_capability_id": "langfuse_observability",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "query_traces",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 146,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_operations.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/TraceDetailPanel.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/citations.py",
+          "src/triple_hybrid_rag/observability.py"
+        ]
+      },
+      "ledger_capability_id": "query_traces",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "query_trace_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "dashboard_feedback",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 147,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/cli_feedback.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/FeedbackControls.tsx",
+          "dashboard/frontend/src/components/HistoryPanel.tsx",
+          "dashboard/frontend/src/components/QueryInterface.tsx",
+          "dashboard/frontend/src/components/RagStudio.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/feedback.py"
+        ]
+      },
+      "ledger_capability_id": "dashboard_feedback",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "feedback_repository",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "rate_limiting",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 148,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_operations.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/OperationsGovernancePage.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/core/rate_limiter.py"
+        ]
+      },
+      "ledger_capability_id": "rate_limiting",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "rate_limit_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "request_id_middleware",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 149,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/auth_middleware.py",
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli_operations.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/OperationsGovernancePage.tsx"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/observability.py"
+        ]
+      },
+      "ledger_capability_id": "request_id_middleware",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "vault_governance_agent_schema_md",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 150,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/vault_governance.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/cli_vault.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/OperationsGovernancePage.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/export/vault_export.py",
+          "src/triple_hybrid_rag/export/vault_governance.py"
+        ]
+      },
+      "ledger_capability_id": "vault_governance_agent_schema_md",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "audit_event_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "workflow_jobs",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 151,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/adversarial.py",
+          "src/triple_hybrid_rag/api/workforce.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/AdversarialPanel.tsx",
+          "dashboard/frontend/src/components/BidirectionalChat.tsx",
+          "dashboard/frontend/src/components/WorkforcePanel.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/workflows.py"
+        ]
+      },
+      "ledger_capability_id": "workflow_jobs",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "tenant_scoped_pool",
+        "workflow_job_store",
+        "workflow_runner"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "research.dag_execution_plans",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 152,
+      "flag": "feature.research.dag_execution_plans",
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py",
+          "src/triple_hybrid_rag/api/workflows.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/cli_dag.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/OperationsGovernancePage.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/temporal_worker.py",
+          "src/triple_hybrid_rag/workflows.py"
+        ]
+      },
+      "ledger_capability_id": "temporal_workflows",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "tenant_scoped_pool",
+        "workflow_job_store",
+        "workflow_runner"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "docker_runtime_management",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 153,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/docker_runtime_api.py",
+          "dashboard/backend/main.py"
+        ],
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/OperationsGovernancePage.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/infrastructure/docker_runtime.py"
+        ]
+      },
+      "ledger_capability_id": "docker_runtime_management",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "capability_registry",
+      "declared_interfaces": [
+        "library",
+        "CLI"
+      ],
+      "feature_id": 154,
+      "flag": null,
+      "interface_evidence": {
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py",
+          "src/triple_hybrid_rag/governance/framework.py",
+          "src/triple_hybrid_rag/governance/lint.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/capabilities.py",
+          "src/triple_hybrid_rag/resources/feature_implementation_matrix.json",
+          "src/triple_hybrid_rag/resources/feature_ledger.json"
+        ]
+      },
+      "ledger_capability_id": "capability_registry",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "config_migration_for_legacy_keys",
+      "declared_interfaces": [
+        "library",
+        "CLI"
+      ],
+      "feature_id": 155,
+      "flag": null,
+      "interface_evidence": {
+        "CLI": [
+          "src/triple_hybrid_rag/cli_operations.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/config.py"
+        ]
+      },
+      "ledger_capability_id": "config_migration_for_legacy_keys",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "runtime_config_overrides",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 156,
+      "flag": null,
+      "interface_evidence": {
+        "API": [
+          "dashboard/backend/main.py"
+        ],
+        "dashboard": [
+          "dashboard/frontend/src/components/ConfigPanel.tsx",
+          "dashboard/frontend/src/hooks/useApi.ts"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/config.py",
+          "src/triple_hybrid_rag/core/runtime_audit.py",
+          "src/triple_hybrid_rag/governance/config_governance.py"
+        ]
+      },
+      "ledger_capability_id": "runtime_config_overrides",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "audit_event_store",
+        "runtime_config_store",
+        "tenant_scoped_pool"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "config_file_toml_alternative",
+      "declared_interfaces": [
+        "library",
+        "CLI"
+      ],
+      "feature_id": 157,
+      "flag": null,
+      "interface_evidence": {
+        "CLI": [
+          "src/triple_hybrid_rag/cli_operations.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/config.py"
+        ]
+      },
+      "ledger_capability_id": "config_file_toml_alternative",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "fastapi_openapi_docs",
+      "declared_interfaces": [
+        "library",
+        "CLI"
+      ],
+      "feature_id": 158,
+      "flag": null,
+      "interface_evidence": {
+        "CLI": [
+          "src/triple_hybrid_rag/cli_operations.py"
+        ],
+        "library": [
+          "dashboard/backend/main.py"
+        ]
+      },
+      "ledger_capability_id": "fastapi_openapi_docs",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "cli_thr",
+      "declared_interfaces": [
+        "library",
+        "CLI"
+      ],
+      "feature_id": 159,
+      "flag": null,
+      "interface_evidence": {
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/cli.py"
+        ]
+      },
+      "ledger_capability_id": "cli_thr",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "hermes_compatible_agent_skill",
+      "declared_interfaces": [
+        "library",
+        "CLI"
+      ],
+      "feature_id": 160,
+      "flag": null,
+      "interface_evidence": {
+        "CLI": [
+          "src/triple_hybrid_rag/cli.py"
+        ],
+        "library": [
+          "src/triple_hybrid_rag/agent_skill.py",
+          "src/triple_hybrid_rag/cli.py"
+        ]
+      },
+      "ledger_capability_id": "hermes_compatible_agent_skill",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "pluggable_strategy_pattern",
+      "declared_interfaces": [
+        "library"
+      ],
+      "feature_id": 161,
+      "flag": null,
+      "interface_evidence": {
+        "library": [
+          "src/triple_hybrid_rag/pipeline/enhanced_rag.py",
+          "src/triple_hybrid_rag/retrieval/strategies.py"
+        ]
+      },
+      "ledger_capability_id": "pluggable_strategy_pattern",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "keep_both_dispute_semantics",
+      "declared_interfaces": [
+        "library"
+      ],
+      "feature_id": 162,
+      "flag": null,
+      "interface_evidence": {
+        "library": [
+          "src/triple_hybrid_rag/graph/blind_voting.py",
+          "src/triple_hybrid_rag/retrieval/stores.py"
+        ]
+      },
+      "ledger_capability_id": "keep_both_dispute_semantics",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "dual_db_separation",
+      "declared_interfaces": [
+        "library"
+      ],
+      "feature_id": 163,
+      "flag": null,
+      "interface_evidence": {
+        "library": [
+          "src/triple_hybrid_rag/agents/orchestration_runtime.py",
+          "src/triple_hybrid_rag/workflow_controls.py"
+        ]
+      },
+      "ledger_capability_id": "dual_db_separation",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "tenant_scoped_pool",
+        "workflow_database",
+        "workflow_job_store"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "continuous_loop_design",
+      "declared_interfaces": [
+        "library"
+      ],
+      "feature_id": 164,
+      "flag": "rag_loop_enabled",
+      "interface_evidence": {
+        "library": [
+          "src/triple_hybrid_rag/agents/orchestration_loop.py",
+          "src/triple_hybrid_rag/agents/orchestration_runtime.py",
+          "src/triple_hybrid_rag/core/loop_manager.py",
+          "src/triple_hybrid_rag/workflows.py"
+        ]
+      },
+      "ledger_capability_id": "continuous_loop_design",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "jsonschema",
+        "structured_extra",
+        "tenant_scoped_pool",
+        "workflow_job_store",
+        "workflow_runner"
+      ],
+      "runtime_flags": [
+        "rag_loop_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "file_based_ipc_for_workers",
+      "declared_interfaces": [
+        "library"
+      ],
+      "feature_id": 165,
+      "flag": null,
+      "interface_evidence": {
+        "library": [
+          "src/triple_hybrid_rag/infrastructure/ipc.py"
+        ]
+      },
+      "ledger_capability_id": "file_based_ipc_for_workers",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "dynamic_centrality_recomputation",
+      "declared_interfaces": [
+        "library"
+      ],
+      "feature_id": 166,
+      "flag": null,
+      "interface_evidence": {
+        "library": [
+          "src/triple_hybrid_rag/analytics/network_analytics.py"
+        ]
+      },
+      "ledger_capability_id": "dynamic_centrality_recomputation",
+      "missing_interfaces": [],
+      "requires_durable_restart": false,
+      "runtime_dependencies": [],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "symbiotic_reuse",
+      "declared_interfaces": [
+        "library"
+      ],
+      "feature_id": 167,
+      "flag": "rag_project_oracle_enabled",
+      "interface_evidence": {
+        "library": [
+          "src/triple_hybrid_rag/integration/project_oracle.py",
+          "src/triple_hybrid_rag/pipeline/enhanced_rag.py"
+        ]
+      },
+      "ledger_capability_id": "symbiotic_reuse",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [],
+      "runtime_flags": [
+        "rag_project_oracle_enabled"
+      ],
+      "validation_state": "pending"
+    },
+    {
+      "capability_id": "filing_answers_back_into_corpus",
+      "declared_interfaces": [
+        "library"
+      ],
+      "feature_id": 168,
+      "flag": null,
+      "interface_evidence": {
+        "library": [
+          "src/triple_hybrid_rag/api/answer_filing.py",
+          "src/triple_hybrid_rag/ingestion/answer_to_corpus.py"
+        ]
+      },
+      "ledger_capability_id": "filing_answers_back_into_corpus",
+      "missing_interfaces": [],
+      "requires_durable_restart": true,
+      "runtime_dependencies": [
+        "tenant_scoped_pool",
+        "workflow_job_store"
+      ],
+      "runtime_flags": [],
+      "validation_state": "pending"
+    }
+  ],
+  "validation_state_counts": {
+    "pending": 166
+  }
+}

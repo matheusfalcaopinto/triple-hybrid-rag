@@ -1,0 +1,18 @@
+{
+  "metadata_binding": null,
+  "module_files": {
+    "graph_write_runtime": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/evaluation/graph_write_runtime.py",
+    "harness": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/evaluation/harness.py"
+  },
+  "record_metrics": {
+    "duplicate_effects": 0,
+    "p95_latency_ms": 1.0,
+    "pass": true,
+    "provider_calls": 0,
+    "recovery_failures": 0,
+    "serialization_violations": 0,
+    "tenant_leaks": 0
+  },
+  "record_status": "passing",
+  "status": "accepted_forged_metrics"
+}

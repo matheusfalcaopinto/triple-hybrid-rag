@@ -1,0 +1,12 @@
+Verdict: PASS for prepared final runner syntax and fail-closed guards; attempted at phase-C NEWFREEZE; runner wiring issues were corrected, then the current attempt stopped at all-safe before dashboard/wheel acceptance.
+
+Runner: .sisyphus/evidence/verification-resume-20260911/final-phase-b/run_final_phase_b_verification.sh
+sha256=cfa50f942e55c74be11b4a290160c59307fda4270331b28165d776bba2e12e46
+syntax=bash -n passed
+
+Current readiness review:
+- Required env guards include THR_WHEEL_TEST_DATABASE_URL, THR_WHEEL_TEST_IDENTITY_DATABASE_URL, THR_WHEEL_TEST_CREDENTIALS_PATH, THR_WHEEL_TEST_TENANT_A_DOCUMENT_BEACON, THR_WHEEL_TEST_TENANT_B_DOCUMENT_BEACON, EXPECTED_CODE_REVISION, EXPECTED_SCHEMA_REVISION before expensive checks.
+- Installed probes run from an outside checkout with env -i and assert exact installed code/schema equality, nonempty installed library runtime digests, shipped dashboard/backend/HTMX/frontend resources, frontend/src digest inclusion, feature inventory equality, 33 tool schemas, 11 tools, entrypoints, thr lint --json, live TestClient env, and separate-copy mutation-negative behavior.
+- Ruff paths include dashboard/htmx; static gates include explicit security marker and OpenAPI export/contract checks.
+- Frontend reuse is hash-guarded to root phase-C lint/test/build logs by default; RUN_FRONTEND_CHECKS=1 and RUN_FRONTEND_BUILD=1 force local reruns.
+- Dashboard group is intentionally still a live runner command because current root backend-phase-c-pre-freeze.log is red. Do not reuse it as final evidence.

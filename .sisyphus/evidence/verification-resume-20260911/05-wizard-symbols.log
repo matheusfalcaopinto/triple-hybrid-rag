@@ -1,0 +1,43 @@
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:158:    wizard["retrieval"]["fusionMethod"] = "unsupported"
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:159:    wizard["reranking"]["rerankProvider"] = ""
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:160:    wizard_response = client.post("/v1/wizard/deploy", json=wizard, headers=TENANT_HEADERS)
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:175:    assert wizard_detail["reason"] == "invalid_wizard_deploy_draft"
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:178:            {"field": "retrieval.fusionMethod", "message": "Fusion method is not supported"}.items()
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:182:                "field": "reranking.rerankProvider",
+dashboard/backend/main.py:550:class WizardIngestionSetup(BaseModel):
+dashboard/backend/main.py:559:class WizardEmbeddingConfig(BaseModel):
+dashboard/backend/main.py:568:class WizardGraphConfig(BaseModel):
+dashboard/backend/main.py:576:class WizardRetrievalStrategy(BaseModel):
+dashboard/backend/main.py:586:class WizardRerankingOptions(BaseModel):
+dashboard/backend/main.py:595:class WizardDeployRequest(BaseModel):
+dashboard/backend/main.py:598:    ingestion: WizardIngestionSetup
+dashboard/backend/main.py:599:    embedding: WizardEmbeddingConfig
+dashboard/backend/main.py:600:    graph: WizardGraphConfig
+dashboard/backend/main.py:601:    retrieval: WizardRetrievalStrategy
+dashboard/backend/main.py:602:    reranking: WizardRerankingOptions
+dashboard/backend/main.py:8243:def _wizard_validation_errors(request: WizardDeployRequest) -> list[dict[str, str]]:
+dashboard/backend/main.py:8253:            {"field": "retrieval.fusionMethod", "message": "Fusion method is not supported"}
+dashboard/backend/main.py:8258:                "field": "reranking.rerankProvider",
+dashboard/backend/main.py:8265:def _wizard_runtime_overrides(request: WizardDeployRequest) -> tuple[dict[str, Any], list[str]]:
+dashboard/backend/main.py:8270:            detail={"reason": "invalid_wizard_deploy_draft", "errors": errors},
+dashboard/backend/main.py:8300:        "retrieval.fusionMethod is accepted as dashboard draft context; runtime fusion implementation is not mutated",
+dashboard/backend/main.py:8310:@app.post("/v1/wizard/deploy")
+dashboard/backend/main.py:8312:    payload: WizardDeployRequest,
+dashboard/backend/main.py:8320:    actor = _subject_from_request(request, fallback="dashboard-wizard")
+dashboard/backend/main.py:8324:        "source": "dashboard-wizard",
+dashboard/backend/main.py:8341:        "source": "dashboard-wizard",
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:158:    wizard["retrieval"]["fusionMethod"] = "unsupported"
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:159:    wizard["reranking"]["rerankProvider"] = ""
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:160:    wizard_response = client.post("/v1/wizard/deploy", json=wizard, headers=TENANT_HEADERS)
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:175:    assert wizard_detail["reason"] == "invalid_wizard_deploy_draft"
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:178:            {"field": "retrieval.fusionMethod", "message": "Fusion method is not supported"}.items()
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:182:                "field": "reranking.rerankProvider",
+dashboard/backend/tests/test_pipeline_wizard_actions.py:108:            "fusionMethod": "rrf",
+dashboard/backend/tests/test_pipeline_wizard_actions.py:112:            "rerankProvider": "jina",
+dashboard/backend/tests/test_pipeline_wizard_actions.py:193:        response = client.post("/v1/wizard/deploy", json=_wizard_payload(), headers=TENANT_HEADERS)
+dashboard/backend/tests/test_pipeline_wizard_actions.py:223:        response = client.post("/v1/wizard/deploy", json=invalid_payload, headers=TENANT_HEADERS)
+dashboard/backend/tests/test_pipeline_wizard_actions.py:230:    assert detail["reason"] == "invalid_wizard_deploy_draft"
+dashboard/backend/tests/test_pipeline_wizard_actions.py:243:        response = client.post("/v1/wizard/deploy", json=_wizard_payload(), headers=TENANT_HEADERS)
+dashboard/backend/tests/test_pipeline_wizard_actions.py:275:        response = client.post("/v1/wizard/deploy", json=_wizard_payload(), headers=TENANT_HEADERS)
+dashboard/backend/tests/test_pipeline_wizard_actions.py:301:        response = client.post("/v1/wizard/deploy", json=_wizard_payload(), headers=headers)
+dashboard/backend/tests/test_pipeline_wizard_actions.py:324:        response = client.post("/v1/wizard/deploy", json=_wizard_payload(), headers=MEMBER_HEADERS)

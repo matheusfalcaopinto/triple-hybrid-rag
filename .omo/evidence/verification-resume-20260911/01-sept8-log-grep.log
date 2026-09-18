@@ -1,0 +1,73 @@
+.sisyphus/evidence/completion-final-v12-20260908/all-safe.log:7:collected 3738 items / 334 deselected / 2 skipped / 3404 selected
+.sisyphus/evidence/completion-final-v12-20260908/all-safe.log:36:tests/test_analytics_advanced.py ........s................               [  7%]
+.sisyphus/evidence/completion-final-v12-20260908/all-safe.log:37:tests/test_analytics_enhanced.py ..................................      [  8%]
+.sisyphus/evidence/completion-final-v12-20260908/all-safe.log:98:tests/test_dashboard_config.py ......                                    [ 26%]
+.sisyphus/evidence/completion-final-v12-20260908/all-safe.log:99:tests/test_dashboard_cors_config.py ..........                           [ 26%]
+.sisyphus/evidence/completion-final-v12-20260908/all-safe.log:185:tests/test_network_analytics.py .................                        [ 56%]
+.sisyphus/evidence/completion-final-v12-20260908/all-safe.log:210:tests/test_packaged_dashboard.py ....                                    [ 69%]
+.sisyphus/evidence/completion-final-v12-20260908/all-safe.log:294:========= 3376 passed, 30 skipped, 334 deselected in 309.22s (0:05:09) =========
+.sisyphus/evidence/completion-final-v12-20260908/dashboard-task14-wizard-focused-before.log:3:__ test_task_14_pipeline_and_wizard_invalid_inputs_have_exact_error_contracts __
+.sisyphus/evidence/completion-final-v12-20260908/dashboard-task14-wizard-focused-before.log:5:    def test_task_14_pipeline_and_wizard_invalid_inputs_have_exact_error_contracts() -> None:
+.sisyphus/evidence/completion-final-v12-20260908/dashboard-task14-wizard-focused-before.log:6:        main = _load_dashboard_main()
+.sisyphus/evidence/completion-final-v12-20260908/dashboard-task14-wizard-focused-before.log:13:        wizard = _wizard_payload()
+.sisyphus/evidence/completion-final-v12-20260908/dashboard-task14-wizard-focused-before.log:14:        wizard["retrieval"]["fusionMethod"] = "unsupported"
+.sisyphus/evidence/completion-final-v12-20260908/dashboard-task14-wizard-focused-before.log:15:        wizard["reranking"]["rerankProvider"] = ""
+.sisyphus/evidence/completion-final-v12-20260908/dashboard-task14-wizard-focused-before.log:16:        wizard_response = client.post("/v1/wizard/deploy", json=wizard, headers=TENANT_HEADERS)
+.sisyphus/evidence/completion-final-v12-20260908/dashboard-task14-wizard-focused-before.log:24:        assert pipeline_detail["source"] == "dashboard-pipeline-editor"
+.sisyphus/evidence/completion-final-v12-20260908/dashboard-task14-wizard-focused-before.log:29:>       assert wizard_response.status_code == 422
+.sisyphus/evidence/completion-final-v12-20260908/dashboard-task14-wizard-focused-before.log:33:dashboard/backend/tests/test_task_14_backend_contract_regressions.py:173: AssertionError
+.sisyphus/evidence/completion-final-v12-20260908/dashboard-task14-wizard-focused-before.log:34:=========================== short test summary info ============================
+.sisyphus/evidence/completion-final-v12-20260908/dashboard-task14-wizard-focused-before.log:35:FAILED dashboard/backend/tests/test_task_14_backend_contract_regressions.py::test_task_14_pipeline_and_wizard_invalid_inputs_have_exact_error_contracts
+.sisyphus/evidence/completion-final-v12-20260908/dashboard-task14-wizard-focused-before.log:36:1 failed in 0.90s
+.sisyphus/evidence/completion-final-v12-20260908/run_test_group_help.log:2:                         {all-safe,ci,contract,dashboard,integration,unit}
+.sisyphus/evidence/completion-final-v12-20260908/run_test_group_help.log:9:  --group {all-safe,ci,contract,dashboard,integration,unit}
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:7:collected 430 items
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:9:dashboard/backend/tests/test_admin_models_api.py ...............         [  3%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:10:dashboard/backend/tests/test_admin_routes.py .......                     [  5%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:11:dashboard/backend/tests/test_adversarial_runtime.py ........             [  6%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:12:dashboard/backend/tests/test_analytics_api.py .............              [ 10%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:13:dashboard/backend/tests/test_answer_filing_mount.py ...                  [ 10%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:14:dashboard/backend/tests/test_api_contracts.py .......................... [ 16%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:16:dashboard/backend/tests/test_auth_routes.py .......                      [ 18%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:17:dashboard/backend/tests/test_budget_runtime.py .................         [ 22%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:18:dashboard/backend/tests/test_chat_checkpoint_scope.py ...                [ 23%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:19:dashboard/backend/tests/test_code_archive_workflow_live.py s             [ 23%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:20:dashboard/backend/tests/test_dashboard_rag_studio_api.py ....            [ 24%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:21:dashboard/backend/tests/test_dashboard_uses_canonical_services.py ....   [ 25%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:22:dashboard/backend/tests/test_fact_review_runtime.py ..ss                 [ 26%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:23:dashboard/backend/tests/test_graph_runtime.py .....s.                    [ 28%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:24:dashboard/backend/tests/test_ingestion_review_queue_api.py ......sssssss [ 31%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:26:dashboard/backend/tests/test_llm_provider_profiles_api.py .............. [ 34%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:28:dashboard/backend/tests/test_middleware.py ..........                    [ 44%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:29:dashboard/backend/tests/test_obsidian_api_contracts.py .........         [ 46%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:30:dashboard/backend/tests/test_operational_status_api.py .....             [ 48%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:31:dashboard/backend/tests/test_pipeline_wizard_actions.py ........         [ 50%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:32:dashboard/backend/tests/test_provider_config_api.py .................... [ 54%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:34:dashboard/backend/tests/test_provider_runtime.py .............           [ 67%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:35:dashboard/backend/tests/test_query_answer_synthesis.py ................. [ 71%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:37:dashboard/backend/tests/test_session_state.py ............               [ 74%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:38:dashboard/backend/tests/test_task_12_runtime_surfaces.py ....            [ 75%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:39:dashboard/backend/tests/test_task_14_backend_contract_regressions.py ..F [ 75%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:41:dashboard/backend/tests/test_tenant_policy_api.py ......                 [ 78%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:42:dashboard/backend/tests/test_tenant_routes.py ......                     [ 79%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:43:dashboard/backend/tests/test_wiki_export_api.py ......                   [ 80%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:44:dashboard/backend/tests/test_workflow_controls_mount.py ....             [ 81%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:45:dashboard/backend/tests/test_workforce_api.py ..................         [ 86%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:46:dashboard/backend/tests/test_workforce_api_live.py s                     [ 86%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:47:dashboard/backend/tests/test_workforce_checkpoint_scope.py .....         [ 87%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:48:dashboard/backend/tests/test_workforce_multimodal.py ..................s [ 91%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:50:dashboard/backend/tests/test_workforce_runtime.py ...........            [ 94%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:51:dashboard/backend/tests/test_workforce_visual_provider.py .............. [ 97%]
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:55:__ test_task_14_pipeline_and_wizard_invalid_inputs_have_exact_error_contracts __
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:57:    def test_task_14_pipeline_and_wizard_invalid_inputs_have_exact_error_contracts() -> None:
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:58:        main = _load_dashboard_main()
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:65:        wizard = _wizard_payload()
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:66:        wizard["retrieval"]["fusionMethod"] = "unsupported"
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:67:        wizard["reranking"]["rerankProvider"] = ""
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:68:        wizard_response = client.post("/v1/wizard/deploy", json=wizard, headers=TENANT_HEADERS)
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:76:        assert pipeline_detail["source"] == "dashboard-pipeline-editor"
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:81:>       assert wizard_response.status_code == 422
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:85:dashboard/backend/tests/test_task_14_backend_contract_regressions.py:173: AssertionError
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:86:=========================== short test summary info ============================
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:87:FAILED dashboard/backend/tests/test_task_14_backend_contract_regressions.py::test_task_14_pipeline_and_wizard_invalid_inputs_have_exact_error_contracts
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:88:============= 1 failed, 413 passed, 16 skipped in 60.03s (0:01:00) =============

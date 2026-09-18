@@ -1,0 +1,20 @@
+cwd /mnt/nvme1tb/.thr-completion-resume-20260911/wheel-outside-20260911T142353/outside
+package_file /mnt/nvme1tb/.thr-completion-resume-20260911/wheel-outside-20260911T142353/venv/lib/python3.13/site-packages/triple_hybrid_rag/__init__.py
+package_file_under_repo False
+matrix_resource_exists True
+ledger_resource_exists True
+packaged_matrix_records 166
+packaged_matrix_missing_interface_records 0
+capability_registry_count 169
+feature_completion_record_count 166
+record_ids_minmax 1 168
+records_with_actual_module_evidence 0
+records_with_verified_evidence 0
+records_with_interface_evidence 0
+records_with_missing_interfaces 166
+records_requiring_durable_restart 68
+records_with_runtime_dependencies 45
+records_with_runtime_flags 18
+first_record_keys ['acceptance', 'acceptance_requirements', 'actual_module_evidence', 'candidate_code_references', 'candidate_evidence', 'candidate_interface_references', 'capability_id', 'category', 'declared_interfaces', 'dependencies', 'evaluation_gate', 'excluded', 'excluded_reason', 'feature_id', 'flag', 'implementation_state', 'interface_bindings', 'interface_evidence', 'ledger_capability_id', 'ledger_dependencies', 'ledger_flag', 'ledger_storage_impact', 'matrix_status', 'metric_thresholds', 'missing_interfaces', 'name', 'required_metrics', 'requires_durable_restart', 'runtime_dependencies', 'runtime_flags', 'runtime_selectable', 'storage_impact', 'threshold_version', 'validation_state', 'verified_evidence']
+code_revision c7c11ec06e81fc8359ac6652c650bd076acee34e1569488e98f23ab364de9791
+schema_revision abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34

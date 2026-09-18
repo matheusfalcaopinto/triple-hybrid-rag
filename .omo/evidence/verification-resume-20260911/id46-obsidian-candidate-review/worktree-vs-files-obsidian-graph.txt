@@ -1,0 +1,176 @@
+   120	            )
+   121	
+   122	        tenant_id = next(iter(tenant_ids))
+   123	        vault_id = next(iter(vault_ids))
+   124	        _validate_link_origins(notes)
+   125	
+   126	        if self._queue_enabled() and not self._inside_graph_write_queue:
+   127	            return await self._materialize_notes_via_graph_write_queue(
+   128	                notes,
+   129	                tenant_id=tenant_id,
+   130	                vault_id=vault_id,
+   131	                graph_write_request_id=graph_write_request_id,
+   132	                stale_note_paths=stale_note_paths or set(),
+   133	            )
+   134	
+   135	        note_index = _build_note_index(notes)
+   136	        entity_names: set[str] = set()
+   137	        relation_identity_keys: set[str] = set()
+   138	        source_note_paths = {note.note_path for note in notes} | {
+   139	            _stable_note_path(path) for path in (stale_note_paths or set())
+   140	        }
+   141	        active_relation_ids: set[UUID] = set()
+   142	        counts = {
+   143	            "relations": 0,
+   144	            "resolved_links": 0,
+   145	            "unresolved_links": 0,
+   146	            "ambiguous_links": 0,
+   147	            "embeds": 0,
+   148	        }
+   149	
+   150	        async with self.pool.acquire() as conn:
+   151	            async with conn.transaction():
+   152	                await _set_local_tenant_context(conn, tenant_id)
+   153	                source_entities: dict[str, UUID] = {}
+   154	                for note in sorted(notes, key=lambda item: item.note_path.casefold()):
+   155	                    source_entities[note.note_path] = await _upsert_entity(
+   156	                        conn=conn,
+   157	                        tenant_id=tenant_id,
+   158	                        document_id=note.document_id,
+   159	                        entity_type=OBSIDIAN_NOTE_ENTITY_TYPE,
+   160	                        name=_note_entity_name(vault_id, note.note_path),
+   161	                        canonical_name=_note_canonical_name(vault_id, note.note_path),
+   162	                        description=f"Obsidian note {note.note_path}",
+   163	                        metadata=_note_entity_metadata(note),
+   164	                    )
+   165	                    entity_names.add(_note_canonical_name(vault_id, note.note_path))
+   166	
+   167	                for note in sorted(notes, key=lambda item: item.note_path.casefold()):
+   168	                    source_entity_id = source_entities[note.note_path]
+   169	                    for link_kind, relation_type, links in _iter_link_groups(note):
+   170	                        for link in links:
+   171	                            resolution = _resolve_link_target(
+   172	                                link=link,
+   173	                                source_note=note,
+   174	                                note_index=note_index,
+   175	                            )
+   176	                            target_document_id = (
+   177	                                note_index.by_path[resolution.target_path].document_id
+   178	                                if resolution.target_path in note_index.by_path
+   179	                                else note.document_id
+   180	                            )
+   181	                            target_entity_id = await _upsert_entity(
+   182	                                conn=conn,
+   183	                                tenant_id=tenant_id,
+   184	                                document_id=target_document_id,
+   185	                                entity_type=(
+   186	                                    OBSIDIAN_NOTE_ENTITY_TYPE
+   187	                                    if resolution.state == "resolved"
+   188	                                    else OBSIDIAN_UNRESOLVED_ENTITY_TYPE
+   189	                                ),
+   190	                                name=resolution.entity_name,
+   191	                                canonical_name=resolution.canonical_name,
+   192	                                description=f"Obsidian {resolution.state} target {resolution.target_title}",
+   193	                                metadata=_target_entity_metadata(
+   194	                                    source_note=note,
+   195	                                    link=link,
+   196	                                    resolution=resolution,
+   197	                                ),
+   198	                            )
+   199	                            entity_names.add(resolution.canonical_name)
+   200	                            relation_evidence = await _resolve_link_evidence(
+   201	                                conn=conn, source_note=note, link=link
+   202	                            )
+   203	                            relation_metadata = _relation_metadata(
+   204	                                source_note=note,
+   205	                                link=link,
+   206	                                link_kind=link_kind,
+   207	                                resolution=resolution,
+   208	                                evidence=relation_evidence,
+   209	                            )
+   210	                            identity_key = str(relation_metadata["dedupe_key"])
+   211	                            if identity_key in relation_identity_keys:
+   212	                                continue
+   213	                            relation_identity_keys.add(identity_key)
+   214	                            relation_id = await _upsert_relation(
+   215	                                conn=conn,
+   216	                                tenant_id=tenant_id,
+   217	                                document_id=note.document_id,
+   218	                                relation_type=relation_type,
+   219	                                subject_entity_id=source_entity_id,
+   220	                                object_entity_id=target_entity_id,
+   221	                                metadata=relation_metadata,
+   222	                            )
+   223	                            active_relation_ids.add(relation_id)
+   224	                            await _sync_relation_evidence(
+   225	                                conn=conn,
+   226	                                tenant_id=tenant_id,
+   227	                                relation_id=relation_id,
+   228	                                evidence=relation_evidence,
+   229	                            )
+   230	                            counts["relations"] += 1
+   231	                            if link_kind == "embed":
+   232	                                counts["embeds"] += 1
+   233	                            if resolution.state == "resolved":
+   234	                                counts["resolved_links"] += 1
+   235	                            elif resolution.state == "ambiguous":
+   236	                                counts["ambiguous_links"] += 1
+   237	                                counts["unresolved_links"] += 1
+   238	                            else:
+   239	                                counts["unresolved_links"] += 1
+   240	
+   241	                await _mark_absent_obsidian_relations_stale(
+   242	                    conn,
+   243	                    tenant_id,
+   244	                    vault_id,
+   245	                    active_relation_ids,
+   246	                    source_note_paths,
+   247	                )
+   248	                backlinks = await _count_backlinks(conn, tenant_id, vault_id)
+   249	
+   250	        return ObsidianGraphResult(
+  1088	        str(relation_id),
+  1089	        tenant_id,
+  1090	        document_id,
+  1091	        relation_type,
+  1092	        subject_entity_id,
+  1093	        object_entity_id,
+  1094	        json.dumps(stored_metadata),
+  1095	    )
+  1096	    return UUID(str(row["id"]))
+  1097	
+  1098	
+  1099	async def _existing_or_stable_relation_id(
+  1100	    *, conn: Any, tenant_id: str, metadata: dict[str, Any]
+  1101	) -> UUID:
+  1102	    dedupe_key = str(metadata["dedupe_key"])
+  1103	    row = await conn.fetchrow(
+  1104	        """
+  1105	        SELECT id::text AS id
+  1106	        FROM rag_relations
+  1107	        WHERE tenant_id = $1
+  1108	          AND metadata #>> '{dedupe_key}' = $2
+  1109	        ORDER BY created_at, id
+  1110	        LIMIT 1
+  1111	        """,
+  1112	        tenant_id,
+  1113	        dedupe_key,
+  1114	    )
+  1115	    if row:
+  1116	        return UUID(str(row["id"]))
+  1117	    return uuid5(NAMESPACE_URL, f"obsidian-relation:{tenant_id}:{dedupe_key}")
+  1118	
+  1119	
+  1120	async def _mark_absent_obsidian_relations_stale(
+  1121	    conn: Any,
+  1122	    tenant_id: str,
+  1123	    vault_id: str,
+  1124	    active_relation_ids: set[UUID],
+  1125	    source_note_paths: set[str],
+  1126	) -> None:
+  1127	    stale_relation_ids = await conn.fetch(
+  1128	        """
+  1129	        UPDATE rag_relations
+  1130	        SET metadata = jsonb_set(
+c2fc7375ac56d11d3919856a320b5b8c4f5d77f481fe29417937bbe62359ec11  /tmp/id46-obsidian-current-work/src/triple_hybrid_rag/ingestion/obsidian_graph.py
+f3861e72e085778c4352f92ef140d5fe13808dceddcf35069ea175af386fefd2  /mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/obsidian/candidate-current/files/src/triple_hybrid_rag/ingestion/obsidian_graph.py

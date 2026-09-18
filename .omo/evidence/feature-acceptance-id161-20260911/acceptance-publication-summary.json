@@ -1,0 +1,45 @@
+{
+  "binding": {
+    "code_revision": "156c6251b400756eb6398ead79154572aa7b20be9e398cdd1bf7d2b8033a5306",
+    "config_fingerprint": "cabee098cef7bea2d1e002ade6f78787ea5a00f43a80aea818a606c80988ee41",
+    "corpus_fingerprint": "16a470cf3082eb2cf0321c87279cac630e4dc8ef10814b01fc67302852022790",
+    "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+    "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+    "tenant_id": "resume-a-resume-51d768ac8845"
+  },
+  "capability_id": "pluggable_strategy_pattern",
+  "checks": {
+    "dry_import_accepted": true,
+    "fresh_readback": true,
+    "publish_accepted": true,
+    "tamper_negative_rejected_without_persist": true,
+    "tenant_b_invisible": true
+  },
+  "cli_commands_redacted": {
+    "dry_import": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync thr eval --acceptance-manifest .sisyphus/evidence/feature-acceptance-id161-20260911/manifest.draft.json --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant resume-a-resume-51d768ac8845 --json --output .sisyphus/evidence/feature-acceptance-id161-20260911/import-validation.json",
+    "publish": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync thr eval --acceptance-manifest .sisyphus/evidence/feature-acceptance-id161-20260911/manifest.draft.json --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant resume-a-resume-51d768ac8845 --persist-acceptance --json --output .sisyphus/evidence/feature-acceptance-id161-20260911/publish-result.json",
+    "runner": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260911/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant-id resume-a-resume-51d768ac8845 --tenant-b resume-b-resume-51d768ac8845 --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+    "tamper_negative": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync thr eval --acceptance-manifest .sisyphus/evidence/feature-acceptance-id161-20260911/manifest.tampered.json --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant resume-a-resume-51d768ac8845 --json --output .sisyphus/evidence/feature-acceptance-id161-20260911/tamper-negative-output.json"
+  },
+  "database_scope": "127.0.0.1:55439/thr_completion",
+  "database_url_env": "THR_ACCEPTANCE_DB_URL",
+  "db_counts": {
+    "tenant_a": {
+      "gates": 1,
+      "runs": 1
+    },
+    "tenant_b": {
+      "gates": 0,
+      "runs": 0
+    }
+  },
+  "feature_id": 161,
+  "gate_id": "feature-acceptance.pluggable_strategy_pattern",
+  "manifest_sha256": "2c420bcba2f081b4e54b6bde366d962f5b765fc3e288e85c8aad5b88980d7a8d",
+  "publish_run_id": "0a11e82a4408b49b44943554f6b9cad6ab9e4bdb0d3cfc89d4e4bb1615b683cd",
+  "scope_note": "Custom RAGStrategy protocol, registry/router, runtime swap, errors, SearchResult preservation, and kwargs propagation only; named advanced strategy wrappers are separate feature surfaces.",
+  "secret_handling": "commands and artifacts use env var names only; credentials are not embedded",
+  "status": "published_and_verified",
+  "tenant": "resume-a-resume-51d768ac8845",
+  "tenant_b_negative": "resume-b-resume-51d768ac8845"
+}

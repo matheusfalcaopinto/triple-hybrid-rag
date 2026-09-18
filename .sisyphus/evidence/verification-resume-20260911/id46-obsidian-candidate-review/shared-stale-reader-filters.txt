@@ -1,0 +1,133 @@
+src/triple_hybrid_rag/graph/backends.py
+188:    async def evidence_for_owner(
+192:        owner_type: ArtifactKind,
+197:        if owner_type != ArtifactKind.RELATION:
+203:                FROM rag_relations
+204:                WHERE tenant_id = $1
+206:                  AND COALESCE(metadata #>> '{obsidian,stale}', 'false') != 'true'
+213:    async def neighborhood(
+222:        """Return a bounded tenant-scoped relation neighborhood."""
+235:                    FROM rag_relations r
+238:                      AND COALESCE(r.metadata #>> '{obsidian,stale}', 'false') != 'true'
+241:                    FROM rag_relations r
+244:                      AND COALESCE(r.metadata #>> '{obsidian,stale}', 'false') != 'true'
+261:    async def find_paths(
+290:                    FROM rag_relations r
+293:                      AND COALESCE(r.metadata #>> '{obsidian,stale}', 'false') != 'true'
+302:                    JOIN rag_relations r ON r.subject_entity_id = paths.current_id
+304:                      AND COALESCE(r.metadata #>> '{obsidian,stale}', 'false') != 'true'
+324:    async def temporal_slice(
+344:                FROM rag_relations
+345:                WHERE tenant_id = $1
+346:                  AND COALESCE(metadata #>> '{obsidian,stale}', 'false') != 'true'
+587:    async def evidence_for_owner(
+591:        owner_type: ArtifactKind,
+596:        if owner_type != ArtifactKind.RELATION:
+610:    async def neighborhood(
+619:        """Delegate tenant-scoped neighborhood lookup to the injected client."""
+645:    async def find_paths(
+687:    async def temporal_slice(
+851:        owner_type=ArtifactKind.RELATION,
+1625:    async def evidence_for_owner(
+1629:        owner_type: ArtifactKind,
+1635:                await self.fallback_store.evidence_for_owner(
+1636:                    tenant_id=tenant_id, owner_type=owner_type, owner_id=owner_id
+1678:    async def neighborhood(
+1710:    async def find_paths(
+1749:    async def temporal_slice(
+1841:    async def evidence_for_owner(
+1845:        owner_type: ArtifactKind,
+1851:                await self.fallback_store.evidence_for_owner(
+1852:                    tenant_id=tenant_id, owner_type=owner_type, owner_id=owner_id
+1886:    async def neighborhood(
+1901:            _filter_str(filters, "neighborhood_query_name")
+1902:            or "list_dashboard_neighborhood",
+1915:    async def find_paths(
+1946:    async def temporal_slice(
+2036:        related_ids = await self.traversal.traverse_relations(
+2063:    async def evidence_for_owner(
+2067:        owner_type: ArtifactKind,
+2070:        del tenant_id, owner_type, owner_id
+2073:    async def neighborhood(
+2104:    async def find_paths(
+2144:    async def temporal_slice(
+2208:    async def evidence_for_owner(
+2212:        owner_type: ArtifactKind,
+2216:    async def neighborhood(
+2226:    async def find_paths(
+2237:    async def temporal_slice(
+src/triple_hybrid_rag/graph/sql_fallback.py
+5:the ``rag_entities``, ``rag_relations``, and ``rag_entity_mentions`` tables
+176:    """SQL-based graph traversal using ``rag_entities`` and ``rag_relations``.
+264:                        WHERE tenant_id = $1
+312:    async def traverse_relations(
+326:            Distinct ``object_entity_id`` values from ``rag_relations``.
+329:            logger.warning("traverse_relations called on closed SQLGraphFallback")
+340:                        FROM rag_relations
+341:                        WHERE tenant_id = $1
+343:                          AND COALESCE(metadata #>> '{obsidian,stale}', 'false') != 'true'
+351:            logger.error("traverse_relations timed out after %ss", self._timeout)
+354:            logger.exception("traverse_relations failed for tenant=%s", tenant_id)
+371:        ``traverse_relations``, then returns chunks associated with the
+412:                        WHERE tenant_id = $1
+440:        related_ids = await self.traverse_relations(entity_ids, tenant_id, limit=limit)
+src/triple_hybrid_rag/graph/puppygraph.py
+170:                WHERE tenant_id = $1 AND id = $2::uuid
+189:                "DELETE FROM rag_entities WHERE tenant_id = $1 AND id = $2::uuid",
+206:                INSERT INTO rag_relations (
+214:                    metadata = COALESCE(rag_relations.metadata, '{}'::jsonb) || EXCLUDED.metadata
+215:                WHERE rag_relations.tenant_id = EXCLUDED.tenant_id
+301:            return await self._get_relation(relation_id, tenant_id)
+316:                UPDATE rag_relations
+321:                WHERE tenant_id = $1 AND id = $2::uuid
+347:                FROM rag_relations
+348:                WHERE tenant_id = $1 AND id = $2::uuid
+361:                "DELETE FROM rag_relations WHERE tenant_id = $1 AND id = $2::uuid",
+374:                WHERE tenant_id = $1 AND id = $2::uuid
+381:    async def _get_relation(self, relation_id: UUID, tenant_id: str) -> Relation | None:
+387:                FROM rag_relations
+388:                WHERE tenant_id = $1
+390:                  AND COALESCE(metadata #>> '{obsidian,stale}', 'false') != 'true'
+422:    - Entity neighborhood traversal
+598:    async def traverse_relations(
+661:    async def entity_neighborhood(
+713:            logger.error(f"Entity neighborhood query failed: {e}")
+src/triple_hybrid_rag/export/wiki.py
+137:    owner_type: str
+411:                    relations = await self._load_relations(
+512:            WHERE tenant_id = $1 AND document_id::text = ANY($2::text[])
+548:            WHERE tenant_id = $1 AND document_id::text = ANY($2::text[])
+568:    async def _load_relations(
+585:            FROM rag_relations r
+586:            LEFT JOIN rag_evidence_links el
+589:             AND el.owner_type = 'relation'
+590:             AND (el.owner_public_id = r.id::text OR el.owner_id::text = r.id::text)
+593:              AND COALESCE(r.metadata #>> '{obsidian,stale}', 'false') != 'true'
+616:            WHERE tenant_id = $1 AND document_id::text = ANY($2::text[])
+632:            SELECT evidence_id, tenant_id, owner_type, COALESCE(owner_public_id,owner_id::text) AS owner_id, document_id::text AS document_id,
+635:            FROM rag_evidence_links
+636:            WHERE tenant_id = $1 AND document_id::text = ANY($2::text[])
+646:                owner_type=str(row["owner_type"]),
+675:            WHERE tenant_id = $1 AND document_id::text = ANY($2::text[]) AND deleted_at IS NULL
+715:            WHERE tenant_id = $1 AND source_document_id::text = ANY($2::text[])
+761:            WHERE tenant_id = $1
+805:            LEFT JOIN rag_evidence_links e ON e.id=c.evidence_id AND e.tenant_id=c.tenant_id
+846:            WHERE tenant_id = $1 AND trace_id = ANY($2::text[])
+888:            WHERE tenant_id = $1
+913:            WHERE tenant_id = $1
+927:            WHERE tenant_id = $1
+942:            WHERE tenant_id = $1
+957:            WHERE tenant_id = $1
+1132:            f"graph/neighborhoods/{entity.entity_id}.json",
+1133:            _build_graph_neighborhood(snapshot, entity.entity_id),
+1134:            "graph_neighborhood",
+1567:            "max_entities_per_neighborhood": GRAPH_CAPS.max_entities_per_neighborhood,
+1568:            "max_relations_per_neighborhood": GRAPH_CAPS.max_relations_per_neighborhood,
+1671:            f"See `graph/neighborhoods/{entity.entity_id}.json`.",
+1847:def _build_graph_neighborhood(
+1903:    if len(entities) > GRAPH_CAPS.max_entities_per_neighborhood:
+1904:        entities = entities[: GRAPH_CAPS.max_entities_per_neighborhood]
+1907:    if len(relations) > GRAPH_CAPS.max_relations_per_neighborhood:
+1908:        relations = relations[: GRAPH_CAPS.max_relations_per_neighborhood]
+1922:            "max_entities_per_neighborhood": GRAPH_CAPS.max_entities_per_neighborhood,
+1923:            "max_relations_per_neighborhood": GRAPH_CAPS.max_relations_per_neighborhood,

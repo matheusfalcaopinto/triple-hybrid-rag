@@ -1,0 +1,18 @@
+usage: thr-dashboard [-h] [--print-command] [--serve] [--host HOST]
+                     [--port PORT] [--ssl-certfile SSL_CERTFILE]
+                     [--ssl-keyfile SSL_KEYFILE]
+
+Start the Triple-Hybrid-RAG dashboard backend and frontend.
+
+options:
+  -h, --help            show this help message and exit
+  --print-command       Print the equivalent backend/frontend start commands
+                        without running services.
+  --serve               Serve the prebuilt UI and API without starting
+                        infrastructure
+  --host HOST           Host for the packaged server
+  --port PORT           Port for the packaged server
+  --ssl-certfile SSL_CERTFILE
+                        PEM certificate for the packaged server
+  --ssl-keyfile SSL_KEYFILE
+                        PEM private key for the packaged server

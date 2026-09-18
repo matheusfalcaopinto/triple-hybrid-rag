@@ -1,0 +1,20 @@
+
+> frontend@0.0.0 test
+> vitest run src/viteProxy.test.ts src/components/HTMXDashboard.test.tsx src/context/AuthContext.test.tsx src/context/TenantContext.test.tsx src/App.test.tsx
+
+
+ RUN  v2.1.9 /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+
+ ✓ src/viteProxy.test.ts (3 tests) 2ms
+ ✓ src/components/HTMXDashboard.test.tsx (2 tests) 40ms
+ ✓ src/context/AuthContext.test.tsx (8 tests) 272ms
+ ✓ src/context/TenantContext.test.tsx (7 tests) 319ms
+ ✓ src/App.test.tsx (5 tests) 962ms
+   ✓ App shell lazy navigation > loads the selected page after sidebar navigation 620ms
+   ✓ App shell lazy navigation > shows a real page reload action when a lazy page fails 331ms
+
+ Test Files  5 passed (5)
+      Tests  25 passed (25)
+   Start at  18:00:18
+   Duration  1.46s (transform 205ms, setup 0ms, collect 545ms, tests 1.60s, environment 935ms, prepare 227ms)
+

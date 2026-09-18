@@ -1,0 +1,45 @@
+Temporal postfix scoped runtime proof summary
+artifact_base=/mnt/nvme1tb/.thr-completion-resume-20260911/temporal-proof-postfix-20260911T190722Z
+summary=/mnt/nvme1tb/.thr-completion-resume-20260911/temporal-proof-postfix-20260911T190722Z/evidence/temporal-real-proof-summary.json
+summary_size=15745
+summary_sha256=9045ea8fd20595df3e54c2b4a0123b3fe8adeb7d2ef4fea5e614ed343a221154
+source_hashes_before=/mnt/nvme1tb/.thr-completion-resume-20260911/temporal-proof-postfix-20260911T190722Z/evidence/source-hashes-before-proof.sha256
+source_hashes_before_sha256=f4c5922eb468dcdd0c63a63b481609cb9f27d18e8a2d581de41eb19352ff15a0
+source_hashes_after=/mnt/nvme1tb/.thr-completion-resume-20260911/temporal-proof-postfix-20260911T190722Z/evidence/source-hashes-after-proof.sha256
+source_hashes_after_sha256=f4c5922eb468dcdd0c63a63b481609cb9f27d18e8a2d581de41eb19352ff15a0
+source_diff=/mnt/nvme1tb/.thr-completion-resume-20260911/temporal-proof-postfix-20260911T190722Z/evidence/source-hashes-before-after.diff
+source_diff_size=0
+source_diff_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+live_pg_log=/mnt/nvme1tb/.thr-completion-resume-20260911/temporal-proof-postfix-20260911T190722Z/logs/live-pg-claim-merge-tests.log
+live_pg_log_sha256=c042ec688fcb1cd5d1502f1db4052e4b6479f7a4d06703070c419456b2919230
+live_pg_result=..                                                                       [100%]
+2 passed in 0.58s
+
+happy_ready={'configured': True, 'ready': True, 'status': 'ready'}
+happy_success=True
+happy_job_status=completed
+happy_tenant_a_refreshed_status=completed
+happy_completed_steps=parse,ocr,chunk,embed,store,extract,resolve,promote,summarize,reindex,repair,delete
+happy_attempts_all_once=True
+happy_attempts={"chunk": 1, "delete": 1, "embed": 1, "extract": 1, "ocr": 1, "parse": 1, "promote": 1, "reindex": 1, "repair": 1, "resolve": 1, "store": 1, "summarize": 1}
+happy_tenant_b_can_read_tenant_a_job=False
+completed_retry_error={"job_id": "temporal-proof-job-0af0a86648", "reason": "workflow_retry_conflict", "type": "WorkflowConflictError"}
+completed_retry_row_unchanged=True
+
+logical_failure_first_success=False
+logical_failure_first_status=failed
+logical_failure_rows_after_failure_status=failed
+logical_failure_retry_success=True
+logical_failure_retry_state_status=completed
+logical_failure_final_history_status=completed
+logical_failure_final_state_status=completed
+logical_failure_attempts={"finish": 1, "fragile": 2, "start": 1}
+logical_failure_events=4
+
+restart_first_worker_returncode=-9
+restart_success=True
+restart_state_status=completed
+restart_db_status=completed
+restart_attempts={"effect": 2, "finalize": 1, "parse": 1}
+restart_events=4
+restart_effect_status=reconciled

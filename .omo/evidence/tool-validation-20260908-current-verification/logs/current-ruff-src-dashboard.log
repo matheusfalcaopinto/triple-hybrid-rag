@@ -1,0 +1,55 @@
+UP037 [*] Remove quotes from type annotation
+   --> src/triple_hybrid_rag/cli_dag.py:172:69
+    |
+171 | def _job_payload(
+172 |     command: str, tenant_id: str, state: WorkflowJobState, *, plan: "DAGPlan"
+    |                                                                     ^^^^^^^^^
+173 | ) -> dict[str, Any]:
+174 |     return {
+    |
+help: Remove quotes
+
+UP037 [*] Remove quotes from type annotation
+   --> src/triple_hybrid_rag/cli_dag.py:183:25
+    |
+183 | def _dag_handlers(plan: "DAGPlan") -> dict[str, WorkflowStepHandler]:
+    |                         ^^^^^^^^^
+184 |     async def handler(state: WorkflowJobState, step_name: str) -> Mapping[str, Any]:
+185 |         return {
+    |
+help: Remove quotes
+
+C420 [*] Unnecessary dict comprehension for iterable; use `dict.fromkeys` instead
+   --> src/triple_hybrid_rag/cli_dag.py:193:12
+    |
+191 |         }
+192 |
+193 |     return {step: handler for step in plan.execution_order}
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: Replace with `dict.fromkeys(iterable)`)
+
+UP037 [*] Remove quotes from type annotation
+   --> src/triple_hybrid_rag/cli_dag.py:196:25
+    |
+196 | def _dag_metadata(plan: "DAGPlan", args: argparse.Namespace) -> dict[str, Any]:
+    |                         ^^^^^^^^^
+197 |     return {
+198 |         **_loads_mapping(args.metadata_json, field="metadata_json"),
+    |
+help: Remove quotes
+
+C420 [*] Unnecessary dict comprehension for iterable; use `dict.fromkeys` instead
+   --> src/triple_hybrid_rag/cli_dag.py:359:16
+    |
+357 |     nodes: tuple[str, ...], edges: tuple[tuple[str, str], ...]
+358 | ) -> tuple[str, ...]:
+359 |     indegree = {node: 0 for node in nodes}
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+360 |     outgoing: dict[str, list[str]] = defaultdict(list)
+361 |     for source, target in edges:
+    |
+help: Replace with `dict.fromkeys(iterable)`)
+
+Found 5 errors.
+[*] 5 fixable with the `--fix` option.

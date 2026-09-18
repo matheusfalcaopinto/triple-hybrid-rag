@@ -1,0 +1,10 @@
+....                                                                     [100%]
+=============================== warnings summary ===============================
+.thr-completion-resume-20260911/id46-next-wave/fact-store/tests/test_fact_promotion_db_occurrence_column.py::test_put_candidate_persists_occurrence_id_column_without_losing_metadata
+.thr-completion-resume-20260911/id46-next-wave/fact-store/tests/test_fact_promotion_db_occurrence_column.py::test_put_candidate_rejects_invalid_occurrence_id
+.thr-completion-resume-20260911/id46-next-wave/fact-store/tests/test_fact_promotion_db_occurrence_column.py::test_put_candidate_rejects_occurrence_with_non_uuid_document_or_chunk
+  /mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/live-overlay-20260911215758/src/triple_hybrid_rag/contracts.py:182: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    return datetime.utcnow()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 passed, 3 warnings in 0.48s

@@ -1,0 +1,27 @@
+
+==================================== ERRORS ====================================
+________________________ ERROR collecting test session _________________________
+ImportError while importing test module '/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/test_graph_write_runtime_eval.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/test_graph_write_runtime_eval.py:11: in <module>
+    from triple_hybrid_rag.evaluation.graph_write_runtime import (
+E   ModuleNotFoundError: No module named 'triple_hybrid_rag.evaluation.graph_write_runtime'
+________________________ ERROR collecting test session _________________________
+ImportError while importing test module '/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/test_id45_eval_integration.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/test_id45_eval_integration.py:9: in <module>
+    from triple_hybrid_rag.evaluation.graph_write_runtime import (
+E   ModuleNotFoundError: No module named 'triple_hybrid_rag.evaluation.graph_write_runtime'
+=========================== short test summary info ============================
+ERROR 
+ERROR 
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!
+2 errors in 0.56s

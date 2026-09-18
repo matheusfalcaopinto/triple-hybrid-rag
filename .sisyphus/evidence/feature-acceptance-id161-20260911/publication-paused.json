@@ -1,0 +1,6 @@
+{
+  "db_publication_attempted": false,
+  "reason": "root_paused_publication_after_detecting pending code hash change for orchestration runtime metadata reference",
+  "requires_new_root_freeze_before_manifest_reexecution": true,
+  "status": "publication_paused_before_cli_importer"
+}

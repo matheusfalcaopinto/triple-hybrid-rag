@@ -1,0 +1,11 @@
+
+ RUN  v2.1.9 /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+
+ ✓ src/context/AuthContext.test.tsx (5 tests) 218ms
+ ✓ src/context/TenantContext.test.tsx (7 tests) 331ms
+
+ Test Files  2 passed (2)
+      Tests  12 passed (12)
+   Start at  16:34:35
+   Duration  894ms (transform 115ms, setup 0ms, collect 275ms, tests 549ms, environment 426ms, prepare 153ms)
+

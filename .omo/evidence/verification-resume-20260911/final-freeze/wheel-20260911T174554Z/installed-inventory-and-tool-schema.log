@@ -1,0 +1,34 @@
+{
+  "cwd": "/mnt/nvme1tb/.thr-completion-resume-20260911/wheel-final-freeze-20260911T174554Z/run",
+  "package_file": "/mnt/nvme1tb/.thr-completion-resume-20260911/wheel-final-freeze-20260911T174554Z/venv/lib/python3.13/site-packages/triple_hybrid_rag/capabilities.py",
+  "package_file_under_repo": false,
+  "record_count": 166,
+  "records_requiring_durable_restart_acceptance": 68,
+  "records_with_actual_module_evidence": 166,
+  "records_with_interface_evidence": 166,
+  "records_with_missing_interfaces": 0,
+  "records_with_runtime_dependencies": 45,
+  "records_with_runtime_flags": 18,
+  "records_with_verified_evidence": 166,
+  "repo_root": "/mnt/nvme1tb/repos/triple-hybrid-rag",
+  "semantic_fields_match_source": true,
+  "source_counts_for_selected_fields": {
+    "record_count": 166,
+    "records_requiring_durable_restart_acceptance": 68,
+    "records_with_missing_interfaces": 0,
+    "records_with_runtime_dependencies": 45,
+    "records_with_runtime_flags": 18
+  },
+  "sys_path_contains_repo": false,
+  "tool_schema_candidate_count": 33,
+  "tool_schema_error_count": 0,
+  "tool_schema_name_count": 11,
+  "tool_schema_report_valid": true,
+  "tool_schema_source_files": [
+    "/mnt/nvme1tb/.thr-completion-resume-20260911/wheel-final-freeze-20260911T174554Z/venv/lib/python3.13/site-packages/triple_hybrid_rag/mcp_contract.py"
+  ],
+  "tool_schema_sources_under_repo": 0,
+  "validation_state_counts": {
+    "pending": 166
+  }
+}

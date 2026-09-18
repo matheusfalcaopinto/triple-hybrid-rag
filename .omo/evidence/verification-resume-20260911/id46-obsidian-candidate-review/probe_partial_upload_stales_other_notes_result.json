@@ -1,0 +1,38 @@
+{
+  "after_child_stale_flags_by_path": {
+    "Projects/Alpha.md": [
+      "False"
+    ],
+    "Projects/Beta.md": [
+      "True"
+    ]
+  },
+  "after_document_stale_flags": {
+    "Projects/Alpha.md": false,
+    "Projects/Beta.md": true
+  },
+  "before_document_stale_flags": {
+    "Projects/Alpha.md": false,
+    "Projects/Beta.md": false
+  },
+  "scenario": "full two-note sync, then submitted manifest containing only Alpha",
+  "sync_result": {
+    "backlinks": 0,
+    "chunks": 0,
+    "embeds": 0,
+    "errors": [],
+    "links": 0,
+    "notes": 0,
+    "skipped_notes": 1,
+    "stale_note_paths": [
+      "Projects/Beta.md"
+    ],
+    "stale_notes": 1,
+    "tags": 0,
+    "tenant_id": "tenant-a",
+    "unresolved_links": 0,
+    "vault_id": "vault-1",
+    "vault_name": "Research Vault"
+  },
+  "verdict": "other_note_staled"
+}

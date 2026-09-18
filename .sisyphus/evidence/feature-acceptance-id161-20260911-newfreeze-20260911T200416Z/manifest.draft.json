@@ -1,0 +1,238 @@
+{
+  "capability_id": "pluggable_strategy_pattern",
+  "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" RAG_STRATEGY=alpha UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260911-newfreeze-20260911T200416Z/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911-newfreeze-20260911T200416Z --tenant-id resume-a-resume-51d768ac8845 --tenant-b resume-b-resume-51d768ac8845 --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+  "completed_at": "2026-09-11T20:04:49.321360+00:00",
+  "corpus": {
+    "id": "id161-pluggable-strategy-synthetic-corpus",
+    "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/feature-acceptance-id161-20260911-newfreeze-20260911T200416Z/corpus",
+    "revision": "20260911-local-contract-v3-candidate-config"
+  },
+  "coverage": {
+    "library": [
+      {
+        "artifact_path": "artifacts/valid_input.json",
+        "artifact_sha256": "0670f480ec8e7830787a2bcfe627b01bea0a9aeb7cdb211da584786a78170bb1",
+        "capability_id": "pluggable_strategy_pattern",
+        "case": "valid_input",
+        "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" RAG_STRATEGY=alpha UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260911-newfreeze-20260911T200416Z/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911-newfreeze-20260911T200416Z --tenant-id resume-a-resume-51d768ac8845 --tenant-b resume-b-resume-51d768ac8845 --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+        "eval_gate_binding": {
+          "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+          "config_fingerprint": "fdc4ebc62d51be7a1e6de9d2456503ee2a40185dc24829290b1a60e5e758d22a",
+          "corpus_fingerprint": "5458ceca3fb75ec8bc0134578941a1531fb8b6d4e956dd128c98bbf6cf708ff2",
+          "model_fingerprint": "f4f12d99a47a63ed55d318e4434ab97bdd28beebe5924e9aa8e06ab26cd8e0dd",
+          "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        },
+        "result": "pass",
+        "testcase": "id161_pluggable_strategy_acceptance::valid_input"
+      },
+      {
+        "artifact_path": "artifacts/invalid_input.json",
+        "artifact_sha256": "3407c6a734c5ad1efa1d61bc7f81ffed2fdb261a82412d5e0349909ccf63f777",
+        "capability_id": "pluggable_strategy_pattern",
+        "case": "invalid_input",
+        "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" RAG_STRATEGY=alpha UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260911-newfreeze-20260911T200416Z/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911-newfreeze-20260911T200416Z --tenant-id resume-a-resume-51d768ac8845 --tenant-b resume-b-resume-51d768ac8845 --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+        "eval_gate_binding": {
+          "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+          "config_fingerprint": "fdc4ebc62d51be7a1e6de9d2456503ee2a40185dc24829290b1a60e5e758d22a",
+          "corpus_fingerprint": "5458ceca3fb75ec8bc0134578941a1531fb8b6d4e956dd128c98bbf6cf708ff2",
+          "model_fingerprint": "f4f12d99a47a63ed55d318e4434ab97bdd28beebe5924e9aa8e06ab26cd8e0dd",
+          "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        },
+        "result": "pass",
+        "testcase": "id161_pluggable_strategy_acceptance::invalid_input"
+      },
+      {
+        "artifact_path": "artifacts/tenant_a_b.json",
+        "artifact_sha256": "1ba10f26d7538d564f9f4fb119c1cfb3f2c853684f7b59ba144b91e32bd0417d",
+        "capability_id": "pluggable_strategy_pattern",
+        "case": "tenant_a_b",
+        "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" RAG_STRATEGY=alpha UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260911-newfreeze-20260911T200416Z/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911-newfreeze-20260911T200416Z --tenant-id resume-a-resume-51d768ac8845 --tenant-b resume-b-resume-51d768ac8845 --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+        "eval_gate_binding": {
+          "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+          "config_fingerprint": "fdc4ebc62d51be7a1e6de9d2456503ee2a40185dc24829290b1a60e5e758d22a",
+          "corpus_fingerprint": "5458ceca3fb75ec8bc0134578941a1531fb8b6d4e956dd128c98bbf6cf708ff2",
+          "model_fingerprint": "f4f12d99a47a63ed55d318e4434ab97bdd28beebe5924e9aa8e06ab26cd8e0dd",
+          "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        },
+        "result": "pass",
+        "testcase": "id161_pluggable_strategy_acceptance::tenant_a_b"
+      }
+    ]
+  },
+  "draft_status": "hold_pending_root_freeze",
+  "evidence_path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/feature-acceptance-id161-20260911-newfreeze-20260911T200416Z/manifest.draft.json",
+  "feature_id": 161,
+  "feature_record_snapshot": {
+    "acceptance": {
+      "accepted": false,
+      "blockers": [
+        "acceptance_not_supplied"
+      ],
+      "evidence": {},
+      "validation_state": "pending"
+    },
+    "acceptance_requirements": {
+      "dependencies": [],
+      "metric_requirements": {},
+      "runtime_flags": [],
+      "sources": [],
+      "storage_resources": [],
+      "storage_tables": []
+    },
+    "actual_module_evidence": [
+      "src/triple_hybrid_rag/pipeline/enhanced_rag.py",
+      "src/triple_hybrid_rag/retrieval/strategies.py",
+      "tests/test_strategies.py"
+    ],
+    "candidate_code_references": [
+      "src/triple_hybrid_rag/infrastructure/ipc.py"
+    ],
+    "candidate_evidence": [
+      {
+        "kind": "python_module",
+        "path": "src/triple_hybrid_rag/infrastructure/ipc.py",
+        "status": "candidate_reference",
+        "symbols": [
+          "IPCWorker"
+        ]
+      }
+    ],
+    "candidate_interface_references": {
+      "library": [
+        "src/triple_hybrid_rag/infrastructure/ipc.py"
+      ]
+    },
+    "capability_id": "pluggable_strategy_pattern",
+    "category": "Cross-Cutting Architectural Patterns",
+    "declared_interfaces": [
+      "library"
+    ],
+    "dependencies": [],
+    "evaluation_gate": null,
+    "excluded": false,
+    "excluded_reason": "",
+    "feature_id": 161,
+    "flag": null,
+    "implementation_state": "production_ready",
+    "interface_bindings": {},
+    "interface_evidence": {
+      "library": [
+        "src/triple_hybrid_rag/pipeline/enhanced_rag.py",
+        "src/triple_hybrid_rag/retrieval/strategies.py"
+      ]
+    },
+    "ledger_capability_id": "pluggable_strategy_pattern",
+    "ledger_dependencies": [],
+    "ledger_flag": null,
+    "ledger_storage_impact": {
+      "tables": [],
+      "yes": false
+    },
+    "matrix_status": "DONE",
+    "metric_thresholds": {},
+    "missing_interfaces": [],
+    "name": "Pluggable strategy pattern",
+    "required_metrics": [],
+    "requires_durable_restart": false,
+    "runtime_dependencies": [],
+    "runtime_flags": [],
+    "runtime_selectable": false,
+    "storage_impact": {
+      "resources": [],
+      "sources": [],
+      "tables": [],
+      "yes": false
+    },
+    "threshold_version": "",
+    "validation_state": "pending",
+    "verified_evidence": [
+      {
+        "kind": "python_module",
+        "path": "src/triple_hybrid_rag/pipeline/enhanced_rag.py",
+        "status": "verified_reference",
+        "symbols": [
+          "EnhancedRAGPipeline",
+          "PipelineConfig",
+          "PipelineResult",
+          "RetrievalContext",
+          "_CompatibilityQueryPlanner",
+          "_attach_legacy_result_attrs",
+          "_average_score",
+          "_compatibility_revision_reader",
+          "_legacy_stage_names",
+          "_metadata_mapping",
+          "_run_sync",
+          "_splade_search_fn",
+          "_warning_messages"
+        ]
+      },
+      {
+        "kind": "python_module",
+        "path": "src/triple_hybrid_rag/retrieval/strategies.py",
+        "status": "verified_reference",
+        "symbols": [
+          "AgenticRAGStrategy",
+          "CorrectiveRAGStrategy",
+          "RAGStrategy",
+          "RAGStrategyRouter",
+          "SelfRAGStrategy",
+          "StrategyRegistry",
+          "_extract_doc_text"
+        ]
+      },
+      {
+        "kind": "test",
+        "path": "tests/test_strategies.py",
+        "status": "verified_reference",
+        "symbols": [
+          "TestAgenticRAGStrategy",
+          "TestAllStrategiesProduceSearchResults",
+          "TestCorrectiveRAGStrategy",
+          "TestRAGStrategyProtocol",
+          "TestRAGStrategyRouter",
+          "TestRuntimeStrategySwap",
+          "TestSelfRAGStrategy",
+          "TestStrategyRegistry",
+          "_make_mock_agentic_result",
+          "_make_mock_crag_result",
+          "_make_mock_generation_result"
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "database_scope_for_authorized_publication": "127.0.0.1:55439/thr_completion",
+    "database_url_env": "THR_ACCEPTANCE_DB_URL",
+    "fixture_json": "/mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+    "tenant_b": "resume-b-resume-51d768ac8845"
+  },
+  "metrics": {
+    "pass": true
+  },
+  "observed_binding": {
+    "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+    "config_fingerprint": "fdc4ebc62d51be7a1e6de9d2456503ee2a40185dc24829290b1a60e5e758d22a",
+    "corpus_fingerprint": "5458ceca3fb75ec8bc0134578941a1531fb8b6d4e956dd128c98bbf6cf708ff2",
+    "model_fingerprint": "f4f12d99a47a63ed55d318e4434ab97bdd28beebe5924e9aa8e06ab26cd8e0dd",
+    "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+    "tenant_id": "resume-a-resume-51d768ac8845"
+  },
+  "scope": {
+    "custom_implementations": "deterministic protocol test strategies",
+    "dependencies": [],
+    "flags": [],
+    "library_only": true,
+    "quality_claim": "strategy protocol acceptance only; no model/provider quality claimed",
+    "storage": false,
+    "tenant_case_claim": "strategy-context isolation, kwargs forwarding, and propagation of a custom tenant guard only; no production auth/RLS proof"
+  },
+  "source_revision": {
+    "git_head": "42311ba3c9a9ab166ae12f0e9953d915043d1d75"
+  },
+  "suite": "id161_pluggable_strategy_acceptance",
+  "tenant_id": "resume-a-resume-51d768ac8845",
+  "version": "feature-acceptance-manifest/v1"
+}

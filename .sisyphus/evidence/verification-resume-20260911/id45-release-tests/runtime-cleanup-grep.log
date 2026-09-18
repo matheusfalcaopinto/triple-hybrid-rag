@@ -1,0 +1,1 @@
+83:        return replace(binding, corpus_fingerprint=f"corpus-{kwargs['corpus_revision']}")

@@ -1,0 +1,11 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v2.1.9 /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+
+ ✓ ../../.sisyphus/evidence/verification-resume-20260911/phase-b/tenant-context-race/TenantContext.pending-switch.test.tsx (2 tests) 198ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  16:34:34
+   Duration  738ms (transform 78ms, setup 0ms, collect 133ms, tests 198ms, environment 196ms, prepare 46ms)
+

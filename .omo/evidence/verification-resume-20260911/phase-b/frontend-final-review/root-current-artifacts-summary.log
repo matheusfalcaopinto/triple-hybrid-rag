@@ -1,0 +1,50 @@
+frontend lint: /mnt/nvme1tb/.thr-completion-resume-20260911/logs/frontend-final-lint.log
+  size=35 sha256=0d4695f4da2780a75fa8d28ae5fabe88093b7de3774417c514e2ecd90774e01f
+  tail:
+    > frontend@0.0.0 lint
+    > eslint .
+frontend test: /mnt/nvme1tb/.thr-completion-resume-20260911/logs/frontend-final-test.log
+  size=1408 sha256=768ac332bcfb9bfe7de9fe4bda103c6be6c109492c762f38ee313ba1f9fb3afc
+  tail:
+     ✓ src/App.test.tsx (5 tests) 974ms
+       ✓ App shell lazy navigation > loads the selected page after sidebar navigation 629ms
+       ✓ App shell lazy navigation > shows a real page reload action when a lazy page fails 333ms
+    
+     Test Files  17 passed (17)
+          Tests  148 passed (148)
+       Start at  16:34:39
+       Duration  1.88s (transform 1.06s, setup 0ms, collect 3.28s, tests 2.71s, environment 5.76s, prepare 1.23s)
+frontend build: /mnt/nvme1tb/.thr-completion-resume-20260911/logs/frontend-final-build.log
+  size=2663 sha256=dccf89e75356852eb2ac81577b8c7080ddba110d2d036b93a2c6d12fbcb54523
+  tail:
+    dist/assets/OperationsGovernancePage-ZY45aUos.js   35.98 kB │ gzip:  8.91 kB
+    dist/assets/RagStudio-BI9d3CFu.js                  37.97 kB │ gzip:  9.63 kB
+    dist/assets/BidirectionalChat-PBXip-X8.js          45.29 kB │ gzip: 10.61 kB
+    dist/assets/zoom-CNE9C2ox.js                       50.44 kB │ gzip: 16.98 kB
+    dist/assets/PipelineFlowEditor-DRgy3Nqw.js         98.60 kB │ gzip: 32.03 kB
+    dist/assets/GraphViewer-CMhPfKSy.js               174.06 kB │ gzip: 54.00 kB
+    dist/assets/index-DHGlJQkg.js                     252.02 kB │ gzip: 74.90 kB
+    ✓ built in 1.42s
+matrix check: /mnt/nvme1tb/.thr-completion-resume-20260911/logs/feature-matrix-phase-c-check.log
+  size=56 sha256=b545a1d464effd426c21f4409e266a1b852841bac8d73866f3699867ae8690c3
+  tail:
+    Feature inventory and Markdown match the current source
+matrix generate: /mnt/nvme1tb/.thr-completion-resume-20260911/logs/feature-matrix-phase-c-generate.log
+  size=519 sha256=ddc20f5c2abfe77f32855f71dd4a748dea5ec7b6d235e79b15141ecd49f42466
+  tail:
+    {"inspected_candidate_source_records": 149, "inspected_candidate_test_records": 28, "records": 166, "records_requiring_durable_restart_acceptance": 69, "records_with_all_verified_declared_interfaces": 166, "records_with_any_missing_verified_declared_interface": 0, "records_with_metric_acceptance_requirements": 2, "records_with_runtime_dependencies": 47, "records_with_runtime_flags": 20, "strict_verified_source_records": 166, "strict_verified_test_records": 163, "validation_accepted": 0, "validation_pending": 166}
+browser run2: /mnt/nvme1tb/.thr-completion-resume-20260911/session-selection-proof/browser-run2/summary.json
+  size=3920 sha256=0ef65ba2c520a29e01ae293457414893df1e6dae32efd0abb982e057049e4b85
+  finished=True exceptions=0
+  selected=resume-b-resume-51d768ac8845 reload=resume-b-resume-51d768ac8845 reload_metrics=['resume-b-resume-51d768ac8845']
+  logoutNetworkFailure={'errorVisible': True, 'sessionRetained': True, 'failureInjection': 'browser abort of logout transport only'} unowned_status=403 logout_status=401
+  nextLoginSelected=resume-a-resume-51d768ac8845 nextLoginSubject=6b81d03a-1ab4-4e8a-8c46-6b1cf070d889
+fresh process current session: /mnt/nvme1tb/.thr-completion-resume-20260911/session-selection-proof/fresh-process-current-session-20260911T193207Z/evidence/fresh-process-current-session-summary.json
+  size=1511 sha256=609ff25287a6d4fc9286097f6e7140b54f7b9872da0ace026f23a5a7e8d1b9fe
+  passed=True scope=durable current session selection across live HTTP and fresh backend process
+  live login=200 patchB=200 logout=200 retained_cookie_me=401
+  fresh passed=True returncode=0 get_current_status=200 selected=resume-b-resume-51d768ac8845 invalid_patch=403
+phase-c navigation: /mnt/nvme1tb/.thr-completion-resume-20260911/navigation-audit/phase-c-auth-final/summary.json
+  size=21914 sha256=ccac6193e3d3d29ea2f284a3f2451fa28cbb33c1f259303fe870c9b541de4952
+  finished=True exceptions=0 consoleErrors=1 blocked=0 results=24
+  renderFailures=0

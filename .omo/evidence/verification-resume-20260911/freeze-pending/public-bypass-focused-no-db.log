@@ -1,0 +1,83 @@
+..........F......                                                        [100%]
+=================================== FAILURES ===================================
+______ test_resolve_budget_session_creates_opaque_tenant_subject_binding _______
+
+    @pytest.mark.asyncio
+    async def test_resolve_budget_session_creates_opaque_tenant_subject_binding() -> None:
+        _unused, conn = _service()
+        conn.rows[("tenant-login", "auth-session", "alice@example.com")] = {
+            "metadata": {},
+            "expires_at": "2026-09-08T20:00:00+00:00",
+        }
+    
+>       binding = await resolve_budget_session(
+            _FakePool(conn),
+            _config(),
+            tenant_id="tenant-b",
+            subject_id="user-uuid-a",
+            auth_session_id="auth-session",
+            authenticated_subject_id="alice@example.com",
+            max_ttl_seconds=3600,
+        )
+
+tests/test_session_budget.py:484: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pool = <test_session_budget._FakePool object at 0x70e5706ba330>
+
+    async def resolve_budget_session(
+        pool: _Pool,
+        config: RAGConfig | None = None,
+        *,
+        tenant_id: str,
+        subject_id: str,
+        auth_session_id: str,
+        authenticated_subject_id: str | None = None,
+        max_ttl_seconds: int = 6 * 60 * 60,
+    ) -> BudgetSessionBinding:
+        """Create or reuse an opaque tenant/subject budget session.
+    
+        The caller must pass values resolved by server authentication and membership
+        checks. The original auth session ID is never returned as the budget session
+        ID; it is only used as a deterministic hash input.
+        """
+    
+        del config
+        tenant_id = _require_text(tenant_id, "tenant_id")
+        subject_id = _require_text(subject_id, "subject_id")
+        auth_session_id = _require_text(auth_session_id, "auth_session_id")
+        if authenticated_subject_id is not None:
+            authenticated_subject_id = _require_text(
+                authenticated_subject_id, "authenticated_subject_id"
+            )
+        max_ttl_seconds = _require_positive_int(max_ttl_seconds, "max_ttl_seconds")
+        budget_session_id = derive_budget_session_id(
+            tenant_id=tenant_id, subject_id=subject_id, auth_session_id=auth_session_id
+        )
+    
+        async with pool.acquire() as conn:
+            async with conn.transaction():
+                await _set_runtime_context(conn, tenant_id, auth_session_id)
+                auth_row = await conn.fetchrow(
+                    """
+                    SELECT session_id, tenant_id, subject_id, expires_at
+                    FROM rag_session_state
+                    WHERE session_id = $1
+                    """,
+                    auth_session_id,
+                )
+                if auth_row is None:
+                    raise SessionBudgetError(
+                        "auth_session_not_found", "authenticated session was not found"
+                    )
+                auth_expiry = _parse_datetime_value(auth_row.get("expires_at"))
+                if auth_expiry is not None and auth_expiry <= datetime.now(UTC):
+>                   raise SessionBudgetError(
+                        "auth_session_expired", "authenticated session has expired"
+                    )
+E                   triple_hybrid_rag.agents.session_budget.SessionBudgetError: authenticated session has expired
+
+src/triple_hybrid_rag/agents/session_budget.py:639: SessionBudgetError
+=========================== short test summary info ============================
+FAILED tests/test_session_budget.py::test_resolve_budget_session_creates_opaque_tenant_subject_binding
+1 failed, 16 passed, 20 deselected in 1.55s

@@ -1,0 +1,1 @@
+{"native_pg_read": "passed", "statuses": {"analytics-v11-causal-invalid-mtshk43p-729b1a96-765f-46be-aa40-841864921d64": "failed", "analytics-v11-copula-invalid-mtshk43p-f6ec7aab-22fe-452e-b499-7f2952238a4e": "failed", "analytics-v11-copula-valid-mtshk43p-494defd1-8622-4dcb-a229-23fd9f6937eb": "completed"}, "tenant_a_rows": 3, "tenant_b_rows": 0}

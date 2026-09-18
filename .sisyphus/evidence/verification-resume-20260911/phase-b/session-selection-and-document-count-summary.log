@@ -1,0 +1,43 @@
+Phase-B durable session and SQL document-count proof summary
+browser_summary=/mnt/nvme1tb/.thr-completion-resume-20260911/session-selection-proof/browser-run1/summary.json
+browser_summary_sha256=68c3d1bf92ddb975a018864b9f0d341d82504797cec8b2fb775dba2cdab04990
+browser_finished=True
+browser_exceptions=0
+selected_status=200
+selected_tenant=resume-b-resume-51d768ac8845
+selected_subject=72f377b9-f204-44da-b95a-543aec77fb3b
+reload_selected=resume-b-resume-51d768ac8845
+reload_first_metrics_tenant=resume-b-resume-51d768ac8845
+unowned_patch_status=403
+logout_status=401
+next_login_status=200
+next_login_selected=resume-a-resume-51d768ac8845
+next_login_subject=6b81d03a-1ab4-4e8a-8c46-6b1cf070d889
+request_count=25
+
+logout_before=/mnt/nvme1tb/.thr-completion-resume-20260911/session-selection-proof/logout-revocation-before.json
+logout_before_sha256=524c251b78b4b070afcbbb56015cb94a0688911fed97a121edb56674b9fc36cc
+logout_before_retained_cookie_after_logout_status=200
+logout_before_expected=401
+logout_after=/mnt/nvme1tb/.thr-completion-resume-20260911/session-selection-proof/logout-revocation-after.json
+logout_after_sha256=5b935911c8cc22f37c5664fb61bce3d2f79cf538f56d3426d7f1817322b74448
+logout_after_retained_cookie_after_logout_status=401
+logout_after_expected=401
+
+pg_count_report=/mnt/nvme1tb/.thr-completion-resume-20260911/native-loop/evidence/pg-document-count-proof-20260911T191758Z/proof-report.json
+pg_count_report_sha256=271f70a5e15f5dd3b5f0f8aea298bf89ae6e33c512f20ee80897281c99bc4d56
+pg_count_passed=True
+pg_assertions={"list_documents_tenant_a_counts": true, "list_documents_tenant_b_counts": true, "rollback_removed_all_synthetic_rows": true, "tenant_isolation_no_cross_visible_ids": true, "total_counts_unchanged_after_rollback": true, "v1_documents_tenant_a_counts": true, "v1_documents_tenant_b_counts": true}
+pg_expected_tenant_a={"legacy_doc": 1, "repeat_doc": 2, "second_doc": 1}
+pg_actual_list_tenant_a={"legacy_doc": 1, "repeat_doc": 2, "second_doc": 1}
+pg_actual_v1_tenant_a={"legacy_doc": 1, "repeat_doc": 2, "second_doc": 1}
+pg_expected_tenant_b={"tenant_b_doc": 1}
+pg_actual_list_tenant_b={"tenant_b_doc": 1}
+pg_actual_v1_tenant_b={"tenant_b_doc": 1}
+pg_noleak_checks={"tenant_a_list_has_tenant_b_doc": false, "tenant_a_v1_has_tenant_b_doc": false, "tenant_b_list_has_tenant_a_docs": false, "tenant_b_v1_has_tenant_a_docs": false}
+pg_before_total_counts={"rag_child_chunks": 0, "rag_chunk_occurrences": 0, "rag_documents": 0, "rag_parent_chunks": 0}
+pg_after_total_counts={"rag_child_chunks": 0, "rag_chunk_occurrences": 0, "rag_documents": 0, "rag_parent_chunks": 0}
+pg_post_rollback_synthetic_counts={"rag_child_chunks": 0, "rag_chunk_occurrences": 0, "rag_documents": 0, "rag_parent_chunks": 0}
+pg_source_main_sha256=fda37622651f12ee7975431fcf113bbb3b4ebb0f42304303f4017d66d8f72db5
+pg_list_documents_lines=[4313, 4333]
+pg_v1_documents_lines=[12013, 12031]

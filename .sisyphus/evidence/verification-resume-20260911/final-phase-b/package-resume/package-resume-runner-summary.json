@@ -1,0 +1,19 @@
+{
+  "code_revision": "7b7f56e340075d1448f6b161da8e5566bd13bf177a300c71e42a252cc8e705a7",
+  "credential_fixture": "/mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+  "database_url_redacted": "postgresql://thr_completion_login:<redacted>@127.0.0.1:55439/thr_completion",
+  "finished_at": "2026-09-11T21:04:13.474016+00:00",
+  "freeze": "/mnt/nvme1tb/.thr-completion-resume-20260911/freeze-phase-c4.json",
+  "identity_database_url_redacted": "postgresql://thr_completion_identity:<redacted>@127.0.0.1:55439/thr_completion",
+  "launcher": "/mnt/nvme1tb/.thr-completion-resume-20260911/backend_source_20260911_entry.py",
+  "returncode": 0,
+  "run_latest_file": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/latest-run-dir.txt",
+  "runner": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/run_package_resume_after_freeze.sh",
+  "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+  "started_at": "2026-09-11T21:03:38.678687+00:00",
+  "tenant_a": "resume-a-resume-51d768ac8845",
+  "tenant_a_beacon": "a.md",
+  "tenant_b": "resume-b-resume-51d768ac8845",
+  "tenant_b_beacon": "b.md",
+  "top_log": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/package-resume-runner-top-redacted.log"
+}

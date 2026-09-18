@@ -1,0 +1,93 @@
+{
+  "checks": [
+    {
+      "name": "registered_two_strategies",
+      "observed": [
+        "alpha",
+        "beta"
+      ],
+      "passed": true
+    },
+    {
+      "name": "selected_configured_strategy",
+      "observed": "alpha",
+      "passed": true
+    },
+    {
+      "name": "swapped_strategy_at_runtime",
+      "observed": {
+        "public_config_mutated": true,
+        "strategy": "beta"
+      },
+      "passed": true
+    },
+    {
+      "name": "search_result_fields_preserved",
+      "observed": {
+        "alt_text": null,
+        "chunk_id": "568859c4-602e-5c36-bb94-a64820bd0607",
+        "collection": "library-contract",
+        "document_id": "f8e42c22-8b4b-593f-a0f8-2d216ffb1ba2",
+        "final_score": 0.82,
+        "graph_score": 0.040999999999999995,
+        "image_data": null,
+        "is_table": false,
+        "lexical_score": 0.08199999999999999,
+        "metadata": {
+          "collection": "library-contract",
+          "custom_implementation": true,
+          "quality_claim": "protocol_only_no_model_quality",
+          "strategy": "beta_strategy",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        },
+        "modality": "text",
+        "occurrence_id": "9464db5e-c74f-51ca-b61d-2c5e3f5cf25f",
+        "page": 1,
+        "parent_chunk": null,
+        "parent_id": "c37374a6-e2a1-5210-8aca-c9d5caeb8ec7",
+        "rerank_score": 0.41,
+        "rrf_score": 0.02733333333333333,
+        "semantic_score": 0.16399999999999998,
+        "source_channel": "semantic",
+        "table_context": null,
+        "text": "beta result for strategy protocol",
+        "title": "beta synthetic title"
+      },
+      "passed": true
+    },
+    {
+      "name": "kwargs_forwarded",
+      "observed": {
+        "collection": "library-contract",
+        "tenant_id": "resume-a-resume-51d768ac8845"
+      },
+      "passed": true
+    }
+  ],
+  "command": "UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260911/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant-id resume-a-resume-51d768ac8845 --tenant-b resume-b-resume-51d768ac8845 --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+  "context": {
+    "capability_id": "pluggable_strategy_pattern",
+    "command": "UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260911/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant-id resume-a-resume-51d768ac8845 --tenant-b resume-b-resume-51d768ac8845 --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+    "eval_gate_binding": {
+      "code_revision": "156c6251b400756eb6398ead79154572aa7b20be9e398cdd1bf7d2b8033a5306",
+      "config_fingerprint": "cabee098cef7bea2d1e002ade6f78787ea5a00f43a80aea818a606c80988ee41",
+      "corpus_fingerprint": "16a470cf3082eb2cf0321c87279cac630e4dc8ef10814b01fc67302852022790",
+      "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+      "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+      "tenant_id": "resume-a-resume-51d768ac8845"
+    },
+    "publication_status": "draft_hold_pending_root_freeze",
+    "tenant_id": "resume-a-resume-51d768ac8845"
+  },
+  "execution_returncode": 0,
+  "notes": {
+    "custom_strategy_implementations": true,
+    "external_network": false,
+    "model_inference": false,
+    "production_auth_or_rls_proof": false,
+    "storage": false
+  },
+  "result": "pass",
+  "testcase": "id161_pluggable_strategy_acceptance::valid_input",
+  "version": "feature-acceptance/v1"
+}

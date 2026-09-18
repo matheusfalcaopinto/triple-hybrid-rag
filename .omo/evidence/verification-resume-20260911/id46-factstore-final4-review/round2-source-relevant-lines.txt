@@ -1,0 +1,524 @@
+    34	
+    35	class AsyncPostgresGraphFactStore:
+    36	    """Tenant-scoped asyncpg store for graph fact promotion lifecycle."""
+    37	
+    38	    def __init__(
+    39	        self,
+    40	        pool: Any,
+    41	        *,
+    42	        canonical_writer: Any | None = None,
+    43	        transaction_bound: bool = False,
+    44	    ) -> None:
+    45	        self.pool = pool if isinstance(pool, TenantScopedPool) else TenantScopedPool(pool)
+    46	        self._raw_pool = self.pool.raw_pool if isinstance(self.pool, TenantScopedPool) else pool
+    47	        self.canonical_writer = canonical_writer or PostgresCanonicalGraphWriter(self._raw_pool)
+    48	        self._transaction_bound = transaction_bound
+    49	
+    50	    @asynccontextmanager
+    51	    async def transaction(self, tenant_id: str) -> AsyncIterator[AsyncPostgresGraphFactStore]:
+    52	        """Yield a store whose operations share one tenant-bound transaction."""
+    53	
+    54	        scoped_pool = self.pool.for_tenant(tenant_id)
+    55	        raw_pool = scoped_pool.raw_pool
+    56	        scoped_tenant_id = scoped_pool.tenant_id or tenant_id
+    57	        async with raw_pool.acquire() as conn:
+    58	            async with TenantContext(scoped_tenant_id).bind_connection(conn):
+    59	                bound_pool = ConnectionBoundPool(conn)
+    60	                bind_writer = getattr(self.canonical_writer, "bind_pool", None)
+    61	                canonical_writer = (
+    62	                    bind_writer(bound_pool)
+    63	                    if callable(bind_writer)
+    64	                    else PostgresCanonicalGraphWriter(bound_pool)
+    65	                )
+    66	                yield self.__class__(
+    67	                    bound_pool,
+    68	                    canonical_writer=canonical_writer,
+    69	                    transaction_bound=True,
+    70	                )
+    71	
+    72	    async def acquire_promotion_lock(self, signature: tuple[str, str, str, str]) -> None:
+    73	        """Serialize canonical promotion for one tenant/signature in the current transaction."""
+    74	
+    75	        if not self._transaction_bound:
+    76	            raise RuntimeError("graph promotion lock requires a tenant-bound transaction")
+    77	        tenant_id = signature[0]
+    78	        lock_key = _promotion_lock_key(signature)
+    79	        async with self._tenant_pool(tenant_id).acquire() as conn:
+    80	            await conn.execute("SELECT pg_advisory_xact_lock($1::bigint)", lock_key)
+    81	
+    82	    async def put_candidate(self, candidate: CandidateFactRecord) -> CandidateFactRecord:
+    83	        """Insert or merge a candidate fact and its evidence."""
+    84	
+    85	        async with self._tenant_pool(candidate.tenant_id).acquire() as conn:
+    86	            await self._put_candidate(conn, candidate, merge_existing=True)
+    87	            stored = await self._fetch_candidate_by_id_on_connection(
+    88	                conn, tenant_id=candidate.tenant_id, fact_uuid=candidate.fact_id
+    89	            )
+    90	        if stored is None:
+    91	            raise RuntimeError(f"candidate fact was not persisted: {candidate.fact_id}")
+    92	        return _candidate_from_row(stored)
+    93	
+    94	    async def save_candidate(self, candidate: CandidateFactRecord) -> CandidateFactRecord:
+    95	        """Persist service-mutated lifecycle fields for a candidate."""
+    96	
+    97	        async with self._tenant_pool(candidate.tenant_id).acquire() as conn:
+    98	            await self._put_candidate(conn, candidate, merge_existing=False)
+    99	            stored = await self._fetch_candidate_by_id_on_connection(
+   100	                conn, tenant_id=candidate.tenant_id, fact_uuid=candidate.fact_id
+   101	            )
+   102	        if stored is None:
+   103	            raise RuntimeError(f"candidate fact was not persisted: {candidate.fact_id}")
+   104	        return _candidate_from_row(stored)
+   105	
+   106	    async def get_candidate(self, fact_id: str) -> CandidateFactRecord | None:
+   107	        fact_uuid = _uuid_text(fact_id, field_name="fact_id")
+   108	        row = await self._fetch_candidate_by_id(fact_uuid)
+   109	        if row is None:
+   110	            return None
+   111	        return _candidate_from_row(row)
+   112	
+   113	    async def review_queue(self, tenant_id: str) -> list[CandidateFactRecord]:
+   114	        async with self._tenant_pool(tenant_id).acquire() as conn:
+   115	            rows = await conn.fetch(
+   246	
+   247	    async def upsert_canonical(self, fact: CanonicalGraphFact) -> CanonicalGraphFact:
+   248	        relation = _relation_from_canonical_fact(fact)
+   249	        created = await self.canonical_writer.create_relation(relation)
+   250	        if created is None:
+   251	            raise RuntimeError(f"canonical relation was not persisted: {fact.relation_id}")
+   252	        relation_id = str(created.id)
+   253	        if self._transaction_bound:
+   254	            async with self._tenant_pool(fact.tenant_id).acquire() as conn:
+   255	                row = await self._fetch_relation_by_id_on_connection(
+   256	                    conn, tenant_id=fact.tenant_id, relation_uuid=relation_id
+   257	                )
+   258	            stored = _canonical_from_relation_row(row) if row is not None else None
+   259	        else:
+   260	            stored = await self.get_canonical_fact(relation_id)
+   261	        if stored is None:
+   262	            raise RuntimeError(f"canonical relation was not readable: {created.id}")
+   263	        return stored
+   264	
+   265	    async def invalidate_canonical_fact(self, relation_id: str, *, reason: str) -> bool:
+   266	        relation_uuid = _uuid_text(relation_id, field_name="relation_id")
+   267	        canonical = await self.get_canonical_fact(relation_id)
+   268	        if canonical is None:
+   269	            return False
+   270	        updated = await self.canonical_writer.update_relation(
+   271	            UUID(relation_uuid),
+   272	            canonical.tenant_id,
+   273	            {
+   274	                "metadata": {
+   275	                    "status": "invalidated",
+   276	                    "invalidation_reason": reason,
+   277	                    "invalidated_at": datetime.now(UTC).isoformat(),
+   278	                }
+   279	            },
+   280	        )
+   281	        if updated is None:
+   282	            return False
+   283	        await self._mark_candidates_for_relation(
+   284	            canonical.tenant_id, relation_uuid, CandidateFactStatus.INVALIDATED
+   285	        )
+   286	        return True
+   287	
+   288	    async def delete_canonical_fact(self, relation_id: str, *, reason: str) -> bool:
+   289	        relation_uuid = _uuid_text(relation_id, field_name="relation_id")
+   290	        canonical = await self.get_canonical_fact(relation_id)
+   291	        if canonical is None:
+   292	            return False
+   293	        deleted = await self.canonical_writer.delete_relation(
+   294	            UUID(relation_uuid), canonical.tenant_id
+   295	        )
+   296	        if not deleted:
+   297	            return False
+   298	        await self._mark_candidates_for_relation(
+   299	            canonical.tenant_id,
+   300	            relation_uuid,
+   301	            CandidateFactStatus.DELETED,
+   302	            deleted=True,
+   303	            reason=reason,
+   304	        )
+   305	        return True
+   306	
+   307	    def _tenant_pool(self, tenant_id: str) -> TenantScopedPool:
+   308	        return self.pool.for_tenant(tenant_id)
+   309	
+   310	    async def _put_candidate(
+   311	        self, conn: Any, candidate: CandidateFactRecord, *, merge_existing: bool
+   312	    ) -> None:
+   313	        fact_uuid = _uuid_text(candidate.fact_id, field_name="candidate.fact_id")
+   314	        document_uuid = _optional_storage_uuid_text(candidate.document_id)
+   315	        chunk_uuid = _optional_storage_uuid_text(candidate.chunk_id)
+   316	        occurrence_uuid = _optional_uuid_text(
+   317	            candidate.occurrence_id, field_name="candidate.occurrence_id"
+   318	        )
+   319	        promoted_relation_uuid = _optional_uuid_text(
+   320	            candidate.promoted_relation_id, field_name="candidate.promoted_relation_id"
+   321	        )
+   322	        evidence_ids = [evidence.evidence_id for evidence in candidate.evidence_links]
+   323	        metadata = _candidate_metadata(candidate)
+   324	        await _lock_candidate_write(conn, tenant_id=candidate.tenant_id, fact_uuid=fact_uuid)
+   325	        row = await conn.fetchrow(
+   326	            """
+   327	            SELECT confidence, metadata, evidence_ids, occurrence_id
+   328	            FROM rag_candidate_facts
+   329	            WHERE tenant_id = $1 AND fact_id = $2::uuid
+   330	            """,
+   331	            candidate.tenant_id,
+   332	            fact_uuid,
+   333	        )
+   334	        if row is not None and occurrence_uuid is None and row["occurrence_id"]:
+   335	            occurrence_uuid = str(row["occurrence_id"])
+   336	        if merge_existing and row is not None:
+   337	            existing_metadata = _json_dict(row["metadata"])
+   338	            existing_evidence_ids = list(row["evidence_ids"] or [])
+   339	            existing_links = list(existing_metadata.get("evidence_links", []) or [])
+   340	            metadata = existing_metadata | metadata
+   341	            if occurrence_uuid is not None:
+   342	                metadata["occurrence_id"] = occurrence_uuid
+   343	            metadata["evidence_links"] = _merge_evidence_dicts(
+   344	                existing_links, metadata.get("evidence_links", [])
+   345	            )
+   346	            evidence_ids = _merge_strings(existing_evidence_ids, evidence_ids)
+   347	            candidate.confidence = max(float(row["confidence"] or 0.0), candidate.confidence)
+   348	        if occurrence_uuid is not None:
+   349	            metadata["occurrence_id"] = occurrence_uuid
+   350	        await _validate_occurrence_reference(
+   351	            conn,
+   352	            tenant_id=candidate.tenant_id,
+   353	            occurrence_id=occurrence_uuid,
+   354	            document_id=document_uuid,
+   355	            chunk_id=chunk_uuid,
+   356	            field_name="candidate.occurrence_id",
+   357	        )
+   358	        await _lock_evidence_writes(conn, candidate.evidence_links)
+   359	        effective_evidence_links = [
+   360	            await _upsert_evidence(conn, evidence) for evidence in candidate.evidence_links
+   361	        ]
+   362	        metadata["evidence_links"] = _merge_evidence_dicts(
+   363	            existing_links if merge_existing and row is not None else [],
+   364	            [evidence.to_dict() for evidence in effective_evidence_links],
+   365	        )
+   366	        await conn.execute(
+   367	            """
+   368	            INSERT INTO rag_candidate_facts (
+   369	                fact_id, tenant_id, document_id, chunk_id, occurrence_id, subject, predicate,
+   370	                object_value, confidence, extractor_id, model_id, provider, canonical_subject,
+   371	                canonical_predicate, canonical_object, status, promoted_relation_id,
+   372	                review_required, metadata, created_at, updated_at, owner_id, fact_text,
+   373	                evidence_ids
+   374	            ) VALUES (
+   375	                $1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6, $7, $8, $9, $10,
+   376	                $11, $12, $13, $14, $15, $16, $17::uuid, $18, $19::jsonb, $20,
+   377	                timezone('utc', now()), $21, $22, $23::text[]
+   378	            )
+   379	            ON CONFLICT (tenant_id, fact_id) DO UPDATE SET
+   380	                document_id = EXCLUDED.document_id,
+   381	                chunk_id = EXCLUDED.chunk_id,
+   382	                occurrence_id = COALESCE(EXCLUDED.occurrence_id, rag_candidate_facts.occurrence_id),
+   383	                subject = EXCLUDED.subject,
+   384	                predicate = EXCLUDED.predicate,
+   385	                object_value = EXCLUDED.object_value,
+   386	                confidence = GREATEST(rag_candidate_facts.confidence, EXCLUDED.confidence),
+   387	                extractor_id = EXCLUDED.extractor_id,
+   388	                model_id = EXCLUDED.model_id,
+   389	                provider = EXCLUDED.provider,
+   390	                canonical_subject = EXCLUDED.canonical_subject,
+   391	                canonical_predicate = EXCLUDED.canonical_predicate,
+   392	                canonical_object = EXCLUDED.canonical_object,
+   393	                status = EXCLUDED.status,
+   394	                promoted_relation_id = EXCLUDED.promoted_relation_id,
+   395	                review_required = EXCLUDED.review_required,
+   396	                metadata = COALESCE(rag_candidate_facts.metadata, '{}'::jsonb) || EXCLUDED.metadata,
+   397	                updated_at = timezone('utc', now()),
+   398	                owner_id = EXCLUDED.owner_id,
+   399	                fact_text = EXCLUDED.fact_text,
+   400	                evidence_ids = EXCLUDED.evidence_ids,
+   401	                deleted_at = CASE WHEN EXCLUDED.status = 'deleted' THEN COALESCE(rag_candidate_facts.deleted_at, timezone('utc', now())) ELSE rag_candidate_facts.deleted_at END
+   402	            """,
+   403	            fact_uuid,
+   404	            candidate.tenant_id,
+   405	            document_uuid,
+   406	            chunk_uuid,
+   407	            occurrence_uuid,
+   408	            candidate.subject,
+   409	            candidate.predicate,
+   410	            candidate.object_value,
+   411	            float(candidate.confidence),
+   412	            candidate.extractor_id,
+   413	            candidate.model_id,
+   414	            candidate.provider,
+   415	            candidate.canonical_subject,
+   416	            candidate.canonical_predicate,
+   417	            candidate.canonical_object,
+   418	            candidate.status.value,
+   419	            promoted_relation_uuid,
+   420	            bool(candidate.review_required),
+   421	            json.dumps(metadata, sort_keys=True),
+   422	            candidate.created_at,
+   423	            str(candidate.metadata.get("owner_id") or ""),
+   424	            _fact_text(candidate),
+   425	            evidence_ids,
+   426	        )
+   427	
+   428	    async def _fetch_candidate_by_id(self, fact_uuid: str) -> Any | None:
+   429	        async with self.pool.acquire() as conn:
+   430	            return await conn.fetchrow(
+   480	        )
+   481	
+   482	    async def _mark_candidates_for_relation(
+   483	        self,
+   484	        tenant_id: str,
+   485	        relation_uuid: str,
+   486	        status: CandidateFactStatus,
+   487	        *,
+   488	        deleted: bool = False,
+   489	        reason: str | None = None,
+   490	    ) -> None:
+   491	        metadata = {"canonical_lifecycle_reason": reason} if reason else {}
+   492	        async with self._tenant_pool(tenant_id).acquire() as conn:
+   493	            await conn.execute(
+   494	                """
+   495	                UPDATE rag_candidate_facts
+   496	                SET status = $3,
+   497	                    review_required = false,
+   498	                    deleted_at = CASE WHEN $4 THEN COALESCE(deleted_at, timezone('utc', now())) ELSE deleted_at END,
+   499	                    metadata = COALESCE(metadata, '{}'::jsonb) || $5::jsonb,
+   500	                    updated_at = timezone('utc', now())
+   501	                WHERE tenant_id = $1 AND promoted_relation_id = $2::uuid
+   502	                """,
+   503	                tenant_id,
+   504	                relation_uuid,
+   505	                status.value,
+   506	                deleted,
+   507	                json.dumps(metadata),
+   508	            )
+   509	
+   510	
+   511	# Backward-compatible alias for callers that imported the private draft facade
+   512	# before tenant.ConnectionBoundPool became public.
+   513	_ConnectionBoundPool = ConnectionBoundPool
+   514	
+   515	
+   516	async def _lock_candidate_write(conn: Any, *, tenant_id: str, fact_uuid: str) -> None:
+   517	    await conn.execute(
+   518	        "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+   519	        f"graph-fact-candidate:{tenant_id}:{fact_uuid}",
+   520	    )
+   521	
+   522	
+   523	async def _lock_evidence_write(conn: Any, *, tenant_id: str, evidence_id: str) -> None:
+   524	    await conn.execute(
+   525	        "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+   526	        f"graph-fact-evidence:{tenant_id}:{evidence_id}",
+   527	    )
+   528	
+   529	
+   530	async def _lock_evidence_writes(conn: Any, evidence_links: Sequence[EvidenceLink]) -> None:
+   531	    lock_keys = sorted({(evidence.tenant_id, evidence.evidence_id) for evidence in evidence_links})
+   532	    for tenant_id, evidence_id in lock_keys:
+   533	        await _lock_evidence_write(conn, tenant_id=tenant_id, evidence_id=evidence_id)
+   534	
+   535	
+   536	def _candidate_metadata(candidate: CandidateFactRecord) -> dict[str, Any]:
+   537	    return dict(candidate.metadata) | {
+   538	        "graph_fact_promotion": True,
+   539	        "extractor_version": candidate.extractor_version,
+   540	        "provider_version": candidate.provider_version,
+   541	        "document_id": candidate.document_id,
+   542	        "chunk_id": candidate.chunk_id,
+   543	        "occurrence_id": candidate.occurrence_id,
+   544	        "evidence_links": [evidence.to_dict() for evidence in candidate.evidence_links],
+   545	        "public_fact_id": candidate.fact_id,
+   546	        "canonical_signature": list(candidate.signature),
+   547	    }
+   548	
+   549	
+   550	def _candidate_from_row(row: Any) -> CandidateFactRecord:
+   551	    metadata = _json_dict(row["metadata"])
+   552	    evidence_links = [_evidence_from_dict(item) for item in metadata.get("evidence_links", [])]
+   553	    return CandidateFactRecord(
+   554	        fact_id=str(row["fact_id"]),
+   555	        tenant_id=str(row["tenant_id"]),
+   556	        document_id=str(row["document_id"] or metadata.get("document_id") or ""),
+   557	        chunk_id=str(row["chunk_id"] or metadata.get("chunk_id") or ""),
+   558	        subject=str(row["subject"]),
+   559	        predicate=str(row["predicate"]),
+   560	        object_value=str(row["object_value"]),
+   561	        confidence=float(row["confidence"] or 0.0),
+   562	        evidence_links=evidence_links,
+   563	        extractor_id=str(row["extractor_id"] or ""),
+   564	        extractor_version=str(metadata.get("extractor_version", "")),
+   565	        model_id=str(row["model_id"] or ""),
+   566	        provider=str(row["provider"] or ""),
+   567	        provider_version=str(metadata.get("provider_version", "")),
+   568	        occurrence_id=_candidate_occurrence_id(row, metadata),
+   569	        status=CandidateFactStatus(str(row["status"])),
+   570	        promoted_relation_id=str(row["promoted_relation_id"])
+   571	        if row["promoted_relation_id"]
+   572	        else None,
+   573	        review_required=bool(row["review_required"]),
+   574	        created_at=row["created_at"],
+   575	        metadata=metadata,
+   576	    )
+   577	
+   578	
+   579	def _candidate_occurrence_id(row: Any, metadata: Mapping[str, Any]) -> str | None:
+   580	    try:
+   581	        row_occurrence_id = row["occurrence_id"]
+   582	    except (KeyError, IndexError):
+   583	        row_occurrence_id = None
+   584	    occurrence_id = row_occurrence_id or metadata.get("occurrence_id")
+   585	    return str(occurrence_id) if occurrence_id else None
+   586	
+   587	
+   588	def _canonical_from_relation_row(row: Any) -> CanonicalGraphFact:
+   589	    metadata = _json_dict(row["metadata"])
+   590	    evidence_links = [_evidence_from_dict(item) for item in metadata.get("evidence_links", [])]
+   591	    return CanonicalGraphFact(
+   592	        relation_id=str(row["id"]),
+   593	        tenant_id=str(row["tenant_id"]),
+   594	        subject=str(metadata.get("canonical_subject") or metadata.get("subject") or ""),
+   595	        predicate=str(metadata.get("canonical_predicate") or row["relation_type"]),
+   596	        object_value=str(metadata.get("canonical_object") or metadata.get("object_value") or ""),
+   597	        confidence=float(row["confidence"] or 0.0),
+   598	        evidence_links=evidence_links,
+   599	        candidate_fact_ids=list(metadata.get("candidate_fact_ids", []) or []),
+   600	        valid_from=row["created_at"],
+   601	        status=str(metadata.get("status") or "canonical"),
+   602	        metadata=metadata,
+   603	    )
+   604	
+   605	
+   606	def _relation_from_canonical_fact(fact: CanonicalGraphFact) -> Relation:
+   607	    signature = fact.signature
+   608	    relation_id = UUID(fact.relation_id)
+   609	    relation_type = _relation_type(fact.predicate)
+   610	    subject_entity_id = _entity_id(fact.tenant_id, canonicalize_fact_term(fact.subject))
+   611	    object_entity_id = _entity_id(fact.tenant_id, canonicalize_fact_term(fact.object_value))
+   612	    metadata = dict(fact.metadata) | {
+   613	        "graph_fact_promotion": "true",
+   614	        "status": fact.status,
+   615	        "subject": fact.subject,
+   616	        "predicate": fact.predicate,
+   617	        "object_value": fact.object_value,
+   618	        "canonical_subject": signature[1],
+   619	        "canonical_predicate": signature[2],
+   620	        "canonical_object": signature[3],
+   621	        "subject_entity_id": str(subject_entity_id),
+   622	        "object_entity_id": str(object_entity_id),
+   623	        "subject_entity_type": EntityType.CONCEPT.value,
+   624	        "object_entity_type": EntityType.CONCEPT.value,
+   625	        "candidate_fact_ids": list(fact.candidate_fact_ids),
+   626	        "evidence_ids": fact.evidence_refs,
+   627	        "evidence_links": [evidence.to_dict() for evidence in fact.evidence_links],
+   628	    }
+   629	    document_id = _first_uuid([evidence.document_id for evidence in fact.evidence_links])
+   630	    chunk_id = _first_uuid([evidence.chunk_id for evidence in fact.evidence_links])
+   631	    return Relation(
+   632	        id=relation_id,
+   633	        tenant_id=fact.tenant_id,
+   634	        document_id=document_id,
+   635	        relation_type=relation_type,
+   636	        subject_entity_id=subject_entity_id,
+   637	        object_entity_id=object_entity_id,
+   638	        confidence=fact.confidence,
+   639	        source_parent_id=chunk_id,
+   640	        metadata=metadata,
+   641	        created_at=fact.valid_from,
+   642	    )
+   643	
+   644	
+   645	async def _upsert_evidence(conn: Any, evidence: EvidenceLink) -> EvidenceLink:
+   646	    evidence_uuid = _stable_public_uuid("evidence", evidence.tenant_id, evidence.evidence_id)
+   647	    owner_uuid = _stable_public_uuid("owner", evidence.tenant_id, evidence.owner_id)
+   648	    document_uuid = _optional_storage_uuid_text(evidence.document_id)
+   649	    chunk_uuid = _optional_storage_uuid_text(evidence.chunk_id)
+   650	    occurrence_uuid = _optional_uuid_text(
+   651	        evidence.occurrence_id, field_name="evidence.occurrence_id"
+   652	    )
+   653	    if occurrence_uuid is None:
+   654	        existing = await conn.fetchrow(
+   655	            """
+   656	            SELECT occurrence_id
+   657	            FROM rag_evidence_links
+   658	            WHERE tenant_id = $1 AND evidence_id = $2
+   659	            """,
+   660	            evidence.tenant_id,
+   661	            evidence.evidence_id,
+   662	        )
+   663	        if existing is not None and existing["occurrence_id"]:
+   664	            occurrence_uuid = str(existing["occurrence_id"])
+   665	    await _validate_occurrence_reference(
+   666	        conn,
+   667	        tenant_id=evidence.tenant_id,
+   668	        occurrence_id=occurrence_uuid,
+   669	        document_id=document_uuid,
+   670	        chunk_id=chunk_uuid,
+   671	        field_name="evidence.occurrence_id",
+   672	    )
+   673	    await conn.execute(
+   674	        """
+   675	        INSERT INTO rag_evidence_links (
+   676	            id, tenant_id, document_id, chunk_id, span_start, span_end, evidence_text,
+   677	            owner_type, owner_id, extractor_id, confidence, checksum, evidence_id,
+   678	            owner_public_id, page_start, page_end, char_start, char_end, weight,
+   679	            model_id, provider, provider_version, citation_label, occurrence_id,
+   680	            metadata, created_at
+   681	        ) VALUES (
+   682	            $1::uuid, $2, $3::uuid, $4::uuid, $5, $6, $7, $8, $9::uuid, $10, $11,
+   683	            $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23,
+   684	            $24::uuid, $25::jsonb, $26
+   685	        )
+   686	        ON CONFLICT (tenant_id, evidence_id) DO UPDATE SET
+   687	            document_id = EXCLUDED.document_id,
+   688	            chunk_id = EXCLUDED.chunk_id,
+   689	            span_start = EXCLUDED.span_start,
+   690	            span_end = EXCLUDED.span_end,
+   850	        raise ValueError(f"{field_name} does not reference an occurrence in tenant {tenant_id}")
+   851	    if str(row["document_id"]) != document_id:
+   852	        raise ValueError(f"{field_name} document_id does not match the referenced occurrence")
+   853	    if str(row["chunk_id"]) != chunk_id:
+   854	        raise ValueError(f"{field_name} chunk_id does not match the referenced occurrence")
+   855	
+   856	
+   857	def _first_uuid(values: Sequence[str]) -> UUID | None:
+   858	    for value in values:
+   859	        if not value:
+   860	            continue
+   861	        try:
+   862	            return UUID(value)
+   863	        except ValueError:
+   864	            continue
+   865	    return None
+   866	
+   867	
+   868	def _relation_type(predicate: str) -> RelationType:
+   869	    canonical = canonicalize_predicate(predicate)
+   870	    return RelationType.__members__.get(canonical, RelationType.RELATED_TO)
+   871	
+   872	
+   873	def _fact_text(candidate: CandidateFactRecord) -> str:
+   874	    return f"{candidate.subject} {candidate.predicate} {candidate.object_value}"
+   875	
+   876	
+   877	def _evidence_checksum(evidence: EvidenceLink) -> str:
+   878	    return str(
+   879	        uuid5(
+   880	            NAMESPACE_URL,
+   881	            ":".join(
+   882	                [
+   883	                    evidence.tenant_id,
+   884	                    evidence.evidence_id,
+   885	                    evidence.document_id,
+   886	                    evidence.chunk_id,
+   887	                    str(evidence.span_offsets.char_start),
+   888	                    str(evidence.span_offsets.char_end),
+   889	                ]
+   890	            ),
+   891	        )
+   892	    )
+   893	
+   894	
+   895	def _merge_strings(left: list[str], right: list[str]) -> list[str]:

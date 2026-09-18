@@ -1,0 +1,26 @@
+Verdict: PARTIAL overall; PASS for Auth/Tenant/frontend stale guards checked here; FAIL for reusing current full backend dashboard log.
+
+Auth network rejection red/green:
+- External repro test: .sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/AuthContext.login-reject-after-pending-refresh.test.tsx sha256=c45148b644c2ce317adad66ed5cf946119cd9d6db5571a87de7e692e1ed75bc4
+- Before-fix log: .sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/auth-context-login-reject-external.log sha256=413e3592573c22f42ea49a62207dc6eb7b8efd9c0408244136209b7c75dececf; observed failure kept error empty and loading true.
+- After-fix log: .sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/auth-context-login-reject-external-afterfix.log sha256=f4654a02020340fd1e095470df22f7d6676957ed4ad7ae0dca611dc59631860f; observed 1 passed.
+- Current source dashboard/frontend/src/context/AuthContext.tsx lines 83-134 catches fetch/json failures, sets error Connection failed, clears loading, rejects, and decrements pending mutation in finally. Lines 137-173 keep logout transport failure from clearing user state and clear loading.
+- Current source tests dashboard/frontend/src/context/AuthContext.test.tsx lines 232-323 cover fetch reject after pending refresh, JSON reject, and specific 401 message preservation.
+
+Tenant selection stale guards:
+- Current source dashboard/frontend/src/context/TenantContext.tsx lines 35-39 invalidates generation/read requests on user or memberships change; lines 56-79 ignore stale session reads and mark readiness only for current generation/request; lines 91-125 serialize PATCHes and mark ready on success/failure for current generation; lines 127-152 invalidate pending reads on user-selected tenant switches and enqueue latest selection.
+- External rerun: .sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/tenant-context-external-rerun.log sha256=612629f540af6182f0918dcd954911220a3b6f485b0b6d37cf9890b69cc1b216; observed 2 passed, including initial pending GET + tenant switch readiness.
+- Current source tests dashboard/frontend/src/context/TenantContext.test.tsx lines 176-217 cover stale old-user lookup; lines 219-282 cover rapid latest selection persistence; lines 285-326 cover switching tenant while initial lookup remains pending.
+
+Frontend stale response guards:
+- Metrics: dashboard/frontend/src/hooks/useApi.ts lines 949-1019 stores current tenant/generation, ignores stale metrics responses/errors, clears visible state when tenant changes or becomes unavailable; tests dashboard/frontend/src/hooks/useMetrics.test.tsx lines 58-127 cover older tenant A response resolving after tenant B and null tenant clearing.
+- History: dashboard/frontend/src/components/HistoryPanel.tsx lines 47-85 guard loadHistory by generation+tenant and reset state on tenant changes; lines 98-147 guard delete/clear operations the same way.
+- Chat: dashboard/frontend/src/components/BidirectionalChat.tsx lines 207-245 guard tenant generation, abort/reset streams/messages on tenant change; lines 310-400 ignore stale SSE responses/errors/final loading for old tenants; lines 449-471 guard dual-platform results.
+
+Root frontend phase-C logs:
+- /mnt/nvme1tb/.thr-completion-resume-20260911/logs/frontend-phase-c-final-lint.log sha256=0d4695f4da2780a75fa8d28ae5fabe88093b7de3774417c514e2ecd90774e01f; eslint completed with no output after command header.
+- /mnt/nvme1tb/.thr-completion-resume-20260911/logs/frontend-phase-c-final-test.log sha256=04a73561dbd393749e7903f3af832ddd5c5e1a3b1b051a581f1db3e3197036ba; Test Files 20 passed (20), Tests 157 passed (157), includes AuthContext 8, TenantContext 7, useMetrics 2, HistoryPanel 2, BidirectionalChat 2.
+- /mnt/nvme1tb/.thr-completion-resume-20260911/logs/frontend-phase-c-final-build.log sha256=8eb005589125fbfe207d0007f499f864443f6c65e940ed38a3644b96537db27e; Vite build completed in 1.51s.
+
+Current backend dashboard group is not reusable:
+- /mnt/nvme1tb/.thr-completion-resume-20260911/logs/backend-phase-c-pre-freeze.log sha256=ee740782f27ebb8afec82f90d745298a04508c0a469526783dff24cb9845dd65; 10 failed, 453 passed, 16 skipped in 67.30s, all failures in dashboard/backend/tests/test_session_state.py expecting fallback/status behavior but receiving 401 in at least the tailed assertion. Final runner must rerun dashboard after NEWFREEZE or copy only a later explicitly green hashed log.

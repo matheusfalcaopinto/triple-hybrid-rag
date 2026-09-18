@@ -1,0 +1,134 @@
+{
+  "checks": [
+    {
+      "name": "complete_json_command_and_no_temp_residue_observed",
+      "pass": true
+    },
+    {
+      "name": "fresh_worker_process_completed",
+      "pass": true
+    },
+    {
+      "name": "child_used_public_run_loop",
+      "pass": true
+    },
+    {
+      "name": "handler_stop_event_set_before_return",
+      "pass": true
+    },
+    {
+      "name": "response_written_before_run_loop_exit",
+      "pass": true
+    },
+    {
+      "name": "single_durable_receipt_read",
+      "pass": true
+    },
+    {
+      "name": "response_payload_matches_request",
+      "pass": true
+    },
+    {
+      "name": "ack_marker_persisted",
+      "pass": true
+    },
+    {
+      "name": "no_receipt_redelivery_after_ack",
+      "pass": true
+    }
+  ],
+  "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/run_ipc_acceptance.py --case valid_input --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/artifacts/library-valid_input.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/binding.draft.json",
+  "context": {
+    "capability_id": "file_based_ipc_for_workers",
+    "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/run_ipc_acceptance.py --case valid_input --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/artifacts/library-valid_input.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/binding.draft.json",
+    "eval_gate_binding": {
+      "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+      "config_fingerprint": "6e5e98d4742aafab4c00ad972bfbfbd9e748f7b70c05802718926c4d69f9f265",
+      "corpus_fingerprint": "104522a2540f0c28793ee84084564d60fe1fb19fffb274ace81aa9435c042ff8",
+      "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+      "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+      "tenant_id": "resume-a-resume-51d768ac8845"
+    },
+    "publication_status": "draft_not_published_pending_root_freeze"
+  },
+  "execution_returncode": 0,
+  "observations": {
+    "ack_path_name": "ack_bae916d438574aaeb2f2efbc7473aec6.json",
+    "after_ack_receipts": [],
+    "child_log": {
+      "events": [
+        {
+          "event": "handler_set_stop_event_before_return",
+          "monotonic_ns": 20327840838233,
+          "request_id": "valid-001",
+          "seen_count": 1
+        }
+      ],
+      "expected_count": 1,
+      "max_runtime": 0.0,
+      "remaining_command_files_after_run_loop_return": [],
+      "response_files_after_run_loop_return": [
+        "resp_bae916d438574aaeb2f2efbc7473aec6.json"
+      ],
+      "response_payloads_after_run_loop_return": [
+        {
+          "payload": {
+            "message": "hello",
+            "sequence": [
+              1,
+              2,
+              3
+            ]
+          },
+          "payload_hash": "8d4bfeed4bbb2ae24e9771d72bb66ee062fa7ce1958c59cfb5f528329142abac",
+          "request_id": "valid-001",
+          "status": "ok",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        }
+      ],
+      "run_loop_returned": true,
+      "seen": [
+        {
+          "action": "echo",
+          "payload": {
+            "message": "hello",
+            "sequence": [
+              1,
+              2,
+              3
+            ]
+          },
+          "request_id": "valid-001",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        }
+      ],
+      "stop_event_is_set_after_return": true,
+      "tmp_files_after_run_loop_return": [],
+      "used_public_run_loop": true
+    },
+    "command_file_consumed_by_run_loop": true,
+    "receipt": {
+      "receipt_id": "bae916d438574aaeb2f2efbc7473aec6",
+      "response": {
+        "payload": {
+          "message": "hello",
+          "sequence": [
+            1,
+            2,
+            3
+          ]
+        },
+        "payload_hash": "8d4bfeed4bbb2ae24e9771d72bb66ee062fa7ce1958c59cfb5f528329142abac",
+        "request_id": "valid-001",
+        "status": "ok",
+        "tenant_id": "resume-a-resume-51d768ac8845"
+      }
+    },
+    "receipt_count": 1,
+    "worker_process_returncode": 0,
+    "worker_stderr_tail": ""
+  },
+  "result": "pass",
+  "testcase": "id165::valid_input",
+  "version": "feature-acceptance/v1"
+}

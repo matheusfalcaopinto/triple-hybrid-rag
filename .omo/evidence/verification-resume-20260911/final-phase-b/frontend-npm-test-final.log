@@ -1,0 +1,35 @@
+
+> frontend@0.0.0 test
+> vitest run
+
+
+ RUN  v2.1.9 /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+
+ ✓ src/hooks/apiUtils.test.ts (25 tests) 14ms
+ ✓ src/viteProxy.test.ts (1 test) 2ms
+ ✓ src/utils/formatScore.test.ts (6 tests) 4ms
+ ✓ src/utils/redact.test.ts (25 tests) 5ms
+ ✓ src/hooks/useApi.test.ts (1 test) 6ms
+ ✓ src/hooks/useMetrics.test.tsx (2 tests) 26ms
+ ✓ src/components/HTMXDashboard.test.tsx (2 tests) 48ms
+ ✓ src/components/CitationPanel.test.tsx (9 tests) 109ms
+ ✓ src/components/HistoryPanel.test.tsx (2 tests) 112ms
+ ✓ src/components/AutonomousLoopPanel.test.tsx (1 test) 114ms
+ ✓ src/components/AdminUsersPage.test.tsx (3 tests) 121ms
+ ✓ src/components/GraphPathSummary.test.tsx (12 tests) 134ms
+ ✓ src/components/EvidenceCard.test.tsx (17 tests) 169ms
+ ✓ src/components/TraceDetailPanel.test.tsx (10 tests) 213ms
+ ✓ src/components/RagStudio.test.tsx (11 tests) 247ms
+ ✓ src/components/BidirectionalChat.test.tsx (2 tests) 216ms
+ ✓ src/components/AgentTenantScopedPanels.test.tsx (8 tests) 283ms
+ ✓ src/context/AuthContext.test.tsx (8 tests) 307ms
+ ✓ src/context/TenantContext.test.tsx (7 tests) 356ms
+ ✓ src/App.test.tsx (5 tests) 974ms
+   ✓ App shell lazy navigation > loads the selected page after sidebar navigation 628ms
+   ✓ App shell lazy navigation > shows a real page reload action when a lazy page fails 333ms
+
+ Test Files  20 passed (20)
+      Tests  157 passed (157)
+   Start at  16:51:28
+   Duration  1.97s (transform 1.99s, setup 0ms, collect 5.76s, tests 3.46s, environment 7.88s, prepare 1.67s)
+

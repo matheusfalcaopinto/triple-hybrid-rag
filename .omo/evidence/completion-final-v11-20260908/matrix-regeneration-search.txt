@@ -1,0 +1,205 @@
+docs/FEATURE_COMPLETION_TRACKING.md:9:- Machine-readable source: `triple_hybrid_rag.capabilities.feature_completion_records()`.
+docs/FEATURE_COMPLETION_TRACKING.md:11:- Review matrix: `docs/FEATURE_IMPLEMENTATION_MATRIX.md` and `triple_hybrid_rag.resources.feature_implementation_matrix.json` expand each included ID into capability, declared interfaces, flags, dependencies, storage impact, inspected source/test references, acceptance state, and pending proof gaps.
+docs/FEATURE_COMPLETION_TRACKING.md:103:The scoped unresolved interface gaps found by source inspection are tracked exhaustively in `docs/FEATURE_IMPLEMENTATION_MATRIX.md` under `Remaining strict interface gaps`. The current matrix has 0 records with a declared-interface proof gap and 166 records with every declared interface strictly verified. This section intentionally does not repeat stale lifecycle-label gap claims from `docs/FEATURE_LEDGER.md`.
+src/triple_hybrid_rag/governance/lint.py:11:    feature_completion_records,
+src/triple_hybrid_rag/governance/lint.py:26:    feature_records = feature_completion_records()
+src/triple_hybrid_rag/governance/lint.py:116:                resource_id="feature_completion_records",
+src/triple_hybrid_rag/evaluation/gate_binding.py:25:    schema_revision: str
+src/triple_hybrid_rag/evaluation/gate_binding.py:26:    code_revision: str
+src/triple_hybrid_rag/evaluation/gate_binding.py:55:        schema_revision=schema_revision(applied_migrations=applied_migrations),
+src/triple_hybrid_rag/evaluation/gate_binding.py:56:        code_revision=code_revision(),
+src/triple_hybrid_rag/evaluation/gate_binding.py:116:def schema_revision(*, applied_migrations: Sequence[str] | None = None) -> str:
+src/triple_hybrid_rag/evaluation/gate_binding.py:132:def code_revision() -> str:
+src/triple_hybrid_rag/evaluation/gate_binding.py:463:    "code_revision",
+src/triple_hybrid_rag/evaluation/gate_binding.py:467:    "schema_revision",
+src/triple_hybrid_rag/evaluation/harness.py:26:    code_revision,
+src/triple_hybrid_rag/evaluation/harness.py:829:        "schema_revision": binding.schema_revision,
+src/triple_hybrid_rag/evaluation/harness.py:830:        "code_revision": binding.code_revision,
+src/triple_hybrid_rag/evaluation/harness.py:929:_code_revision = code_revision
+src/triple_hybrid_rag/evaluation/feature_acceptance.py:23:    "schema_revision",
+src/triple_hybrid_rag/evaluation/feature_acceptance.py:24:    "code_revision",
+tests/test_code_ingestion.py:39:        schema_revision="schema:test",
+tests/test_code_ingestion.py:40:        code_revision="code:test",
+tests/test_code_ingestion.py:55:                "schema_revision": "schema:test",
+tests/test_code_ingestion.py:56:                "code_revision": "code:test",
+tests/test_governance_cli_doctor_lint.py:133:        1 for record in governance_lint.feature_completion_records() if record["missing_interfaces"]
+tests/test_governance_cli_doctor_lint.py:153:    monkeypatch.setattr(governance_lint, "feature_completion_records", bad_records)
+tests/test_canonical_retrieval_live.py:48:        schema_revision="schema:v012",
+tests/test_canonical_retrieval_live.py:49:        code_revision="code:live",
+tests/test_canonical_retrieval_live.py:62:        "schema_revision": "schema:v012",
+tests/test_canonical_retrieval_live.py:63:        "code_revision": "code:live",
+tests/test_code_ingestion_contract.py:49:        schema_revision="schema:test",
+tests/test_code_ingestion_contract.py:50:        code_revision="code:test",
+tests/test_code_ingestion_contract.py:65:                "schema_revision": "schema:test",
+tests/test_code_ingestion_contract.py:66:                "code_revision": "code:test",
+tests/test_code_retrieval_provenance.py:94:                "schema_revision": binding.schema_revision,
+tests/test_code_retrieval_provenance.py:95:                "code_revision": binding.code_revision,
+tests/test_rollback.py:22:        schema_revision="schema:test",
+tests/test_rollback.py:23:        code_revision="code:test",
+tests/test_rollback.py:38:                "schema_revision": "schema:test",
+tests/test_rollback.py:39:                "code_revision": "code:test",
+src/triple_hybrid_rag/capabilities.py:109:        "schema_revision",
+src/triple_hybrid_rag/capabilities.py:110:        "code_revision",
+src/triple_hybrid_rag/capabilities.py:2272:            "src/triple_hybrid_rag/resources/feature_implementation_matrix.json",
+src/triple_hybrid_rag/capabilities.py:4908:                "feature_completion_records",
+src/triple_hybrid_rag/capabilities.py:6226:def feature_completion_records(
+src/triple_hybrid_rag/capabilities.py:6389:    schema_revision: str | None = None,
+src/triple_hybrid_rag/capabilities.py:6390:    code_revision: str | None = None,
+src/triple_hybrid_rag/capabilities.py:6416:        schema_revision=schema_revision,
+src/triple_hybrid_rag/capabilities.py:6417:        code_revision=code_revision,
+src/triple_hybrid_rag/capabilities.py:6645:    schema_revision: str | None,
+src/triple_hybrid_rag/capabilities.py:6646:    code_revision: str | None,
+src/triple_hybrid_rag/capabilities.py:6699:        schema_revision=schema_revision,
+src/triple_hybrid_rag/capabilities.py:6700:        code_revision=code_revision,
+src/triple_hybrid_rag/capabilities.py:6719:    schema_revision: str | None,
+src/triple_hybrid_rag/capabilities.py:6720:    code_revision: str | None,
+src/triple_hybrid_rag/capabilities.py:6732:            "schema_revision": str(binding_values.get("schema_revision") or "") or None,
+src/triple_hybrid_rag/capabilities.py:6733:            "code_revision": str(binding_values.get("code_revision") or "") or None,
+src/triple_hybrid_rag/capabilities.py:6740:        "schema_revision": schema_revision,
+src/triple_hybrid_rag/capabilities.py:6741:        "code_revision": code_revision,
+src/triple_hybrid_rag/capabilities.py:6831:    "feature_completion_records",
+tests/test_cli_evaluation.py:103:                "schema_revision": binding.schema_revision,
+tests/test_cli_evaluation.py:104:                "code_revision": binding.code_revision,
+docs/FEATURE_IMPLEMENTATION_MATRIX.md:3:Generated from `triple_hybrid_rag.capabilities.feature_completion_records()` after source inspection. This document is a review map, not a completion certificate.
+docs/FEATURE_IMPLEMENTATION_MATRIX.md:7:Full JSON record: `src/triple_hybrid_rag/resources/feature_implementation_matrix.json`.
+tests/test_feature_flags.py:25:        schema_revision="schema:test",
+tests/test_feature_flags.py:26:        code_revision="code:test",
+tests/test_feature_flags.py:41:                "schema_revision": "schema:test",
+tests/test_feature_flags.py:42:                "code_revision": "code:test",
+docs/IMPLEMENTATION_VALIDATION_2026-09-08.md:9:A evidência atual prova que várias superfícies públicas, grupos amplos de testes, operações browser, persistência isolada e integrações específicas funcionaram nos snapshots citados. Ela não prova aceite feature-by-feature dos 166 IDs. A matriz gerada em `src/triple_hybrid_rag/resources/feature_implementation_matrix.json` ainda registra `validation_state: pending` para todos os 166 registros e `acceptance_not_supplied` como blocker comum.
+docs/IMPLEMENTATION_VALIDATION_2026-09-08.md:21:- Observação: esse hash é evidência local de snapshot. Para gates e aceite final, usar os bindings nativos de produção `code_revision()` e `schema_revision()`.
+docs/IMPLEMENTATION_VALIDATION_2026-09-08.md:165:A matriz gerada em `src/triple_hybrid_rag/resources/feature_implementation_matrix.json` registra:
+docs/IMPLEMENTATION_VALIDATION_2026-09-08.md:254:- `feature_completion_records()` retornou `166`.
+docs/IMPLEMENTATION_VALIDATION_2026-09-08.md:256:- `schema_revision` do wheel: `abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34`.
+docs/IMPLEMENTATION_VALIDATION_2026-09-08.md:257:- `code_revision` do wheel: `5133023f5f12fe5d4c076221358f29c2218283f6bdf6110531c1df378ae820ed`.
+docs/IMPLEMENTATION_VALIDATION_2026-09-08.md:263:- Wheel fora do checkout foi executado para `code_revision=5133023f5f12fe5d4c076221358f29c2218283f6bdf6110531c1df378ae820ed` e `schema_revision=abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34`. Qualquer correção posterior nesse fingerprint exige rerun.
+tests/test_evaluation_harness.py:29:    code_revision,
+tests/test_evaluation_harness.py:30:    schema_revision,
+tests/test_evaluation_harness.py:64:        schema_revision="schema:test",
+tests/test_evaluation_harness.py:65:        code_revision="code:test",
+tests/test_evaluation_harness.py:86:                "schema_revision": binding.schema_revision,
+tests/test_evaluation_harness.py:87:                "code_revision": binding.code_revision,
+tests/test_evaluation_harness.py:614:    assert record.metadata["schema_revision"]
+tests/test_evaluation_harness.py:615:    assert record.metadata["code_revision"]
+tests/test_evaluation_harness.py:815:            "schema_revision": "schema:test",
+tests/test_evaluation_harness.py:816:            "code_revision": "code:test",
+tests/test_evaluation_harness.py:864:        metadata["code_revision"] = sentinel
+tests/test_evaluation_harness.py:875:                schema_revision="schema:test",
+tests/test_evaluation_harness.py:876:                code_revision=sentinel,
+tests/test_evaluation_harness.py:894:            schema_revision="schema:test",
+tests/test_evaluation_harness.py:895:            code_revision="code:test",
+tests/test_evaluation_harness.py:903:def test_code_revision_hashes_runtime_content_and_does_not_accept_override_label(
+tests/test_evaluation_harness.py:908:    revision = code_revision()
+tests/test_evaluation_harness.py:914:def test_code_revision_changes_for_untracked_runtime_file() -> None:
+tests/test_evaluation_harness.py:915:    probe = Path("src/triple_hybrid_rag/_code_revision_probe_untracked.py")
+tests/test_evaluation_harness.py:916:    before = code_revision()
+tests/test_evaluation_harness.py:919:        after_create = code_revision()
+tests/test_evaluation_harness.py:921:        after_change = code_revision()
+tests/test_evaluation_harness.py:929:def test_schema_revision_includes_applied_migration_identity() -> None:
+tests/test_evaluation_harness.py:930:    baseline = schema_revision(applied_migrations=("V001:aaa",))
+tests/test_evaluation_harness.py:931:    changed = schema_revision(applied_migrations=("V001:bbb",))
+tests/test_evaluation_harness.py:936:def test_schema_revision_uses_packaged_database_resources(
+tests/test_evaluation_harness.py:942:    baseline = schema_revision()
+tests/test_evaluation_harness.py:944:    changed = schema_revision()
+tests/test_evaluation_harness.py:951:def test_schema_revision_fails_closed_when_packaged_migrations_are_missing(
+tests/test_evaluation_harness.py:960:        schema_revision()
+tests/test_evaluation_harness.py:963:def test_code_revision_keeps_database_resource_paths_canonical(tmp_path: Path) -> None:
+tests/test_evaluation_harness.py:975:def test_code_revision_changes_for_packaged_dashboard_backend_resource(
+tests/test_evaluation_harness.py:995:    baseline = code_revision()
+tests/test_evaluation_harness.py:999:    changed = code_revision()
+tests/test_evaluation_harness.py:1004:def test_code_revision_changes_for_new_packaged_dashboard_backend_resource(
+tests/test_evaluation_harness.py:1020:    baseline = code_revision()
+tests/test_evaluation_harness.py:1024:    changed = code_revision()
+tests/test_evaluation_harness.py:1033:def test_code_revision_fails_closed_when_required_dashboard_backend_file_is_missing(
+tests/test_evaluation_harness.py:1051:        code_revision()
+tests/test_vault_governance_api.py:264:    assert stored["report"]["identities"]["schema_revision"]
+tests/test_vault_governance_api.py:265:    assert stored["report"]["identities"]["code_revision"]
+tests/test_installed_wheel_live.py:49:from triple_hybrid_rag.capabilities import feature_completion_records
+tests/test_installed_wheel_live.py:52:from triple_hybrid_rag.evaluation.gate_binding import code_revision, schema_revision
+tests/test_installed_wheel_live.py:65:schema_fp = schema_revision()
+tests/test_installed_wheel_live.py:66:code_fp = code_revision()
+tests/test_installed_wheel_live.py:76:                  'feature_count': len(feature_completion_records()), 'ui_http_status': ui.status_code,
+tests/test_installed_wheel_live.py:77:                  'schema_revision': schema_fp, 'code_revision': code_fp}))
+tests/test_installed_wheel_live.py:104:    assert len(proof["schema_revision"]) == 64
+tests/test_installed_wheel_live.py:105:    assert len(proof["code_revision"]) == 64
+tests/test_memory_compression.py:26:        schema_revision="schema:test",
+tests/test_memory_compression.py:27:        code_revision="code:test",
+tests/test_memory_compression.py:42:                "schema_revision": "schema:test",
+tests/test_memory_compression.py:43:                "code_revision": "code:test",
+tests/test_bm25_backend.py:43:        schema_revision="schema:test",
+tests/test_bm25_backend.py:44:        code_revision="code:test",
+tests/test_bm25_backend.py:59:                "schema_revision": "schema:test",
+tests/test_bm25_backend.py:60:                "code_revision": "code:test",
+tests/test_feature_acceptance.py:27:    schema_revision="schema-v1",
+tests/test_feature_acceptance.py:28:    code_revision="code-v1",
+tests/test_feature_acceptance.py:232:            schema_revision="schema-v1",
+tests/test_feature_acceptance.py:233:            code_revision="code-v1",
+tests/test_feature_acceptance.py:741:                schema_revision="schema-live",
+tests/test_feature_acceptance.py:742:                code_revision="code-live",
+tests/test_feature_acceptance.py:766:            schema_revision="schema-live",
+tests/test_feature_acceptance.py:767:            code_revision="code-live",
+tests/test_feature_acceptance.py:774:            schema_revision="schema-live",
+tests/test_feature_acceptance.py:775:            code_revision="code-live",
+tests/test_feature_acceptance.py:1017:        "schema_revision": 123,
+tests/test_feature_acceptance.py:1018:        "code_revision": "code-v1",
+tests/test_feature_acceptance.py:1033:    assert "invalid_eval_gate_binding:schema_revision" in result.blockers
+tests/test_capability_registry.py:18:    feature_completion_records,
+tests/test_capability_registry.py:52:        schema_revision="schema:test",
+tests/test_capability_registry.py:53:        code_revision="code:test",
+tests/test_capability_registry.py:68:                "schema_revision": "schema:test",
+tests/test_capability_registry.py:69:                "code_revision": "code:test",
+tests/test_capability_registry.py:161:def test_feature_completion_records_cover_non_excluded_plan_scope() -> None:
+tests/test_capability_registry.py:162:    records = feature_completion_records()
+tests/test_capability_registry.py:833:def test_feature_completion_records_integrate_acceptance_evidence(tmp_path: Path) -> None:
+tests/test_capability_registry.py:835:        record for record in feature_completion_records() if record["feature_id"] == 135
+tests/test_capability_registry.py:853:        for record in feature_completion_records(
+tests/test_capability_registry.py:872:        schema_revision=binding.schema_revision,
+tests/test_capability_registry.py:873:        code_revision=binding.code_revision,
+tests/test_capability_registry.py:889:        for record in feature_completion_records(
+tests/test_capability_registry.py:902:def test_feature_completion_records_keep_acceptance_pending_without_explicit_inputs() -> None:
+tests/test_capability_registry.py:903:    record = next(record for record in feature_completion_records() if record["feature_id"] == 161)
+tests/test_capability_registry.py:915:    records = {record["feature_id"]: record for record in feature_completion_records()}
+tests/test_capability_registry.py:1003:def test_feature_completion_records_require_durable_restart_for_effective_storage(
+tests/test_capability_registry.py:1007:        record for record in feature_completion_records() if record["feature_id"] == 147
+tests/test_capability_registry.py:1019:        for record in feature_completion_records(
+tests/test_capability_registry.py:1034:def test_feature_completion_records_require_dependency_case_for_runtime_dependencies(
+tests/test_capability_registry.py:1038:        record for record in feature_completion_records() if record["feature_id"] == 97
+tests/test_capability_registry.py:1045:        for record in feature_completion_records(
+tests/test_capability_registry.py:1061:def test_feature_completion_records_require_dependency_case_for_orchestration_loop_runtime_deps(
+tests/test_capability_registry.py:1065:        record for record in feature_completion_records() if record["feature_id"] == 73
+tests/test_capability_registry.py:1077:        for record in feature_completion_records(
+tests/test_capability_registry.py:1093:def test_feature_completion_records_require_durable_restart_for_agent_state_tables(
+tests/test_capability_registry.py:1096:    records = {record["feature_id"]: record for record in feature_completion_records()}
+tests/test_capability_registry.py:1109:            for record in feature_completion_records(
+tests/test_capability_registry.py:1126:    records = {record["feature_id"]: record for record in feature_completion_records()}
+tests/test_unified_retrieval_service.py:93:        schema_revision="schema:test",
+tests/test_unified_retrieval_service.py:94:        code_revision="code:test",
+tests/test_unified_retrieval_service.py:106:                "schema_revision": binding.schema_revision,
+tests/test_unified_retrieval_service.py:107:                "code_revision": binding.code_revision,
+tests/test_splade.py:523:        schema_revision="schema:test",
+tests/test_splade.py:524:        code_revision="code:test",
+tests/test_splade.py:539:                "schema_revision": "schema:test",
+tests/test_splade.py:540:                "code_revision": "code:test",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:45841:            "test_code_revision_changes_for_new_packaged_dashboard_backend_resource",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:45842:            "test_code_revision_changes_for_packaged_dashboard_backend_resource",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:45843:            "test_code_revision_changes_for_untracked_runtime_file",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:45844:            "test_code_revision_fails_closed_when_required_dashboard_backend_file_is_missing",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:45845:            "test_code_revision_hashes_runtime_content_and_does_not_accept_override_label",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:45846:            "test_code_revision_keeps_database_resource_paths_canonical",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:46099:            "test_code_revision_changes_for_new_packaged_dashboard_backend_resource",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:46100:            "test_code_revision_changes_for_packaged_dashboard_backend_resource",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:46101:            "test_code_revision_changes_for_untracked_runtime_file",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:46102:            "test_code_revision_fails_closed_when_required_dashboard_backend_file_is_missing",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:46103:            "test_code_revision_hashes_runtime_content_and_does_not_accept_override_label",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:46104:            "test_code_revision_keeps_database_resource_paths_canonical",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:52728:        "src/triple_hybrid_rag/resources/feature_implementation_matrix.json",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:52807:              "feature_completion_records",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:52821:          "src/triple_hybrid_rag/resources/feature_implementation_matrix.json",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:52929:          "path": "src/triple_hybrid_rag/resources/feature_implementation_matrix.json",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:52951:            "test_feature_completion_records_cover_non_excluded_plan_scope",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:52952:            "test_feature_completion_records_integrate_acceptance_evidence",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:52953:            "test_feature_completion_records_keep_acceptance_pending_without_explicit_inputs",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:52954:            "test_feature_completion_records_require_dependency_case_for_orchestration_loop_runtime_deps",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:52955:            "test_feature_completion_records_require_dependency_case_for_runtime_dependencies",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:52956:            "test_feature_completion_records_require_durable_restart_for_agent_state_tables",
+src/triple_hybrid_rag/resources/feature_implementation_matrix.json:52957:            "test_feature_completion_records_require_durable_restart_for_effective_storage",

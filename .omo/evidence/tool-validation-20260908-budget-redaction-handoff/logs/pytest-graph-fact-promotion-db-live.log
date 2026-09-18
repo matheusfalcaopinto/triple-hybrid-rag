@@ -1,0 +1,206 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+__ test_postgres_fact_promotion_persists_restart_idempotence_and_tenant_scope __
+
+    @pytest.mark.asyncio
+    async def test_postgres_fact_promotion_persists_restart_idempotence_and_tenant_scope() -> None:
+>       raw_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_graph_fact_promotion_db.py:104: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/asyncpg/pool.py:439: in _async__init__
+    await self._initialize()
+.venv/lib/python3.12/site-packages/asyncpg/pool.py:466: in _initialize
+    await first_ch.connect()
+.venv/lib/python3.12/site-packages/asyncpg/pool.py:153: in connect
+    self._con = await self._pool._get_new_connection()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/asyncpg/pool.py:538: in _get_new_connection
+    con = await self._connect(
+.venv/lib/python3.12/site-packages/asyncpg/connection.py:2443: in connect
+    return await connect_utils._connect(
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:1218: in _connect
+    conn = await _connect_addr(
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:1054: in _connect_addr
+    return await __connect_addr(params, True, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:1099: in __connect_addr
+    tr, pr = await connector
+             ^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:969: in _create_ssl_connection
+    tr, pr = await loop.create_connection(
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py:1107: in create_connection
+    sock = await self._connect_sock(
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py:1010: in _connect_sock
+    await self.sock_connect(sock, address)
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
+    return await fut
+           ^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/selector_events.py:659: in _sock_connect
+    sock.connect(address)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_socket = <socket.socket [closed] fd=-1, family=2, type=1, proto=6>
+address = ('127.0.0.1', 55439)
+
+    def blocked_connect(_socket: socket.socket, address: object) -> None:
+>       raise RuntimeError(f"network call blocked: {address!r}")
+E       RuntimeError: network call blocked: ('127.0.0.1', 55439)
+
+tests/conftest.py:66: RuntimeError
+_ test_postgres_fact_promotion_preserves_occurrence_through_reload_and_canonical _
+
+    @pytest.mark.asyncio
+    async def test_postgres_fact_promotion_preserves_occurrence_through_reload_and_canonical() -> None:
+>       raw_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_graph_fact_promotion_db.py:189: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/asyncpg/pool.py:439: in _async__init__
+    await self._initialize()
+.venv/lib/python3.12/site-packages/asyncpg/pool.py:466: in _initialize
+    await first_ch.connect()
+.venv/lib/python3.12/site-packages/asyncpg/pool.py:153: in connect
+    self._con = await self._pool._get_new_connection()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/asyncpg/pool.py:538: in _get_new_connection
+    con = await self._connect(
+.venv/lib/python3.12/site-packages/asyncpg/connection.py:2443: in connect
+    return await connect_utils._connect(
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:1218: in _connect
+    conn = await _connect_addr(
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:1054: in _connect_addr
+    return await __connect_addr(params, True, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:1099: in __connect_addr
+    tr, pr = await connector
+             ^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:969: in _create_ssl_connection
+    tr, pr = await loop.create_connection(
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py:1107: in create_connection
+    sock = await self._connect_sock(
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py:1010: in _connect_sock
+    await self.sock_connect(sock, address)
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
+    return await fut
+           ^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/selector_events.py:659: in _sock_connect
+    sock.connect(address)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_socket = <socket.socket [closed] fd=-1, family=2, type=1, proto=6>
+address = ('127.0.0.1', 55439)
+
+    def blocked_connect(_socket: socket.socket, address: object) -> None:
+>       raise RuntimeError(f"network call blocked: {address!r}")
+E       RuntimeError: network call blocked: ('127.0.0.1', 55439)
+
+tests/conftest.py:66: RuntimeError
+_ test_postgres_fact_promotion_conflict_keeps_existing_relation_and_audits_candidate _
+
+    @pytest.mark.asyncio
+    async def test_postgres_fact_promotion_conflict_keeps_existing_relation_and_audits_candidate() -> (
+        None
+    ):
+>       raw_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_graph_fact_promotion_db.py:254: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/asyncpg/pool.py:439: in _async__init__
+    await self._initialize()
+.venv/lib/python3.12/site-packages/asyncpg/pool.py:466: in _initialize
+    await first_ch.connect()
+.venv/lib/python3.12/site-packages/asyncpg/pool.py:153: in connect
+    self._con = await self._pool._get_new_connection()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/asyncpg/pool.py:538: in _get_new_connection
+    con = await self._connect(
+.venv/lib/python3.12/site-packages/asyncpg/connection.py:2443: in connect
+    return await connect_utils._connect(
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:1218: in _connect
+    conn = await _connect_addr(
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:1054: in _connect_addr
+    return await __connect_addr(params, True, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:1099: in __connect_addr
+    tr, pr = await connector
+             ^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:969: in _create_ssl_connection
+    tr, pr = await loop.create_connection(
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py:1107: in create_connection
+    sock = await self._connect_sock(
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py:1010: in _connect_sock
+    await self.sock_connect(sock, address)
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
+    return await fut
+           ^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/selector_events.py:659: in _sock_connect
+    sock.connect(address)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_socket = <socket.socket [closed] fd=-1, family=2, type=1, proto=6>
+address = ('127.0.0.1', 55439)
+
+    def blocked_connect(_socket: socket.socket, address: object) -> None:
+>       raise RuntimeError(f"network call blocked: {address!r}")
+E       RuntimeError: network call blocked: ('127.0.0.1', 55439)
+
+tests/conftest.py:66: RuntimeError
+__ test_postgres_fact_promotion_transaction_rolls_back_late_relation_failure ___
+
+    @pytest.mark.asyncio
+    async def test_postgres_fact_promotion_transaction_rolls_back_late_relation_failure() -> None:
+>       raw_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_graph_fact_promotion_db.py:354: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/asyncpg/pool.py:439: in _async__init__
+    await self._initialize()
+.venv/lib/python3.12/site-packages/asyncpg/pool.py:466: in _initialize
+    await first_ch.connect()
+.venv/lib/python3.12/site-packages/asyncpg/pool.py:153: in connect
+    self._con = await self._pool._get_new_connection()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/asyncpg/pool.py:538: in _get_new_connection
+    con = await self._connect(
+.venv/lib/python3.12/site-packages/asyncpg/connection.py:2443: in connect
+    return await connect_utils._connect(
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:1218: in _connect
+    conn = await _connect_addr(
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:1054: in _connect_addr
+    return await __connect_addr(params, True, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:1099: in __connect_addr
+    tr, pr = await connector
+             ^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:969: in _create_ssl_connection
+    tr, pr = await loop.create_connection(
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py:1107: in create_connection
+    sock = await self._connect_sock(
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py:1010: in _connect_sock
+    await self.sock_connect(sock, address)
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
+    return await fut
+           ^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/asyncio/selector_events.py:659: in _sock_connect
+    sock.connect(address)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_socket = <socket.socket [closed] fd=-1, family=2, type=1, proto=6>
+address = ('127.0.0.1', 55439)
+
+    def blocked_connect(_socket: socket.socket, address: object) -> None:
+>       raise RuntimeError(f"network call blocked: {address!r}")
+E       RuntimeError: network call blocked: ('127.0.0.1', 55439)
+
+tests/conftest.py:66: RuntimeError
+=========================== short test summary info ============================
+FAILED tests/test_graph_fact_promotion_db.py::test_postgres_fact_promotion_persists_restart_idempotence_and_tenant_scope
+FAILED tests/test_graph_fact_promotion_db.py::test_postgres_fact_promotion_preserves_occurrence_through_reload_and_canonical
+FAILED tests/test_graph_fact_promotion_db.py::test_postgres_fact_promotion_conflict_keeps_existing_relation_and_audits_candidate
+FAILED tests/test_graph_fact_promotion_db.py::test_postgres_fact_promotion_transaction_rolls_back_late_relation_failure
+4 failed in 0.79s

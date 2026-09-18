@@ -1,0 +1,121 @@
+{
+  "code_revision_current": "ac67b4e80a22772125743d8cc297aa035423ee25e3362a7d1ef4139c8d322e83",
+  "dashboard_frontend_dist_count": 32,
+  "dashboard_frontend_dist_digest": "2aca3a426cbd52d2455fe980ea3680dd76e868b2e0faab7e71e185b64d52d95b",
+  "dashboard_frontend_src_count": 80,
+  "dashboard_frontend_src_digest": "b2a6458ce2214573028b4aece2035512e723babafc26f35d26cdf5a193f4ac9f",
+  "dashboard_root": "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard",
+  "manifest_compared": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/source-apply-01/integration-manifest.json",
+  "manifest_mismatch_count": 1,
+  "manifest_mismatches": {
+    "src/triple_hybrid_rag/cli_graph.py": {
+      "current_sha256": "226a89234d39039be1f20f861fb81fb607ddce654d2fab13c651d6e369899334",
+      "manifest_after_sha256": "0b70331726df47bb78ee86a14dc75da34f21333daf56ec5ab10d81308fa936af"
+    }
+  },
+  "manifest_total_files_with_after_sha": 45,
+  "package_root": "/mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag",
+  "schema_revision_current": "c47297797f9a968f8bee523ed5ea0dd8a9706cebbef3e25bac334d5875c3f647",
+  "section_summary": {
+    "agent_skill": {
+      "count": 1,
+      "digest": "4dd661440165b5e8ee509a18657db35dae05dda247c2e4e318f9a117563d6c90",
+      "prefix_counts": {
+        "skills/triple-hybrid-rag": 1
+      }
+    },
+    "dashboard": {
+      "count": 141,
+      "digest": "64fbc526d8da7a99e529d4c9f300f42661870b3ced8c20cdd70eb25a6e09703e",
+      "prefix_counts": {
+        "dashboard/backend": 20,
+        "dashboard/frontend/dist": 32,
+        "dashboard/frontend/src": 80,
+        "dashboard/htmx": 9
+      }
+    },
+    "database": {
+      "count": 15,
+      "digest": "c47297797f9a968f8bee523ed5ea0dd8a9706cebbef3e25bac334d5875c3f647",
+      "prefix_counts": {
+        "database/migrations": 14,
+        "database/schema.sql": 1
+      }
+    },
+    "runtime": {
+      "count": 261,
+      "digest": "d8dba44acb373da8e60626ce7e5f1d993f2e577768ed5881982d9fedcf197d0d",
+      "prefix_counts": {
+        "triple_hybrid_rag/__init__.py": 1,
+        "triple_hybrid_rag/agent_skill.py": 1,
+        "triple_hybrid_rag/agents": 17,
+        "triple_hybrid_rag/analytics": 12,
+        "triple_hybrid_rag/api": 19,
+        "triple_hybrid_rag/auth": 7,
+        "triple_hybrid_rag/capabilities.py": 1,
+        "triple_hybrid_rag/chat": 2,
+        "triple_hybrid_rag/citations.py": 1,
+        "triple_hybrid_rag/cli.py": 1,
+        "triple_hybrid_rag/cli_dag.py": 1,
+        "triple_hybrid_rag/cli_evaluation.py": 1,
+        "triple_hybrid_rag/cli_feedback.py": 1,
+        "triple_hybrid_rag/cli_graph.py": 1,
+        "triple_hybrid_rag/cli_ingestion.py": 1,
+        "triple_hybrid_rag/cli_operations.py": 1,
+        "triple_hybrid_rag/cli_quality.py": 1,
+        "triple_hybrid_rag/cli_vault.py": 1,
+        "triple_hybrid_rag/cli_workflows.py": 1,
+        "triple_hybrid_rag/code_ast_chunker.py": 1,
+        "triple_hybrid_rag/code_blast_radius.py": 1,
+        "triple_hybrid_rag/code_graph.py": 1,
+        "triple_hybrid_rag/code_ingestion_contract.py": 1,
+        "triple_hybrid_rag/code_source_scanner.py": 1,
+        "triple_hybrid_rag/compat": 2,
+        "triple_hybrid_rag/config.py": 1,
+        "triple_hybrid_rag/config_runtime.py": 1,
+        "triple_hybrid_rag/contracts.py": 1,
+        "triple_hybrid_rag/core": 25,
+        "triple_hybrid_rag/dashboard_server.py": 1,
+        "triple_hybrid_rag/dev.py": 1,
+        "triple_hybrid_rag/evaluation": 9,
+        "triple_hybrid_rag/export": 7,
+        "triple_hybrid_rag/feedback.py": 1,
+        "triple_hybrid_rag/governance": 15,
+        "triple_hybrid_rag/graph": 28,
+        "triple_hybrid_rag/infrastructure": 3,
+        "triple_hybrid_rag/ingestion": 19,
+        "triple_hybrid_rag/integration": 2,
+        "triple_hybrid_rag/mcp_adapter.py": 1,
+        "triple_hybrid_rag/mcp_contract.py": 1,
+        "triple_hybrid_rag/mcp_server.py": 1,
+        "triple_hybrid_rag/memory": 6,
+        "triple_hybrid_rag/memory_compression.py": 1,
+        "triple_hybrid_rag/memory_graphiti.py": 1,
+        "triple_hybrid_rag/memory_mem0.py": 1,
+        "triple_hybrid_rag/migrations.py": 1,
+        "triple_hybrid_rag/object_storage.py": 1,
+        "triple_hybrid_rag/observability.py": 1,
+        "triple_hybrid_rag/pipeline": 3,
+        "triple_hybrid_rag/policy.py": 1,
+        "triple_hybrid_rag/prometheus_metrics.py": 1,
+        "triple_hybrid_rag/provenance.py": 1,
+        "triple_hybrid_rag/provider_secrets.py": 1,
+        "triple_hybrid_rag/providers.py": 1,
+        "triple_hybrid_rag/rag.py": 1,
+        "triple_hybrid_rag/resources": 4,
+        "triple_hybrid_rag/retrieval": 23,
+        "triple_hybrid_rag/rollback.py": 1,
+        "triple_hybrid_rag/session_backends.py": 1,
+        "triple_hybrid_rag/temporal_worker.py": 1,
+        "triple_hybrid_rag/tenant.py": 1,
+        "triple_hybrid_rag/testing": 3,
+        "triple_hybrid_rag/tool_validator.py": 1,
+        "triple_hybrid_rag/types.py": 1,
+        "triple_hybrid_rag/web": 6,
+        "triple_hybrid_rag/web_search.py": 1,
+        "triple_hybrid_rag/workflow_controls.py": 1,
+        "triple_hybrid_rag/workflows.py": 1
+      }
+    }
+  }
+}

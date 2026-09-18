@@ -1,0 +1,171 @@
+{
+  "artifacts": {
+    "entrypoint-thr-dashboard-help.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/entrypoint-thr-dashboard-help.log",
+      "sha256": "c08b73d57489b4b3706897ec313fc45e7e9d7d08410bb2f434cac96b5877c695",
+      "size": 838
+    },
+    "entrypoint-thr-help.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/entrypoint-thr-help.log",
+      "sha256": "820e93bdb8f60b976806e2730945afe4a89e0abfeaa67c623f96786a4d53f543",
+      "size": 6079
+    },
+    "entrypoint-thr-mcp-help.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/entrypoint-thr-mcp-help.log",
+      "sha256": "c182d62c798f0b2e2c4de031a395d15345014303bff8a39a66968785b9ce0210",
+      "size": 145
+    },
+    "evidence-manifest.tsv": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/evidence-manifest.tsv",
+      "sha256": "5c9ec4e76af3db972b453c7b8e8fc17c86c8716b76b7f7cf3a95ad1f0e64fdaa",
+      "size": 1822
+    },
+    "evidence-sha256.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/evidence-sha256.log",
+      "sha256": "b313d1e39df398ba5658494c710f97d03d3bbe4dbacef69121ff08a1515a85ed",
+      "size": 7018
+    },
+    "feature-matrix-check.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/feature-matrix-check.log",
+      "sha256": "b545a1d464effd426c21f4409e266a1b852841bac8d73866f3699867ae8690c3",
+      "size": 56
+    },
+    "freeze-assert.json": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/freeze-assert.json",
+      "sha256": "b815c3073f1cd3613422c0afe8534d056b84ceecbf7d54aa1efeec193f1fbe28",
+      "size": 257
+    },
+    "frontend-build.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/frontend-build.log",
+      "sha256": "89c4809f4571db4a98614a0509b408e8a3af5776f7d3aaaadf75f919309a9647",
+      "size": 2663
+    },
+    "frontend-dist.sha256": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/frontend-dist.sha256",
+      "sha256": "3d508c2daf0df36af95eb1ef16e375487119c0e4351d99e2a79e363af46c1884",
+      "size": 3894
+    },
+    "frontend-dist.tsv": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/frontend-dist.tsv",
+      "sha256": "8df484837f491fcaf5f88b5a2bc2c250843d0aaddab5f452509667bfdb3ad009",
+      "size": 2181
+    },
+    "frontend-targeted-lint.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/frontend-targeted-lint.log",
+      "sha256": "0d4695f4da2780a75fa8d28ae5fabe88093b7de3774417c514e2ecd90774e01f",
+      "size": 35
+    },
+    "frontend-targeted-tests.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/frontend-targeted-tests.log",
+      "sha256": "fa397e2b13f53b27e3bbef0b3d8dfad79896a659b065d4287d779c40ccbc3c02",
+      "size": 874
+    },
+    "htmx-template-compat-after.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/htmx-template-compat-after.log",
+      "sha256": "b7819626b9e8c2283fdc2a47754064f012f265920c0c5bf7005751698bbc8186",
+      "size": 99
+    },
+    "htmx-template-compat-before.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/htmx-template-compat-before.log",
+      "sha256": "0d58db43122a737fd4fd4b1ce8b8752a1b76a999b38c1083205fee5a04c50bdf",
+      "size": 19872
+    },
+    "installed-inventory-tool-schema-revision.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/installed-inventory-tool-schema-revision.log",
+      "sha256": "c4ab3a75fa7ebdfff959df197ec7590a8e8b3b3886e43845278ee453da422bb2",
+      "size": 669
+    },
+    "installed-thr-lint-json-assert.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/installed-thr-lint-json-assert.log",
+      "sha256": "732f94bec21200e22e771c3ee58015dee6cc7264ce6400d77ce566e64761a642",
+      "size": 72
+    },
+    "installed-thr-lint-json.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/installed-thr-lint-json.log",
+      "sha256": "8baec8bc20448423c5c2b36cd6234512eef96fd87e9b7f6f28ca178e42107182",
+      "size": 909
+    },
+    "installed-wheel-live.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/installed-wheel-live.log",
+      "sha256": "802ad2015c18bc2ea7ec1ba9fbead2c8e42e7cb99407bedd5e4bf142b0c010d7",
+      "size": 562
+    },
+    "mutation-negative-copy.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/mutation-negative-copy.log",
+      "sha256": "dcb93f5ef3cbf46404c4998931f56ae56638d2b0232a09a71e5f51c816b71cb4",
+      "size": 559
+    },
+    "outside-install.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/outside-install.log",
+      "sha256": "d0da1af48914233b1f759ae44eb1cd2aa41739d65f87a0bad37ad18bf1ac37a4",
+      "size": 1726
+    },
+    "outside-venv-create.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/outside-venv-create.log",
+      "sha256": "a29a57c827651c9a22063c087f40743506d374927dda37d8c28b08df5a7b8b37",
+      "size": 253
+    },
+    "outside-venv-path.txt": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/outside-venv-path.txt",
+      "sha256": "095da0610422583b244baa61967828577114a68494ea30a67ceaf9a4f06b47b0",
+      "size": 82
+    },
+    "reused-c2-broad-evidence.json": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/reused-c2-broad-evidence.json",
+      "sha256": "b272560bede8f338dcf0278dcbc9c88d8b89391cba44dab606281a74db39a812",
+      "size": 1548
+    },
+    "source-feature-summary.json": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/source-feature-summary.json",
+      "sha256": "db1440410b9d5db1f395ceaa92735e84b9af4ebc7e4a496f9a705eaf602f5f09",
+      "size": 264021
+    },
+    "targeted-htmx-backend.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/targeted-htmx-backend.log",
+      "sha256": "13e784483dd7ece956faac4c7a6c487761c6d73601c5fad78e0ac08efbed5d86",
+      "size": 99
+    },
+    "wheel-build.log": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/wheel-build.log",
+      "sha256": "b58f52ba8c17214bd4572a1c765219022536f79eb7eca1610a92d83894a39aac",
+      "size": 187
+    },
+    "wheel-path.txt": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/wheel-path.txt",
+      "sha256": "0baa49873c59bb3cedec4a28d1425bef44ae948293ad821e14b393fc1d4249e1",
+      "size": 187
+    },
+    "wheel.sha256": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/wheel.sha256",
+      "sha256": "17f08aa718db51de72810bacc716bd36bfe6152ed9952ecf8717781432c6eae9",
+      "size": 253
+    },
+    "wheel.stat": {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z/wheel.stat",
+      "sha256": "dd1d5f30d5b7c1b6a73052223efdfbfbfba177c607a632692adf17f62080fd40",
+      "size": 233
+    }
+  },
+  "code_revision": "7b7f56e340075d1448f6b161da8e5566bd13bf177a300c71e42a252cc8e705a7",
+  "credential_fixture": "/mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+  "database_url_redacted": "postgresql://thr_completion_login:<redacted>@127.0.0.1:55439/thr_completion",
+  "finished_at": "2026-09-11T21:04:13.474016+00:00",
+  "freeze": "/mnt/nvme1tb/.thr-completion-resume-20260911/freeze-phase-c4.json",
+  "identity_database_url_redacted": "postgresql://thr_completion_identity:<redacted>@127.0.0.1:55439/thr_completion",
+  "launcher": "/mnt/nvme1tb/.thr-completion-resume-20260911/backend_source_20260911_entry.py",
+  "launcher_sha256": "b411809c027868f1919baf553d93ed1f3bbab9b273ba45327fb4c5a40548a952",
+  "returncode": 0,
+  "run_dir": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/run-20260911T210338Z",
+  "run_latest_file": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/latest-run-dir.txt",
+  "runner": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/run_package_resume_after_freeze.sh",
+  "runner_sha256": "a51cd29a091e285a79ebb80ce1e82b4e68bf7a3dd28850426b649cfcf687b643",
+  "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+  "scope": "C4 package-resume only; C2 broad logs reused as previous-binding evidence",
+  "started_at": "2026-09-11T21:03:38.678687+00:00",
+  "tenant_a": "resume-a-resume-51d768ac8845",
+  "tenant_a_beacon": "a.md",
+  "tenant_b": "resume-b-resume-51d768ac8845",
+  "tenant_b_beacon": "b.md",
+  "top_log": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/package-resume-runner-top-redacted.log",
+  "verdict": "PASS"
+}

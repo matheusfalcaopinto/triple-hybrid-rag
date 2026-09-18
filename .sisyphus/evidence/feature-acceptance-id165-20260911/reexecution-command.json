@@ -1,0 +1,24 @@
+{
+  "artifacts": [
+    "library-abrupt_crash_before_response.json",
+    "library-durable_restart.json",
+    "library-invalid_input.json",
+    "library-tenant_a_b.json",
+    "library-valid_input.json"
+  ],
+  "database_scope": "127.0.0.1:55439/thr_completion",
+  "database_url_env": "THR_ACCEPTANCE_DB_URL",
+  "db_publication_attempted": false,
+  "draft_status": "hold_pending_ipc_delivery_semantics_review",
+  "fixture_json": "/mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+  "freeze_required_before_formal_reexecution": true,
+  "generate_manifest_draft": "UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911/generate_manifest_draft.py --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+  "hold_reason": "hold_publication_pending_root_ipc_delivery_semantics_review",
+  "publication_requires_explicit_root_authorization": true,
+  "publication_status": "not_published",
+  "publish_after_authorization": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync thr eval --acceptance-manifest .sisyphus/evidence/feature-acceptance-id165-20260911/manifest.draft.json --artifact-root .sisyphus/evidence/feature-acceptance-id165-20260911 --tenant resume-a-resume-51d768ac8845 --persist-acceptance --json --output .sisyphus/evidence/feature-acceptance-id165-20260911/publish-result.json",
+  "status": "hold_pending_ipc_delivery_semantics_review",
+  "tenant_a": "resume-a-resume-51d768ac8845",
+  "tenant_b": "resume-b-resume-51d768ac8845",
+  "validate_cli_dry_run_no_db_write": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync thr eval --acceptance-manifest .sisyphus/evidence/feature-acceptance-id165-20260911/manifest.draft.json --artifact-root .sisyphus/evidence/feature-acceptance-id165-20260911 --tenant resume-a-resume-51d768ac8845 --json --output .sisyphus/evidence/feature-acceptance-id165-20260911/import-validation.json"
+}

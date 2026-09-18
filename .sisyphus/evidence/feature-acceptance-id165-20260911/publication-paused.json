@@ -1,0 +1,6 @@
+{
+  "db_publication_attempted": false,
+  "reason": "hold_publication_pending_root_ipc_delivery_semantics_review",
+  "requires_ipc_delivery_semantics_review": true,
+  "status": "publication_held_before_cli_importer"
+}

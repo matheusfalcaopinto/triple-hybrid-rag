@@ -1,0 +1,8 @@
+{
+  "checks": {
+    "queue_rows_after_cleanup": 0,
+    "tenant_rows_after_cleanup": 0
+  },
+  "database": "thr_completion_graph_queue_draft",
+  "tenant_id": "verifier-queue-20260911215225-710638"
+}

@@ -1,0 +1,1 @@
+A configured provider failure must propagate through the canonical ingestion job.

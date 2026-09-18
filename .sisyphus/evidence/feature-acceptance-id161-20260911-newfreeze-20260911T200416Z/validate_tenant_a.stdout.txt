@@ -1,0 +1,36 @@
+{
+  "acceptance": {
+    "accepted": true,
+    "blockers": [],
+    "evidence": {
+      "binding": {
+        "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+        "config_fingerprint": "fdc4ebc62d51be7a1e6de9d2456503ee2a40185dc24829290b1a60e5e758d22a",
+        "corpus_fingerprint": "5458ceca3fb75ec8bc0134578941a1531fb8b6d4e956dd128c98bbf6cf708ff2",
+        "model_fingerprint": "f4f12d99a47a63ed55d318e4434ab97bdd28beebe5924e9aa8e06ab26cd8e0dd",
+        "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+        "tenant_id": "resume-a-resume-51d768ac8845"
+      },
+      "capability_id": "pluggable_strategy_pattern",
+      "gate_id": "feature-acceptance.pluggable_strategy_pattern",
+      "interfaces": [
+        "library"
+      ],
+      "latest_run_id": "acceptance-preview:feature-acceptance.pluggable_strategy_pattern:2026-09-11T20:04:49.321360+00:00",
+      "required_for": [
+        "pluggable_strategy_pattern"
+      ]
+    },
+    "validation_state": "accepted"
+  },
+  "feature": "pluggable_strategy_pattern",
+  "feature_id": 161,
+  "gate_id": "feature-acceptance.pluggable_strategy_pattern",
+  "metrics": {
+    "pass": true
+  },
+  "mode": "acceptance-import",
+  "pass": true,
+  "persisted": false,
+  "tenant": "resume-a-resume-51d768ac8845"
+}

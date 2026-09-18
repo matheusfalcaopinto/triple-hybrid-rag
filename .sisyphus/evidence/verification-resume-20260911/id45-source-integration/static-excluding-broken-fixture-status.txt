@@ -1,0 +1,1 @@
+static_excluding_broken_fixture_rc=1

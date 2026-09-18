@@ -1,0 +1,126 @@
+### /mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/evidence/latest_overlay_path.txt
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/live-overlay-20260911215758
+### /mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/evidence/live_overlay_path.txt
+/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/live-overlay-20260911184640
+### /mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/evidence/live_update_path_summary_final4.json
+{
+  "candidate_source": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/src/triple_hybrid_rag/graph/fact_promotion_db.py",
+  "checks": [
+    {
+      "command": "ruff format --check candidate source and focused tests",
+      "result": "pass"
+    },
+    {
+      "command": "ruff check candidate source and focused tests",
+      "result": "pass"
+    },
+    {
+      "command": "mypy candidate source and focused tests",
+      "result": "pass"
+    },
+    {
+      "command": "pytest test_fact_promotion_db_occurrence_column.py",
+      "result": "4 passed, 3 warnings"
+    },
+    {
+      "command": "run_live_update_path_wrapper.py with isolated private DSNs",
+      "result": "1 passed, 23 warnings"
+    },
+    {
+      "command": "run_cleanup_check.py",
+      "result": "see cleanup evidence"
+    }
+  ],
+  "evidence": {
+    "cleanup": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/evidence/live_cleanup_check_final4.txt",
+    "live_pytest": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/evidence/live_postgres_pytest_overlay_final4.txt"
+  },
+  "generated_at_unix": 1789164833,
+  "isolated_database_default": "thr_completion_graph_queue_upgrade",
+  "limitations": [
+    "No product source or schema was edited in this lane.",
+    "No feature acceptance publication was performed.",
+    "Evidence locking was added only for same tenant/evidence_id preservation; no broader evidence write pattern is claimed.",
+    "upsert_canonical postwrite read-context behavior was not changed in this bounded fix."
+  ],
+  "overlay": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/live-overlay-20260911215758",
+  "patch": "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/fact_promotion_db_occurrence_id.patch",
+  "scope": "external ID46 fact-store candidate only; product source was not edited by this lane",
+  "secret_scan": {
+    "files_with_secret_values": 0,
+    "findings_count": 0
+  },
+  "tests": [
+    "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/tests/test_fact_promotion_db_occurrence_column.py",
+    "/mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/tests/test_fact_promotion_db_occurrence_live.py"
+  ],
+  "verified_behaviors": [
+    "candidate occurrence_id column persists and is preferred over legacy metadata on readback",
+    "explicit invalid occurrence IDs fail before writes",
+    "explicit occurrence requires real UUID document_id and child chunk_id matching same-tenant occurrence",
+    "omitted candidate occurrence preserves existing candidate occurrence and compatibility metadata",
+    "save/update with retained occurrence rejects changed, missing, or textual document/chunk references and rolls back",
+    "candidate writes take a per-tenant/fact advisory transaction lock before existing-row merge",
+    "raw unscoped pool put_candidate/save_candidate with max_size=1 return inside the same tenant-bound connection without nested readback deadlock; public get_candidate still requires tenant context",
+    "transaction(tenant_id) validates bound/current tenant before raw pool acquisition",
+    "same tenant/evidence_id omitted-occurrence update preserves that evidence row own occurrence and serialized metadata after a per-evidence advisory lock",
+    "same tenant/evidence_id omitted-occurrence update with changed document/chunk rejects and preserves prior occurrence",
+    "new omitted-occurrence evidence IDs remain NULL and do not inherit candidate occurrence",
+    "tenant B cannot read tenant A candidate and tenant/document/chunk mismatch cases reject",
+    "legacy metadata-only candidate occurrence fallback still resolves"
+  ]
+}
+### /mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/evidence/live_postgres_pytest_overlay_final4.txt
+.                                                                        [100%]
+=============================== warnings summary ===============================
+../../.thr-completion-resume-20260911/id46-next-wave/fact-store/tests/test_fact_promotion_db_occurrence_live.py:27
+  /mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/tests/test_fact_promotion_db_occurrence_live.py:27: PytestUnknownMarkWarning: Unknown pytest.mark.integration - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    pytestmark = [pytest.mark.integration, pytest.mark.requires_docker]
+
+../../.thr-completion-resume-20260911/id46-next-wave/fact-store/tests/test_fact_promotion_db_occurrence_live.py:27
+  /mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/tests/test_fact_promotion_db_occurrence_live.py:27: PytestUnknownMarkWarning: Unknown pytest.mark.requires_docker - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    pytestmark = [pytest.mark.integration, pytest.mark.requires_docker]
+
+.thr-completion-resume-20260911/id46-next-wave/fact-store/tests/test_fact_promotion_db_occurrence_live.py: 21 warnings
+  /mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/live-overlay-20260911215758/src/triple_hybrid_rag/contracts.py:182: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    return datetime.utcnow()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 23 warnings in 0.73s
+### /mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/SHA256SUMS
+cfc13348a9dbea94052aaf4af6e5f16674a13546147f6f677c056777dde4bdcb  src/triple_hybrid_rag/graph/fact_promotion_db.py
+d7ba4e6be9ec5203968d8e574472e443475ca27c936e0bd80e7c00fc30229915  tests/test_fact_promotion_db_occurrence_column.py
+592afd481ea166ae7980e4ae8a900e7bdb44039012909ddaa4a2100d31f4bb45  tests/test_fact_promotion_db_occurrence_live.py
+1df531c4d4209613537be9b0c7c90242abebcc37019ead48f21e7d50e22b3dc6  fact_promotion_db_occurrence_id.patch
+ec9a52190f12826c632d2aff2676b90c097bd0280ef969d4fb49e9cad4e53829  evidence/live_postgres_pytest_overlay_final4.txt
+c9c47eec5943b91431eb648cfb85190e87be587f4ce7fc2fdee889e49c8ec7fa  evidence/live_cleanup_check_final4.txt
+124b6b712e5b371f1e680219634935b3a0ca4556c80d590dfa5cea2795cd62f0  evidence/live_update_path_summary_final4.json
+### /mnt/nvme1tb/.thr-completion-resume-20260911/id46-next-wave/fact-store/README.md
+# ID46 fact-store occurrence_id draft
+
+This external candidate updates `src/triple_hybrid_rag/graph/fact_promotion_db.py` so graph fact promotion persists `rag_candidate_facts.occurrence_id` as the authoritative storage reference while retaining legacy metadata fallback for older rows.
+
+Scope:
+- `fact_promotion_db_occurrence_id.patch` — repo-relative patch against current product source.
+- `src/triple_hybrid_rag/graph/fact_promotion_db.py` — full candidate source file.
+- `tests/test_fact_promotion_db_occurrence_column.py` — focused non-live regressions.
+- `tests/test_fact_promotion_db_occurrence_live.py` — opt-in live PostgreSQL regression using normal package imports and env-provided DSNs.
+
+Behavior covered:
+- Valid candidate/evidence `occurrence_id` values are UUID storage references and are written to `rag_candidate_facts.occurrence_id` and `rag_evidence_links.occurrence_id`.
+- Reopening a fresh PostgreSQL pool reads back the stored occurrence through the public `AsyncPostgresGraphFactStore` API.
+- Upserting the same candidate with omitted `occurrence_id` preserves the existing candidate occurrence column.
+- Explicit or retained occurrence references must use UUID document/chunk IDs, reference an occurrence in the same tenant, and match the candidate/evidence document and child chunk.
+- Invalid non-UUID occurrence IDs fail before writes; public text evidence IDs and owner IDs remain supported through existing deterministic storage UUID mapping and public text columns.
+- Legacy rows that only have `metadata.occurrence_id` still read back without backfill.
+
+Live PostgreSQL proof:
+- Uses `THR_FACT_STORE_LIVE_DSN` and `THR_FACT_STORE_LIVE_PROVISION_DSN`; no DSNs or passwords are embedded in the test.
+- The local proof derived those variables in-process from the existing synthetic launcher metadata and restricted execution to `thr_completion_graph_queue_upgrade`.
+- Synthetic tenants use the `id46_live_%` prefix; final cleanup evidence shows zero remaining rows in the touched content tables.
+
+Current product comparison:
+- A configured run that loaded product `src` before the candidate overlay reproduced the current gap: `rag_candidate_facts.occurrence_id` remained NULL after `put_candidate` while metadata/readback carried the occurrence. Product source was not modified here.
+
+CLI handoff:
+- CLI occurrence omission remains root-owned. This candidate verifies store-layer behavior and does not claim CLI import acceptance.

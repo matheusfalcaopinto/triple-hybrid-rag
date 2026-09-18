@@ -1,0 +1,240 @@
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:18:    VaultGovernancePolicyResponse,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:19:    VaultGovernanceReportResponse,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:20:    VaultGovernanceStoredReport,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:34:    'rag_mcp_enabled',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:35:    'rag_mcp_transport',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:36:    'rag_mcp_http_enabled',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:37:    'rag_mcp_http_path',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:38:    'rag_mcp_max_top_k',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:39:    'rag_mcp_max_chunk_bytes',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:40:    'rag_mcp_max_multi_get_count',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:41:    'rag_mcp_max_graph_depth',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:42:    'rag_mcp_max_graph_nodes',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:43:    'rag_mcp_max_graph_edges',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:44:    'rag_mcp_timeout_ms',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:45:    'rag_mcp_max_response_bytes',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:60:    'rag_vault_governance_enabled',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:164:export function OperationsGovernancePage() {
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:189:        getVaultGovernancePolicy,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:190:        listVaultGovernanceReports,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:191:        runVaultGovernanceReport,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:192:        reloadVaultGovernanceReport,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:226:    const [mcpStatus, setMcpStatus] = useState<OptionalOperationalStatusResponse | null>(null);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:227:    const [tlsStatus, setTlsStatus] = useState<OptionalOperationalStatusResponse | null>(null);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:228:    const [rateLimitStatus, setRateLimitStatus] = useState<OptionalOperationalStatusResponse | null>(null);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:241:    const [vaultPolicy, setVaultPolicy] = useState<VaultGovernancePolicyResponse | null>(null);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:242:    const [vaultReport, setVaultReport] = useState<VaultGovernanceReportResponse | null>(null);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:243:    const [vaultReports, setVaultReports] = useState<VaultGovernanceStoredReport[]>([]);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:244:    const [selectedVaultReport, setSelectedVaultReport] = useState<VaultGovernanceStoredReport | null>(null);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:245:    const [vaultSource, setVaultSource] = useState<'configured_vault' | 'snapshot_export'>('configured_vault');
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:246:    const [vaultMaterialize, setVaultMaterialize] = useState(false);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:247:    const [vaultRequiredFrontmatter, setVaultRequiredFrontmatter] = useState('tenant_id, source');
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:248:    const [vaultForbiddenTags, setVaultForbiddenTags] = useState('needs-review');
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:288:            mcpStatusData,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:289:            tlsStatusData,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:290:            rateLimitStatusData,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:293:            vaultPolicyData,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:294:            vaultReportsData,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:305:            getOptionalOperationalStatus('/v1/mcp/status'),
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:306:            getOptionalOperationalStatus('/v1/security/tls/status'),
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:307:            getOptionalOperationalStatus('/v1/admin/rate-limit/status'),
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:310:            getVaultGovernancePolicy(),
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:311:            listVaultGovernanceReports(),
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:333:        setMcpStatus(mcpStatusData);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:334:        setTlsStatus(tlsStatusData);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:335:        setRateLimitStatus(rateLimitStatusData);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:338:        if (vaultPolicyData) setVaultPolicy(vaultPolicyData);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:339:        if (vaultReportsData) {
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:340:            setVaultReports(vaultReportsData);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:341:            setSelectedVaultReport((current) => current ?? vaultReportsData[0] ?? null);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:344:    }, [getApiInfo, getConfig, getDockerRuntimeStatus, getDualPlatformPlatforms, getGovernanceCommands, getOptionalOperationalStatus, getProviderConfig, getVaultGovernancePolicy, getWorkers, getWorkflowStatus, listGovernanceReports, listVaultGovernanceReports, listWorkflowJobs, selectedCommand]);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:374:        setRateLimitStatus(null);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:380:        setVaultPolicy(null);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:381:        setVaultReport(null);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:382:        setVaultReports([]);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:383:        setSelectedVaultReport(null);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:468:            metadata: { submitted_from: 'operations_dashboard' },
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:512:        const [nextMcpStatus, nextTlsStatus, nextRateLimitStatus, nextLangfuseStatus, nextDualPlatform] = await Promise.all([
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:513:            getOptionalOperationalStatus('/v1/mcp/status'),
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:514:            getOptionalOperationalStatus('/v1/security/tls/status'),
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:515:            getOptionalOperationalStatus('/v1/admin/rate-limit/status'),
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:521:        setRateLimitStatus(nextRateLimitStatus);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:563:                payload: { source: 'operations_dashboard' },
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:564:                metadata: { submitted_from: 'operations_dashboard' },
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:566:            metadata: { submitted_from: 'operations_dashboard' },
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:573:    const runVaultReport = async () => {
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:574:        const requiredFrontmatter = vaultRequiredFrontmatter.split(',').map((item) => item.trim()).filter(Boolean);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:575:        const forbiddenTags = vaultForbiddenTags.split(',').map((item) => item.trim()).filter(Boolean);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:576:        const result = await runVaultGovernanceReport({
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:577:            source: vaultSource,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:579:            materialize: vaultMaterialize,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:589:        setVaultReport(result);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:591:            const stored: VaultGovernanceStoredReport = {
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:602:            setVaultReports((previous) => [stored, ...previous.filter((item) => item.report_id !== stored.report_id)]);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:603:            setSelectedVaultReport(stored);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:605:        setMessage({ type: 'success', text: `Vault governance report returned ${scalarText(result.report?.status ?? result.status)}` });
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:608:    const reloadVaultReport = async (reportId: string | undefined) => {
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:610:        const result = await reloadVaultGovernanceReport(reportId);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:612:        setSelectedVaultReport(result);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:613:        setVaultReports((previous) => [result, ...previous.filter((item) => item.report_id !== result.report_id)]);
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:614:        setMessage({ type: 'success', text: `Reloaded vault governance report ${result.report_id}` });
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:626:        <div className="animate-fadeIn operations-page">
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:629:                <p>Observed runtime contracts, persisted governance reports, provider routing, MCP configuration, and operational gaps.</p>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:673:                        {reports.length === 0 ? <p className="ops-muted">No persisted governance report returned by this tenant.</p> : reports.slice(0, 8).map((report) => {
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:765:                        <h3 className="card-title">MCP and access controls</h3>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:769:                        rag_mcp_enabled: optionalText(config, 'rag_mcp_enabled'),
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:770:                        rag_mcp_transport: optionalText(config, 'rag_mcp_transport'),
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:771:                        rag_mcp_http_enabled: optionalText(config, 'rag_mcp_http_enabled'),
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:772:                        rag_mcp_http_path: optionalText(config, 'rag_mcp_http_path'),
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:773:                        rag_mcp_timeout_ms: optionalText(config, 'rag_mcp_timeout_ms'),
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:774:                        rag_mcp_max_response_bytes: optionalText(config, 'rag_mcp_max_response_bytes'),
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:775:                    }, ['rag_mcp_enabled', 'rag_mcp_transport', 'rag_mcp_http_enabled', 'rag_mcp_http_path', 'rag_mcp_timeout_ms', 'rag_mcp_max_response_bytes'])}
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:776:                    <h4>MCP status endpoint</h4>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:777:                    {renderDetails(statusPayload(mcpStatus), ['endpoint', 'mounted', 'status', 'request_id', 'enabled', 'transport', 'path', 'read_only', 'error'])}
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:778:                    {!mcpStatus?.mounted && <p className="ops-muted">No /v1/mcp/status endpoint is mounted yet; adapter health remains available through the MCP read-only tool contract.</p>}
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:783:                        <h3 className="card-title">Security, rate limits, and request IDs</h3>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:796:                        rag_vault_governance_enabled: optionalText(config, 'rag_vault_governance_enabled'),
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:797:                    }, ['request_probe_status', 'x_request_id', 'current_ui_protocol', 'api_version', 'rag_enabled', 'rag_budget_enforcer_enabled', 'rag_runtime_provider_timeout_ms', 'rag_runtime_max_latency_ms', 'rag_runtime_audit_trail_enabled', 'rag_vault_governance_enabled'])}
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:799:                    <h4>TLS status endpoint</h4>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:800:                    {renderDetails(statusPayload(tlsStatus), ['endpoint', 'mounted', 'status', 'request_id', 'https_enabled', 'cert_present', 'cert_source', 'error'])}
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:801:                    <h4>Rate-limit status endpoint</h4>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:802:                    {renderDetails(statusPayload(rateLimitStatus), ['endpoint', 'mounted', 'status', 'request_id', 'enabled', 'limit', 'remaining', 'reset_at', 'bucket', 'error'])}
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:803:                    {(!tlsStatus?.mounted || !rateLimitStatus?.mounted) && <p className="ops-muted">TLS certificate status and global rate-limit counters require dedicated dashboard status endpoints before this UI can mark them healthy.</p>}
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:808:                        <h3 className="card-title">Vault governance</h3>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:809:                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => void getVaultGovernancePolicy().then((result) => result && setVaultPolicy(result))} disabled={loading}>Reload policy</button>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:812:                        enabled: vaultPolicy?.enabled ?? 'not loaded',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:813:                        tenant_id: vaultPolicy?.tenant_id,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:814:                        policy_rules: Object.keys(asRecord(vaultPolicy?.policy)).join(', ') || 'not loaded',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:815:                        rag_vault_governance_enabled: optionalText(config, 'rag_vault_governance_enabled'),
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:816:                    }, ['enabled', 'tenant_id', 'policy_rules', 'rag_vault_governance_enabled'])}
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:820:                            <select className="form-select" value={vaultSource} onChange={(event) => setVaultSource(event.target.value as 'configured_vault' | 'snapshot_export')}>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:821:                                <option value="configured_vault">configured_vault</option>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:827:                            <input className="form-input" value={vaultRequiredFrontmatter} onChange={(event) => setVaultRequiredFrontmatter(event.target.value)} placeholder="tenant_id, source" />
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:831:                            <input className="form-input" value={vaultForbiddenTags} onChange={(event) => setVaultForbiddenTags(event.target.value)} placeholder="needs-review" />
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:834:                            <input type="checkbox" checked={vaultMaterialize} onChange={(event) => setVaultMaterialize(event.target.checked)} />
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:839:                        <button type="button" className="btn btn-primary" onClick={() => void runVaultReport()} disabled={loading}>Run vault governance report</button>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:840:                        <button type="button" className="btn btn-secondary" onClick={() => void listVaultGovernanceReports().then((result) => { if (result) { setVaultReports(result); setSelectedVaultReport(result[0] ?? null); } })} disabled={loading}>Reload vault reports</button>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:841:                        <button type="button" className="btn btn-secondary" onClick={() => void reloadVaultReport(selectedVaultReport?.report_id)} disabled={loading || !selectedVaultReport?.report_id}>Reload selected vault report</button>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:843:                    {vaultReport && (
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:845:                            <h4>Vault governance response</h4>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:847:                                enabled: vaultReport.enabled,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:848:                                source: vaultReport.source,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:849:                                status: vaultReport.report?.status ?? vaultReport.status,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:850:                                persisted: vaultReport.persisted ?? false,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:851:                                report_id: vaultReport.report_id,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:852:                                materialized: vaultReport.materialized ? 'yes' : 'no',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:853:                                tenant_id: vaultReport.tenant_id,
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:855:                            <pre>{JSON.stringify(vaultReport.report, null, 2)}</pre>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:858:                    <div className="ops-report-list" aria-label="Vault governance reports">
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:859:                        {vaultReports.length === 0 ? <p className="ops-muted">No persisted vault governance report returned by this tenant.</p> : vaultReports.slice(0, 8).map((report) => (
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:860:                            <button key={report.report_id} type="button" className="ops-report-row" onClick={() => setSelectedVaultReport(report)}>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:866:                    {selectedVaultReport && (
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:868:                            <h4>Selected vault report evidence</h4>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:869:                            {renderDetails(selectedVaultReport, ['report_id', 'tenant_id', 'subject_id', 'outcome', 'source', 'persisted', 'action_version', 'created_at'])}
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:870:                            <pre>{JSON.stringify(selectedVaultReport.report ?? selectedVaultReport, null, 2)}</pre>
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:883:                        allowed_operations: dockerRuntime?.allowed_operations?.join(', ') || 'not loaded',
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:889:                    }, ['api_version', 'managed', 'allowed_operations', 'managed_roles', 'status', 'docker_available', 'worker_count', 'healthy_count'])}
+dashboard/frontend/src/components/OperationsGovernancePage.tsx:1028:                    <p className="ops-muted">Preview the server-side redaction policy used by governance artifacts. The request sends only the JSON payload entered here.</p>
+dashboard/frontend/src/hooks/useApi.ts:2622:  const generateStructuredOutput = useCallback(
+dashboard/frontend/src/hooks/useApi.ts:2641:          err instanceof Error ? err.message : "Failed to generate structured output";
+dashboard/frontend/src/hooks/useApi.ts:2685:    generateStructuredOutput,
+dashboard/frontend/src/hooks/useApi.ts:2895:export interface VaultGovernancePolicyResponse {
+dashboard/frontend/src/hooks/useApi.ts:2901:export interface VaultGovernanceReportPayload {
+dashboard/frontend/src/hooks/useApi.ts:2902:  source: "configured_vault" | "snapshot_export";
+dashboard/frontend/src/hooks/useApi.ts:2918:export interface VaultGovernanceReportResponse {
+dashboard/frontend/src/hooks/useApi.ts:2924:  vault?: Record<string, unknown>;
+dashboard/frontend/src/hooks/useApi.ts:2932:export interface VaultGovernanceStoredReport {
+dashboard/frontend/src/hooks/useApi.ts:2946:export interface VaultGovernanceHistoryResponse {
+dashboard/frontend/src/hooks/useApi.ts:2947:  reports: VaultGovernanceStoredReport[];
+dashboard/frontend/src/hooks/useApi.ts:2953:  allowed_operations: string[];
+dashboard/frontend/src/hooks/useApi.ts:3071:      return await fetchApi<GovernanceCommandResponse>("/v1/governance/commands", {
+dashboard/frontend/src/hooks/useApi.ts:3075:      const message = err instanceof Error ? err.message : "Failed to load governance commands";
+dashboard/frontend/src/hooks/useApi.ts:3088:      const data = await fetchApi<{ reports: GovernanceStoredReport[] }>(`/v1/governance/reports${suffix}`, {
+dashboard/frontend/src/hooks/useApi.ts:3093:      const message = err instanceof Error ? err.message : "Failed to load governance reports";
+dashboard/frontend/src/hooks/useApi.ts:3108:      return await fetchApi<GovernanceReportResponse>("/v1/governance/reports", {
+dashboard/frontend/src/hooks/useApi.ts:3114:      const message = err instanceof Error ? err.message : "Failed to run governance report";
+dashboard/frontend/src/hooks/useApi.ts:3127:        `/v1/governance/reports/${encodeURIComponent(reportId)}`,
+dashboard/frontend/src/hooks/useApi.ts:3132:      const message = err instanceof Error ? err.message : "Failed to reload governance report";
+dashboard/frontend/src/hooks/useApi.ts:3312:  const getVaultGovernancePolicy = useCallback(async (): Promise<VaultGovernancePolicyResponse | null> => {
+dashboard/frontend/src/hooks/useApi.ts:3316:      return await fetchApi<VaultGovernancePolicyResponse>("/v1/vault-governance/policy", {
+dashboard/frontend/src/hooks/useApi.ts:3320:      const message = err instanceof Error ? err.message : "Failed to load vault governance policy";
+dashboard/frontend/src/hooks/useApi.ts:3328:  const listVaultGovernanceReports = useCallback(async (): Promise<VaultGovernanceStoredReport[] | null> => {
+dashboard/frontend/src/hooks/useApi.ts:3332:      const data = await fetchApi<VaultGovernanceHistoryResponse>("/v1/vault-governance/reports?limit=20", {
+dashboard/frontend/src/hooks/useApi.ts:3337:      const message = err instanceof Error ? err.message : "Failed to load vault governance reports";
+dashboard/frontend/src/hooks/useApi.ts:3345:  const runVaultGovernanceReport = useCallback(async (
+dashboard/frontend/src/hooks/useApi.ts:3346:    payload: VaultGovernanceReportPayload,
+dashboard/frontend/src/hooks/useApi.ts:3347:  ): Promise<VaultGovernanceReportResponse | null> => {
+dashboard/frontend/src/hooks/useApi.ts:3351:      return await fetchApi<VaultGovernanceReportResponse>("/v1/vault-governance/reports", {
+dashboard/frontend/src/hooks/useApi.ts:3357:      const message = err instanceof Error ? err.message : "Failed to run vault governance report";
+dashboard/frontend/src/hooks/useApi.ts:3365:  const reloadVaultGovernanceReport = useCallback(async (reportId: string): Promise<VaultGovernanceStoredReport | null> => {
+dashboard/frontend/src/hooks/useApi.ts:3369:      const data = await fetchApi<{ report: VaultGovernanceStoredReport; reloaded: boolean }>(`/v1/vault-governance/reports/${encodeURIComponent(reportId)}`, {
+dashboard/frontend/src/hooks/useApi.ts:3374:      const message = err instanceof Error ? err.message : "Failed to reload vault governance report";
+dashboard/frontend/src/hooks/useApi.ts:3441:    getVaultGovernancePolicy,
+dashboard/frontend/src/hooks/useApi.ts:3442:    listVaultGovernanceReports,
+dashboard/frontend/src/hooks/useApi.ts:3443:    runVaultGovernanceReport,
+dashboard/frontend/src/hooks/useApi.ts:3444:    reloadVaultGovernanceReport,
+dashboard/frontend/src/App.tsx:38:const ObsidianVaultManager = lazy(async () => ({ default: (await import('./components/ObsidianVaultManager')).ObsidianVaultManager }));
+dashboard/frontend/src/App.tsx:41:const OperationsGovernancePage = lazy(async () => ({ default: (await import('./components/OperationsGovernancePage')).OperationsGovernancePage }));
+dashboard/frontend/src/App.tsx:128:      case 'obsidian-vault':
+dashboard/frontend/src/App.tsx:129:        return <ObsidianVaultManager />;
+dashboard/frontend/src/App.tsx:134:      case 'operations':
+dashboard/frontend/src/App.tsx:135:        return <OperationsGovernancePage />;
+dashboard/frontend/e2e/providers.spec.ts:30:    test('generates structured output through the active tenant provider contract', async ({ page }) => {
+dashboard/frontend/e2e/providers.spec.ts:34:        await page.getByRole('button', { name: 'Generate structured output' }).click();
+dashboard/frontend/e2e/providers.spec.ts:46:        await page.getByRole('button', { name: 'Generate structured output' }).click();
+dashboard/frontend/e2e/providers.spec.ts:56:        await page.getByRole('button', { name: 'Generate structured output' }).click();
+dashboard/frontend/e2e/providers.spec.ts:60:        await page.getByRole('button', { name: 'Generate structured output' }).click();
+dashboard/frontend/e2e/providers.spec.ts:66:        await page.getByRole('button', { name: 'Generate structured output' }).click();
+dashboard/frontend/e2e/graph-operations-real.spec.ts:23:    test('runs v1 graph operations from the Graph UI against the live backend', async ({ page }) => {
+dashboard/frontend/e2e/graph-operations-real.spec.ts:33:            writeFileSync(path.join(artifactDir, 'real-graph-operations-events.json'), JSON.stringify(events, null, 2), 'utf8');
+dashboard/frontend/e2e/graph-operations-real.spec.ts:97:        await test.info().attach('real-graph-operations-events', {
+dashboard/frontend/e2e/operations-governance.spec.ts:5:test.describe('Operations and governance dashboard', () => {
+dashboard/frontend/e2e/operations-governance.spec.ts:12:    test('shows observed governance, provider, MCP, request-id, and worker contracts', async ({ page }) => {
+dashboard/frontend/e2e/operations-governance.spec.ts:14:        await expect(page.getByText('Contract governance-api.v1')).toBeVisible();
+dashboard/frontend/e2e/operations-governance.spec.ts:15:        await expect(page.getByText('governance-report:lint:fixture')).toBeVisible();
+dashboard/frontend/e2e/operations-governance.spec.ts:16:        await expect(page.getByText('req-fixture-operations')).toBeVisible();
+dashboard/frontend/e2e/operations-governance.spec.ts:17:        await expect(page.getByText('rag_mcp_enabled').first()).toBeVisible();
+dashboard/frontend/e2e/operations-governance.spec.ts:21:        await expect(page.getByRole('heading', { name: 'MCP status endpoint' })).toBeVisible();
+dashboard/frontend/e2e/operations-governance.spec.ts:22:        await expect(page.getByText('/v1/mcp/status')).toBeVisible();
+dashboard/frontend/e2e/operations-governance.spec.ts:23:        await expect(page.getByRole('heading', { name: 'TLS status endpoint' })).toBeVisible();
+dashboard/frontend/e2e/operations-governance.spec.ts:25:        await expect(page.getByRole('heading', { name: 'Rate-limit status endpoint' })).toBeVisible();
+dashboard/frontend/e2e/operations-governance.spec.ts:29:        await expect(page.getByRole('heading', { name: 'Vault governance' })).toBeVisible();
+dashboard/frontend/e2e/operations-governance.spec.ts:40:    test('runs and reloads a persisted governance report with findings', async ({ page }) => {
+dashboard/frontend/e2e/operations-governance.spec.ts:44:        await expect(page.getByText('governance-report:graph-check:new persisted: fail')).toBeVisible();
+dashboard/frontend/e2e/operations-governance.spec.ts:48:        await expect(page.getByText('Reloaded governance-report:graph-check:new')).toBeVisible();
+dashboard/frontend/e2e/operations-governance.spec.ts:65:        await page.getByRole('button', { name: 'Run vault governance report' }).click();
+dashboard/frontend/e2e/operations-governance.spec.ts:66:        await expect(page.getByText('Vault governance report returned pass')).toBeVisible();
+dashboard/frontend/e2e/operations-governance.spec.ts:68:        await expect(page.getByRole('button', { name: 'vault-governance-report:pass:2 pass' })).toBeVisible();
+dashboard/frontend/e2e/operations-governance.spec.ts:69:        await page.getByRole('button', { name: 'Reload selected vault report' }).click();
+dashboard/frontend/e2e/operations-governance.spec.ts:70:        await expect(page.getByText('Reloaded vault governance report vault-governance-report:pass:2')).toBeVisible();
+dashboard/frontend/e2e/operations-governance.spec.ts:71:        await expect(page.getByText('Selected vault report evidence')).toBeVisible();
+dashboard/frontend/e2e/_fixtures.ts:120:    rag_mcp_enabled: true,
+dashboard/frontend/e2e/_fixtures.ts:121:    rag_mcp_transport: 'http',
+dashboard/frontend/e2e/_fixtures.ts:122:    rag_mcp_http_enabled: true,
+dashboard/frontend/e2e/_fixtures.ts:123:    rag_mcp_http_path: '/mcp',
+dashboard/frontend/e2e/_fixtures.ts:124:    rag_mcp_timeout_ms: 2500,
+dashboard/frontend/e2e/_fixtures.ts:125:    rag_mcp_max_response_bytes: 65536,
+dashboard/frontend/e2e/_fixtures.ts:136:    rag_vault_governance_enabled: true,
+dashboard/frontend/e2e/_fixtures.ts:231:            rag_mcp_enabled: { value: configValues.rag_mcp_enabled, category: 'MCP', type: 'boolean', description: 'Enable MCP adapter', mutable: true },
+dashboard/frontend/e2e/_fixtures.ts:232:            rag_mcp_transport: { value: configValues.rag_mcp_transport, category: 'MCP', type: 'string', description: 'MCP transport', mutable: true },
+dashboard/frontend/e2e/_fixtures.ts:233:            rag_mcp_http_enabled: { value: configValues.rag_mcp_http_enabled, category: 'MCP', type: 'boolean', description: 'Enable MCP HTTP transport', mutable: true },
+dashboard/frontend/e2e/_fixtures.ts:234:            rag_mcp_http_path: { value: configValues.rag_mcp_http_path, category: 'MCP', type: 'string', description: 'MCP HTTP path', mutable: true },
+dashboard/frontend/e2e/_fixtures.ts:235:            rag_mcp_timeout_ms: { value: configValues.rag_mcp_timeout_ms, category: 'MCP', type: 'integer', description: 'MCP timeout', mutable: true },
+dashboard/frontend/e2e/_fixtures.ts:236:            rag_mcp_max_response_bytes: { value: configValues.rag_mcp_max_response_bytes, category: 'MCP', type: 'integer', description: 'MCP max response bytes', mutable: true },
+dashboard/frontend/e2e/_fixtures.ts:246:            rag_vault_governance_enabled: { value: configValues.rag_vault_governance_enabled, category: 'Vault', type: 'boolean', description: 'Enable vault governance', mutable: true },
+dashboard/frontend/e2e/_fixtures.ts:258:        categories: ['Provider Selection', 'Feature Flags', 'Chunking', 'Memory', 'MCP', 'Provider Routing', 'Runtime Budgets', 'Observability', 'Vault'],
+dashboard/frontend/e2e/_fixtures.ts:317:    configValues.rag_mcp_enabled = true;
+dashboard/frontend/e2e/_fixtures.ts:318:    configValues.rag_mcp_transport = 'http';
+dashboard/frontend/e2e/_fixtures.ts:319:    configValues.rag_mcp_http_enabled = true;
+dashboard/frontend/e2e/_fixtures.ts:320:    configValues.rag_mcp_http_path = '/mcp';
+dashboard/frontend/e2e/_fixtures.ts:321:    configValues.rag_mcp_timeout_ms = 2500;
+dashboard/frontend/e2e/_fixtures.ts:322:    configValues.rag_mcp_max_response_bytes = 65536;
+dashboard/frontend/e2e/_fixtures.ts:333:    configValues.rag_vault_governance_enabled = true;
+dashboard/frontend/e2e/_fixtures.ts:461:            headers: { 'x-request-id': 'req-fixture-operations' },
+dashboard/frontend/e2e/_fixtures.ts:708:            compression: { strategy: 'summary', token_count: 12 },
+dashboard/frontend/e2e/_fixtures.ts:858:                    workflow_database: { source: 'database_url', configured: true, separate_database_configured: false, redacted_url: 'postgresql://[redacted]@localhost/thr' },
+dashboard/frontend/e2e/_fixtures.ts:951:    await page.route(/\/v1\/mcp\/status(?:\?.*)?$/, async (route) => {
+dashboard/frontend/e2e/_fixtures.ts:959:                path: '/mcp',
+dashboard/frontend/e2e/_fixtures.ts:966:    await page.route(/\/v1\/security\/tls\/status(?:\?.*)?$/, async (route) => {
+dashboard/frontend/e2e/_fixtures.ts:978:    await page.route(/\/v1\/admin\/rate-limit\/status(?:\?.*)?$/, async (route) => {
+dashboard/frontend/e2e/_fixtures.ts:1068:    await page.route(/\/v1\/vault-governance\/policy(?:\?.*)?$/, async (route) => {

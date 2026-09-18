@@ -1,0 +1,2 @@
+Synthetic local corpus for ID161 pluggable strategy acceptance.
+No user data, providers, storage, or network services are used.

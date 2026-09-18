@@ -1,0 +1,10 @@
+{
+  "evidence_dir": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/feature-acceptance-id161-20260911-newfreeze-20260911T200416Z",
+  "failed_assertions": [],
+  "run_id": "537b87592488ea345f7c0d5a15905cdcb2df910f2ae1a3087ad265c3e642914c",
+  "status": "pass",
+  "tenant_a_gate_status": "passing",
+  "tenant_a_latest_run_id": "537b87592488ea345f7c0d5a15905cdcb2df910f2ae1a3087ad265c3e642914c",
+  "tenant_b_exact_tenant_a_run_visible": null,
+  "tenant_b_gate": null
+}

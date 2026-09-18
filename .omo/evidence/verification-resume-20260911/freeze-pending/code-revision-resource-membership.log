@@ -1,0 +1,6 @@
+package_root /mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag
+runtime_digest_file_count 257
+feature_matrix_in_code_revision_runtime_files True
+feature_matrix_digest_entry {'path': 'triple_hybrid_rag/resources/feature_implementation_matrix.json', 'sha256': '20b600e7a37831168a423c5b97f2a746324a77e9fa38a9459e6c4d8fd71fe359'}
+json_suffix_ignored False
+docs_feature_markdown_under_package_root False

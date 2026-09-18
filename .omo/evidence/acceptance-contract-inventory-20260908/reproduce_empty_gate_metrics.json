@@ -1,0 +1,102 @@
+{
+  "scope": "Synthetic resolver-only reproduction. No provider, DB, or activation side effect.",
+  "note": "Validation booleans are deliberately untrusted synthetic inputs, not real evidence.",
+  "capability_id": "research.memory_compression",
+  "registry_requires_eval_gate": true,
+  "cases": [
+    {
+      "case": "empty_required_metrics",
+      "supplied_required_metrics": [],
+      "supplied_metrics": {
+        "pass": true
+      },
+      "public_resolution": {
+        "capability_id": "research.memory_compression",
+        "enabled": true,
+        "reason": "enabled",
+        "requested_enabled": true,
+        "default_enabled": false,
+        "config_enabled": true,
+        "tenant_override": null,
+        "gate_id": "eval.research.memory_compression.memory_quality",
+        "gate_status": "passing",
+        "policy_decision": null,
+        "policy_reason": null
+      }
+    },
+    {
+      "case": "canonical_names_missing_values",
+      "supplied_required_metrics": [
+        "ndcg",
+        "mrr",
+        "recall"
+      ],
+      "supplied_metrics": {
+        "pass": true
+      },
+      "public_resolution": {
+        "capability_id": "research.memory_compression",
+        "enabled": false,
+        "reason": "eval_gate_required_metrics_invalid",
+        "requested_enabled": true,
+        "default_enabled": false,
+        "config_enabled": true,
+        "tenant_override": null,
+        "gate_id": "eval.research.memory_compression.memory_quality",
+        "gate_status": "passing",
+        "policy_decision": null,
+        "policy_reason": null
+      }
+    },
+    {
+      "case": "metadata_selects_unrelated_metric",
+      "supplied_required_metrics": [
+        "unrelated"
+      ],
+      "supplied_metrics": {
+        "pass": true,
+        "unrelated": 0.1
+      },
+      "public_resolution": {
+        "capability_id": "research.memory_compression",
+        "enabled": true,
+        "reason": "enabled",
+        "requested_enabled": true,
+        "default_enabled": false,
+        "config_enabled": true,
+        "tenant_override": null,
+        "gate_id": "eval.research.memory_compression.memory_quality",
+        "gate_status": "passing",
+        "policy_decision": null,
+        "policy_reason": null
+      }
+    },
+    {
+      "case": "canonical_values_control",
+      "supplied_required_metrics": [
+        "ndcg",
+        "mrr",
+        "recall"
+      ],
+      "supplied_metrics": {
+        "pass": true,
+        "ndcg": 1.0,
+        "mrr": 1.0,
+        "recall": 1.0
+      },
+      "public_resolution": {
+        "capability_id": "research.memory_compression",
+        "enabled": true,
+        "reason": "enabled",
+        "requested_enabled": true,
+        "default_enabled": false,
+        "config_enabled": true,
+        "tenant_override": null,
+        "gate_id": "eval.research.memory_compression.memory_quality",
+        "gate_status": "passing",
+        "policy_decision": null,
+        "policy_reason": null
+      }
+    }
+  ]
+}

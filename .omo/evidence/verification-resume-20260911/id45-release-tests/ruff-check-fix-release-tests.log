@@ -1,0 +1,17 @@
+F811 Redefinition of unused `review_candidate_fact_transition` from line 1157
+    --> draft/release-tests/test_queued_graph_writer.py:1157:15
+     |
+1155 |             self.config = config
+1156 |
+1157 |     async def review_candidate_fact_transition(**kwargs):
+     |               -------------------------------- previous definition of `review_candidate_fact_transition` here
+1158 |         return {"ok": True}
+1159 |
+1160 |     async def review_candidate_fact_transition(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `review_candidate_fact_transition` redefined here
+1161 |         fact_id,
+1162 |         *,
+     |
+help: Remove definition: `review_candidate_fact_transition`
+
+Found 6 errors (5 fixed, 1 remaining).

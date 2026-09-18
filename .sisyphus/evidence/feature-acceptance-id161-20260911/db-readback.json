@@ -1,0 +1,216 @@
+{
+  "capability_id": "pluggable_strategy_pattern",
+  "checks": [
+    {
+      "name": "tenant_a_gate_readback_present",
+      "pass": true
+    },
+    {
+      "name": "tenant_a_run_readback_present",
+      "pass": true
+    },
+    {
+      "name": "tenant_a_gate_status_passing",
+      "pass": true
+    },
+    {
+      "name": "tenant_a_run_status_passing",
+      "pass": true
+    },
+    {
+      "name": "tenant_a_gate_binding_matches_manifest",
+      "pass": true
+    },
+    {
+      "name": "tenant_a_run_binding_matches_manifest",
+      "pass": true
+    },
+    {
+      "name": "tenant_b_invisible_for_capability",
+      "pass": true
+    }
+  ],
+  "status": "pass",
+  "tenant_a": "resume-a-resume-51d768ac8845",
+  "tenant_a_counts": {
+    "gates": 1,
+    "runs": 1
+  },
+  "tenant_a_gate": {
+    "gate_id": "feature-acceptance.pluggable_strategy_pattern",
+    "latest_run_id": "0a11e82a4408b49b44943554f6b9cad6ab9e4bdb0d3cfc89d4e4bb1615b683cd",
+    "metadata": {
+      "acceptance_import": {
+        "gate_kind": "feature_acceptance",
+        "manifest_version": "feature-acceptance-manifest/v1"
+      },
+      "capability_id": "pluggable_strategy_pattern",
+      "completed_at": "2026-09-11T17:42:38.671466+00:00",
+      "eval_gate_binding": {
+        "code_revision": "156c6251b400756eb6398ead79154572aa7b20be9e398cdd1bf7d2b8033a5306",
+        "config_fingerprint": "cabee098cef7bea2d1e002ade6f78787ea5a00f43a80aea818a606c80988ee41",
+        "corpus_fingerprint": "16a470cf3082eb2cf0321c87279cac630e4dc8ef10814b01fc67302852022790",
+        "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+        "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+        "tenant_id": "resume-a-resume-51d768ac8845"
+      },
+      "feature_acceptance": {
+        "capability_id": "pluggable_strategy_pattern",
+        "coverage": {
+          "library": [
+            {
+              "artifact_path": "artifacts/valid_input.json",
+              "artifact_sha256": "c752fc2a7c51634332a64d0a58eb73068971d86108fbf36e1dc5cd927febb04a",
+              "capability_id": "pluggable_strategy_pattern",
+              "case": "valid_input",
+              "command": "UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260911/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant-id resume-a-resume-51d768ac8845 --tenant-b resume-b-resume-51d768ac8845 --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+              "eval_gate_binding": {
+                "code_revision": "156c6251b400756eb6398ead79154572aa7b20be9e398cdd1bf7d2b8033a5306",
+                "config_fingerprint": "cabee098cef7bea2d1e002ade6f78787ea5a00f43a80aea818a606c80988ee41",
+                "corpus_fingerprint": "16a470cf3082eb2cf0321c87279cac630e4dc8ef10814b01fc67302852022790",
+                "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+                "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+                "tenant_id": "resume-a-resume-51d768ac8845"
+              },
+              "result": "pass",
+              "testcase": "id161_pluggable_strategy_acceptance::valid_input"
+            },
+            {
+              "artifact_path": "artifacts/invalid_input.json",
+              "artifact_sha256": "9cd8662df7c5b6aa1105645f83c61d008d00071b29b5a66b0138df6801b8b8aa",
+              "capability_id": "pluggable_strategy_pattern",
+              "case": "invalid_input",
+              "command": "UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260911/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant-id resume-a-resume-51d768ac8845 --tenant-b resume-b-resume-51d768ac8845 --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+              "eval_gate_binding": {
+                "code_revision": "156c6251b400756eb6398ead79154572aa7b20be9e398cdd1bf7d2b8033a5306",
+                "config_fingerprint": "cabee098cef7bea2d1e002ade6f78787ea5a00f43a80aea818a606c80988ee41",
+                "corpus_fingerprint": "16a470cf3082eb2cf0321c87279cac630e4dc8ef10814b01fc67302852022790",
+                "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+                "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+                "tenant_id": "resume-a-resume-51d768ac8845"
+              },
+              "result": "pass",
+              "testcase": "id161_pluggable_strategy_acceptance::invalid_input"
+            },
+            {
+              "artifact_path": "artifacts/tenant_a_b.json",
+              "artifact_sha256": "eb569ce8cec4edc7d7c36a153a4aa10f75e5e626264f05fa835c1243a0720077",
+              "capability_id": "pluggable_strategy_pattern",
+              "case": "tenant_a_b",
+              "command": "UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260911/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant-id resume-a-resume-51d768ac8845 --tenant-b resume-b-resume-51d768ac8845 --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+              "eval_gate_binding": {
+                "code_revision": "156c6251b400756eb6398ead79154572aa7b20be9e398cdd1bf7d2b8033a5306",
+                "config_fingerprint": "cabee098cef7bea2d1e002ade6f78787ea5a00f43a80aea818a606c80988ee41",
+                "corpus_fingerprint": "16a470cf3082eb2cf0321c87279cac630e4dc8ef10814b01fc67302852022790",
+                "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+                "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+                "tenant_id": "resume-a-resume-51d768ac8845"
+              },
+              "result": "pass",
+              "testcase": "id161_pluggable_strategy_acceptance::tenant_a_b"
+            }
+          ]
+        }
+      },
+      "tenant_id": "resume-a-resume-51d768ac8845"
+    },
+    "metrics": {
+      "pass": true
+    },
+    "required_for": [
+      "pluggable_strategy_pattern"
+    ],
+    "status": "passing",
+    "tenant_id": "resume-a-resume-51d768ac8845"
+  },
+  "tenant_a_run": {
+    "evidence_path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/feature-acceptance-id161-20260911/manifest.draft.json",
+    "metadata": {
+      "acceptance_import": {
+        "gate_kind": "feature_acceptance",
+        "manifest_version": "feature-acceptance-manifest/v1"
+      },
+      "capability_id": "pluggable_strategy_pattern",
+      "completed_at": "2026-09-11T17:42:38.671466+00:00",
+      "eval_gate_binding": {
+        "code_revision": "156c6251b400756eb6398ead79154572aa7b20be9e398cdd1bf7d2b8033a5306",
+        "config_fingerprint": "cabee098cef7bea2d1e002ade6f78787ea5a00f43a80aea818a606c80988ee41",
+        "corpus_fingerprint": "16a470cf3082eb2cf0321c87279cac630e4dc8ef10814b01fc67302852022790",
+        "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+        "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+        "tenant_id": "resume-a-resume-51d768ac8845"
+      },
+      "feature_acceptance": {
+        "capability_id": "pluggable_strategy_pattern",
+        "coverage": {
+          "library": [
+            {
+              "artifact_path": "artifacts/valid_input.json",
+              "artifact_sha256": "c752fc2a7c51634332a64d0a58eb73068971d86108fbf36e1dc5cd927febb04a",
+              "capability_id": "pluggable_strategy_pattern",
+              "case": "valid_input",
+              "command": "UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260911/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant-id resume-a-resume-51d768ac8845 --tenant-b resume-b-resume-51d768ac8845 --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+              "eval_gate_binding": {
+                "code_revision": "156c6251b400756eb6398ead79154572aa7b20be9e398cdd1bf7d2b8033a5306",
+                "config_fingerprint": "cabee098cef7bea2d1e002ade6f78787ea5a00f43a80aea818a606c80988ee41",
+                "corpus_fingerprint": "16a470cf3082eb2cf0321c87279cac630e4dc8ef10814b01fc67302852022790",
+                "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+                "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+                "tenant_id": "resume-a-resume-51d768ac8845"
+              },
+              "result": "pass",
+              "testcase": "id161_pluggable_strategy_acceptance::valid_input"
+            },
+            {
+              "artifact_path": "artifacts/invalid_input.json",
+              "artifact_sha256": "9cd8662df7c5b6aa1105645f83c61d008d00071b29b5a66b0138df6801b8b8aa",
+              "capability_id": "pluggable_strategy_pattern",
+              "case": "invalid_input",
+              "command": "UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260911/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant-id resume-a-resume-51d768ac8845 --tenant-b resume-b-resume-51d768ac8845 --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+              "eval_gate_binding": {
+                "code_revision": "156c6251b400756eb6398ead79154572aa7b20be9e398cdd1bf7d2b8033a5306",
+                "config_fingerprint": "cabee098cef7bea2d1e002ade6f78787ea5a00f43a80aea818a606c80988ee41",
+                "corpus_fingerprint": "16a470cf3082eb2cf0321c87279cac630e4dc8ef10814b01fc67302852022790",
+                "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+                "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+                "tenant_id": "resume-a-resume-51d768ac8845"
+              },
+              "result": "pass",
+              "testcase": "id161_pluggable_strategy_acceptance::invalid_input"
+            },
+            {
+              "artifact_path": "artifacts/tenant_a_b.json",
+              "artifact_sha256": "eb569ce8cec4edc7d7c36a153a4aa10f75e5e626264f05fa835c1243a0720077",
+              "capability_id": "pluggable_strategy_pattern",
+              "case": "tenant_a_b",
+              "command": "UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260911/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant-id resume-a-resume-51d768ac8845 --tenant-b resume-b-resume-51d768ac8845 --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+              "eval_gate_binding": {
+                "code_revision": "156c6251b400756eb6398ead79154572aa7b20be9e398cdd1bf7d2b8033a5306",
+                "config_fingerprint": "cabee098cef7bea2d1e002ade6f78787ea5a00f43a80aea818a606c80988ee41",
+                "corpus_fingerprint": "16a470cf3082eb2cf0321c87279cac630e4dc8ef10814b01fc67302852022790",
+                "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+                "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+                "tenant_id": "resume-a-resume-51d768ac8845"
+              },
+              "result": "pass",
+              "testcase": "id161_pluggable_strategy_acceptance::tenant_a_b"
+            }
+          ]
+        }
+      },
+      "tenant_id": "resume-a-resume-51d768ac8845"
+    },
+    "metrics": {
+      "pass": true
+    },
+    "run_id": "0a11e82a4408b49b44943554f6b9cad6ab9e4bdb0d3cfc89d4e4bb1615b683cd",
+    "status": "passing",
+    "suite_name": "id161_pluggable_strategy_acceptance",
+    "tenant_id": "resume-a-resume-51d768ac8845"
+  },
+  "tenant_b": "resume-b-resume-51d768ac8845",
+  "tenant_b_counts": {
+    "gates": 0,
+    "runs": 0
+  }
+}

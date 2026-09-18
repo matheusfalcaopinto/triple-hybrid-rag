@@ -1,0 +1,79 @@
+{
+  "created_at_utc": "2026-09-11T20:31:28.390105+00:00",
+  "failed_test": "tests/test_installed_wheel_live.py::test_installed_dashboard_and_resources",
+  "failure": {
+    "assertion_frame": "tests/test_installed_wheel_live.py:267 assert result.returncode == 0",
+    "exception": "TypeError: unhashable type: dict",
+    "installed_frame": "installed site-packages dashboard/htmx/routes.py:167 templates.TemplateResponse(...)",
+    "pytest_summary": "1 failed, 2 passed in 6.29s"
+  },
+  "freeze": {
+    "code_revision": "cd8630c4fb5bf7a1f273900eadd8d66d1cc2bc83559519312927558504028ea4",
+    "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/freeze-phase-c2.json",
+    "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34"
+  },
+  "logs": {
+    "all_safe_final": {
+      "bytes": 23754,
+      "path": ".sisyphus/evidence/verification-resume-20260911/final-phase-b/all-safe-final.log",
+      "sha256": "9c646129b7f3aca6c55cf6478ec367140a808e26003bee8c939c75254d205709"
+    },
+    "dashboard_final": {
+      "bytes": 4348,
+      "path": ".sisyphus/evidence/verification-resume-20260911/final-phase-b/dashboard-final.log",
+      "sha256": "c29f4d37bfe78a1962572facbb5a4e2176e2b03be7676f184d8c10943e403d5a"
+    },
+    "installed_wheel_live_final": {
+      "bytes": 42525,
+      "path": ".sisyphus/evidence/verification-resume-20260911/final-phase-b/installed-wheel-live-final.log",
+      "sha256": "8ca93cdfe30566f8f3b6c2730b9e9170bf7c94d2464885ab75fcd3dce10c4542"
+    },
+    "mypy_final": {
+      "bytes": 1949,
+      "path": ".sisyphus/evidence/verification-resume-20260911/final-phase-b/mypy-final.log",
+      "sha256": "b42bba173fb623799cb772551f792b8bb48ed7d38b19bc53febf8685e1a489c3"
+    },
+    "openapi_export_check_final": {
+      "bytes": 33,
+      "path": ".sisyphus/evidence/verification-resume-20260911/final-phase-b/openapi-export-check-final.log",
+      "sha256": "202b3b00f23ff4251010afb18b2e18b7f426e775336fa4d19c5918553692e2af"
+    },
+    "ruff_check_final": {
+      "bytes": 19,
+      "path": ".sisyphus/evidence/verification-resume-20260911/final-phase-b/ruff-check-final.log",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    }
+  },
+  "not_reached": [
+    "installed outside inventory/tool schema verification",
+    "entrypoints verification",
+    "installed thr lint --json",
+    "mutation-negative copy proof",
+    "final manifest generation"
+  ],
+  "passed_before_stop": [
+    "matrix --check",
+    "frontend lint/test/build log SHA reuse",
+    "ruff check",
+    "ruff format --check",
+    "mypy",
+    "security marker tests",
+    "OpenAPI export/contract check",
+    "OpenAPI contract tests",
+    "focused source tests",
+    "all-safe group",
+    "dashboard group",
+    "wheel build",
+    "outside venv install",
+    "installed-wheel top-level dashboard backend runtime modules",
+    "installed dashboard invalid database URL public API fail check"
+  ],
+  "preserved_artifacts": {
+    ".sisyphus/evidence/verification-resume-20260911/final-phase-b/installed-wheel-live-attempt7-c2-fail.log": "8ca93cdfe30566f8f3b6c2730b9e9170bf7c94d2464885ab75fcd3dce10c4542",
+    ".sisyphus/evidence/verification-resume-20260911/final-phase-b/phase-c-runner-attempt7-c2-installed-live-fail-summary.json": "dd6570f9ca4b1763aebf83e3a2e8dde3f9e40b08ae8cb09fcae3fdfc108b9478"
+  },
+  "stop_gate": "installed-wheel live TestClient verification",
+  "verdict": "FAIL",
+  "wheel_sha256": "db7a67a3aef764cbd18d4a2f8877dabdfe31b264c03c73371f6849a17c2e1f17  /mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/wheel-20260911T202449Z/wheelhouse/triple_hybrid_rag-1.0.0-py3-none-any.whl",
+  "wheel_stat": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/wheel-20260911T202449Z/wheelhouse/triple_hybrid_rag-1.0.0-py3-none-any.whl\\t2117570\\t2026-09-11 17:29:04.012987204 -0300"
+}

@@ -1,0 +1,36 @@
+..F....                                                                  [100%]
+=================================== FAILURES ===================================
+__ test_task_14_pipeline_and_wizard_invalid_inputs_have_exact_error_contracts __
+
+    def test_task_14_pipeline_and_wizard_invalid_inputs_have_exact_error_contracts() -> None:
+        main = _load_dashboard_main()
+        client = TestClient(main.app)
+    
+        pipeline = _pipeline_payload()
+        pipeline["edges"] = [{"id": "self", "source": "1", "target": "1"}]
+        pipeline_response = client.post("/v1/pipelines/export", json=pipeline)
+    
+        wizard = _wizard_payload()
+        wizard["retrieval"]["fusionMethod"] = "unsupported"
+        wizard["reranking"]["rerankProvider"] = ""
+        wizard_response = client.post("/v1/wizard/deploy", json=wizard, headers=TENANT_HEADERS)
+        runtime_overrides = dict(cast(Any, main)._runtime_config_overrides)
+    
+        _clear_app(main)
+    
+        assert pipeline_response.status_code == 422
+        pipeline_detail = pipeline_response.json()["detail"]
+        assert pipeline_detail["reason"] == "invalid_pipeline_graph"
+        assert pipeline_detail["source"] == "dashboard-pipeline-editor"
+        assert pipeline_detail["errors"] == [
+            {"field": "edges", "message": "Edge self cannot connect a node to itself"}
+        ]
+    
+>       assert wizard_response.status_code == 422
+E       assert 403 == 422
+E        +  where 403 = <Response [403 Forbidden]>.status_code
+
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py:173: AssertionError
+=========================== short test summary info ============================
+FAILED dashboard/backend/tests/test_task_14_backend_contract_regressions.py::test_task_14_pipeline_and_wizard_invalid_inputs_have_exact_error_contracts
+1 failed, 6 passed in 2.11s

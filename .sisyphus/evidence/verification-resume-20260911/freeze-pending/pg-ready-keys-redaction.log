@@ -1,0 +1,8 @@
+top_level_keys ['connection', 'container', 'evidence_path', 'fixture_paths', 'status']
+connection_keys ['content_database', 'content_identity_dsn', 'content_runtime_dsn', 'identity_role', 'runtime_role', 'secret_material', 'workflow_database', 'workflow_identity_dsn', 'workflow_runtime_dsn']
+container_keys ['action', 'container', 'host', 'image', 'port', 'volume']
+evidence_path /mnt/nvme1tb/.thr-completion-resume-20260911/evidence/isolated-pg-bootstrap-evidence.json
+fixture_paths_keys ['ops_admin', 'user']
+status READY
+raw_contains_password_literal False
+raw_contains_redacted_marker True

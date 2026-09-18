@@ -1,17 +1,81 @@
 {
-  "active_plan": "/mnt/nvme1tb/repos/triple-hybrid-rag/.omo/plans/dashboard-bug-fix-atlas.md",
-  "started_at": "2026-06-11T18:42:25.531Z",
+  "active_plan": "/mnt/nvme1tb/repos/triple-hybrid-rag/.omo/plans/rag-studio-explainability-rebuild.md",
+  "started_at": "2026-06-12T02:39:19.206Z",
   "session_ids": [
-    "opencode:ses_14beb67beffeZhQhqDggXfnDjk"
+    "opencode:ses_146940c49ffempJkd42wR10Sba"
   ],
   "session_origins": {
-    "opencode:ses_14beb67beffeZhQhqDggXfnDjk": "direct"
+    "opencode:ses_146940c49ffempJkd42wR10Sba": "direct"
   },
-  "plan_name": "dashboard-bug-fix-atlas",
+  "plan_name": "rag-studio-explainability-rebuild",
   "agent": "atlas",
-  "task_sessions": {},
+  "task_sessions": {
+    "todo:0": {
+      "task_key": "todo:0",
+      "task_label": "0",
+      "task_title": "Correct Feature Ledger entry #123 from DONE to PARTIAL",
+      "session_id": "opencode:ses_1464b233fffeiOHZOUb7Lcdh03",
+      "agent": "Sisyphus-Junior",
+      "category": "quick",
+      "updated_at": "2026-06-12T02:46:31.492Z",
+      "started_at": "2026-06-12T02:42:22.011Z",
+      "status": "completed",
+      "ended_at": "2026-06-12T02:46:31.492Z",
+      "elapsed_ms": 249481
+    },
+    "todo:5": {
+      "task_key": "todo:5",
+      "task_label": "5",
+      "task_title": "Fix SSE fallback to preserve explainability data",
+      "session_id": "opencode:ses_1464609a8ffecYl0Nmch28OM6z",
+      "agent": "Sisyphus-Junior",
+      "category": "quick",
+      "updated_at": "2026-06-12T02:48:40.911Z",
+      "started_at": "2026-06-12T02:48:33.323Z",
+      "status": "completed",
+      "ended_at": "2026-06-12T02:48:40.911Z",
+      "elapsed_ms": 7588
+    },
+    "todo:6": {
+      "task_key": "todo:6",
+      "task_label": "6",
+      "task_title": "Build `EvidenceCard` component",
+      "session_id": "opencode:ses_14644402affe16WgRcEIidaNEy",
+      "agent": "Sisyphus-Junior",
+      "category": "visual-engineering",
+      "updated_at": "2026-06-12T02:55:27.216Z",
+      "started_at": "2026-06-12T02:52:44.891Z",
+      "status": "completed",
+      "ended_at": "2026-06-12T02:55:27.216Z",
+      "elapsed_ms": 162325
+    },
+    "todo:11": {
+      "task_key": "todo:11",
+      "task_label": "11",
+      "task_title": "Component unit tests (Vitest)",
+      "session_id": "opencode:ses_1463dc2f0ffe4I2RZeGtbd9RUQ",
+      "agent": "Sisyphus-Junior",
+      "category": "quick",
+      "updated_at": "2026-06-12T03:03:55.077Z",
+      "started_at": "2026-06-12T03:03:27.320Z",
+      "status": "completed",
+      "ended_at": "2026-06-12T03:03:55.077Z",
+      "elapsed_ms": 27757
+    },
+    "todo:15": {
+      "task_key": "todo:15",
+      "task_label": "15",
+      "task_title": "Apply RedactedText to all rendered fields in RagStudio",
+      "session_id": "opencode:ses_14635b36dffeuIyinbSchXFnFx",
+      "agent": "Sisyphus-Junior",
+      "category": "quick",
+      "started_at": "2026-06-12T03:04:53.017Z",
+      "status": "running",
+      "updated_at": "2026-06-12T03:28:04.881Z"
+    }
+  },
   "schema_version": 2,
-  "active_work_id": "dashboard-bug-fix-atlas-66da5fe4",
+  "active_work_id": "rag-studio-explainability-rebuild-2fb2130d",
   "works": {
     "graph-canvas-config-legacy": {
       "work_id": "graph-canvas-config-legacy",
@@ -1483,10 +1547,92 @@
       "task_sessions": {},
       "ended_at": "2026-06-11T20:07:25.463Z",
       "elapsed_ms": 5099932
+    },
+    "rag-studio-explainability-rebuild-2fb2130d": {
+      "work_id": "rag-studio-explainability-rebuild-2fb2130d",
+      "active_plan": "/mnt/nvme1tb/repos/triple-hybrid-rag/.omo/plans/rag-studio-explainability-rebuild.md",
+      "plan_name": "rag-studio-explainability-rebuild",
+      "status": "completed",
+      "started_at": "2026-06-12T02:39:19.206Z",
+      "updated_at": "2026-06-12T03:36:38.031Z",
+      "session_ids": [
+        "opencode:ses_146940c49ffempJkd42wR10Sba"
+      ],
+      "session_origins": {
+        "opencode:ses_146940c49ffempJkd42wR10Sba": "direct"
+      },
+      "agent": "atlas",
+      "task_sessions": {
+        "todo:0": {
+          "task_key": "todo:0",
+          "task_label": "0",
+          "task_title": "Correct Feature Ledger entry #123 from DONE to PARTIAL",
+          "session_id": "opencode:ses_1464b233fffeiOHZOUb7Lcdh03",
+          "agent": "Sisyphus-Junior",
+          "category": "quick",
+          "updated_at": "2026-06-12T02:46:31.492Z",
+          "started_at": "2026-06-12T02:42:22.011Z",
+          "status": "completed",
+          "ended_at": "2026-06-12T02:46:31.492Z",
+          "elapsed_ms": 249481
+        },
+        "todo:5": {
+          "task_key": "todo:5",
+          "task_label": "5",
+          "task_title": "Fix SSE fallback to preserve explainability data",
+          "session_id": "opencode:ses_1464609a8ffecYl0Nmch28OM6z",
+          "agent": "Sisyphus-Junior",
+          "category": "quick",
+          "updated_at": "2026-06-12T02:48:40.911Z",
+          "started_at": "2026-06-12T02:48:33.323Z",
+          "status": "completed",
+          "ended_at": "2026-06-12T02:48:40.911Z",
+          "elapsed_ms": 7588
+        },
+        "todo:6": {
+          "task_key": "todo:6",
+          "task_label": "6",
+          "task_title": "Build `EvidenceCard` component",
+          "session_id": "opencode:ses_14644402affe16WgRcEIidaNEy",
+          "agent": "Sisyphus-Junior",
+          "category": "visual-engineering",
+          "updated_at": "2026-06-12T02:55:27.216Z",
+          "started_at": "2026-06-12T02:52:44.891Z",
+          "status": "completed",
+          "ended_at": "2026-06-12T02:55:27.216Z",
+          "elapsed_ms": 162325
+        },
+        "todo:11": {
+          "task_key": "todo:11",
+          "task_label": "11",
+          "task_title": "Component unit tests (Vitest)",
+          "session_id": "opencode:ses_1463dc2f0ffe4I2RZeGtbd9RUQ",
+          "agent": "Sisyphus-Junior",
+          "category": "quick",
+          "updated_at": "2026-06-12T03:03:55.077Z",
+          "started_at": "2026-06-12T03:03:27.320Z",
+          "status": "completed",
+          "ended_at": "2026-06-12T03:03:55.077Z",
+          "elapsed_ms": 27757
+        },
+        "todo:15": {
+          "task_key": "todo:15",
+          "task_label": "15",
+          "task_title": "Apply RedactedText to all rendered fields in RagStudio",
+          "session_id": "opencode:ses_14635b36dffeuIyinbSchXFnFx",
+          "agent": "Sisyphus-Junior",
+          "category": "quick",
+          "started_at": "2026-06-12T03:04:53.017Z",
+          "status": "running",
+          "updated_at": "2026-06-12T03:28:04.881Z"
+        }
+      },
+      "ended_at": "2026-06-12T03:36:38.031Z",
+      "elapsed_ms": 3438825
     }
   },
   "status": "completed",
-  "updated_at": "2026-06-11T20:07:25.463Z",
-  "ended_at": "2026-06-11T20:07:25.463Z",
-  "elapsed_ms": 5099932
+  "updated_at": "2026-06-12T03:36:38.031Z",
+  "ended_at": "2026-06-12T03:36:38.031Z",
+  "elapsed_ms": 3438825
 }

@@ -1,0 +1,33 @@
+Verdict: PARTIAL / current focused harness failure, with corrected security interpretation.
+
+Claims checked:
+1. The earlier endpoint-only claim that GPU telemetry and pipeline export were public 200 without auth was false for the actual HTTP app.
+2. The global dashboard_rate_limit_middleware preserves authorization failures as 401/403 instead of converting them to 503.
+3. The changed shared tenant helper now requires real authentication/tenant verification when header fallback is disabled and no real pool is present.
+
+Source evidence:
+- dashboard/backend/main.py:339-369 dashboard_rate_limit_middleware applies to /v1/*, calls _rate_limit_authorized_tenant before route handlers, catches HTTPException, and returns exc.status_code directly.
+- dashboard/backend/main.py:7769-7787 _rate_limit_authorized_tenant returns 401 when there is no DB pool, header auth fallback is disabled, and no Authorization header/session cookie is present; it preserves 401/403 when fallback is disabled.
+- dashboard/backend/main.py:6782-6857 _authorized_route_tenant no longer blindly accepts X-Tenant-ID when header fallback is disabled and raw_pool is None/test-only. It calls get_current_user(request), then verify_tenant_access(tenant_id, authenticated_user), stores request.state.auth_user, and returns the verified tenant.
+- dashboard/backend/main.py:8369-8372 /v1/pipelines/export calls _authorized_route_tenant before returning the pipeline artifact and preserves content-derived artifact_id while adding tenant_id.
+- dashboard/backend/main.py:15261-15316 /v1/telemetry/gpu calls _authorized_route_tenant and then _effective_tenant_config(db_pool, tenant_id), so the enabled/disabled GPU branch is tenant-effective.
+
+Focused command evidence:
+Command: UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync pytest --block-network dashboard/backend/tests/test_dashboard_read_authorization.py dashboard/backend/tests/test_middleware.py::test_allowed_origin_can_read_early_rate_limit_errors dashboard/backend/tests/test_history_durability.py -q
+Log: .sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/helper-ratelimit-history-focused.log
+SHA256: fc5c8593b08a93ecf177ae40c15bd7dd8b4a06b5c7df420d77e07c73cef9a751
+Result: 12 passed, 2 failed in 3.16s.
+
+Passed coverage from that run:
+- test_tenant_headers_cannot_authorize_without_database_pool passed for /v1/telemetry/gpu, /v1/pipelines/export, and /v1/history: tenant headers alone cannot authorize; actual status is 401, matching the corrected interpretation that these routes are not public 200 under the real middleware.
+- test_allowed_origin_can_read_early_rate_limit_errors passed for both 429 and 503, showing early rate-limit errors keep browser-readable headers.
+- all selected history durability tests passed, including DB failure paths that return 503 without mutating memory and missing-delete paths that preserve 404.
+
+Current failure / blocker:
+- test_export_validates_membership_and_preserves_content_identifier expected [200, 200, 403] under monkeypatched get_current_user/verify_tenant_access, but actual statuses were [401, 401, 401].
+- test_gpu_telemetry_uses_effective_tenant_configuration expected tenant-a and tenant-b 200 plus unowned 403, but tenant-a returned 401.
+- The failure occurs before endpoint code because dashboard_rate_limit_middleware treats the synthetic requests as unauthenticated when _db_pool is None, fallback is disabled, and no Authorization header or session cookie is present. This does not prove a public access bypass; it proves the current synthetic authenticated harness does not satisfy the global middleware auth precondition.
+
+Actionability:
+- Keep the observed false-claim correction: actual unauthenticated HTTP requests get 401 at the global middleware.
+- Do not accept the current focused authorization suite as green until the two synthetic authenticated tests are repaired or the middleware/auth test setup is made consistent with the intended no-pool authenticated path.

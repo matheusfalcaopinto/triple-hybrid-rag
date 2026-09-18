@@ -1,0 +1,14 @@
+{
+  "candidate_insert_tenant_args": [
+    "tenant-a"
+  ],
+  "candidate_tenant": "tenant-a",
+  "error": null,
+  "evidence_insert_tenant_args": [
+    "tenant-b"
+  ],
+  "evidence_tenant": "tenant-b",
+  "executed_count": 4,
+  "fetch_count": 2,
+  "status": "accepted_mixed_tenant_evidence"
+}

@@ -1,0 +1,12 @@
+usage: run_test_group.py [-h]
+                         --group {all-safe,ci,contract,dashboard,integration,unit}
+                         [--block-network]
+
+Run curated pytest groups for Triple-Hybrid-RAG.
+
+options:
+  -h, --help            show this help message and exit
+  --group {all-safe,ci,contract,dashboard,integration,unit}
+                        Test group to run
+  --block-network       Block socket and DNS access while running the selected
+                        group

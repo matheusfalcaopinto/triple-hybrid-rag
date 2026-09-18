@@ -1,0 +1,59 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ TestIPCWorker.test_subprocess_kill_with_persisted_result_does_not_retry_handler[True] _
+
+self = <test_ipc.TestIPCWorker object at 0x78543ecbbda0>
+tmp_path = PosixPath('/tmp/pytest-of-matheus/pytest-42/test_subprocess_kill_with_pers0')
+before_write = True
+
+    @pytest.mark.parametrize("before_write", [False, True])
+    def test_subprocess_kill_with_persisted_result_does_not_retry_handler(
+        self, tmp_path: Path, before_write: bool
+    ) -> None:
+        cmd_dir = tmp_path / "commands"
+        resp_dir = tmp_path / "responses"
+        marker = tmp_path / "handler-called.json"
+        restart_marker = tmp_path / "restart-handler-called"
+        worker = IPCWorker()
+        worker.send_command(cmd_dir, {"request_id": "after-response", "value": 9})
+    
+        process = multiprocessing.Process(
+            target=_run_loop_kill_after_response,
+            args=(str(cmd_dir), str(resp_dir), str(marker), before_write),
+        )
+        process.start()
+        process.join(timeout=3.0)
+        assert process.exitcode is not None
+        assert process.exitcode != 0
+        assert marker.exists()
+    
+        stop_event = threading.Event()
+    
+        def restart_handler(_cmd: dict) -> dict:
+            restart_marker.write_text("called", encoding="utf-8")
+            return {"status": "unexpected"}
+    
+        loop_thread = threading.Thread(
+            target=worker.run_loop,
+            args=(cmd_dir, resp_dir, restart_handler),
+            kwargs={"stop_event": stop_event, "poll_interval": 0.01},
+            daemon=True,
+        )
+        loop_thread.start()
+        deadline = time.monotonic() + 2.0
+        while list((cmd_dir / ".inflight").glob("claim_*.json")) and time.monotonic() < deadline:
+            time.sleep(0.01)
+        responses = worker.poll_responses(resp_dir, timeout=2.0)
+        stop_event.set()
+        loop_thread.join(timeout=2.0)
+    
+>       assert responses == [{"status": "ok", "value": 9, "request_id": "after-response"}]
+E       AssertionError: assert [] == [{'request_id..., 'value': 9}]
+E         
+E         Right contains one more item: {'request_id': 'after-response', 'status': 'ok', 'value': 9}
+E         Use -v to get more diff
+
+tests/test_ipc.py:497: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_ipc.py::TestIPCWorker::test_subprocess_kill_with_persisted_result_does_not_retry_handler[True]
+1 failed in 2.55s

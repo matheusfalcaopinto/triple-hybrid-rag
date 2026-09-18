@@ -1,0 +1,106 @@
+{
+  "adapted_files": [
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/draft/release-tests/conftest.py",
+      "sha256": "365c17076274777779d24a010c180ea98915a054615ce4c77ca419df4de71d85",
+      "size": 1054
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/draft/release-tests/test_durable_graph_write_queue.py",
+      "sha256": "4e1b7aaad240f784fed9fb6b2ea1437e7f989f9b17bb999cb226e6458e7d39a5",
+      "size": 26315
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/draft/release-tests/test_graph_write_gate_contract.py",
+      "sha256": "40215144bb942ff4c57423043753bd19639fc8e07e387d0c1f3ffa31e5d056c9",
+      "size": 14470
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/draft/release-tests/test_graph_write_runtime.py",
+      "sha256": "7afc536b486e3c0fc616b22e069c401f5909aad78facaa64e387a220a311fd12",
+      "size": 8117
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/draft/release-tests/test_queued_graph_writer.py",
+      "sha256": "65ede145f54d473c54fd2680fecce40730bd6b6fb4b79fbd86deb4b0ef6ec71c",
+      "size": 44365
+    }
+  ],
+  "block_network_note": "Not used for draft/release-tests because pytest --block-network is registered by tests/conftest.py and is not available for this draft-only tree; tests use fake/local overlay objects.",
+  "commands": {
+    "pytest": {
+      "command": "UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync pytest draft/release-tests -q",
+      "log": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/pytest-release-tests-no-block-network.log"
+    },
+    "ruff_check": {
+      "command": "UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync ruff check draft/release-tests",
+      "log": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/ruff-check-release-tests.log"
+    },
+    "ruff_format_check": {
+      "command": "UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync ruff format --check draft/release-tests",
+      "log": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/ruff-format-release-tests.log"
+    }
+  },
+  "external_sources": [
+    {
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/build_overlay.py",
+      "sha256": "1e1954f3b78d67f7c1ebab500346b3677270e0db599582f7095113da362330a0",
+      "size": 3309
+    },
+    {
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/test_durable_graph_write_queue.py",
+      "sha256": "9b74493b4a1fd20286fb8694e5562221ab70d5a1c76368f58d6e54d73385c151",
+      "size": 26414
+    },
+    {
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/test_queued_writer_draft.py",
+      "sha256": "956a9559d0147334c06faa04c043f75d1ec77e5ee0664707161758ab5f54f5be",
+      "size": 46123
+    },
+    {
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/test_write_runtime.py",
+      "sha256": "fa68578e9402896b54508dc0eec344466b5bce4c7083a3f4137fc15d73e9aaf4",
+      "size": 8649
+    },
+    {
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/gate-contract-draft-20260911T202913Z/test_id45_gate_contract.py",
+      "sha256": "b8679c6d649c49043526967f1b3c73b89ef706aa3532fc2633c0ef047eb14dd4",
+      "size": 15184
+    },
+    {
+      "path": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/implementation-contract.md",
+      "sha256": "81c8208725de565b2d179f56f38fa4cf657d7159e9d0d59ecfde086c73294957",
+      "size": 4985
+    }
+  ],
+  "logs": [
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/pytest-release-tests-no-block-network.log",
+      "sha256": "5277d0f73e3fbcf297683cbadb72258e22bea685ce3a174e3b6ee772a5c0af10",
+      "size": 269
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/ruff-check-release-tests.log",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "size": 19
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/ruff-format-release-tests.log",
+      "sha256": "f114d83b30c5c657ee43a847a45bafccaea255d82673feb87c26d252c61e29c1",
+      "size": 26
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/ruff-check-fix-release-tests.log",
+      "sha256": "083c20c7d8143f5f9adf13bf08f047b2c22f0730034d874b6edf863caa8ea9ac",
+      "size": 728
+    },
+    {
+      "path": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/id45-release-tests/ruff-format-fix-release-tests.log",
+      "sha256": "b1d6f78c9224b9883374a6a0c44483c647a44864497ae71408d46f93f768df82",
+      "size": 44
+    }
+  ],
+  "package_resume_c4": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/package-resume/package-resume-c4-pass-summary.json",
+  "scope": "draft/release-tests only; no product source/test/package edits by verifier",
+  "verdict": "PASS for draft-only release-test adaptation"
+}

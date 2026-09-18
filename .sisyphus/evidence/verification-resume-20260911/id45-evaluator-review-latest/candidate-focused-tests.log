@@ -1,0 +1,78 @@
+...F..........                                                           [100%]
+=================================== FAILURES ===================================
+_ test_serialized_workload_uses_queue_and_replay_without_duplicate_application _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73fb9973b0e0>
+
+    @pytest.mark.asyncio
+    async def test_serialized_workload_uses_queue_and_replay_without_duplicate_application(monkeypatch: pytest.MonkeyPatch) -> None:
+        from triple_hybrid_rag.evaluation import graph_write_runtime as module
+    
+        entity = _FakeEntity("tenant-a", uuid4())
+        pool = _FakePool(entity)
+        context = _context(pool, entity.entity_id)
+    
+        async def fake_fetch_entity_snapshot(pool_arg: _FakePool, tenant_id: str, entity_id: UUID) -> Any:
+            assert pool_arg is pool
+            if tenant_id != pool.entity.tenant_id or entity_id != pool.entity.entity_id:
+                return None
+            return module.EntitySnapshot(
+                id=str(entity_id),
+                tenant_id=tenant_id,
+                name=pool.entity.name,
+                canonical_name=pool.entity.canonical_name,
+                metadata=dict(pool.entity.metadata),
+            )
+    
+        async def fake_fetch_queue_rows(pool_arg: _FakePool, tenant_id: str, prefix: str) -> tuple[QueueSnapshot, ...]:
+            assert pool_arg is pool
+            assert tenant_id == "tenant-a"
+            return tuple(row for row in pool.rows if row.operation_id.startswith(prefix))
+    
+        monkeypatch.setattr(module, "PostgresGraphWriteQueue", _FakeQueue, raising=False)
+        monkeypatch.setattr(module, "_fetch_entity_snapshot", fake_fetch_entity_snapshot)
+        monkeypatch.setattr(module, "_fetch_queue_rows", fake_fetch_queue_rows)
+        # The module imports PostgresGraphWriteQueue inside the function; patch that source too.
+        import triple_hybrid_rag.graph.durable_queue as durable_queue
+    
+        monkeypatch.setattr(durable_queue, "PostgresGraphWriteQueue", _FakeQueue)
+    
+>       result = await _serialized_update_workload(context)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/test_graph_write_runtime_eval.py:189: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/evaluation/graph_write_runtime.py:359: in _serialized_update_workload
+    before_effects = await _effect_counts(context)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/evaluation/graph_write_runtime.py:799: in _effect_counts
+    async with _tenant_pool(context.pool, context.tenant_a).acquire() as conn:
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py:210: in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <triple_hybrid_rag.tenant.TenantScopedPool object at 0x73fb99574cb0>
+kwargs = {}, tenant_id = 'tenant-a'
+
+    @asynccontextmanager
+    async def acquire(self, **kwargs: Any) -> AsyncIterator[Any]:
+        tenant_id = self.tenant_id or get_current_tenant_id()
+        if tenant_id is None:
+            raise PermissionError("Content database access requires a tenant context")
+        assert_tenant_scope(tenant_id)
+>       async with self.raw_pool.acquire(**kwargs) as connection:
+                   ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: '_FakePool' object has no attribute 'acquire'
+
+../../.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/tenant.py:219: AttributeError
+=============================== warnings summary ===============================
+.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/test_graph_write_runtime_eval.py: 10 warnings
+  /mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/graph/write_queue.py:105: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    object.__setattr__(self, "created_at", datetime.utcnow())
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED ../../.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/tests/test_graph_write_runtime_eval.py::test_serialized_workload_uses_queue_and_replay_without_duplicate_application
+1 failed, 13 passed, 10 warnings in 0.87s

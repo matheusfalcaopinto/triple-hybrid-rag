@@ -1,0 +1,103 @@
+{
+  "checks": [
+    {
+      "name": "tenant_a_router_context_isolated",
+      "observed": {
+        "alt_text": null,
+        "chunk_id": "1da2867b-d2fc-5d72-9527-1298034b8bc9",
+        "collection": "a-only",
+        "document_id": "b30f4ee1-77a2-52a7-8dfb-b322f1596853",
+        "final_score": 0.71,
+        "graph_score": 0.0355,
+        "image_data": null,
+        "is_table": false,
+        "lexical_score": 0.071,
+        "metadata": {
+          "collection": "a-only",
+          "custom_implementation": true,
+          "quality_claim": "protocol_only_no_model_quality",
+          "strategy": "tenant_a_strategy",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        },
+        "modality": "text",
+        "occurrence_id": "09d1a4f8-698c-586c-b887-1484d0af2757",
+        "page": 1,
+        "parent_chunk": null,
+        "parent_id": "e4d9f1df-7dfc-533d-a7a4-2b0ec9c993dd",
+        "rerank_score": 0.355,
+        "rrf_score": 0.023666666666666666,
+        "semantic_score": 0.142,
+        "source_channel": "semantic",
+        "table_context": null,
+        "text": "tenant-a result for isolated query",
+        "title": "tenant-a synthetic title"
+      },
+      "passed": true
+    },
+    {
+      "name": "tenant_b_router_context_isolated",
+      "observed": {
+        "alt_text": null,
+        "chunk_id": "d7a2404b-5f4d-5846-9193-ca98ea0f9697",
+        "collection": "b-only",
+        "document_id": "70a90cb8-a83e-5d0d-a3c7-2f2b55fee194",
+        "final_score": 0.72,
+        "graph_score": 0.036,
+        "image_data": null,
+        "is_table": false,
+        "lexical_score": 0.072,
+        "metadata": {
+          "collection": "b-only",
+          "custom_implementation": true,
+          "quality_claim": "protocol_only_no_model_quality",
+          "strategy": "tenant_b_strategy",
+          "tenant_id": "resume-b-resume-51d768ac8845"
+        },
+        "modality": "text",
+        "occurrence_id": "f3f8ae1f-eb39-5f26-b7ea-c8b5c0c88708",
+        "page": 1,
+        "parent_chunk": null,
+        "parent_id": "30811b12-6663-5573-858a-9c9d24cca465",
+        "rerank_score": 0.36,
+        "rrf_score": 0.024,
+        "semantic_score": 0.144,
+        "source_channel": "semantic",
+        "table_context": null,
+        "text": "tenant-b result for isolated query",
+        "title": "tenant-b synthetic title"
+      },
+      "passed": true
+    },
+    {
+      "name": "cross_tenant_kwargs_rejected",
+      "observed": "strategy tenant_a_strategy expected tenant resume-a-resume-51d768ac8845, got 'resume-b-resume-51d768ac8845'",
+      "passed": true
+    }
+  ],
+  "command": "UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260911/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant-id resume-a-resume-51d768ac8845 --tenant-b resume-b-resume-51d768ac8845 --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+  "context": {
+    "capability_id": "pluggable_strategy_pattern",
+    "command": "UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id161-20260911/run_id161_strategy_acceptance.py --artifact-root .sisyphus/evidence/feature-acceptance-id161-20260911 --tenant-id resume-a-resume-51d768ac8845 --tenant-b resume-b-resume-51d768ac8845 --fixture-json /mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+    "eval_gate_binding": {
+      "code_revision": "156c6251b400756eb6398ead79154572aa7b20be9e398cdd1bf7d2b8033a5306",
+      "config_fingerprint": "cabee098cef7bea2d1e002ade6f78787ea5a00f43a80aea818a606c80988ee41",
+      "corpus_fingerprint": "16a470cf3082eb2cf0321c87279cac630e4dc8ef10814b01fc67302852022790",
+      "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+      "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+      "tenant_id": "resume-a-resume-51d768ac8845"
+    },
+    "publication_status": "draft_hold_pending_root_freeze",
+    "tenant_id": "resume-a-resume-51d768ac8845"
+  },
+  "execution_returncode": 0,
+  "notes": {
+    "custom_strategy_implementations": true,
+    "external_network": false,
+    "model_inference": false,
+    "production_auth_or_rls_proof": false,
+    "storage": false
+  },
+  "result": "pass",
+  "testcase": "id161_pluggable_strategy_acceptance::tenant_a_b",
+  "version": "feature-acceptance/v1"
+}

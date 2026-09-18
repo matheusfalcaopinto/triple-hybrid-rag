@@ -1,0 +1,65 @@
+.sisyphus/evidence/completion-final-v12-20260908/all-safe.log:7:collected 3738 items / 334 deselected / 2 skipped / 3404 selected
+.sisyphus/evidence/completion-final-v12-20260908/all-safe.log:294:========= 3376 passed, 30 skipped, 334 deselected in 309.22s (0:05:09) =========
+.sisyphus/evidence/completion-final-v12-20260908/dashboard.log:88:============= 1 failed, 413 passed, 16 skipped in 60.03s (0:01:00) =============
+/mnt/nvme1tb/.thr-completion-resume-20260911/evidence/live-contract-tests.log:2:5 passed in 2.60s
+/mnt/nvme1tb/.thr-completion-resume-20260911/logs/ipc-packaging-governance-focused.log:2:61 passed in 32.37s
+/mnt/nvme1tb/.thr-completion-resume-20260911/logs/packaged-inventory-before.log:50:1 failed in 0.64s
+/mnt/nvme1tb/.thr-completion-resume-20260911/logs/packaged-inventory-after.log:51:1 failed, 23 passed in 23.52s
+.sisyphus/evidence/verification-resume-20260911/final-freeze/top-level-log-line-counts.log:10:    9 .sisyphus/evidence/verification-resume-20260911/final-freeze/top-level-log-sha256.log
+.sisyphus/evidence/verification-resume-20260911/final-freeze/source-freeze-stat.log:2:src/triple_hybrid_rag/capabilities.py	mtime=2026-09-11T14:38:59-0300	size=276523	sha256=4cd62d6d401b6e980e324dcdd7561cd6fd2fca1f3e14e0d22a0ce5083f8ab626
+.sisyphus/evidence/verification-resume-20260911/final-freeze/source-freeze-stat.log:3:src/triple_hybrid_rag/tool_validator.py	mtime=2026-09-11T14:35:39-0300	size=25851	sha256=10cfc917269d95762b6cd3e080b9dfbd238b08824c9154480be581a8e4691fed
+.sisyphus/evidence/verification-resume-20260911/final-freeze/source-freeze-stat.log:4:src/triple_hybrid_rag/infrastructure/ipc.py	mtime=2026-09-11T14:37:49-0300	size=19540	sha256=ff44b0f07067f0790d04878945758dd53bb5833b225966dbcf6d206caf96eab3
+.sisyphus/evidence/verification-resume-20260911/final-freeze/source-freeze-stat.log:5:src/triple_hybrid_rag/resources/feature_implementation_matrix.json	mtime=2026-09-11T14:39:47-0300	size=1981110	sha256=d6b375fb1d4bb9412d4f053794231a56f4683e4877a19c865f8be4fda8aa64be
+.sisyphus/evidence/verification-resume-20260911/final-freeze/source-freeze-stat.log:6:docs/FEATURE_IMPLEMENTATION_MATRIX.md	mtime=2026-09-11T14:39:47-0300	size=17354	sha256=92f147635b1952b78664bf159099470d8176fa35b5dbf74eda2f7aa0851db501
+.sisyphus/evidence/verification-resume-20260911/final-freeze/source-freeze-stat.log:7:scripts/generate_feature_matrix.py	mtime=2026-09-11T14:08:07-0300	size=9871	sha256=1820c4faee2fa15d3163200f7493917b8807bae4800b26770f5c82afa8fc0a49
+.sisyphus/evidence/verification-resume-20260911/final-freeze/source-freeze-stat.log:8:tests/test_ipc.py	mtime=2026-09-11T14:33:00-0300	size=22480	sha256=0189970fc9eacfe058052a681f44e98b376eecb03fb7685914790a1802e2805d
+.sisyphus/evidence/verification-resume-20260911/final-freeze/source-freeze-stat.log:9:tests/test_packaged_feature_inventory.py	mtime=2026-09-11T14:36:16-0300	size=2526	sha256=ad91aca99917c8a7b58589b7de95f550ff6388f3c54f09c125c3860cabf224c1
+.sisyphus/evidence/verification-resume-20260911/final-freeze/source-freeze-stat.log:10:tests/test_tool_validator.py	mtime=2026-09-11T14:36:06-0300	size=8363	sha256=810e6d046212cbc2bd9ed0e265336938690c631f31f12e8e5bafe4241d72f3fe
+.sisyphus/evidence/verification-resume-20260911/final-freeze/source-freeze-stat.log:11:tests/test_capability_registry.py	mtime=2026-09-11T14:08:00-0300	size=59419	sha256=576e46e4fb70eed88d407c538a9afaca9e5e47d1ed373f89927167e43aef3b66
+.sisyphus/evidence/verification-resume-20260911/final-freeze/source-freeze-stat.log:12:dashboard/backend/tests/test_api_contracts.py	mtime=2026-09-11T14:27:25-0300	size=78521	sha256=ae10b5d266a616951056601084492637aafe22fadad42c1cafa6db51ad4e6fff
+.sisyphus/evidence/verification-resume-20260911/final-freeze/feature-matrix-check-final.log:1:Feature inventory and Markdown match the current source
+.sisyphus/evidence/verification-resume-20260911/final-freeze/mypy-final-freeze-src-backend-rootchangedtests-rerun.log:12:Success: no issues found in 317 source files
+.sisyphus/evidence/verification-resume-20260911/final-freeze/all-safe-final-freeze.log:7:collected 3767 items / 335 deselected / 2 skipped / 3432 selected
+.sisyphus/evidence/verification-resume-20260911/final-freeze/all-safe-final-freeze.log:297:========= 3404 passed, 30 skipped, 335 deselected in 90.95s (0:01:30) ==========
+.sisyphus/evidence/verification-resume-20260911/final-freeze/feature-inventory-source-summary.json:3:  "record_count": 166,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/feature-inventory-source-summary.json:5:  "records_with_actual_module_evidence": 166,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/focused-ipc-packaging-governance-final.log:2:31 passed in 5.41s
+.sisyphus/evidence/verification-resume-20260911/final-freeze/final-evidence-manifest.tsv:1:path	bytes	sha256	mtime
+.sisyphus/evidence/verification-resume-20260911/final-freeze/final-evidence-manifest.tsv:24:.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/wheel-sha256.log	202	80ec8f8c022f4c8fb731830131deee3ffbee7cf68658b2948613a78b1836522b	2026-09-11T14:45:55-0300
+.sisyphus/evidence/verification-resume-20260911/final-freeze/ruff-check-final-freeze-excluding-broken-fixture.log:1:All checks passed!
+.sisyphus/evidence/verification-resume-20260911/final-freeze/ruff-format-final-freeze-excluding-broken-fixture.log:1:677 files already formatted
+.sisyphus/evidence/verification-resume-20260911/final-freeze/dashboard-final-freeze.log:54:================== 414 passed, 16 skipped in 60.22s (0:01:00) ==================
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/build.log:2:Successfully built .sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/wheelhouse/triple_hybrid_rag-1.0.0-py3-none-any.whl
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema.log:5:  "record_count": 166,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema.log:7:  "records_with_actual_module_evidence": 166,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema.log:14:  "semantic_fields_match_source": true,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema.log:16:    "record_count": 166,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema.log:23:  "tool_schema_candidate_count": 33,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema.log:24:  "tool_schema_error_count": 0,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema.log:25:  "tool_schema_name_count": 11,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema.log:26:  "tool_schema_report_valid": true,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema.log:27:  "tool_schema_source_files": [
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema.log:30:  "tool_schema_sources_under_repo": 0,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema-rerun.log:5:  "record_count": 166,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema-rerun.log:7:  "records_with_actual_module_evidence": 166,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema-rerun.log:14:  "semantic_fields_match_source": true,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema-rerun.log:16:    "record_count": 166,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema-rerun.log:23:  "tool_schema_candidate_count": 33,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema-rerun.log:24:  "tool_schema_error_count": 0,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema-rerun.log:25:  "tool_schema_name_count": 11,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema-rerun.log:26:  "tool_schema_report_valid": true,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema-rerun.log:27:  "tool_schema_source_files": [
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-inventory-and-tool-schema-rerun.log:30:  "tool_schema_sources_under_repo": 0,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-thr-lint-json.log:3:  "status": "pass",
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-thr-lint-json.log:7:    "passed": true,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-thr-lint-json.log:11:    "message": "governance lint passed"
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-thr-lint-json.log:28:    "tool_schema_checked_count": 33,
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/installed-thr-lint-json.log:29:    "tool_schema_error_count": 0
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/wheel-contents-summary.log:2:sha256 dab4ba89621fc18fd80b5667dd87134e607f5e50096f00ad7bea08ae30434d77
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/wheel-contents-summary.log:3:frontend_files_total 101
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/wheel-contents-summary.log:4:frontend_bytes_total 2104605
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/wheel-contents-summary.log:5:frontend_src_files 69
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/wheel-contents-summary.log:6:frontend_src_bytes 1121769
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/wheel-contents-summary.log:7:frontend_dist_files 32
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/wheel-contents-summary.log:8:frontend_dist_bytes 982836
+.sisyphus/evidence/verification-resume-20260911/final-freeze/wheel-20260911T174554Z/wheel-contents-summary.log:9:frontend_src_ts_tsx 66

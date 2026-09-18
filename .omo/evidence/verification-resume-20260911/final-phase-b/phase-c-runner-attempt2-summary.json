@@ -1,0 +1,17 @@
+{
+  "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+  "credential_fixture": "/mnt/nvme1tb/.thr-completion-resume-20260911/fixtures/real-flow-credentials.json",
+  "database_url_redacted": "postgresql://thr_completion_login:<redacted>@127.0.0.1:55439/thr_completion",
+  "finished_at": "2026-09-11T20:03:35.216021+00:00",
+  "freeze": "/mnt/nvme1tb/.thr-completion-resume-20260911/freeze-phase-c.json",
+  "identity_database_url_redacted": "postgresql://thr_completion_identity:<redacted>@127.0.0.1:55439/thr_completion",
+  "launcher": "/mnt/nvme1tb/.thr-completion-resume-20260911/backend_source_20260911_entry.py",
+  "returncode": 2,
+  "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+  "started_at": "2026-09-11T20:03:28.950230+00:00",
+  "tenant_a": "resume-a-resume-51d768ac8845",
+  "tenant_a_beacon": "a.md",
+  "tenant_b": "resume-b-resume-51d768ac8845",
+  "tenant_b_beacon": "b.md",
+  "top_log": "/mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/final-phase-b/phase-c-runner-top-redacted.log"
+}

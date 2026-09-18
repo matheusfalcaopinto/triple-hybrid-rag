@@ -1,0 +1,21 @@
+Verdict: FAIL for current AuthContext login transport/json rejection path.
+
+Claim checked: Auth/Tenant fixes are SOURCE FINAL and AuthContext handles old /auth/me, login/logout ordering, cookie/logout rejection, and network failures without stale user exposure or stuck loading.
+
+Direct source evidence:
+- dashboard/frontend/src/context/AuthContext.tsx:83-125 increments mutation/read revisions and pendingMutationsRef before login.
+- dashboard/frontend/src/context/AuthContext.tsx:89-119 wraps login in try/finally, but there is no catch around fetch() or response.json().
+- dashboard/frontend/src/context/AuthContext.tsx:119-121 finally only decrements pendingMutationsRef; it does not set error or clear isLoading.
+- dashboard/frontend/src/context/AuthContext.tsx:43-80 refreshUser sets isLoading(true), and a stale initial /auth/me response returns early when read/mutation revisions changed; it does not clear loading for that stale read.
+
+Behavior reproduced:
+- External Vitest harness: .sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/AuthContext.login-reject-after-pending-refresh.test.tsx
+- Command cwd dashboard/frontend: npm exec vitest run -- --config /mnt/nvme1tb/repos/triple-hybrid-rag/.sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/vitest.external.config.mts
+- Log: .sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/auth-context-login-reject-external.log
+- Result: 1 failed. Soft assertions show error stayed empty instead of Connection failed, and loading stayed true instead of false after login fetch rejected and stale initial /auth/me resolved.
+
+Impact:
+- A transport-level login failure after an initial refresh has been invalidated can leave the app in loading=true with no visible auth error. This is not just missing proof; it is reproduced behavior in current source.
+
+Non-failing evidence preserved separately:
+- Existing focused Auth/Tenant tests pass for stale /auth/me after logout/newer login, login/logout serialization, logout 503/reject retention, and TenantContext pending GET/old-user PATCH guards. Those do not cover this rejected-login branch.

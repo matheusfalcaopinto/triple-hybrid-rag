@@ -1,0 +1,684 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.11, pytest-9.0.2, pluggy-1.6.0
+rootdir: /mnt/nvme1tb/repos/triple-hybrid-rag
+configfile: pyproject.toml
+plugins: cov-7.0.0, asyncio-1.3.0, anyio-4.12.1
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 360 items
+
+dashboard/backend/tests/test_admin_models_api.py .                       [  0%]
+dashboard/backend/tests/test_admin_routes.py .......                     [  2%]
+dashboard/backend/tests/test_adversarial_runtime.py ........             [  4%]
+dashboard/backend/tests/test_analytics_api.py .........                  [  6%]
+dashboard/backend/tests/test_answer_filing_mount.py ...                  [  7%]
+dashboard/backend/tests/test_api_contracts.py .......................... [ 15%]
+..                                                                       [ 15%]
+dashboard/backend/tests/test_auth_routes.py .......                      [ 17%]
+dashboard/backend/tests/test_budget_runtime.py .................         [ 22%]
+dashboard/backend/tests/test_chat_checkpoint_scope.py ..                 [ 22%]
+dashboard/backend/tests/test_code_archive_workflow_live.py s             [ 23%]
+dashboard/backend/tests/test_dashboard_rag_studio_api.py ....            [ 24%]
+dashboard/backend/tests/test_dashboard_uses_canonical_services.py ....   [ 25%]
+dashboard/backend/tests/test_fact_review_runtime.py .ss                  [ 26%]
+dashboard/backend/tests/test_graph_runtime.py .....s.                    [ 28%]
+dashboard/backend/tests/test_ingestion_review_queue_api.py ......sssssss [ 31%]
+                                                                         [ 31%]
+dashboard/backend/tests/test_llm_provider_profiles_api.py .............. [ 35%]
+...............................                                          [ 44%]
+dashboard/backend/tests/test_middleware.py ....                          [ 45%]
+dashboard/backend/tests/test_obsidian_api_contracts.py .........         [ 47%]
+dashboard/backend/tests/test_pipeline_wizard_actions.py ....             [ 48%]
+dashboard/backend/tests/test_provider_config_api.py .................... [ 54%]
+.F...........s..........                                                 [ 61%]
+dashboard/backend/tests/test_provider_runtime.py .........               [ 63%]
+dashboard/backend/tests/test_query_answer_synthesis.py ..F.............. [ 68%]
+                                                                         [ 68%]
+dashboard/backend/tests/test_session_state.py ............               [ 71%]
+dashboard/backend/tests/test_task_12_runtime_surfaces.py ....            [ 72%]
+dashboard/backend/tests/test_task_14_backend_contract_regressions.py ... [ 73%]
+....                                                                     [ 74%]
+dashboard/backend/tests/test_tenant_policy_api.py ......                 [ 76%]
+dashboard/backend/tests/test_tenant_routes.py ......                     [ 78%]
+dashboard/backend/tests/test_wiki_export_api.py ......                   [ 79%]
+dashboard/backend/tests/test_workflow_controls_mount.py ..               [ 80%]
+dashboard/backend/tests/test_workforce_api.py ................           [ 84%]
+dashboard/backend/tests/test_workforce_api_live.py s                     [ 85%]
+dashboard/backend/tests/test_workforce_multimodal.py ..................s [ 90%]
+                                                                         [ 90%]
+dashboard/backend/tests/test_workforce_runtime.py ...........            [ 93%]
+dashboard/backend/tests/test_workforce_visual_provider.py .............. [ 97%]
+.........s                                                               [100%]
+
+=================================== FAILURES ===================================
+_ test_effective_tenant_config_hydrates_active_embedding_and_rerank_profiles_after_overrides _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7db37e6883b0>
+
+    @pytest.mark.asyncio
+    async def test_effective_tenant_config_hydrates_active_embedding_and_rerank_profiles_after_overrides(
+        monkeypatch: Any,
+    ) -> None:
+        from triple_hybrid_rag.agents.execution_binding import configuration_fingerprint
+    
+        main = _load_dashboard_main()
+        base_config = cast(Any, RAGConfig)(
+            _env_file=None,
+            rag_embed_provider="local_vrag",
+            rag_embed_model="base-embed",
+            rag_embed_dim_store=1024,
+            rag_rerank_provider="local",
+            rag_rerank_model="base-rerank",
+        )
+        monkeypatch.setattr(main, "get_settings", lambda: base_config)
+        cast(dict[str, Any], main._runtime_config_overrides).clear()
+        cast(dict[str, Any], main._runtime_config_overrides).update(
+            {
+                "rag_embed_provider": "jina",
+                "rag_rerank_provider": "jina",
+                "rag_rerank_model": "override-rerank",
+            }
+        )
+        now = datetime.now(UTC)
+        conn = _RuntimeAndProfileConfigConn(
+            [
+                {
+                    "id": "00000000-0000-0000-0000-000000000301",
+                    "tenant_id": "tenant-a",
+                    "provider_kind": "embedding",
+                    "provider_type": "ollama",
+                    "provider_name": "ollama",
+                    "base_url": "http://127.0.0.1:11435",
+                    "model": "tenant-embed",
+                    "dimensions": 768,
+                    "config": {},
+                    "has_api_key": False,
+                    "is_active": True,
+                    "readiness_status": "ready",
+                    "readiness_checked_at": now,
+                    "created_at": now,
+                    "updated_at": now,
+                    "deleted_at": None,
+                },
+                {
+                    "id": "00000000-0000-0000-0000-000000000302",
+                    "tenant_id": "tenant-a",
+                    "provider_kind": "reranker",
+                    "provider_type": "local_vrag",
+                    "provider_name": "local_vrag",
+                    "base_url": "https://127.0.0.1:9444",
+                    "model": "tenant-rerank",
+                    "config": {},
+                    "has_api_key": False,
+                    "is_active": True,
+                    "readiness_status": "ready",
+                    "readiness_checked_at": now,
+                    "created_at": now,
+                    "updated_at": now,
+                    "deleted_at": None,
+                },
+            ]
+        )
+    
+        effective = await main._effective_tenant_config(
+            _RuntimeAndProfileConfigPool(conn), "tenant-a", provider_kinds=None
+>       )
+E       AssertionError: assert 'jina' == 'ollama'
+E         
+E         - ollama
+E         + jina
+
+dashboard/backend/tests/test_provider_config_api.py:1221: AssertionError
+_____ test_canonical_query_uses_effective_tenant_config_and_server_subject _____
+  + Exception Group Traceback (most recent call last):
+  |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 79, in collapse_excgroups
+  |     yield
+  |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 192, in __call__
+  |     async with anyio.create_task_group() as task_group:
+  |                ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 783, in __aexit__
+  |     raise BaseExceptionGroup(
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 353, in from_call
+    |     result: TResult | None = func()
+    |                              ^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 245, in <lambda>
+    |     lambda: runtest_hook(item=item, **kwds),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_hooks.py", line 512, in __call__
+    |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 167, in _multicall
+    |     raise exception
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/logging.py", line 850, in pytest_runtest_call
+    |     yield
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/capture.py", line 900, in pytest_runtest_call
+    |     return (yield)
+    |             ^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/skipping.py", line 268, in pytest_runtest_call
+    |     return (yield)
+    |             ^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 121, in _multicall
+    |     res = hook_impl.function(*args)
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 179, in pytest_runtest_call
+    |     item.runtest()
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/python.py", line 1720, in runtest
+    |     self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_hooks.py", line 512, in __call__
+    |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 120, in _hookexec
+    |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 167, in _multicall
+    |     raise exception
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 53, in run_old_style_hookwrapper
+    |     return result.get_result()
+    |            ^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_result.py", line 103, in get_result
+    |     raise exc.with_traceback(tb)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 38, in run_old_style_hookwrapper
+    |     res = yield
+    |           ^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 121, in _multicall
+    |     res = hook_impl.function(*args)
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/_pytest/python.py", line 166, in pytest_pyfunc_call
+    |     result = testfunction(**testargs)
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/tests/test_query_answer_synthesis.py", line 438, in test_canonical_query_uses_effective_tenant_config_and_server_subject
+    |     response = TestClient(main.app).post(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 546, in post
+    |     return super().post(
+    |            ^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1144, in post
+    |     return self.request(
+    |            ^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 445, in request
+    |     return super().request(
+    |            ^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 825, in request
+    |     return self.send(request, auth=auth, follow_redirects=follow_redirects)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 914, in send
+    |     response = self._send_handling_auth(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    |     response = self._send_handling_redirects(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    |     response = self._send_single_request(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    |     response = transport.handle_request(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 348, in handle_request
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 345, in handle_request
+    |     portal.call(self.app, scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/anyio/from_thread.py", line 334, in call
+    |     return cast(T_Retval, self.start_task_soon(func, *args).result())
+    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    |     return self.__get_result()
+    |            ^^^^^^^^^^^^^^^^^^^
+    |   File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    |     raise self._exception
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/anyio/from_thread.py", line 259, in _call_func
+    |     retval = await retval_or_awaitable
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/applications.py", line 1135, in __call__
+    |     await super().__call__(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/applications.py", line 107, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    |     await self.app(scope, receive, _send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 191, in __call__
+    |     with recv_stream, send_stream, collapse_excgroups():
+    |                                    ^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    |     self.gen.throw(value)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 85, in collapse_excgroups
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/tests/test_query_answer_synthesis.py", line 424, in trusted_auth_fixture
+    |     return await call_next(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 191, in __call__
+    |     with recv_stream, send_stream, collapse_excgroups():
+    |                                    ^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    |     self.gen.throw(value)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 85, in collapse_excgroups
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py", line 310, in dashboard_contract_middleware
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 191, in __call__
+    |     with recv_stream, send_stream, collapse_excgroups():
+    |                                    ^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    |     self.gen.throw(value)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 85, in collapse_excgroups
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag/prometheus_metrics.py", line 311, in _count_requests
+    |     response = cast(Response, await call_next(request))
+    |                               ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 85, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    |     await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    |     await route.handle(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    |     await self.app(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    |     await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    |     response = await f(request)
+    |                ^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    |     raw_response = await run_endpoint_function(
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 243, in run_endpoint_function
+    |     return await dependant.call(**values)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py", line 8643, in v1_query
+    |     body = await _run_canonical_query(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py", line 8458, in _run_canonical_query
+    |     config = await _effective_tenant_config(pool, tenant_id, provider_kinds=None)
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    | TypeError: test_canonical_query_uses_effective_tenant_config_and_server_subject.<locals>.effective_config() got an unexpected keyword argument 'provider_kinds'
+    +------------------------------------
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/tests/test_query_answer_synthesis.py", line 438, in test_canonical_query_uses_effective_tenant_config_and_server_subject
+    response = TestClient(main.app).post(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 546, in post
+    return super().post(
+           ^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1144, in post
+    return self.request(
+           ^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 445, in request
+    return super().request(
+           ^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 348, in handle_request
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/testclient.py", line 345, in handle_request
+    portal.call(self.app, scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/anyio/from_thread.py", line 334, in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/anyio/from_thread.py", line 259, in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/applications.py", line 1135, in __call__
+    await super().__call__(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/applications.py", line 107, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 191, in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 85, in collapse_excgroups
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/tests/test_query_answer_synthesis.py", line 424, in trusted_auth_fixture
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 191, in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 85, in collapse_excgroups
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py", line 310, in dashboard_contract_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 191, in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_utils.py", line 85, in collapse_excgroups
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 193, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/src/triple_hybrid_rag/prometheus_metrics.py", line 311, in _count_requests
+    response = cast(Response, await call_next(request))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 168, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/base.py", line 144, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 85, in __call__
+    await self.app(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 243, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py", line 8643, in v1_query
+    body = await _run_canonical_query(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/backend/main.py", line 8458, in _run_canonical_query
+    config = await _effective_tenant_config(pool, tenant_id, provider_kinds=None)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: test_canonical_query_uses_effective_tenant_config_and_server_subject.<locals>.effective_config() got an unexpected keyword argument 'provider_kinds'
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7db37e6d7a70>
+
+    def test_canonical_query_uses_effective_tenant_config_and_server_subject(monkeypatch: Any) -> None:
+        main = _load_dashboard_main()
+        pool, service = FakePool(), FakeRetrievalService()
+        base = cast(Any, RAGConfig)(_env_file=None, rag_config_toml_path="", rag_llm_provider="")
+        effective = base.model_copy(update={"rag_semantic_enabled": False})
+        _configure_app(monkeypatch, main, pool, service, base)
+        calls: list[dict[str, Any]] = []
+    
+        @main.app.middleware("http")
+        async def trusted_auth_fixture(request: Any, call_next: Any) -> Any:
+            request.state.auth_user = SimpleNamespace(user_id="trusted-server-user")
+            return await call_next(request)
+    
+        async def effective_config(actual_pool: Any, tenant_id: str) -> RAGConfig:
+            assert actual_pool is pool
+            assert tenant_id == "tenant-a"
+            return cast(RAGConfig, effective)
+    
+        def service_factory(**kwargs: Any) -> FakeRetrievalService:
+            calls.append(kwargs)
+            return service
+    
+        monkeypatch.setattr(main, "_effective_tenant_config", effective_config)
+        monkeypatch.setattr(main, "create_retrieval_service", service_factory)
+        try:
+>           response = TestClient(main.app).post(
+                "/v1/query",
+                json={"query": "refund rule"},
+                headers=TENANT_HEADERS,
+            )
+
+dashboard/backend/tests/test_query_answer_synthesis.py:438: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/starlette/testclient.py:546: in post
+    return super().post(
+.venv/lib/python3.12/site-packages/httpx/_client.py:1144: in post
+    return self.request(
+.venv/lib/python3.12/site-packages/starlette/testclient.py:445: in request
+    return super().request(
+.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/starlette/testclient.py:348: in handle_request
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/testclient.py:345: in handle_request
+    portal.call(self.app, scope, receive, send)
+.venv/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+.venv/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/fastapi/applications.py:1135: in __call__
+    await super().__call__(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/applications.py:107: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dashboard/backend/tests/test_query_answer_synthesis.py:424: in trusted_auth_fixture
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dashboard/backend/main.py:310: in dashboard_contract_middleware
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:191: in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ^^^^^^^^^^^^^^^^^^^^
+/home/matheus/.local/share/uv/python/cpython-3.12.11-linux-x86_64-gnu/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+.venv/lib/python3.12/site-packages/starlette/_utils.py:85: in collapse_excgroups
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/triple_hybrid_rag/prometheus_metrics.py:311: in _count_requests
+    response = cast(Response, await call_next(request))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv/lib/python3.12/site-packages/starlette/middleware/base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv/lib/python3.12/site-packages/starlette/middleware/cors.py:85: in __call__
+    await self.app(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/routing.py:716: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/routing.py:736: in app
+    await route.handle(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/routing.py:290: in handle
+    await self.app(scope, receive, send)
+.venv/lib/python3.12/site-packages/fastapi/routing.py:115: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv/lib/python3.12/site-packages/fastapi/routing.py:101: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/fastapi/routing.py:355: in app
+    raw_response = await run_endpoint_function(
+.venv/lib/python3.12/site-packages/fastapi/routing.py:243: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dashboard/backend/main.py:8643: in v1_query
+    body = await _run_canonical_query(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request_data = DashboardRetrievalRequest(query='refund rule', tenant_id='tenant-a', collection=None, top_k=None, explain=True, subject=SubjectContext(subject_id='trusted-server-user', allowed_tenant_ids=('tenant-a',), roles=(), metadata={}))
+request = <starlette.requests.Request object at 0x7db37d81de50>
+db_pool = <dashboard.backend.tests.test_query_answer_synthesis.FakePool object at 0x7db37c5b2030>
+policy_svc = None
+
+    async def _run_canonical_query(
+        request_data: DashboardRetrievalRequest,
+        request: Request | None,
+        db_pool: Any | None = None,
+        policy_svc: Any | None = None,
+    ) -> dict[str, Any]:
+        pool = db_pool if db_pool is not None else await _resolve_db_pool()
+        if request is not None:
+            tenant_id = await _authorized_route_tenant(request, request_data.tenant_id, pool=pool)
+            user = getattr(request.state, "auth_user", None)
+            subject_id = str(getattr(user, "user_id", "") or _subject_from_request(request))
+            request_data = replace(
+                request_data,
+                tenant_id=tenant_id,
+                subject=SubjectContext(
+                    subject_id=subject_id,
+                    allowed_tenant_ids=(tenant_id,),
+                    roles=tuple(getattr(user, "roles", ())),
+                ),
+            )
+            pool = _content_pool_for_tenant(pool, tenant_id)
+>           config = await _effective_tenant_config(pool, tenant_id, provider_kinds=None)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           TypeError: test_canonical_query_uses_effective_tenant_config_and_server_subject.<locals>.effective_config() got an unexpected keyword argument 'provider_kinds'
+
+dashboard/backend/main.py:8458: TypeError
+=========================== short test summary info ============================
+FAILED dashboard/backend/tests/test_provider_config_api.py::test_effective_tenant_config_hydrates_active_embedding_and_rerank_profiles_after_overrides
+FAILED dashboard/backend/tests/test_query_answer_synthesis.py::test_canonical_query_uses_effective_tenant_config_and_server_subject
+================== 2 failed, 343 passed, 15 skipped in 49.48s ==================

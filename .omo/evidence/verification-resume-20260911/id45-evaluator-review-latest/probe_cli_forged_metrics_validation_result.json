@@ -1,0 +1,6 @@
+{
+  "error": "Passing graph-write CLI evaluation requires runtime context execution",
+  "error_type": "ValueError",
+  "module_file": "/mnt/nvme1tb/.thr-completion-resume-20260911/id45-next-wave/draft/evaluation/candidate/src/triple_hybrid_rag/cli_evaluation.py",
+  "status": "rejected"
+}

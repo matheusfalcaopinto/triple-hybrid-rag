@@ -1,0 +1,306 @@
+   111	export function GraphWriteQueuePanel() {
+   112	    const { tenantId } = useTenant();
+   113	    return <GraphWriteQueuePanelBody key={tenantId ?? 'unassigned'} />;
+   114	}
+   115	
+   116	function GraphWriteQueuePanelBody() {
+   117	    const { tenantId, isReady } = useTenant();
+   118	    const { tenants } = useAuth();
+   119	    const [loadState, setLoadState] = useState<LoadState>('idle');
+   120	    const [queueResponse, setQueueResponse] = useState<GraphWriteQueueResponse | null>(null);
+   121	    const [error, setError] = useState<string | null>(null);
+   122	    const [actionMessage, setActionMessage] = useState<string | null>(null);
+   123	    const [limitInput, setLimitInput] = useState(String(DEFAULT_RECOVERY_LIMIT));
+   124	    const [pendingOperationId, setPendingOperationId] = useState<string | null>(null);
+   125	    const requestGenerationRef = useRef(0);
+   126	    const abortRef = useRef<AbortController | null>(null);
+   127	
+   128	    const selectedTenantRole = useMemo(() => {
+   129	        return tenants.find((tenant) => tenant.id === tenantId)?.role?.toLowerCase() ?? null;
+   130	    }, [tenantId, tenants]);
+   131	    const canRequestWrites = selectedTenantRole !== null && WRITE_ROLES.has(selectedTenantRole);
+   132	
+   133	    const requestQueue = useCallback(async <T,>(
+   134	        endpoint: string,
+   135	        options: RequestInit = {},
+   136	        generation: number,
+   137	        signal: AbortSignal,
+   138	    ): Promise<T | null> => {
+   139	        const { headers: requestHeaders, ...restOptions } = options;
+   140	        const response = await fetch(resolveApiUrl(endpoint), {
+   141	            ...restOptions,
+   142	            credentials: 'include',
+   143	            headers: mergeHeaders(requestHeaders, tenantRequestHeaders(tenantId)),
+   144	            signal,
+   145	        });
+   146	        const payload = await readJsonResponse<unknown>(response).catch(() => undefined);
+   147	        if (requestGenerationRef.current !== generation || signal.aborted) return null;
+   148	        if (!response.ok) {
+   149	            throw new Error(responseErrorMessage(response, payload));
+   150	        }
+   151	        return (payload ?? null) as T | null;
+   152	    }, [tenantId]);
+   153	
+   154	    const refreshQueue = useCallback(async (options: { preserveActionMessage?: boolean } = {}) => {
+   155	        if (!isReady || !tenantId.trim()) {
+   156	            abortRef.current?.abort();
+   157	            requestGenerationRef.current += 1;
+   158	            setQueueResponse(null);
+   159	            setError(null);
+   160	            setActionMessage(null);
+   161	            setLoadState('idle');
+   162	            return;
+   163	        }
+   164	        const generation = requestGenerationRef.current + 1;
+   165	        requestGenerationRef.current = generation;
+   166	        abortRef.current?.abort();
+   167	        const controller = new AbortController();
+   168	        abortRef.current = controller;
+   169	        setLoadState('loading');
+   170	        if (!options.preserveActionMessage) {
+   171	            setError(null);
+   172	        }
+   173	        try {
+   174	            const payload = await requestQueue<GraphWriteQueueResponse>(
+   175	                '/v1/graph/write-queue',
+   176	                {},
+   177	                generation,
+   178	                controller.signal,
+   179	            );
+   180	            if (payload === null) return;
+   181	            setQueueResponse(payload);
+   182	            setLoadState('ready');
+   183	        } catch (err) {
+   184	            if (controller.signal.aborted || requestGenerationRef.current !== generation) return;
+   185	            setQueueResponse(null);
+   186	            setError(err instanceof Error ? err.message : 'Graph write queue request failed.');
+   187	            setLoadState('error');
+   188	        }
+   189	    }, [isReady, requestQueue, tenantId]);
+   190	
+   203	    const runRecover = useCallback(async () => {
+   204	        const limit = parseRecoveryLimit(limitInput);
+   205	        if (limit === null) {
+   206	            setActionMessage('Recovery limit must be a whole number between 1 and 100.');
+   207	            return;
+   208	        }
+   209	        const generation = requestGenerationRef.current + 1;
+   210	        requestGenerationRef.current = generation;
+   211	        abortRef.current?.abort();
+   212	        const controller = new AbortController();
+   213	        abortRef.current = controller;
+   214	        setPendingOperationId('__recover__');
+   215	        setActionMessage(null);
+   216	        setError(null);
+   217	        try {
+   218	            const payload = await requestQueue<GraphWriteActionResponse>(
+   219	                '/v1/graph/write-queue/recover',
+   220	                {
+   221	                    method: 'POST',
+   222	                    headers: { 'Content-Type': 'application/json' },
+   223	                    body: JSON.stringify({ limit }),
+   224	                },
+   225	                generation,
+   226	                controller.signal,
+   227	            );
+   228	            if (payload === null) return;
+   229	            const failureMessage = actionFailureMessage(payload, 'Recovery');
+   230	            setActionMessage(failureMessage ?? `Recovery finished: ${numberOrZero(payload.recovered_count)} operation(s) applied · ${numberOrZero(payload.failed_count)} failed.`);
+   231	            if (failureMessage) setError(failureMessage);
+   232	            setPendingOperationId(null);
+   233	            await refreshQueue({ preserveActionMessage: true });
+   234	        } catch (err) {
+   235	            if (controller.signal.aborted || requestGenerationRef.current !== generation) return;
+   236	            setPendingOperationId(null);
+   237	            setError(err instanceof Error ? err.message : 'Graph write queue recovery failed.');
+   238	        }
+   239	    }, [limitInput, refreshQueue, requestQueue]);
+   240	
+   241	    const runRetry = useCallback(async (operationId: string) => {
+   242	        const generation = requestGenerationRef.current + 1;
+   243	        requestGenerationRef.current = generation;
+   244	        abortRef.current?.abort();
+   245	        const controller = new AbortController();
+   246	        abortRef.current = controller;
+   247	        setPendingOperationId(operationId);
+   248	        setActionMessage(null);
+   249	        setError(null);
+   250	        try {
+   251	            const payload = await requestQueue<GraphWriteActionResponse>(
+   252	                '/v1/graph/write-queue/retry',
+   253	                {
+   254	                    method: 'POST',
+   255	                    headers: { 'Content-Type': 'application/json' },
+   256	                    body: JSON.stringify({ operation_id: operationId }),
+   257	                },
+   258	                generation,
+   259	                controller.signal,
+   260	            );
+   261	            if (payload === null) return;
+   262	            const failureMessage = actionFailureMessage(payload, 'Retry');
+   263	            setActionMessage(failureMessage ?? `Retry finished for ${payload.operation_id ?? operationId} · ${numberOrZero(payload.failed_count)} failed.`);
+   264	            if (failureMessage) setError(failureMessage);
+   265	            setPendingOperationId(null);
+   266	            await refreshQueue({ preserveActionMessage: true });
+   267	        } catch (err) {
+   268	            if (controller.signal.aborted || requestGenerationRef.current !== generation) return;
+   269	            setPendingOperationId(null);
+   270	            setError(err instanceof Error ? err.message : 'Graph write queue retry failed.');
+   271	        }
+   272	    }, [refreshQueue, requestQueue]);
+   273	
+   274	    const queue = queueResponse?.queue;
+   275	    const entries = queue?.entries ?? [];
+   276	    const isBusy = loadState === 'loading' || pendingOperationId !== null;
+    91	    it('ignores a stale tenant A response after the selected tenant changes to B', async () => {
+    92	        const tenantA = deferred<Response>();
+    93	        const tenantB = deferred<Response>();
+    94	        vi.spyOn(globalThis, 'fetch').mockImplementation((_url, options) => {
+    95	            const tenantId = headerValue(options, 'X-Tenant-ID');
+    96	            return tenantId === 'tenant-b' ? tenantB.promise : tenantA.promise;
+    97	        });
+    98	
+    99	        const { rerender } = render(<GraphWriteQueuePanel />);
+   100	        await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(1));
+   101	
+   102	        mockUseTenant.mockReturnValue({ tenantId: 'tenant-b', isReady: true } as ReturnType<typeof useTenant>);
+   103	        mockUseAuth.mockReturnValue({
+   104	            tenants: [{ id: 'tenant-b', display_name: 'Tenant B', role: 'member' }],
+   105	        } as ReturnType<typeof useAuth>);
+   106	        rerender(<GraphWriteQueuePanel />);
+   107	        await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(2));
+   108	
+   109	        await act(async () => {
+   110	            tenantB.resolve(okJson(queuePayload('tenant-b', [{
+   111	                operation_id: 'op-b',
+   112	                operation_type: 'upsert_relation',
+   113	                status: 'failed',
+   114	                attempts: 2,
+   115	                error: 'safe failure summary',
+   116	            }])));
+   117	            await tenantB.promise;
+   118	        });
+   119	        expect(await screen.findByText('op-b')).toBeTruthy();
+   120	
+   121	        await act(async () => {
+   122	            tenantA.resolve(okJson(queuePayload('tenant-a', [{
+   123	                operation_id: 'op-a',
+   124	                operation_type: 'upsert_entity',
+   125	                status: 'pending',
+   126	                attempts: 0,
+   127	            }])));
+   128	            await tenantA.promise;
+   129	        });
+   130	
+   181	    it('clears tenant A rows immediately while tenant B queue is still loading', async () => {
+   182	        const fetchMock = vi.spyOn(globalThis, 'fetch')
+   183	            .mockResolvedValueOnce(okJson(queuePayload('tenant-a', [{
+   184	                operation_id: 'op-a-loaded',
+   185	                operation_type: 'upsert_entity',
+   186	                status: 'pending',
+   187	                attempts: 0,
+   188	            }])))
+   189	            .mockImplementationOnce(() => new Promise<Response>(() => undefined));
+   190	
+   191	        const { rerender } = render(<GraphWriteQueuePanel />);
+   192	        expect(await screen.findByText('op-a-loaded')).toBeTruthy();
+   193	
+   194	        mockUseTenant.mockReturnValue({ tenantId: 'tenant-b', isReady: true } as ReturnType<typeof useTenant>);
+   195	        mockUseAuth.mockReturnValue({
+   196	            tenants: [{ id: 'tenant-b', display_name: 'Tenant B', role: 'member' }],
+   197	        } as ReturnType<typeof useAuth>);
+   198	        rerender(<GraphWriteQueuePanel />);
+   199	
+   200	        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+   201	        expect(screen.queryByText('op-a-loaded')).toBeNull();
+   202	        expect(screen.getByText('Loading graph write queue...')).toBeTruthy();
+   203	    });
+   204	
+   205	    it('resets an in-flight mutation busy state when the tenant changes', async () => {
+   206	        const retryA = deferred<Response>();
+   207	        const fetchMock = vi.spyOn(globalThis, 'fetch')
+   208	            .mockResolvedValueOnce(okJson(queuePayload('tenant-a', [{
+   209	                operation_id: 'op-a-failed',
+   210	                operation_type: 'upsert_relation',
+   211	                status: 'failed',
+   212	                attempts: 1,
+   213	                error: 'retry me',
+   214	            }])))
+   215	            .mockImplementationOnce(() => retryA.promise)
+   216	            .mockResolvedValueOnce(okJson(queuePayload('tenant-b', [{
+   217	                operation_id: 'op-b-failed',
+   218	                operation_type: 'upsert_relation',
+   219	                status: 'failed',
+   220	                attempts: 2,
+   221	                error: 'tenant b retryable',
+   222	            }])));
+   223	
+   224	        const { rerender } = render(<GraphWriteQueuePanel />);
+   225	        expect(await screen.findByText('op-a-failed')).toBeTruthy();
+   226	
+   227	        fireEvent.click(screen.getByRole('button', { name: 'Retry failed' }));
+   228	        await waitFor(() => expect(screen.getByRole('button', { name: 'Retrying...' })).toBeTruthy());
+   229	
+   230	        mockUseTenant.mockReturnValue({ tenantId: 'tenant-b', isReady: true } as ReturnType<typeof useTenant>);
+   231	        mockUseAuth.mockReturnValue({
+   232	            tenants: [{ id: 'tenant-b', display_name: 'Tenant B', role: 'member' }],
+   233	        } as ReturnType<typeof useAuth>);
+   234	        rerender(<GraphWriteQueuePanel />);
+   235	
+   236	        expect(screen.queryByText('Retrying...')).toBeNull();
+   237	        expect(screen.queryByText('op-a-failed')).toBeNull();
+   238	        expect(await screen.findByText('op-b-failed')).toBeTruthy();
+   239	        expect(screen.getByRole('button', { name: 'Retry failed' }).hasAttribute('disabled')).toBe(false);
+   240	        expect(fetchMock).toHaveBeenCalledTimes(3);
+   241	    });
+   242	
+   243	    it('rejects decimal recovery limits instead of truncating them', async () => {
+   244	        const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(okJson(queuePayload('tenant-a', [{
+   245	            operation_id: 'op-pending-decimal',
+   246	            operation_type: 'upsert_entity',
+   247	            status: 'pending',
+   248	            attempts: 0,
+   249	        }])));
+   250	
+   251	        render(<GraphWriteQueuePanel />);
+   252	        expect(await screen.findByText('op-pending-decimal')).toBeTruthy();
+   253	
+   254	        fireEvent.change(screen.getByLabelText('Recovery limit'), { target: { value: '1.5' } });
+   255	        fireEvent.click(screen.getByRole('button', { name: 'Recover pending' }));
+   256	
+   257	        expect(screen.getByText('Recovery limit must be a whole number between 1 and 100.')).toBeTruthy();
+   258	        expect(fetchMock).toHaveBeenCalledTimes(1);
+   259	    });
+   260	
+   261	    it('surfaces 200 error-status recovery responses with failed counts after refresh', async () => {
+   262	        const fetchMock = vi.spyOn(globalThis, 'fetch')
+   263	            .mockResolvedValueOnce(okJson(queuePayload('tenant-a', [{
+   264	                operation_id: 'op-pending-error-status',
+   265	                operation_type: 'upsert_entity',
+   266	                status: 'pending',
+   267	                attempts: 0,
+   268	            }])))
+   269	            .mockResolvedValueOnce(okJson({ status: 'error', recovered_count: 0, failed_count: 2 }))
+   270	            .mockResolvedValueOnce(okJson(queuePayload('tenant-a', [{
+   271	                operation_id: 'op-still-failed',
+   272	                operation_type: 'upsert_entity',
+   273	                status: 'failed',
+   274	                attempts: 1,
+   275	                error: 'still failed',
+   276	            }, {
+   277	                operation_id: 'op-second-failed',
+   278	                operation_type: 'upsert_relation',
+   279	                status: 'failed',
+   280	                attempts: 1,
+   281	                error: 'also failed',
+   282	            }])));
+   283	
+   284	        render(<GraphWriteQueuePanel />);
+   285	        expect(await screen.findByText('op-pending-error-status')).toBeTruthy();
+   286	
+   287	        fireEvent.click(screen.getByRole('button', { name: 'Recover pending' }));
+   288	
+   289	        expect((await screen.findByRole('alert')).textContent).toContain('Recovery finished with 2 failed operations.');
+   290	        expect(screen.getByText('0 pending · 0 running · 0 completed · 2 failed')).toBeTruthy();
+   291	        expect(screen.getByText('op-still-failed')).toBeTruthy();
+   292	        expect(fetchMock).toHaveBeenCalledTimes(3);

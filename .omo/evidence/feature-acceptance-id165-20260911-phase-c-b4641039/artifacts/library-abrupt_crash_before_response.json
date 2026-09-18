@@ -1,0 +1,118 @@
+{
+  "checks": [
+    {
+      "name": "fresh_child_used_public_run_loop_until_forced_exit",
+      "pass": true
+    },
+    {
+      "name": "handler_entry_observed_before_response_persistence",
+      "pass": true
+    },
+    {
+      "name": "no_response_file_after_abrupt_crash",
+      "pass": true
+    },
+    {
+      "name": "fresh_restart_worker_used_public_run_loop",
+      "pass": true
+    },
+    {
+      "name": "restart_did_not_reinvoke_handler_after_handler_entry_crash",
+      "pass": true
+    },
+    {
+      "name": "restart_outcome_explicitly_classified",
+      "pass": true
+    },
+    {
+      "name": "no_temp_residue_after_fault_injection",
+      "pass": true
+    }
+  ],
+  "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/run_ipc_acceptance.py --case abrupt_crash_before_response --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/artifacts/library-abrupt_crash_before_response.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/binding.draft.json",
+  "context": {
+    "capability_id": "file_based_ipc_for_workers",
+    "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/run_ipc_acceptance.py --case abrupt_crash_before_response --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/artifacts/library-abrupt_crash_before_response.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/binding.draft.json",
+    "eval_gate_binding": {
+      "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+      "config_fingerprint": "6e5e98d4742aafab4c00ad972bfbfbd9e748f7b70c05802718926c4d69f9f265",
+      "corpus_fingerprint": "104522a2540f0c28793ee84084564d60fe1fb19fffb274ace81aa9435c042ff8",
+      "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+      "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+      "tenant_id": "resume-a-resume-51d768ac8845"
+    },
+    "publication_status": "draft_not_published_pending_root_freeze"
+  },
+  "execution_returncode": 0,
+  "observations": {
+    "acceptance_effect_limit": "This case proves no handler retry after handler-entry crash; side effects begun by the handler remain indeterminate and exactly-once side effects are not claimed.",
+    "command_file_before_crash": "cmd_bff57b8aa85b4e95a0d2f3c79047eabc.json",
+    "crash_child_log": {
+      "events": [
+        {
+          "event": "handler_entered_before_forced_process_exit",
+          "expected_tenant": "resume-a-resume-51d768ac8845",
+          "monotonic_ns": 20340415051138,
+          "request_id": "crash-before-response-001",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        }
+      ],
+      "forced_exit_before_response_persistence": true,
+      "response_files_at_handler_entry": [],
+      "seen": [
+        {
+          "action": "echo",
+          "payload": {
+            "crash_window": "after_handler_entry_before_response_persistence"
+          },
+          "request_id": "crash-before-response-001",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        }
+      ],
+      "used_public_run_loop": true
+    },
+    "crash_child_returncode": 97,
+    "fault_injection": "subprocess os._exit(97) from public run_loop handler after handler entry and before handler returns",
+    "outcome": "indeterminate_response_after_restart_no_handler_repeat",
+    "receipts_after_restart": [
+      {
+        "receipt_id": "bff57b8aa85b4e95a0d2f3c79047eabc",
+        "response": {
+          "error": "indeterminate_command",
+          "message": "Worker restarted with in-flight work; handler outcome is unknown",
+          "outcome": "indeterminate",
+          "request_id": "crash-before-response-001",
+          "status": "error"
+        }
+      }
+    ],
+    "responses_after_crash": [],
+    "restart_child_log": {
+      "events": [],
+      "expected_count": 0,
+      "max_runtime": 0.4,
+      "remaining_command_files_after_run_loop_return": [],
+      "response_files_after_run_loop_return": [
+        "resp_bff57b8aa85b4e95a0d2f3c79047eabc.json"
+      ],
+      "response_payloads_after_run_loop_return": [
+        {
+          "error": "indeterminate_command",
+          "message": "Worker restarted with in-flight work; handler outcome is unknown",
+          "outcome": "indeterminate",
+          "request_id": "crash-before-response-001",
+          "status": "error"
+        }
+      ],
+      "run_loop_returned": true,
+      "seen": [],
+      "stop_event_is_set_after_return": true,
+      "tmp_files_after_run_loop_return": [],
+      "used_public_run_loop": true
+    },
+    "restart_child_returncode": 0
+  },
+  "result": "pass",
+  "testcase": "id165::abrupt_crash_before_response",
+  "version": "feature-acceptance/v1"
+}

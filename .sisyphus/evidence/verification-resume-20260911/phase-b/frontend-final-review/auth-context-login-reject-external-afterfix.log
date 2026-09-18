@@ -1,0 +1,10 @@
+
+ RUN  v2.1.9 /mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend
+
+ ✓ ../../.sisyphus/evidence/verification-resume-20260911/phase-b/frontend-final-review/AuthContext.login-reject-after-pending-refresh.test.tsx (1 test) 77ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  16:52:01
+   Duration  544ms (transform 60ms, setup 0ms, collect 93ms, tests 77ms, environment 214ms, prepare 52ms)
+

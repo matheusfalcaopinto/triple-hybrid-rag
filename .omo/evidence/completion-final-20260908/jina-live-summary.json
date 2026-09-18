@@ -1,0 +1,29 @@
+{
+  "command": "THR_RUN_LIVE_JINA=1 uv run --no-sync pytest tests/test_jina_real_integration.py -q -rs",
+  "status": "passed",
+  "passed_test_id": "tests/test_jina_real_integration.py::test_jina_embedding_and_rerank_live_with_synthetic_inputs",
+  "elapsed_seconds_observed": 3.78,
+  "external_services": [
+    {
+      "host": "api.jina.ai",
+      "https_calls": 2,
+      "purpose": "one embedding request for two synthetic strings and one rerank request for one synthetic query plus two synthetic documents"
+    }
+  ],
+  "synthetic_only": true,
+  "synthetic_inputs": {
+    "contains_user_text": false,
+    "contains_private_data": false,
+    "description": "public synthetic validation strings about renewable energy battery storage and banana bread"
+  },
+  "assertions_that_executed": {
+    "embedding_vectors_returned": 2,
+    "embedding_dimension": 1024,
+    "embedding_norms_approximately_one": true,
+    "rerank_scores_returned": 2,
+    "rerank_relevant_document_ranked_first": true
+  },
+  "raw_numeric_values_captured": false,
+  "raw_numeric_values_note": "The initial passing run did not capture raw vectors, norms, or scores. The optional evidence writer was added after that run and was not re-executed to avoid additional provider calls.",
+  "global_acceptance_claimed": false
+}

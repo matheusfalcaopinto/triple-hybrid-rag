@@ -1,0 +1,3258 @@
+{
+  "captured_at": "2026-09-08T10:37:10.870701+00:00",
+  "count": 72,
+  "rows": [
+    {
+      "budget": {
+        "cost_tier": "low",
+        "max_latency_ms": 350,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 749,
+        "definition_line": 743
+      },
+      "capability_id": "bm25",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 5,
+      "gate_id": "eval.bm25.retrieval_quality",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_bm25_backend.py",
+        "eval_gate_evidence_status": "passing",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Retrieval & Search",
+        "ledger_feature_id": "5",
+        "lifecycle": "production_ready",
+        "matrix_status": "SCAFFOLD",
+        "plan_task_ref": "Wave 7",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "disabled",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": ""
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_bm25_backend.py",
+        "tests/test_cli_compatibility.py",
+        "tests/test_retrieval_pipeline.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "medium",
+        "max_latency_ms": 1200,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 550,
+        "definition_line": 544
+      },
+      "capability_id": "research.adaptive_search_depth",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 6,
+      "gate_id": "eval.research.adaptive_search_depth.routing_quality",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_adaptive_fusion.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-7.1-adaptive-fusion.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Retrieval & Search",
+        "ledger_feature_id": "6",
+        "lifecycle": "production_ready",
+        "matrix_status": "GATED",
+        "plan_task_ref": "Wave 7",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "false",
+        "research_method": "adaptive_depth",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "disabled",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": ""
+      },
+      "owner_contract": "Retrieval owner must prove depth decisions improve recall without breaching latency or cost budgets.",
+      "source_references": [
+        "hf_papers_research/output/ultimate_rag_feature_checklist.md:39",
+        "hf_papers_research/output/ultimate_rag_group_priorities.md:20",
+        "paper:2602.00296"
+      ],
+      "test_paths": [
+        "tests/test_adaptive_fusion.py",
+        "tests/test_cli_compatibility.py",
+        "tests/test_retrieval_pipeline.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "medium",
+        "max_latency_ms": 1800,
+        "max_provider_calls": 1
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 519,
+        "definition_line": 513
+      },
+      "capability_id": "research.retrieve_then_verify_routing",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 7,
+      "gate_id": "eval.research.retrieve_then_verify_routing.routing_quality",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_query_features.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-7.2-query-routing.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Retrieval & Search",
+        "ledger_feature_id": "7",
+        "lifecycle": "production_ready",
+        "matrix_status": "GATED",
+        "plan_task_ref": "Wave 7",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "false",
+        "research_derived": "true",
+        "research_method": "retrieve_then_verify",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "enabled_local_deterministic_features",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": ""
+      },
+      "owner_contract": "Search platform owner must supply routing evals, verifier traces, and rollback thresholds before execution.",
+      "source_references": [
+        "hf_papers_research/output/ultimate_rag_feature_checklist.md:39",
+        "hf_papers_research/output/ultimate_rag_group_priorities.md:21",
+        "paper:2604.20860"
+      ],
+      "test_paths": [
+        "tests/test_cli_compatibility.py",
+        "tests/test_query_features.py",
+        "tests/test_retrieval_pipeline.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "medium",
+        "max_latency_ms": 700,
+        "max_provider_calls": 1
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 790,
+        "definition_line": 784
+      },
+      "capability_id": "query_expansion",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 8,
+      "gate_id": "eval.query_expansion.retrieval_quality",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_query_expansion_hyde_unification.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-7.3-query-expansion-hyde.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Retrieval & Search",
+        "ledger_feature_id": "8",
+        "lifecycle": "implemented_gated",
+        "matrix_status": "GATED",
+        "plan_task_ref": "Wave 7",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_metadata": "disable rag_query_expansion_enabled; retrieval uses original query only",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "local_no_network_fallback",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": "",
+        "unified_generation_path": "QueryExpander.generate_unified"
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_cli_compatibility.py",
+        "tests/test_query_expansion_hyde_unification.py",
+        "tests/test_retrieval_pipeline.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "medium",
+        "max_latency_ms": 900,
+        "max_provider_calls": 1
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 768,
+        "definition_line": 762
+      },
+      "capability_id": "hyde",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 9,
+      "gate_id": "eval.hyde.retrieval_quality",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_query_expansion_hyde_unification.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-7.3-query-expansion-hyde.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Retrieval & Search",
+        "ledger_feature_id": "9",
+        "lifecycle": "implemented_gated",
+        "matrix_status": "GATED",
+        "plan_task_ref": "Wave 7",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_metadata": "disable rag_hyde_enabled; unified generator falls back to original query",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "local_no_network_fallback",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": "",
+        "unified_generation_path": "QueryExpander.generate_unified"
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_cli_compatibility.py",
+        "tests/test_query_expansion_hyde_unification.py",
+        "tests/test_retrieval_enhancements.py",
+        "tests/test_retrieval_pipeline.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "low",
+        "max_latency_ms": 450,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 812,
+        "definition_line": 806
+      },
+      "capability_id": "splade",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 10,
+      "gate_id": "eval.splade.retrieval_quality",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_splade.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-7.4-splade.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "fallback_path": "deterministic local sparse fallback, not model readiness",
+        "ledger_category": "Retrieval & Search",
+        "ledger_feature_id": "10",
+        "lifecycle": "production_ready",
+        "matrix_status": "GATED",
+        "model_path": "lazy_optional_local_model",
+        "plan_task_ref": "Wave 7",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_metadata": "disable rag_splade_enabled; retrieval continues through BM25/FTS and dense channels",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "disabled_local_fallback_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": ""
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_cli_compatibility.py",
+        "tests/test_retrieval_pipeline.py",
+        "tests/test_splade.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "medium",
+        "max_latency_ms": 1200,
+        "max_provider_calls": 2
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 835,
+        "definition_line": 829
+      },
+      "capability_id": "multi_stage_rerank",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 11,
+      "gate_id": "eval.multi_stage_rerank.retrieval_quality",
+      "metadata": {
+        "calibration_contract": "RerankStage optional calibrate(scores) output applied per stage",
+        "eval_gate_evidence_source": "tests/test_multi_stage_rerank.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-7.5-multi-stage-rerank.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "latency_budget_metadata": "stage_metrics latency_ms budget_ms budget_exceeded cumulative_latency_ms",
+        "ledger_category": "Retrieval & Search",
+        "ledger_feature_id": "11",
+        "lifecycle": "production_ready",
+        "matrix_status": "GATED",
+        "plan_task_ref": "Wave 7",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_metadata": "disable rag_multistage_rerank_enabled; retrieval keeps RRF/single-stage rerank path",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "disabled_or_eval_gated_no_network_fallback",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": ""
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_cli_compatibility.py",
+        "tests/test_multi_stage_rerank.py",
+        "tests/test_retrieval_pipeline.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "staged_reranking_contracts",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 12,
+      "gate_id": "eval.staged_reranking_contracts.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Retrieval & Search",
+        "ledger_feature_id": "12",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 7",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_cli_compatibility.py",
+        "tests/test_multi_stage_rerank.py",
+        "tests/test_retrieval_pipeline.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "high",
+        "max_latency_ms": 2500,
+        "max_provider_calls": 3
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 932,
+        "definition_line": 926
+      },
+      "capability_id": "self_rag",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 13,
+      "gate_id": "eval.self_rag.answer_quality",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_self_rag.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-7.6-self-rag.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Retrieval & Search",
+        "ledger_feature_id": "13",
+        "lifecycle": "production_ready",
+        "matrix_status": "GATED",
+        "plan_task_ref": "Wave 7",
+        "public_surface": "library,CLI,API,dashboard",
+        "reflection_contract": "SelfRAGReflection factuality relevance hallucination structured checks",
+        "requires_eval_gate": "true",
+        "rollback_metadata": "disable rag_self_rag_enabled; SelfRAG remains opt-in and standard retrieval/generation continues",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "disabled_or_eval_gated_no_network_fallback",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": ""
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_cli_compatibility.py",
+        "tests/test_retrieval_pipeline.py",
+        "tests/test_self_rag.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "high",
+        "max_latency_ms": 3000,
+        "max_provider_calls": 4
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 955,
+        "definition_line": 949
+      },
+      "capability_id": "corrective_rag",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 14,
+      "gate_id": "eval.corrective_rag.answer_quality",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_corrective_rag.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-7.7-corrective-rag.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "fallback_contract": "injected bounded web_search_fn only when confidence is below threshold and enabled",
+        "ledger_category": "Retrieval & Search",
+        "ledger_feature_id": "14",
+        "lifecycle": "production_ready",
+        "matrix_status": "GATED",
+        "plan_task_ref": "Wave 7",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_metadata": "disable rag_corrective_rag_enabled; CorrectiveRAG remains opt-in and standard retrieval/generation continues",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "disabled_or_eval_gated_no_network_fallback",
+        "scoring_contract": "deterministic chunk confidence source authority contradiction checks",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": ""
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_cli_compatibility.py",
+        "tests/test_corrective_rag.py",
+        "tests/test_retrieval_pipeline.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "high",
+        "max_latency_ms": 5000,
+        "max_provider_calls": 6
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 979,
+        "definition_line": 973
+      },
+      "capability_id": "agentic_rag",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 15,
+      "gate_id": "eval.agentic_rag.security_quality",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_agentic_rag_sandbox.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-7.8-agentic-rag-sandbox.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Retrieval & Search",
+        "ledger_feature_id": "15",
+        "lifecycle": "production_ready",
+        "matrix_status": "GATED",
+        "plan_task_ref": "Wave 7",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_metadata": "disable rag_agentic_rag_enabled; AgenticRAG remains opt-in and bounded retrieval continues",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "disabled_or_eval_gated_sandboxed_tools_only",
+        "sandbox_contract": "ToolPolicy allowlist tenant collection limits timeout output cap audit trail",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros,ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_agentic_rag.py",
+        "tests/test_agentic_rag_sandbox.py",
+        "tests/test_cli_compatibility.py",
+        "tests/test_retrieval_pipeline.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "low",
+        "max_latency_ms": 300,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 859,
+        "definition_line": 853
+      },
+      "capability_id": "diversity_optimization",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 16,
+      "gate_id": "eval.diversity_optimization.retrieval_quality",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_diversity.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-7.9-diversity-optimization.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Retrieval & Search",
+        "ledger_feature_id": "16",
+        "lifecycle": "production_ready",
+        "matrix_status": "GATED",
+        "methods": "mmr,dpp,source",
+        "plan_task_ref": "Wave 7",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_metadata": "disable rag_diversity_enabled; retrieval skips DiversityOptimizer and keeps fused/reranked order",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "disabled_until_explicit_eval_gated_enablement",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": ""
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_cli_compatibility.py",
+        "tests/test_diversity.py",
+        "tests/test_retrieval_pipeline.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "low",
+        "max_latency_ms": 400,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 882,
+        "definition_line": 876
+      },
+      "capability_id": "context_compression",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 17,
+      "gate_id": "eval.context_compression.retrieval_quality",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_context_compression.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-7.10-context-compression.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "fallback_metadata": "abstractive without provider falls back to deterministic extractive compression",
+        "ledger_category": "Retrieval & Search",
+        "ledger_feature_id": "17",
+        "lifecycle": "production_ready",
+        "matrix_status": "GATED",
+        "methods": "extractive,abstractive,truncate",
+        "plan_task_ref": "Wave 7",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_metadata": "disable rag_context_compression_enabled; retrieval skips ContextCompressor and preserves packed order/text",
+        "rollback_path": "Set rag_context_compression_enabled=false to return packed context unchanged.",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "disabled_local_deterministic_extract_or_truncate",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Eigent",
+        "storage_tables": "",
+        "token_budget_contract": "rag_context_compression_max_tokens enforced before final safety top_k"
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_cli_compatibility.py",
+        "tests/test_context_compression.py",
+        "tests/test_retrieval_pipeline.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "low",
+        "max_latency_ms": 250,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 907,
+        "definition_line": 901
+      },
+      "capability_id": "batch_retrieval",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 18,
+      "gate_id": "eval.batch_retrieval.retrieval_quality",
+      "metadata": {
+        "coalescing_contract": "conservative token-overlap grouping with deterministic no-sleep planning seam",
+        "dedupe_contract": "chunk_id parent_id document_id metadata hash then text hash fallback",
+        "eval_gate_evidence_source": "tests/test_batch_retrieval.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-7.11-batch-retrieval.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Retrieval & Search",
+        "ledger_feature_id": "18",
+        "lifecycle": "production_ready",
+        "matrix_status": "GATED",
+        "plan_task_ref": "Wave 7",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_metadata": "set rag_batch_coalesce_window_ms=0; CanonicalRetrievalService.retrieve_batch executes each request independently",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "disabled_zero_ms_coalesce_window",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": ""
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_batch_retrieval.py",
+        "tests/test_cli_compatibility.py",
+        "tests/test_retrieval_pipeline.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "retrieval_caching",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 19,
+      "gate_id": "eval.retrieval_caching.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Retrieval & Search",
+        "ledger_feature_id": "19",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 7",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_canonical_cache_contract.py",
+        "tests/test_canonical_retrieval_live.py",
+        "tests/test_cli_compatibility.py",
+        "tests/test_retrieval_pipeline.py",
+        "tests/test_unified_retrieval_service.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "observability_in_retrieval",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 20,
+      "gate_id": "eval.observability_in_retrieval.ledger_lifecycle",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_retrieval_observability_export.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-7.12-retrieval-observability-export.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Retrieval & Search",
+        "ledger_feature_id": "20",
+        "lifecycle": "implemented_gated",
+        "matrix_status": "GATED",
+        "plan_task_ref": "Wave 7",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_metadata": "disabled exporter preserves local redacted query trace behavior and makes no network calls",
+        "rollback_path": "Set rag_retrieval_observability_export_enabled=false or clear rag_retrieval_observability_export_sinks.",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "disabled_no_network_export_sinks",
+        "security_boundary": "redacted_payloads_only_no_network_by_default",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_cli_compatibility.py",
+        "tests/test_retrieval_observability_export.py",
+        "tests/test_retrieval_pipeline.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "semantic_boundary_planning",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 24,
+      "gate_id": "eval.semantic_boundary_planning.ledger_lifecycle",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_semantic_boundary_planner.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-7.13-semantic-boundary-planning.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Ingestion & Document Processing",
+        "ledger_feature_id": "24",
+        "lifecycle": "implemented_gated",
+        "matrix_status": "GATED",
+        "plan_task_ref": "Wave 6/Wave 11",
+        "production_readiness": "gated ingestion path when rag_semantic_chunking_enabled=true",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_metadata": "disabled flag bypasses SemanticBoundaryPlanner while preserving ParentChunk and ChildChunk storage contracts",
+        "rollback_path": "Set rag_semantic_chunking_enabled=false to use fixed-size hierarchical chunking without semantic metadata.",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "disabled_explicit_opt_in_boundary_planner",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_canonical_ingestion_durability.py",
+        "tests/test_cli_compatibility.py",
+        "tests/test_semantic_boundary_planner.py",
+        "tests/test_unified_ingestion_service.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "ocr_backend_switching",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 27,
+      "gate_id": "eval.ocr_backend_switching.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Ingestion & Document Processing",
+        "ledger_feature_id": "27",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 6/Wave 11",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "embed-rerank-ocr-server",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_ocr_backends.py",
+        "tests/test_ocr_mode.py",
+        "tests/test_ocr_processor.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "medium",
+        "max_latency_ms": 1000,
+        "max_provider_calls": 1
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 1120,
+        "definition_line": 1114
+      },
+      "capability_id": "multimodal_retrieval",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 28,
+      "gate_id": "eval.multimodal_retrieval.retrieval_quality",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Ingestion & Document Processing",
+        "ledger_feature_id": "28",
+        "lifecycle": "implemented_gated",
+        "matrix_status": "GATED",
+        "plan_task_ref": "Wave 6/Wave 11",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "implemented_disabled",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "embed-rerank-ocr-server",
+        "storage_tables": ""
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_canonical_ingestion_durability.py",
+        "tests/test_cli_compatibility.py",
+        "tests/test_p6_multimodal_agentic.py",
+        "tests/test_unified_ingestion_service.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "local",
+        "max_latency_ms": 1000,
+        "max_provider_calls": 1
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 1131,
+        "definition_line": 1125
+      },
+      "capability_id": "batch_embeddings",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 29,
+      "gate_id": "eval.batch_embeddings.embedding_behavior",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_batch_embeddings.py",
+        "eval_gate_evidence_status": "passing",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Ingestion & Document Processing",
+        "ledger_feature_id": "29",
+        "lifecycle": "production_ready",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 6/Wave 11",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "false",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "enabled_when_rag_embed_batch_size_gt_1",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "embed-rerank-ocr-server",
+        "storage_tables": ""
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_batch_embeddings.py",
+        "tests/test_canonical_ingestion_durability.py",
+        "tests/test_cli_compatibility.py",
+        "tests/test_unified_ingestion_service.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "3_tier_deduplication",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 34,
+      "gate_id": "eval.3_tier_deduplication.ledger_lifecycle",
+      "metadata": {
+        "dependency_posture": "datasketch_optional_lazy_pgvector_injected",
+        "disabled_evidence_file": ".sisyphus/evidence/task-6.2-dedup-disabled.txt",
+        "eval_gate_evidence_source": "tests/test_dedup_tiers.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-6.2-dedup-tiers.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Ingestion & Document Processing",
+        "ledger_feature_id": "34",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 6/Wave 11",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_path": "Set rag_dedup_enabled=false or keep the existing ingestion path without invoking DedupOrchestrator.",
+        "rollback_state": "scaffold_only",
+        "safe_default": "explicit_invocation_only_tier3_disabled_without_vector_seam",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_canonical_ingestion_durability.py",
+        "tests/test_cli_compatibility.py",
+        "tests/test_dedup_tiers.py",
+        "tests/test_unified_ingestion_service.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "ocr_quality_validation",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 35,
+      "gate_id": "eval.ocr_quality_validation.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Ingestion & Document Processing",
+        "ledger_feature_id": "35",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 6/Wave 11",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "voice-agent-v5",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_canonical_ingestion_durability.py",
+        "tests/test_cli_compatibility.py",
+        "tests/test_ocr_backends.py",
+        "tests/test_unified_ingestion_service.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "local",
+        "max_latency_ms": 1200,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 1152,
+        "definition_line": 1146
+      },
+      "capability_id": "code_aware_ingestion",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 37,
+      "gate_id": "eval.code_aware_ingestion.ingestion_security",
+      "metadata": {
+        "contract_status": "implemented_gated_no_infra",
+        "dependency_review_required": "Parser dependencies for code-aware ingestion require explicit dependency and license review before enablement; runtime must stay dependency-free until that review is recorded.",
+        "excluded": "false",
+        "excluded_reason": "",
+        "feature_family": "feature_f",
+        "graph_namespace": "rag_code_files,rag_code_modules,rag_code_symbols,rag_code_edges",
+        "implementation_module": "triple_hybrid_rag.ingestion.code_aware",
+        "languages": "python,typescript,javascript",
+        "ledger_category": "Ingestion & Document Processing",
+        "ledger_feature_id": "37",
+        "license_review_required": "Repository content and parser outputs must preserve tenant isolation and source license metadata; unsupported or unreviewed license conditions must fail closed before graph writes.",
+        "lifecycle": "implemented_gated",
+        "lifecycle_evidence_source": "tests/test_code_ingestion.py",
+        "lifecycle_evidence_status": "passing",
+        "matrix_status": "SCAFFOLD",
+        "node_types": "code_file,code_module,code_symbol",
+        "parse_statuses": "parsed,degraded,unsupported,parse_error,skipped_ignored,skipped_binary,skipped_oversize,skipped_secret",
+        "plan_task_ref": "Wave 6/Wave 11",
+        "public_surface": "library,CLI,API,dashboard",
+        "relation_types": "defines,imports,depends_on",
+        "requires_eval_gate": "true",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "disabled",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ingestion and security owners must prove parser dependency/license review, tenant-isolated repository scanning, secret filtering, and code graph namespace safety before runtime enablement.",
+      "source_references": [
+        "docs/research/open-source-rag-inspiration.md:496"
+      ],
+      "test_paths": [
+        "tests/test_code_ingestion.py",
+        "tests/test_code_ingestion_contract.py",
+        "tests/test_code_retrieval_provenance.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "pdf_rendering_with_ocr_fallback",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 40,
+      "gate_id": "eval.pdf_rendering_with_ocr_fallback.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Ingestion & Document Processing",
+        "ledger_feature_id": "40",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 6/Wave 11",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_canonical_ingestion_durability.py",
+        "tests/test_cli_compatibility.py",
+        "tests/test_layout_aware_ingestion.py",
+        "tests/test_pdf_ocr_threshold.py",
+        "tests/test_unified_ingestion_service.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "puppygraph_client",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 42,
+      "gate_id": "eval.puppygraph_client.ledger_lifecycle",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_puppygraph.py",
+        "eval_gate_evidence_status": "passing",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Graph & Knowledge Representation",
+        "ledger_feature_id": "42",
+        "lifecycle": "scaffold_only",
+        "matrix_status": "SCAFFOLD",
+        "plan_task_ref": "Wave 8",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_path": "Keep rag_graph_store_provider=postgres or disable rag_graph_enabled for SQL fallback only.",
+        "rollback_state": "absent",
+        "safe_default": "optional_not_default_graph_backend",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_graph_backends.py",
+        "tests/test_puppygraph.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "neo4j_adapter",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 43,
+      "gate_id": "eval.neo4j_adapter.ledger_lifecycle",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_neo4j_adapter.py",
+        "eval_gate_evidence_status": "passing",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Graph & Knowledge Representation",
+        "ledger_feature_id": "43",
+        "lifecycle": "scaffold_only",
+        "matrix_status": "SCAFFOLD",
+        "plan_task_ref": "Wave 8",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_path": "Keep rag_graph_store_provider=postgres or disable rag_graph_enabled for SQL fallback only.",
+        "rollback_state": "absent",
+        "safe_default": "optional_not_default_graph_backend",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/contracts/test_neo4j_graph_store_contract.py",
+        "tests/test_neo4j_adapter.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "medium",
+        "max_latency_ms": 2200,
+        "max_provider_calls": 1
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 595,
+        "definition_line": 590
+      },
+      "capability_id": "research.multimodal_kg",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 45,
+      "gate_id": "eval.research.multimodal_kg.multimodal_quality",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_write_queue.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-8.13-graph-write-queue.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Graph & Knowledge Representation",
+        "ledger_feature_id": "45",
+        "lifecycle": "scaffold_only",
+        "matrix_status": "ABSENT",
+        "plan_task_ref": "Wave 8",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "research_derived": "true",
+        "research_method": "multimodal_kg",
+        "rollback_path": "Bypass GraphWriteQueue only for explicit single-threaded maintenance; keep Postgres SQL graph as default.",
+        "rollback_state": "absent",
+        "safe_default": "enabled_in_memory_no_infra_status",
+        "serialization_contract": "tenant topic entity scoped async locks with fail-closed unscoped writes",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": "graph_write_queue"
+      },
+      "owner_contract": "Graph and ingestion owners must prove multimodal provenance, tenant isolation, and extraction precision before writes.",
+      "source_references": [
+        "hf_papers_research/output/ultimate_rag_feature_checklist.md:3",
+        "hf_papers_research/output/ultimate_rag_group_priorities.md:37",
+        "paper:2509.10467"
+      ],
+      "test_paths": [
+        "tests/test_p6_multimodal_agentic.py",
+        "tests/test_write_queue.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "medium",
+        "max_latency_ms": 900,
+        "max_provider_calls": 2
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 715,
+        "definition_line": 710
+      },
+      "capability_id": "research.citation_url_health_checks",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 46,
+      "gate_id": "eval.research.citation_url_health_checks.citation_security",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Graph & Knowledge Representation",
+        "ledger_feature_id": "46",
+        "lifecycle": "scaffold_only",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 8",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "research_derived": "true",
+        "research_method": "citation_url_health",
+        "rollback_state": "absent",
+        "safe_default": "disabled",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": "rag_evidence"
+      },
+      "owner_contract": "Citation owner must prove no-network default behavior, SSRF blocking, and stale-reference handling.",
+      "source_references": [
+        "hf_papers_research/output/ultimate_rag_feature_checklist.md:183",
+        "hf_papers_research/deep-research-report.md:326",
+        "paper:2604.03173"
+      ],
+      "test_paths": [
+        "tests/test_claim_chain_workflows.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "ontology_suggestions",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 50,
+      "gate_id": "eval.ontology_suggestions.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "Persistence is deferred until an approved tenant-safe migration exists.",
+        "ledger_category": "Graph & Knowledge Representation",
+        "ledger_feature_id": "50",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 8",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "MiroFish",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_graph_characterization.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "medium",
+        "max_latency_ms": 1500,
+        "max_provider_calls": 1
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 1081,
+        "definition_line": 1075
+      },
+      "capability_id": "graph_promotion",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 51,
+      "gate_id": "eval.graph_promotion.citation_security",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Graph & Knowledge Representation",
+        "ledger_feature_id": "51",
+        "lifecycle": "implemented_gated",
+        "matrix_status": "GATED",
+        "plan_task_ref": "Wave 8",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "implemented_disabled",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": "rag_candidate_facts"
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_graph_fact_promotion.py",
+        "tests/test_graph_fact_promotion_db.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "contested_graph_with_blind_voting",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 52,
+      "gate_id": "eval.contested_graph_with_blind_voting.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Graph & Knowledge Representation",
+        "ledger_feature_id": "52",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 8",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": "rag_claim_chains"
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_graph_characterization.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "bi_temporal_facts",
+      "declared_interfaces": [
+        "library"
+      ],
+      "feature_id": 54,
+      "gate_id": "eval.bi_temporal_facts.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "In-memory contract only; durable schema is not approved.",
+        "ledger_category": "Graph & Knowledge Representation",
+        "ledger_feature_id": "54",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 8",
+        "public_surface": "library",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_bitemporal.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "medium",
+        "max_latency_ms": 1600,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 579,
+        "definition_line": 574
+      },
+      "capability_id": "research.graph_text_evidence_localization",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 58,
+      "gate_id": "eval.research.graph_text_evidence_localization.citation_quality",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Graph & Knowledge Representation",
+        "ledger_feature_id": "58",
+        "lifecycle": "scaffold_only",
+        "matrix_status": "DONE",
+        "plan_task_ref": "Wave 8",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "research_derived": "true",
+        "research_method": "graph_text_localization",
+        "rollback_state": "absent",
+        "safe_default": "disabled",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": "rag_claim_chains"
+      },
+      "owner_contract": "Graph owner must maintain source-span evidence and graph path precision evals.",
+      "source_references": [
+        "hf_papers_research/output/ultimate_rag_feature_checklist.md:21",
+        "hf_papers_research/output/ultimate_rag_group_priorities.md:44",
+        "paper:2602.20926"
+      ],
+      "test_paths": [
+        "tests/test_claim_chain_workflows.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "5_layer_hierarchical_graph",
+      "declared_interfaces": [
+        "library"
+      ],
+      "feature_id": 62,
+      "gate_id": "eval.5_layer_hierarchical_graph.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "In-memory traversal contract only; durable graph mapping is deferred.",
+        "ledger_category": "Graph & Knowledge Representation",
+        "ledger_feature_id": "62",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 8",
+        "public_surface": "library",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_hierarchical_graph.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "granger_causality_edge_validation",
+      "declared_interfaces": [
+        "library"
+      ],
+      "feature_id": 63,
+      "gate_id": "eval.granger_causality_edge_validation.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "Deterministic analytical contract only; graph mutation remains disabled.",
+        "ledger_category": "Graph & Knowledge Representation",
+        "ledger_feature_id": "63",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 8",
+        "public_surface": "library",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_analytics_advanced.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "high",
+        "max_latency_ms": 4500,
+        "max_provider_calls": 5
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 627,
+        "definition_line": 622
+      },
+      "capability_id": "research.planner_executor_verifier_agents",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 64,
+      "gate_id": "eval.research.planner_executor_verifier_agents.agent_security_quality",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Agent Orchestration & Multi-Agent",
+        "ledger_feature_id": "64",
+        "lifecycle": "scaffold_only",
+        "matrix_status": "GATED",
+        "plan_task_ref": "Wave 9",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "research_derived": "true",
+        "research_method": "planner_executor_verifier",
+        "rollback_state": "absent",
+        "safe_default": "disabled",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "MiroFish",
+        "storage_tables": ""
+      },
+      "owner_contract": "Agent owner must prove bounded tools, verifier handoff, budget compliance, and prompt-injection defenses.",
+      "source_references": [
+        "hf_papers_research/output/ultimate_rag_feature_checklist.md:57",
+        "hf_papers_research/output/ultimate_rag_group_priorities.md:52",
+        "hf_papers_research/deep-research-report.md:357",
+        "paper:2604.05952"
+      ],
+      "test_paths": [
+        "tests/test_tool_registry.py",
+        "tests/test_workflow_jobs.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "low",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 644,
+        "definition_line": 639
+      },
+      "capability_id": "research.abstain_clarify_policy",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 66,
+      "gate_id": "eval.research.abstain_clarify_policy.answer_quality",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Agent Orchestration & Multi-Agent",
+        "ledger_feature_id": "66",
+        "lifecycle": "scaffold_only",
+        "matrix_status": "ABSENT",
+        "plan_task_ref": "Wave 9",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "research_derived": "true",
+        "research_method": "abstain_clarify",
+        "rollback_state": "absent",
+        "safe_default": "disabled",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros,ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Reliability owner must publish calibration, false-abstain, and clarification-quality eval records.",
+      "source_references": [
+        "hf_papers_research/output/ultimate_rag_feature_checklist.md:93",
+        "hf_papers_research/output/ultimate_rag_group_priorities.md:20",
+        "paper:2604.04565"
+      ],
+      "test_paths": [
+        "tests/test_tool_registry.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "budget_enforcement_agent",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 70,
+      "gate_id": "eval.budget_enforcement_agent.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Agent Orchestration & Multi-Agent",
+        "ledger_feature_id": "70",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 9",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_workflow_jobs.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "human_in_the_loop",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 72,
+      "gate_id": "eval.human_in_the_loop.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Agent Orchestration & Multi-Agent",
+        "ledger_feature_id": "72",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 9",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Eigent,ProjectOracle",
+        "storage_tables": "rag_review_queue"
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_workflow_jobs.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "bayesian_networks_plus_do_calculus",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 77,
+      "gate_id": "eval.bayesian_networks_plus_do_calculus.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "Tested analytical facade; not a production decision engine.",
+        "ledger_category": "Quantitative & Analytical Layer",
+        "ledger_feature_id": "77",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 10",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "dashboard/backend/tests/test_analytics_api.py",
+        "tests/test_analytics_advanced.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "network_centrality_plus_contagion",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 78,
+      "gate_id": "eval.network_centrality_plus_contagion.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "Tested in-memory analytics; production routing remains disabled.",
+        "ledger_category": "Quantitative & Analytical Layer",
+        "ledger_feature_id": "78",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 10",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "dashboard/backend/tests/test_analytics_api.py",
+        "tests/test_network_analytics.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "extreme_value_theory_tail_risk",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 79,
+      "gate_id": "eval.extreme_value_theory_tail_risk.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "Tested analytical facade; not financial advice or a production risk gate.",
+        "ledger_category": "Quantitative & Analytical Layer",
+        "ledger_feature_id": "79",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 10",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "dashboard/backend/tests/test_analytics_api.py",
+        "tests/test_analytics_advanced.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "hidden_markov_models_regime_detection",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 80,
+      "gate_id": "eval.hidden_markov_models_regime_detection.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "Tested deterministic facade; no default production routing.",
+        "ledger_category": "Quantitative & Analytical Layer",
+        "ledger_feature_id": "80",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 10",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "dashboard/backend/tests/test_analytics_api.py",
+        "tests/test_analytics_advanced.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "information_theory_metrics",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 81,
+      "gate_id": "eval.information_theory_metrics.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "Tested metrics and disagreement facade; no default production routing.",
+        "ledger_category": "Quantitative & Analytical Layer",
+        "ledger_feature_id": "81",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 10",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "dashboard/backend/tests/test_analytics_api.py",
+        "tests/test_analytics_advanced.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "granger_causality_plus_var",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 82,
+      "gate_id": "eval.granger_causality_plus_var.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "Tested analytical facade; causal interpretation remains caller-governed.",
+        "ledger_category": "Quantitative & Analytical Layer",
+        "ledger_feature_id": "82",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 10",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "dashboard/backend/tests/test_analytics_api.py",
+        "tests/test_analytics_advanced.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "copula_models_joint_tail_risk",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 83,
+      "gate_id": "eval.copula_models_joint_tail_risk.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "Tested analytical facade; no default production routing.",
+        "ledger_category": "Quantitative & Analytical Layer",
+        "ledger_feature_id": "83",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 10",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "dashboard/backend/tests/test_analytics_api.py",
+        "tests/test_analytics_advanced.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "game_theory_nash_equilibrium",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 84,
+      "gate_id": "eval.game_theory_nash_equilibrium.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "Tested analytical facade; no autonomous production decisions.",
+        "ledger_category": "Quantitative & Analytical Layer",
+        "ledger_feature_id": "84",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 10",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "dashboard/backend/tests/test_analytics_api.py",
+        "tests/test_analytics_advanced.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "medium",
+        "max_latency_ms": 1400,
+        "max_provider_calls": 1
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 731,
+        "definition_line": 726
+      },
+      "capability_id": "research.rag_extraction_defenses",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 85,
+      "gate_id": "eval.research.rag_extraction_defenses.security_quality",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Quantitative & Analytical Layer",
+        "ledger_feature_id": "85",
+        "lifecycle": "scaffold_only",
+        "matrix_status": "ABSENT",
+        "plan_task_ref": "Wave 10",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "research_derived": "true",
+        "research_method": "rag_extraction_defense",
+        "rollback_state": "absent",
+        "safe_default": "disabled",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Security owner must prove poisoning resistance, corroboration thresholds, and reversible promotion semantics.",
+      "source_references": [
+        "hf_papers_research/output/ultimate_rag_feature_checklist.md:165",
+        "hf_papers_research/deep-research-report.md:155",
+        "hf_papers_research/deep-research-report.md:379",
+        "paper:2601.15678"
+      ],
+      "test_paths": [
+        "dashboard/backend/tests/test_analytics_api.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "http_inference_client",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 92,
+      "gate_id": "eval.http_inference_client.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "LLM, Model & Provider Infrastructure",
+        "ledger_feature_id": "92",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 4",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "dashboard/backend/tests/test_llm_provider_profiles_api.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "model_readiness_pre_flight",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 93,
+      "gate_id": "eval.model_readiness_pre_flight.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "LLM, Model & Provider Infrastructure",
+        "ledger_feature_id": "93",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 4",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros,embed-rerank-ocr",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "dashboard/backend/tests/test_llm_provider_profiles_api.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "runtime_db_overlay_for_config",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 95,
+      "gate_id": "eval.runtime_db_overlay_for_config.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "Beta implementation is ephemeral; durable DB overlay is deferred.",
+        "ledger_category": "LLM, Model & Provider Infrastructure",
+        "ledger_feature_id": "95",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 4",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "dashboard/backend/tests/test_provider_config_api.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "graphiti_memory",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 101,
+      "gate_id": "eval.graphiti_memory.ledger_lifecycle",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_graphiti_memory.py",
+        "eval_gate_evidence_status": "passing",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Memory, Persistence & State",
+        "ledger_feature_id": "101",
+        "lifecycle": "scaffold_only",
+        "matrix_status": "SCAFFOLD",
+        "plan_task_ref": "Wave 12",
+        "public_surface": "library,API",
+        "requires_eval_gate": "true",
+        "rollback_path": "Keep temporal memory disabled or use the postgres temporal memory baseline.",
+        "rollback_state": "absent",
+        "safe_default": "optional_not_default_memory_backend",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_boundary": "graphiti_memory_not_corpus_graph",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_graphiti_memory.py",
+        "tests/test_memory_api.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "mem0_memory",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 102,
+      "gate_id": "eval.mem0_memory.ledger_lifecycle",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_mem0_memory.py",
+        "eval_gate_evidence_status": "passing",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Memory, Persistence & State",
+        "ledger_feature_id": "102",
+        "lifecycle": "scaffold_only",
+        "matrix_status": "SCAFFOLD",
+        "plan_task_ref": "Wave 12",
+        "public_surface": "library,API",
+        "requires_eval_gate": "true",
+        "rollback_path": "Keep temporal memory disabled or use the postgres temporal memory baseline.",
+        "rollback_state": "absent",
+        "safe_default": "optional_not_default_memory_backend",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_boundary": "mem0_memory_not_corpus_graph",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_mem0_memory.py",
+        "tests/test_memory_api.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "session_state_sqlite_supabase",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 103,
+      "gate_id": "eval.session_state_sqlite_supabase.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Memory, Persistence & State",
+        "ledger_feature_id": "103",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 12",
+        "public_surface": "library,API",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": "rag_sessions"
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "dashboard/backend/tests/test_session_state.py",
+        "tests/test_session_backends.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "medium",
+        "max_latency_ms": 1200,
+        "max_provider_calls": 1
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 661,
+        "definition_line": 655
+      },
+      "capability_id": "research.memory_compression",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 105,
+      "gate_id": "eval.research.memory_compression.memory_quality",
+      "metadata": {
+        "disabled_evidence_file": ".sisyphus/evidence/task-5.7-memory-compression-disabled.txt",
+        "eval_gate_evidence_source": "tests/test_memory_compression.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-5.7-memory-compression.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Memory, Persistence & State",
+        "ledger_feature_id": "105",
+        "lifecycle": "production_ready",
+        "matrix_status": "SCAFFOLD",
+        "plan_task_ref": "Wave 12",
+        "public_surface": "library,API",
+        "requires_eval_gate": "true",
+        "research_method": "memory_compression",
+        "rollback_path": "Set rag_memory_compression_enabled=false and keep raw scoped memory records.",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "disabled",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_boundary": "temporal_memory_not_corpus_graph",
+        "storage_tables": ""
+      },
+      "owner_contract": "Memory owner must prove retention, deletion, contradiction, and tenant-isolation behavior for compressed records.",
+      "source_references": [
+        "hf_papers_research/output/ultimate_rag_feature_checklist.md:75",
+        "hf_papers_research/output/ultimate_rag_group_priorities.md:65",
+        "paper:2603.15421"
+      ],
+      "test_paths": [
+        "tests/test_memory_compression.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "low",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 690,
+        "definition_line": 684
+      },
+      "capability_id": "research.selective_forgetting",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 106,
+      "gate_id": "eval.research.selective_forgetting.memory_quality",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Memory, Persistence & State",
+        "ledger_feature_id": "106",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "DONE",
+        "plan_task_ref": "Wave 12",
+        "public_surface": "library,API",
+        "requires_eval_gate": "true",
+        "research_method": "selective_forgetting",
+        "rollback_state": "scaffold_only",
+        "safe_default": "disabled",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "karpathy-knowledge",
+        "storage_tables": ""
+      },
+      "owner_contract": "Memory owner must prove TTL expiry, cold archival, pinned-record protection, and archive retrieval.",
+      "source_references": [
+        "hf_papers_research/output/ultimate_rag_feature_checklist.md:106",
+        "paper:2603.15421"
+      ],
+      "test_paths": [
+        "tests/test_memory_boundaries.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "high",
+        "max_latency_ms": 3500,
+        "max_provider_calls": 2
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 1002,
+        "definition_line": 996
+      },
+      "capability_id": "web_search",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 108,
+      "gate_id": "eval.web_search.security_quality",
+      "metadata": {
+        "eval_gate_evidence_source": "tests/test_web_search.py",
+        "eval_gate_evidence_status": "passing",
+        "excluded": "false",
+        "excluded_reason": "",
+        "feature_family": "optional_external",
+        "ledger_category": "Web Search & External Data",
+        "ledger_feature_id": "108",
+        "lifecycle": "production_ready",
+        "matrix_status": "GATED",
+        "plan_task_ref": "Wave 12",
+        "provider_factory": "WebSearcher",
+        "public_surface": "library,API",
+        "requires_eval_gate": "false",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "disabled",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "ssrf_active": "true",
+        "storage_tables": ""
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/contracts/test_web_search_contract.py",
+        "tests/test_web_search.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "searxng_provider",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 109,
+      "gate_id": "eval.searxng_provider.ledger_lifecycle",
+      "metadata": {
+        "disabled_evidence_file": ".sisyphus/evidence/task-5.8-searxng-disabled.txt",
+        "eval_gate_evidence_source": "tests/test_searxng_search.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-5.8-searxng.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Web Search & External Data",
+        "ledger_feature_id": "109",
+        "lifecycle": "scaffold_only",
+        "matrix_status": "SCAFFOLD",
+        "plan_task_ref": "Wave 12",
+        "public_surface": "library,API",
+        "requires_eval_gate": "true",
+        "rollback_path": "Keep rag_web_search_enabled=false or rag_web_search_provider=disabled.",
+        "rollback_state": "absent",
+        "safe_default": "optional_not_default_web_search_provider",
+        "security_boundary": "ssrf_safe_base_and_result_urls",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_searxng_search.py",
+        "tests/test_web_search_providers.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "brave_search_provider",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 110,
+      "gate_id": "eval.brave_search_provider.ledger_lifecycle",
+      "metadata": {
+        "disabled_evidence_file": ".sisyphus/evidence/task-5.9-brave-disabled.txt",
+        "eval_gate_evidence_source": "tests/test_brave_search.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-5.9-brave.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Web Search & External Data",
+        "ledger_feature_id": "110",
+        "lifecycle": "scaffold_only",
+        "matrix_status": "SCAFFOLD",
+        "plan_task_ref": "Wave 12",
+        "public_surface": "library,API",
+        "requires_eval_gate": "true",
+        "rollback_path": "Keep rag_web_search_enabled=false or rag_web_search_provider=disabled.",
+        "rollback_state": "absent",
+        "safe_default": "optional_not_default_web_search_provider",
+        "security_boundary": "ssrf_safe_base_and_result_urls",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_brave_search.py",
+        "tests/test_web_search_providers.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "exa_search_provider",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 111,
+      "gate_id": "eval.exa_search_provider.ledger_lifecycle",
+      "metadata": {
+        "disabled_evidence_file": ".sisyphus/evidence/task-5.10-exa-disabled.txt",
+        "eval_gate_evidence_source": "tests/test_exa_search.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-5.10-exa.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Web Search & External Data",
+        "ledger_feature_id": "111",
+        "lifecycle": "scaffold_only",
+        "matrix_status": "SCAFFOLD",
+        "plan_task_ref": "Wave 12",
+        "public_surface": "library,API",
+        "requires_eval_gate": "true",
+        "rollback_path": "Keep rag_web_search_enabled=false or rag_web_search_provider=disabled.",
+        "rollback_state": "absent",
+        "safe_default": "optional_not_default_web_search_provider",
+        "security_boundary": "ssrf_safe_base_and_result_urls",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_exa_search.py",
+        "tests/test_web_search_providers.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "external",
+        "max_latency_ms": 30000,
+        "max_provider_calls": 1
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 1024,
+        "definition_line": 1018
+      },
+      "capability_id": "web_fetch",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 113,
+      "gate_id": "eval.web_fetch.security_quality",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "feature_family": "optional_external",
+        "ledger_category": "Web Search & External Data",
+        "ledger_feature_id": "113",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "DONE",
+        "plan_task_ref": "Wave 12",
+        "public_surface": "library,API",
+        "requires_eval_gate": "false",
+        "rollback_state": "absent",
+        "safe_default": "disabled",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": ""
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_web_fetcher.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "external",
+        "max_latency_ms": 10000,
+        "max_provider_calls": 1
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 1062,
+        "definition_line": 1056
+      },
+      "capability_id": "bluesky_jetstream",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 116,
+      "gate_id": "eval.bluesky_jetstream.security_quality",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "feature_family": "optional_external",
+        "ledger_category": "Web Search & External Data",
+        "ledger_feature_id": "116",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "DONE",
+        "plan_task_ref": "Wave 12",
+        "public_surface": "library,API",
+        "requires_eval_gate": "false",
+        "rollback_state": "absent",
+        "safe_default": "disabled",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_bluesky_jetstream.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "external",
+        "max_latency_ms": 5000,
+        "max_provider_calls": 2
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 1043,
+        "definition_line": 1037
+      },
+      "capability_id": "prediction_markets",
+      "declared_interfaces": [
+        "library",
+        "API"
+      ],
+      "feature_id": 117,
+      "gate_id": "eval.prediction_markets.data_quality",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "feature_family": "optional_external",
+        "ledger_category": "Web Search & External Data",
+        "ledger_feature_id": "117",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "DONE",
+        "plan_task_ref": "Wave 12",
+        "public_surface": "library,API",
+        "requires_eval_gate": "false",
+        "rollback_state": "absent",
+        "safe_default": "disabled",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_prediction_markets.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "dashboard_rag_studio",
+      "declared_interfaces": [
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 123,
+      "gate_id": "eval.dashboard_rag_studio.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "API, Dashboard & UI",
+        "ledger_feature_id": "123",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 13",
+        "public_surface": "API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": "rag_documents,rag_query_traces"
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "dashboard/backend/tests/test_dashboard_rag_studio_api.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "governance_cli_v1",
+      "declared_interfaces": [
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 125,
+      "gate_id": "eval.governance_cli_v1.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "CLI/API contracts exist, but eval gate persistence is deferred until an approved migration.",
+        "ledger_category": "API, Dashboard & UI",
+        "ledger_feature_id": "125",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 13",
+        "public_surface": "API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_governance_cli_contract.py",
+        "tests/test_governance_cli_doctor_lint.py",
+        "tests/test_governance_cli_eval_claims.py",
+        "tests/test_governance_cli_export_wiki.py",
+        "tests/test_governance_cli_graph_provenance.py",
+        "tests/test_governance_cli_no_mutation.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "langfuse_observability",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 145,
+      "gate_id": "eval.langfuse_observability.ledger_lifecycle",
+      "metadata": {
+        "disabled_evidence_file": ".sisyphus/evidence/task-5.11-langfuse-disabled.txt",
+        "eval_gate_evidence_source": "tests/test_langfuse_export.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-5.11-langfuse.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Security, Observability & Operations",
+        "ledger_feature_id": "145",
+        "lifecycle": "scaffold_only",
+        "matrix_status": "SCAFFOLD",
+        "plan_task_ref": "Wave 1/Wave 2",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_path": "Keep rag_observability_provider=db_otel or remove Langfuse credentials.",
+        "rollback_state": "absent",
+        "safe_default": "optional_not_default_observability_provider",
+        "security_boundary": "redacted_payloads_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_langfuse_export.py",
+        "tests/test_langfuse_observability_provider.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "dashboard_feedback",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 147,
+      "gate_id": "eval.dashboard_feedback.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "API redaction contract exists; durable feedback table is deferred until an approved migration.",
+        "ledger_category": "Security, Observability & Operations",
+        "ledger_feature_id": "147",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 1/Wave 2",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "dashboard/backend/tests/test_api_contracts.py",
+        "tests/test_feedback_service_cli.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "rate_limiting",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 148,
+      "gate_id": "eval.rate_limiting.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Security, Observability & Operations",
+        "ledger_feature_id": "148",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 1/Wave 2",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_rate_limiter.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "local",
+        "max_latency_ms": 2500,
+        "max_provider_calls": 1
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 1103,
+        "definition_line": 1097
+      },
+      "capability_id": "workflow_jobs",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 151,
+      "gate_id": "eval.workflow_jobs.durability_quality",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "Workflow contracts exist, but durable state needs an approved migration.",
+        "ledger_category": "Security, Observability & Operations",
+        "ledger_feature_id": "151",
+        "lifecycle": "implemented_gated",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 1/Wave 2",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "implemented_disabled",
+        "safe_default": "gated_durable_jobs_require_tenant_context",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_boundary": "workflow_jobs_not_memory_store",
+        "storage_tables": ""
+      },
+      "owner_contract": "Capability owner must maintain eval evidence and rollback instructions.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_workflow_jobs.py",
+        "tests/test_workflow_jobs_live.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "high",
+        "max_latency_ms": 3000,
+        "max_provider_calls": 3
+      },
+      "budget_is_ledger_default": false,
+      "budget_origin": {
+        "budget_line": 611,
+        "definition_line": 606
+      },
+      "capability_id": "research.dag_execution_plans",
+      "declared_interfaces": [
+        "library",
+        "CLI",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 152,
+      "gate_id": "eval.research.dag_execution_plans.orchestration_quality",
+      "metadata": {
+        "baseline_provider": "db",
+        "disabled_evidence_file": ".sisyphus/evidence/task-5.12-temporal-disabled.txt",
+        "eval_gate_evidence_source": "tests/test_temporal_workflows.py",
+        "eval_gate_evidence_status": "passing",
+        "evidence_file": ".sisyphus/evidence/task-5.12-temporal.txt",
+        "excluded": "false",
+        "excluded_reason": "",
+        "ledger_category": "Security, Observability & Operations",
+        "ledger_feature_id": "152",
+        "lifecycle": "scaffold_only",
+        "matrix_status": "SCAFFOLD",
+        "plan_task_ref": "Wave 1/Wave 2",
+        "public_surface": "library,CLI,API,dashboard",
+        "requires_eval_gate": "true",
+        "research_derived": "true",
+        "research_method": "dag_execution",
+        "rollback_path": "Keep rag_workflow_provider=db or remove Temporal address/configuration.",
+        "rollback_state": "absent",
+        "safe_default": "optional_not_default_workflow_provider",
+        "security_boundary": "sdk_lazy_redacted_payloads_no_network_tests",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "",
+        "storage_tables": ""
+      },
+      "owner_contract": "Platform owner must define deterministic DAG limits, trace schema, and failure rollback before runtime selection.",
+      "source_references": [
+        "hf_papers_research/output/ultimate_rag_feature_checklist.md:47",
+        "hf_papers_research/output/ultimate_rag_group_priorities.md:22",
+        "paper:2603.14229"
+      ],
+      "test_paths": [
+        "tests/test_temporal_worker_sdk.py",
+        "tests/test_temporal_workflows.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "runtime_config_overrides",
+      "declared_interfaces": [
+        "library",
+        "API",
+        "dashboard"
+      ],
+      "feature_id": 156,
+      "gate_id": "eval.runtime_config_overrides.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "Beta store is process-local and never writes secrets or schema.",
+        "ledger_category": "Configuration & Developer Experience",
+        "ledger_feature_id": "156",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 1/Wave 14",
+        "public_surface": "library,API,dashboard",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "Ouroboros",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_config_governance.py",
+        "tests/test_runtime_config_audit.py"
+      ]
+    },
+    {
+      "budget": {
+        "cost_tier": "ledger",
+        "max_latency_ms": 500,
+        "max_provider_calls": 0
+      },
+      "budget_is_ledger_default": true,
+      "budget_origin": {
+        "budget_line": 3550,
+        "definition_line": 3535
+      },
+      "capability_id": "dynamic_centrality_recomputation",
+      "declared_interfaces": [
+        "library"
+      ],
+      "feature_id": 166,
+      "gate_id": "eval.dynamic_centrality_recomputation.ledger_lifecycle",
+      "metadata": {
+        "excluded": "false",
+        "excluded_reason": "In-memory debounce/cache contract only; no durable event consumer.",
+        "ledger_category": "Cross-Cutting Architectural Patterns",
+        "ledger_feature_id": "166",
+        "lifecycle": "implemented_disabled",
+        "matrix_status": "PARTIAL",
+        "plan_task_ref": "Wave 14",
+        "public_surface": "library",
+        "requires_eval_gate": "true",
+        "rollback_state": "scaffold_only",
+        "source_matrix": "docs/FEATURE_LEDGER.md",
+        "source_repo": "ProjectOracle",
+        "storage_tables": ""
+      },
+      "owner_contract": "Ledger-derived capability must be promoted through lifecycle gates before runtime use.",
+      "source_references": [],
+      "test_paths": [
+        "tests/test_network_analytics.py"
+      ]
+    }
+  ],
+  "source_sha256": "5a56221a6f98cce4f6032eb90e89798649e83db2de16887669ef7ebd19942eb3"
+}

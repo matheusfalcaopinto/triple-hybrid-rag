@@ -1,0 +1,167 @@
+{
+  "checks": [
+    {
+      "name": "tenant_a_command_in_tenant_a_dir",
+      "pass": true
+    },
+    {
+      "name": "tenant_b_command_in_tenant_b_dir",
+      "pass": true
+    },
+    {
+      "name": "fresh_worker_processes_completed",
+      "pass": true
+    },
+    {
+      "name": "tenant_a_child_used_public_run_loop",
+      "pass": true
+    },
+    {
+      "name": "tenant_b_child_used_public_run_loop",
+      "pass": true
+    },
+    {
+      "name": "tenant_a_response_isolated",
+      "pass": true
+    },
+    {
+      "name": "tenant_b_response_isolated",
+      "pass": true
+    },
+    {
+      "name": "no_cross_tenant_response_mix",
+      "pass": true
+    },
+    {
+      "name": "both_tenant_receipts_acknowledged",
+      "pass": true
+    }
+  ],
+  "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/run_ipc_acceptance.py --case tenant_a_b --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/artifacts/library-tenant_a_b.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/binding.draft.json",
+  "context": {
+    "capability_id": "file_based_ipc_for_workers",
+    "command": "DATABASE_URL=\"$THR_ACCEPTANCE_DB_URL\" THR_ACCEPTANCE_TENANT_A=resume-a-resume-51d768ac8845 THR_ACCEPTANCE_TENANT_B=resume-b-resume-51d768ac8845 UV_CACHE_DIR=/mnt/nvme1tb/.thr-completion-tmp-20260907/uv-cache uv run --no-sync python .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/run_ipc_acceptance.py --case tenant_a_b --artifact-output .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/artifacts/library-tenant_a_b.json --binding-json .sisyphus/evidence/feature-acceptance-id165-20260911-phase-c-b4641039/binding.draft.json",
+    "eval_gate_binding": {
+      "code_revision": "b464103926dabcbd6c801015f39b4ab5b73d5b28bfdd1a4b2b34ef3f72e818ea",
+      "config_fingerprint": "6e5e98d4742aafab4c00ad972bfbfbd9e748f7b70c05802718926c4d69f9f265",
+      "corpus_fingerprint": "104522a2540f0c28793ee84084564d60fe1fb19fffb274ace81aa9435c042ff8",
+      "model_fingerprint": "9334fc00fa19fda5d126c360a8dcdb210583c63fc07a6953f3d30f0601ada11f",
+      "schema_revision": "abcb6f126eac002de583ad23943e272c042b6ca4ffbe15d458eab92d3afaed34",
+      "tenant_id": "resume-a-resume-51d768ac8845"
+    },
+    "publication_status": "draft_not_published_pending_root_freeze"
+  },
+  "execution_returncode": 0,
+  "observations": {
+    "isolation_model": "caller supplies separate tenant-scoped command/response directories; this is not tenant membership authorization or database RLS coverage",
+    "post_ack_reads": {
+      "tenant_a_response_dir_after_ack": [],
+      "tenant_b_response_dir_after_ack": []
+    },
+    "tenant_a_child_log": {
+      "events": [
+        {
+          "event": "handler_set_stop_event_before_return",
+          "monotonic_ns": 20331910823426,
+          "request_id": "tenant-a",
+          "seen_count": 1
+        }
+      ],
+      "expected_count": 1,
+      "max_runtime": 0.0,
+      "remaining_command_files_after_run_loop_return": [],
+      "response_files_after_run_loop_return": [
+        "resp_be8943fd6c8445eba8306572c886d56e.json"
+      ],
+      "response_payloads_after_run_loop_return": [
+        {
+          "payload": {
+            "tenant": "A"
+          },
+          "payload_hash": "0e5e3b767eb2d84d819b897d3635d0d361b3549bd1dd4a699f2d2ed0f37415d2",
+          "request_id": "tenant-a",
+          "status": "ok",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        }
+      ],
+      "run_loop_returned": true,
+      "seen": [
+        {
+          "action": "echo",
+          "payload": {
+            "tenant": "A"
+          },
+          "request_id": "tenant-a",
+          "tenant_id": "resume-a-resume-51d768ac8845"
+        }
+      ],
+      "stop_event_is_set_after_return": true,
+      "tmp_files_after_run_loop_return": [],
+      "used_public_run_loop": true
+    },
+    "tenant_a_response": {
+      "payload": {
+        "tenant": "A"
+      },
+      "payload_hash": "0e5e3b767eb2d84d819b897d3635d0d361b3549bd1dd4a699f2d2ed0f37415d2",
+      "request_id": "tenant-a",
+      "status": "ok",
+      "tenant_id": "resume-a-resume-51d768ac8845"
+    },
+    "tenant_a_worker_returncode": 0,
+    "tenant_b_child_log": {
+      "events": [
+        {
+          "event": "handler_set_stop_event_before_return",
+          "monotonic_ns": 20332560705400,
+          "request_id": "tenant-b",
+          "seen_count": 1
+        }
+      ],
+      "expected_count": 1,
+      "max_runtime": 0.0,
+      "remaining_command_files_after_run_loop_return": [],
+      "response_files_after_run_loop_return": [
+        "resp_74c5539a7d03445db3969ccd71bee182.json"
+      ],
+      "response_payloads_after_run_loop_return": [
+        {
+          "payload": {
+            "tenant": "B"
+          },
+          "payload_hash": "db1b79008b1ac64048bc0ea5508840b9b8c90846dc73b2dc0867d6e876c1debd",
+          "request_id": "tenant-b",
+          "status": "ok",
+          "tenant_id": "resume-b-resume-51d768ac8845"
+        }
+      ],
+      "run_loop_returned": true,
+      "seen": [
+        {
+          "action": "echo",
+          "payload": {
+            "tenant": "B"
+          },
+          "request_id": "tenant-b",
+          "tenant_id": "resume-b-resume-51d768ac8845"
+        }
+      ],
+      "stop_event_is_set_after_return": true,
+      "tmp_files_after_run_loop_return": [],
+      "used_public_run_loop": true
+    },
+    "tenant_b_response": {
+      "payload": {
+        "tenant": "B"
+      },
+      "payload_hash": "db1b79008b1ac64048bc0ea5508840b9b8c90846dc73b2dc0867d6e876c1debd",
+      "request_id": "tenant-b",
+      "status": "ok",
+      "tenant_id": "resume-b-resume-51d768ac8845"
+    },
+    "tenant_b_worker_returncode": 0
+  },
+  "result": "pass",
+  "testcase": "id165::tenant_a_b",
+  "version": "feature-acceptance/v1"
+}
