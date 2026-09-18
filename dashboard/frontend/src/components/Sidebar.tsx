@@ -121,6 +121,17 @@ const navItems: { id: Page; label: string; icon: ReactNode }[] = [
         ),
     },
     {
+        id: 'memory',
+        label: 'Memory',
+        icon: (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 2 4 7v10l8 5 8-5V7l-8-5z" />
+                <path d="M12 22V12" />
+                <path d="m4 7 8 5 8-5" />
+            </svg>
+        ),
+    },
+    {
         id: 'history',
         label: 'History',
         icon: (
@@ -184,6 +195,32 @@ const navItems: { id: Page; label: string; icon: ReactNode }[] = [
         ),
     },
     {
+        id: 'admin-users',
+        label: 'Users',
+        icon: (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+        ),
+    },
+    {
+        id: 'tenants',
+        label: 'Tenants',
+        icon: (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M3 21h18" />
+                <path d="M5 21V7l8-4v18" />
+                <path d="M19 21V11l-6-4" />
+                <path d="M9 9h1" />
+                <path d="M9 13h1" />
+                <path d="M9 17h1" />
+            </svg>
+        ),
+    },
+    {
         id: 'claim-evidence',
         label: 'Claim/Evidence',
         icon: (
@@ -193,10 +230,61 @@ const navItems: { id: Page; label: string; icon: ReactNode }[] = [
             </svg>
         ),
     },
+    {
+        id: 'ontology-review',
+        label: 'Ontology',
+        icon: (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="5" r="3" />
+                <circle cx="5" cy="19" r="3" />
+                <circle cx="19" cy="19" r="3" />
+                <path d="M10.5 7.5 6.5 16" />
+                <path d="M13.5 7.5 17.5 16" />
+                <path d="M8 19h8" />
+            </svg>
+        ),
+    },
+    {
+        id: 'obsidian-vault',
+        label: 'Obsidian',
+        icon: (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 2 4 7v10l8 5 8-5V7l-8-5z" />
+                <path d="M12 22V12" />
+                <path d="m4 7 8 5 8-5" />
+            </svg>
+        ),
+    },
+
+    {
+        id: 'operations',
+        label: 'Operations',
+        icon: (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 2v4" />
+                <path d="M12 18v4" />
+                <path d="m4.93 4.93 2.83 2.83" />
+                <path d="m16.24 16.24 2.83 2.83" />
+                <path d="M2 12h4" />
+                <path d="M18 12h4" />
+                <circle cx="12" cy="12" r="4" />
+            </svg>
+        ),
+    },
+    {
+        id: 'htmx',
+        label: 'HTMX',
+        icon: (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="16 18 22 12 16 6" />
+                <polyline points="8 6 2 12 8 18" />
+            </svg>
+        ),
+    },
 ];
 
 export function Sidebar({ currentPage, onNavigate }: SidebarProps) {
-    const { logout } = useAuth();
+    const { logout, error } = useAuth();
 
     return (
         <aside className="sidebar">
@@ -209,14 +297,16 @@ export function Sidebar({ currentPage, onNavigate }: SidebarProps) {
             </div>
             <nav className="sidebar-nav">
                 {navItems.map((item) => (
-                    <div
+                    <button
                         key={item.id}
+                        type="button"
                         className={`nav-item ${currentPage === item.id ? 'active' : ''}`}
                         onClick={() => onNavigate(item.id)}
+                        aria-current={currentPage === item.id ? 'page' : undefined}
                     >
                         {item.icon}
                         <span>{item.label}</span>
-                    </div>
+                    </button>
                 ))}
             </nav>
             <div style={{ padding: 'var(--space-4)', borderTop: '1px solid var(--color-border)' }}>
@@ -240,6 +330,7 @@ export function Sidebar({ currentPage, onNavigate }: SidebarProps) {
                     </svg>
                     <span>Logout</span>
                 </button>
+                {error && <p role="alert">{error}</p>}
             </div>
             <div style={{ padding: 'var(--space-4)', borderTop: '1px solid var(--color-border)' }}>
                 <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-tertiary)' }}>

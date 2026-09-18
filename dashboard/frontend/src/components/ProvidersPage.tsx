@@ -1,5 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLlmProfiles } from '../hooks/useApi';
+import type { StructuredOutputResponse } from '../hooks/useApi';
+import { useTenant } from '../context/useTenant';
 import type {
     LlmProviderProfile,
     LlmProfileReadinessResponse,
@@ -92,6 +94,15 @@ const CONDITION_ORDER = [
     'Ready',
 ];
 
+const DEFAULT_STRUCTURED_SCHEMA = JSON.stringify({
+    type: 'object',
+    additionalProperties: false,
+    required: ['answer'],
+    properties: {
+        answer: { type: 'string' },
+    },
+}, null, 2);
+
 interface FormState {
     display_name: string;
     provider_type: LlmProviderType;
@@ -162,7 +173,26 @@ function truncateUrl(url: string, max = 40): string {
     return url.slice(0, max) + '…';
 }
 
+interface ProvidersPageScopeProps {
+    selectedKind: ProviderKind;
+    setSelectedKind: (kind: ProviderKind) => void;
+}
+
 export function ProvidersPage() {
+    const { tenantId, subjectId } = useTenant();
+    const [selectedKind, setSelectedKind] = useState<ProviderKind>('llm');
+    const scopeKey = `${tenantId}\u0000${subjectId}\u0000${selectedKind}`;
+
+    return (
+        <ProvidersPageScope
+            key={scopeKey}
+            selectedKind={selectedKind}
+            setSelectedKind={setSelectedKind}
+        />
+    );
+}
+
+function ProvidersPageScope({ selectedKind, setSelectedKind }: ProvidersPageScopeProps) {
     const mainHook = useLlmProfiles();
     const {
         loading,
@@ -174,11 +204,14 @@ export function ProvidersPage() {
         checkReadiness,
         activateProfile,
         deactivateProfile,
+        generateStructuredOutput,
     } = mainHook;
 
     const { fetchProfiles: fetchAllProfiles } = useLlmProfiles();
 
-    const [selectedKind, setSelectedKind] = useState<ProviderKind>('llm');
+    const { tenantId } = useTenant();
+    const structuredAbortRef = useRef<AbortController | null>(null);
+
     const [profiles, setProfiles] = useState<LlmProviderProfile[]>([]);
     const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
     const [listWarnings, setListWarnings] = useState<string[]>([]);
@@ -203,6 +236,13 @@ export function ProvidersPage() {
     }>>({});
 
     const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+
+    const [structuredPrompt, setStructuredPrompt] = useState('Return a concise JSON answer for the active tenant.');
+    const [structuredSchema, setStructuredSchema] = useState(DEFAULT_STRUCTURED_SCHEMA);
+    const [structuredMaxTokens, setStructuredMaxTokens] = useState(256);
+    const [structuredResult, setStructuredResult] = useState<StructuredOutputResponse | null>(null);
+    const [structuredError, setStructuredError] = useState<string | null>(null);
+    const [structuredGenerating, setStructuredGenerating] = useState(false);
 
     const loadProfiles = useCallback(async () => {
         const data = await fetchProfiles(selectedKind);
@@ -233,7 +273,19 @@ export function ProvidersPage() {
         loadAllProfilesForCounts();
     }, [loadAllProfilesForCounts]);
 
-    const activeProfile = profiles.find(p => p.id === activeProfileId);
+    useEffect(() => {
+        structuredAbortRef.current?.abort();
+        structuredAbortRef.current = null;
+        setStructuredResult(null);
+        setStructuredError(null);
+        setStructuredGenerating(false);
+        return () => {
+            structuredAbortRef.current?.abort();
+            structuredAbortRef.current = null;
+        };
+    }, [tenantId]);
+
+    profiles.find(p => p.id === activeProfileId);
 
     const openCreateModal = useCallback((providerType?: LlmProviderType) => {
         setModalMode('create');
@@ -387,6 +439,60 @@ export function ProvidersPage() {
         }
     }, [deactivateProfile, loadProfiles]);
 
+    const handleStructuredGenerate = useCallback(async () => {
+        const prompt = structuredPrompt.trim();
+        if (!prompt) {
+            setStructuredError('Prompt is required.');
+            return;
+        }
+        let jsonSchema: Record<string, unknown>;
+        try {
+            const parsed = JSON.parse(structuredSchema) as unknown;
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                setStructuredError('JSON schema must be an object.');
+                return;
+            }
+            jsonSchema = parsed as Record<string, unknown>;
+        } catch (err) {
+            setStructuredError(err instanceof Error ? err.message : 'Invalid JSON schema.');
+            return;
+        }
+        if (!Number.isFinite(structuredMaxTokens) || structuredMaxTokens < 1 || structuredMaxTokens > 2048) {
+            setStructuredError('Max output tokens must be between 1 and 2048.');
+            return;
+        }
+
+        structuredAbortRef.current?.abort();
+        const controller = new AbortController();
+        structuredAbortRef.current = controller;
+        setStructuredGenerating(true);
+        setStructuredError(null);
+        setStructuredResult(null);
+        const result = await generateStructuredOutput({
+            prompt,
+            json_schema: jsonSchema,
+            max_output_tokens: structuredMaxTokens,
+        }, controller.signal);
+        if (controller.signal.aborted) {
+            setStructuredError('Structured output request cancelled.');
+        } else if (result) {
+            setStructuredResult(result);
+        } else {
+            setStructuredError('Structured output request failed.');
+        }
+        if (structuredAbortRef.current === controller) {
+            structuredAbortRef.current = null;
+        }
+        setStructuredGenerating(false);
+    }, [generateStructuredOutput, structuredMaxTokens, structuredPrompt, structuredSchema]);
+
+    const handleStructuredCancel = useCallback(() => {
+        structuredAbortRef.current?.abort();
+        structuredAbortRef.current = null;
+        setStructuredGenerating(false);
+        setStructuredError('Structured output request cancelled.');
+    }, []);
+
     const readinessBadge = (status: LlmReadinessStatus) => {
         const info = READINESS_LABELS[status] || READINESS_LABELS.not_ready;
         return <span className={`badge ${info.cls}`}>{info.label}</span>;
@@ -465,6 +571,75 @@ export function ProvidersPage() {
                                 );
                             })}
                         </div>
+                    </div>
+
+                    <div className="card" style={{ marginBottom: 'var(--space-6)' }}>
+                        <div className="card-header">
+                            <div>
+                                <h3 className="card-title">Structured output</h3>
+                                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-tertiary)', marginTop: 'var(--space-1)' }}>
+                                    Generate JSON that follows your schema using the LLM configured for this tenant.
+                                </p>
+                            </div>
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label" htmlFor="structured-output-prompt">Prompt</label>
+                            <textarea
+                                id="structured-output-prompt"
+                                className="form-input"
+                                rows={3}
+                                value={structuredPrompt}
+                                onChange={(event) => setStructuredPrompt(event.target.value)}
+                            />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label" htmlFor="structured-output-schema">JSON schema</label>
+                            <textarea
+                                id="structured-output-schema"
+                                className="form-input"
+                                rows={8}
+                                value={structuredSchema}
+                                onChange={(event) => setStructuredSchema(event.target.value)}
+                                spellCheck={false}
+                                style={{ fontFamily: 'var(--font-mono)' }}
+                            />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label" htmlFor="structured-output-max-tokens">Max output tokens</label>
+                            <input
+                                id="structured-output-max-tokens"
+                                className="form-input"
+                                type="number"
+                                min={1}
+                                max={2048}
+                                value={structuredMaxTokens}
+                                onChange={(event) => setStructuredMaxTokens(Number(event.target.value))}
+                            />
+                        </div>
+                        <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+                            <button className="btn btn-primary" type="button" onClick={() => void handleStructuredGenerate()} disabled={structuredGenerating}>
+                                {structuredGenerating ? 'Generating...' : 'Generate structured output'}
+                            </button>
+                            <button className="btn btn-secondary" type="button" onClick={handleStructuredCancel} disabled={!structuredGenerating}>
+                                Cancel structured output
+                            </button>
+                        </div>
+                        {structuredError && (
+                            <div className="error-banner" style={{ marginTop: 'var(--space-4)' }}>
+                                <span>{structuredError}</span>
+                            </div>
+                        )}
+                        {structuredResult && (
+                            <div style={{ marginTop: 'var(--space-4)', padding: 'var(--space-4)', background: 'var(--color-bg-tertiary)', borderRadius: 'var(--radius-lg)' }}>
+                                <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
+                                    <span className="badge badge-info">{structuredResult.provider}</span>
+                                    <span className="badge badge-purple">{structuredResult.model}</span>
+                                    <span className={`badge ${structuredResult.validation.schema_valid ? 'badge-success' : 'badge-error'}`}>schema {structuredResult.validation.schema_valid ? 'valid' : 'invalid'}</span>
+                                    <span className={`badge ${structuredResult.validation.output_valid ? 'badge-success' : 'badge-error'}`}>output {structuredResult.validation.output_valid ? 'valid' : 'invalid'}</span>
+                                </div>
+                                <pre style={{ margin: 0 }}>{JSON.stringify(structuredResult.output, null, 2)}</pre>
+                            </div>
+                        )}
                     </div>
 
                     {profiles.length > 0 ? (
@@ -713,7 +888,7 @@ export function ProvidersPage() {
                                     No provider profiles configured
                                 </h3>
                                 <p>
-                                    Add a provider profile above to enable AI-powered answer generation.
+                                    Add a provider profile to manage models and check readiness for this tenant.
                                 </p>
                             </div>
                         )
@@ -775,6 +950,7 @@ export function ProvidersPage() {
                                     <option value="llm">LLM</option>
                                     <option value="embedding">Embedding</option>
                                     <option value="reranker">Reranker</option>
+                                    <option value="ocr">OCR</option>
                                 </select>
                             </div>
                         )}

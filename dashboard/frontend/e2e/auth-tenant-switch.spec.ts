@@ -1,34 +1,52 @@
 import { test, expect } from '@playwright/test';
 import { loginAs } from './_fixtures';
 
-const CREDS = { email: 'admin@test.local', password: 'test-password-123' };
+const CREDS = { email: 'test@example.com', password: 'test-password-123' };
 
 test.describe('Tenant Switch', () => {
-  test('picker shows user tenants', async ({ page }) => {
+  test('picker shows only the logged-in user memberships', async ({ page }) => {
     await loginAs(page, CREDS.email, CREDS.password);
-    await expect(page.locator('.tenant-card, .tenant-picker').first()).toBeVisible();
+
+    await expect(page.locator('.tenant-selector-dropdown')).toBeVisible();
+    const options = await page.locator('.tenant-selector-dropdown option').allTextContents();
+    expect(options.join('\n')).toContain('Default Tenant');
+    expect(options.join('\n')).toContain('Tenant A Research');
+    expect(options.join('\n')).not.toContain('Isolation B');
   });
-  test('selecting tenant enters workspace', async ({ page }) => {
+
+  test('selecting a tenant persists the active tenant in the dashboard session', async ({ page }) => {
     await loginAs(page, CREDS.email, CREDS.password);
-    const card = page.locator('.tenant-card').first();
-    if (await card.isVisible()) await card.click();
-    await expect(page.locator('.sidebar').first()).toBeVisible();
+    await expect(page.locator('.sidebar')).toBeVisible();
+
+    await page.locator('.tenant-selector-dropdown').selectOption('tenant-a');
+    await expect(page.locator('.tenant-selector-dropdown')).toHaveValue('tenant-a');
+
+    const sessionTenant = await page.evaluate(async () => {
+      const response = await fetch('/api/session/current', { credentials: 'include' });
+      const body = await response.json();
+      return body.session.state.current_tenant;
+    });
+    expect(sessionTenant).toBe('tenant-a');
   });
-  test('switching updates context', async ({ page }) => {
+
+  test('switching tenant keeps the workspace mounted', async ({ page }) => {
     await loginAs(page, CREDS.email, CREDS.password);
-    // Click tenant card to enter
-    const card = page.locator('.tenant-card').first();
-    if (await card.isVisible()) await card.click();
-    // Click tenant name in top bar to open dropdown
-    const tenantName = page.locator('.sidebar .tenant-name, [data-testid="tenant-name"]').first();
-    if (await tenantName.isVisible()) await tenantName.click();
-    await page.waitForTimeout(500);
-    // Verify dropdown opened or just assert sidebar still visible
-    await expect(page.locator('.sidebar').first()).toBeVisible();
+    await page.locator('.tenant-selector-dropdown').selectOption('tenant-a');
+
+    await expect(page.locator('.sidebar')).toBeVisible();
+    await expect(page.locator('.tenant-selector-dropdown')).toHaveValue('tenant-a');
   });
-  test('no tenants shows empty state', async ({ page }) => {
-    await page.goto('/');
-    // Should show login page (user with no tenants still logs in)
-    await expect(page.locator('.login-form')).toBeVisible();
+
+  test('no memberships shows fallback selector without authorizing tenant data', async ({ page }) => {
+    await loginAs(page, 'admin@test.local', 'test-password-123');
+
+    await expect(page.locator('.sidebar')).toBeVisible();
+    await expect(page.locator('.tenant-selector-dropdown')).toHaveValue('default');
+    const tenantIds = await page.evaluate(async () => {
+      const response = await fetch('/api/tenants', { credentials: 'include' });
+      const tenants = await response.json();
+      return Array.isArray(tenants) ? tenants.map((tenant) => tenant.id) : [];
+    });
+    expect(tenantIds).toEqual([]);
   });
 });

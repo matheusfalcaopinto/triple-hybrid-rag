@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import sys
 import uuid
 from contextlib import AbstractAsyncContextManager
@@ -12,20 +13,45 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any, cast
 
+import asyncpg
+import httpx
+import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from triple_hybrid_rag.config import RAGConfig
+from triple_hybrid_rag.contracts import ArtifactKind, EvidenceLink, SpanOffsets
+from triple_hybrid_rag.graph.fact_promotion import (
+    CandidateFactRecord,
+    CandidateFactStatus,
+    stable_candidate_fact_id,
+)
+from triple_hybrid_rag.graph.fact_promotion_db import AsyncPostgresGraphFactStore
 from triple_hybrid_rag.policy import TenantPolicyService
+from triple_hybrid_rag.tenant import TenantScopedPool
 
 TENANT_HEADERS = {
     "X-Tenant-ID": "tenant-a",
     "X-Subject-ID": "alice",
     "X-Subject-Tenants": "tenant-a",
 }
+TENANT_OWNER_HEADERS = {**TENANT_HEADERS, "X-Subject-Roles": "owner"}
 FACT_ID = "candidate-1"
 OBJECT_FACT_ID = "candidate-object-1"
 DOCUMENT_ID = uuid.UUID("00000000-0000-0000-0000-000000000101")
 CHUNK_ID = uuid.UUID("00000000-0000-0000-0000-000000000201")
+
+
+def _live_dsn() -> str:
+    if os.getenv("THR_RUN_LIVE_REVIEW_QUEUE") != "1":
+        pytest.skip("set THR_RUN_LIVE_REVIEW_QUEUE=1 to run live review queue API tests")
+    dsn = os.getenv("THR_COMPLETION_DATABASE_URL")
+    if not dsn:
+        pytest.skip("set THR_COMPLETION_DATABASE_URL to the synthetic 55439 database")
+    assert dsn is not None
+    if ":55439/" not in dsn:
+        pytest.skip("review queue API live test only runs against synthetic 55439 database")
+    return dsn
 
 
 class _FakeEncoding:
@@ -97,6 +123,42 @@ def _candidate_row(
     }
 
 
+def _evidence_row(
+    evidence_id: str,
+    owner_id: str,
+    owner_type: str,
+    chunk_id: uuid.UUID,
+    *,
+    document_id: uuid.UUID = DOCUMENT_ID,
+) -> dict[str, Any]:
+    quote = "Alice works at Acme Corp."
+    return {
+        "evidence_id": evidence_id,
+        "tenant_id": "tenant-a",
+        "owner_type": owner_type,
+        "owner_id": owner_id,
+        "document_id": document_id,
+        "chunk_id": chunk_id,
+        "occurrence_id": f"occ-{evidence_id}",
+        "page_start": 1,
+        "page_end": 1,
+        "char_start": 0,
+        "char_end": len(quote),
+        "weight": 0.88,
+        "extractor_id": "entity-relation-extractor",
+        "model_id": "local-test-model",
+        "provider": "local-test",
+        "provider_version": "v1",
+        "citation_label": f"[{evidence_id}]",
+        "metadata": {"quote": quote},
+        "chunk_text": quote,
+        "content_hash": f"checksum-{evidence_id}",
+        "source_file_name": "people.md",
+        "source_title": "People notes",
+        "created_at": datetime(2026, 5, 6, 12, 0, 0, tzinfo=UTC),
+    }
+
+
 def _claim_row(owner_id: str, claim_id: str = "claim-1") -> dict[str, Any]:
     now = datetime(2026, 5, 6, 12, 0, 0, tzinfo=UTC)
     return {
@@ -143,25 +205,15 @@ class FakeConnection:
         self.execute_calls: list[tuple[Any, ...]] = []
         self.claim_rows: dict[str, dict[str, Any]] = {}
         self.evidence_rows: dict[str, dict[str, Any]] = {
-            "ev-object-1": {
-                "evidence_id": "ev-object-1",
-                "tenant_id": "tenant-a",
-                "owner_type": "relation",
-                "owner_id": OBJECT_FACT_ID,
-                "document_id": DOCUMENT_ID,
-                "chunk_id": CHUNK_ID,
-                "page_start": 1,
-                "page_end": 1,
-                "char_start": 0,
-                "char_end": 26,
-                "weight": 0.88,
-                "citation_label": "[candidate-1]",
-                "metadata": {"quote": "Alice works at Acme Corp."},
-                "chunk_text": "Alice works at Acme Corp.",
-                "content_hash": "checksum-1",
-                "source_file_name": "people.md",
-                "source_title": "People notes",
-            }
+            "ev-1": _evidence_row("ev-1", FACT_ID, "candidate_fact", CHUNK_ID),
+            "ev-2": _evidence_row(
+                "ev-2",
+                FACT_ID,
+                "candidate_fact",
+                uuid.UUID("00000000-0000-0000-0000-000000000202"),
+                document_id=uuid.UUID("00000000-0000-0000-0000-000000000102"),
+            ),
+            "ev-object-1": _evidence_row("ev-object-1", OBJECT_FACT_ID, "relation", CHUNK_ID),
         }
         self.audit_events: list[dict[str, Any]] = []
         self.relation_inserts: list[str] = []
@@ -226,6 +278,20 @@ class FakeConnection:
         sql = str(args[0]).lower()
         if "count(*) as evidence_count" in sql:
             return {"evidence_count": self.evidence_count, "source_count": self.source_count}
+        if "from rag_documents" in sql:
+            tenant_id = args[1] if len(args) > 1 else None
+            document_id = args[2] if len(args) > 2 else None
+            if tenant_id == "tenant-a" and document_id == DOCUMENT_ID:
+                return {"id": DOCUMENT_ID}
+            return None
+        if "from rag_entities" in sql:
+            tenant_id = args[1] if len(args) > 1 else None
+            if tenant_id != "tenant-a":
+                return None
+            if "and id =" in sql:
+                return {"id": uuid.UUID(str(args[2]))}
+            canonical = str(args[2])
+            return {"id": uuid.uuid5(uuid.NAMESPACE_URL, f"entity:{canonical}")}
         if "insert into rag_entities" in sql:
             name = str(args[4])
             return {"id": uuid.uuid5(uuid.NAMESPACE_URL, f"entity:{name}")}
@@ -271,8 +337,10 @@ class FakeConnection:
             fact_id = args[2] if len(args) > 2 else None
             if fact_id is None:
                 return None
-            row = self.rows.get(fact_id)
-            return row if row and row["tenant_id"] == tenant_id else None
+            candidate_row = self.rows.get(fact_id)
+            if candidate_row is None or candidate_row["tenant_id"] != tenant_id:
+                return None
+            return candidate_row
         if "from rag_claims" in sql:
             return {"review_status": "pending_review", "metadata": {}}
         return None
@@ -309,17 +377,21 @@ class FakePool:
 
 
 def _configure_app(monkeypatch: Any, main_module: Any, pool: FakePool) -> None:
-    config = RAGConfig(default_tenant_id="default")
+    config = cast(Any, RAGConfig)(
+        _env_file=None, rag_config_toml_path="", default_tenant_id="default"
+    )
     monkeypatch.setattr(main_module, "get_settings", lambda: config)
     main_module._policy_service = TenantPolicyService(
         config=config, tenant_configs={"default": {}, "tenant-a": {}}
     )
     main_module.app.dependency_overrides[main_module.get_db_pool] = lambda: pool
+    main_module.app.state.allow_header_auth_fallback = True
 
 
 def _clear_app(main_module: Any) -> None:
     main_module.app.dependency_overrides.clear()
     cast(Any, main_module)._policy_service = None
+    main_module.app.state.allow_header_auth_fallback = False
 
 
 def test_review_queue_list_detail_and_openapi_paths(monkeypatch: Any) -> None:
@@ -342,9 +414,23 @@ def test_review_queue_list_detail_and_openapi_paths(monkeypatch: Any) -> None:
         _clear_app(main)
 
     assert listed.status_code == 200
-    assert listed.json()["candidate_facts"][0]["fact_id"] == FACT_ID
+    listed_fact = listed.json()["candidate_facts"][0]
+    assert listed_fact["fact_id"] == FACT_ID
+    assert listed_fact["evidence_fingerprint"]
+    assert listed_fact["source_count"] == 2
+    assert listed_fact["independent_evidence_count"] == 2
+    assert listed_fact["promotion_policy"]["name"] == "corroborated_v1"
+    assert listed_fact["metadata"]["evidence_fingerprint"] == listed_fact["evidence_fingerprint"]
+    assert listed_fact["metadata"]["source_count"] == 2
+    assert [item["owner_type"] for item in listed_fact["metadata"]["evidence_links"]] == [
+        "relation",
+        "relation",
+    ]
     assert detail.status_code == 200
-    assert detail.json()["candidate_fact"]["tenant_id"] == "tenant-a"
+    detail_fact = detail.json()["candidate_fact"]
+    assert detail_fact["tenant_id"] == "tenant-a"
+    assert detail_fact["evidence_fingerprint"] == listed_fact["evidence_fingerprint"]
+    assert detail_fact["source_count"] == 2
     assert "/v1/ingestion/review/candidate-facts" in paths
     assert "/v1/ingestion/review/candidate-facts/{fact_id}/approve" in paths
     assert "/v1/ingestion/review/candidate-facts/{fact_id}/promote" in paths
@@ -367,8 +453,12 @@ def test_short_review_queue_endpoint_lists_only_human_review_items(monkeypatch: 
         _clear_app(main)
 
     assert response.status_code == 200
-    assert [fact["fact_id"] for fact in response.json()["candidate_facts"]] == [FACT_ID]
-    assert response.json()["candidate_facts"][0]["tenant_id"] == "tenant-a"
+    body = response.json()["candidate_facts"]
+    assert [fact["fact_id"] for fact in body] == [FACT_ID]
+    assert body[0]["tenant_id"] == "tenant-a"
+    assert body[0]["evidence_fingerprint"]
+    assert body[0]["source_count"] == 2
+    assert body[0]["promotion_policy"]["name"] == "corroborated_v1"
 
 
 def test_short_review_queue_endpoint_returns_empty_state(monkeypatch: Any) -> None:
@@ -387,305 +477,749 @@ def test_short_review_queue_endpoint_returns_empty_state(monkeypatch: Any) -> No
     assert response.json() == {"candidate_facts": []}
 
 
-def test_short_review_decide_rejects_and_appends_audit(monkeypatch: Any) -> None:
+def test_review_approve_route_uses_runtime_seam_and_preserves_metadata_offline(
+    monkeypatch: Any,
+) -> None:
     main = _load_dashboard_main()
     pool = FakePool()
     _configure_app(monkeypatch, main, pool)
+    observed: dict[str, Any] = {}
+
+    async def fake_transition(**kwargs: Any) -> dict[str, Any]:
+        observed.update(kwargs)
+        return {
+            "candidate_fact": {
+                "fact_id": kwargs["fact_id"],
+                "tenant_id": kwargs["tenant_id"],
+                "status": kwargs["new_status"],
+                "reviewed_by": kwargs["reviewed_by"],
+                "metadata": {
+                    "source_span_id": "span-api-approve",
+                    "review_reason": kwargs["reason"],
+                    "override": {"reason": kwargs["override_reason"]},
+                },
+            }
+        }
+
+    monkeypatch.setattr(main, "_review_transition", fake_transition)
+    client = TestClient(main.app)
+
+    try:
+        response = client.post(
+            f"/v1/ingestion/review/candidate-facts/{FACT_ID}/approve",
+            json={
+                "reason": "manual source review",
+                "reviewed_by": "mallory",
+                "expected_status": "review_required",
+                "override_reason": "reviewed source quote",
+            },
+            headers=TENANT_OWNER_HEADERS,
+        )
+    finally:
+        _clear_app(main)
+
+    assert response.status_code == 200
+    body = response.json()["candidate_fact"]
+    assert body["status"] == "approved"
+    assert body["reviewed_by"] == "alice"
+    assert body["metadata"]["source_span_id"] == "span-api-approve"
+    assert observed == {
+        "fact_id": FACT_ID,
+        "tenant_id": "tenant-a",
+        "new_status": "approved",
+        "reviewed_by": "alice",
+        "reason": "manual source review",
+        "expected_status": "review_required",
+        "override_reason": "reviewed source quote",
+        "expected_fingerprint": None,
+    }
+
+
+def test_short_review_decide_forwards_override_reason_offline(monkeypatch: Any) -> None:
+    main = _load_dashboard_main()
+    pool = FakePool()
+    _configure_app(monkeypatch, main, pool)
+    observed: dict[str, Any] = {}
+
+    async def fake_transition(**kwargs: Any) -> dict[str, Any]:
+        observed.update(kwargs)
+        return {
+            "candidate_fact": {
+                "fact_id": kwargs["fact_id"],
+                "tenant_id": kwargs["tenant_id"],
+                "status": kwargs["new_status"],
+                "reviewed_by": kwargs["reviewed_by"],
+            }
+        }
+
+    monkeypatch.setattr(main, "_review_transition", fake_transition)
     client = TestClient(main.app)
 
     try:
         response = client.post(
             "/v1/review/decide",
-            json={"fact_id": FACT_ID, "decision": "reject", "reason": "below source standard"},
-            headers=TENANT_HEADERS,
+            json={
+                "fact_id": FACT_ID,
+                "decision": "approve",
+                "reason": "manual source review",
+                "override_reason": "reviewed source quote",
+                "expected_fingerprint": "fingerprint-v1",
+            },
+            headers=TENANT_OWNER_HEADERS,
         )
     finally:
         _clear_app(main)
 
     assert response.status_code == 200
-    assert response.json()["candidate_fact"]["status"] == "rejected"
-    assert response.json()["candidate_fact"]["reviewed_by"] == "alice"
-    assert pool.connection.audit_events[-1]["actor"] == "alice"
-    assert pool.connection.audit_events[-1]["to_status"] == "rejected"
+    assert observed == {
+        "fact_id": FACT_ID,
+        "tenant_id": "tenant-a",
+        "new_status": "approved",
+        "reviewed_by": "alice",
+        "reason": "manual source review",
+        "override_reason": "reviewed source quote",
+        "expected_fingerprint": "fingerprint-v1",
+    }
 
 
-def test_review_queue_list_accepts_object_filter_without_losing_tenant_or_status(
-    monkeypatch: Any,
-) -> None:
+def test_review_reject_route_expected_status_conflict_offline(monkeypatch: Any) -> None:
     main = _load_dashboard_main()
     pool = FakePool()
     _configure_app(monkeypatch, main, pool)
-    client = TestClient(main.app)
+    observed: dict[str, Any] = {}
 
-    try:
-        response = client.get(
-            "/v1/ingestion/review/candidate-facts",
-            params={"status": "review_required", "object": "Project Atlas"},
-            headers=TENANT_HEADERS,
+    async def fake_transition(**kwargs: Any) -> dict[str, Any]:
+        observed.update(kwargs)
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "reason": "precondition_failed",
+                "expected": kwargs["expected_status"],
+                "actual": "approved",
+            },
         )
-    finally:
-        _clear_app(main)
 
-    assert response.status_code == 200
-    fact = response.json()["candidate_facts"][0]
-    assert fact["tenant_id"] == "tenant-a"
-    assert fact["status"] == "review_required"
-    assert fact["object_value"] == "Project Atlas"
-    assert any("project atlas" in call for call in pool.connection.fetch_calls)
-
-
-def test_review_queue_entity_filter_matches_mixed_case_object_and_claims(
-    monkeypatch: Any,
-) -> None:
-    main = _load_dashboard_main()
-    pool = FakePool()
-    pool.connection.rows[OBJECT_FACT_ID] = _candidate_row(
-        status="candidate_pending",
-        metadata={"claim_ids": ["claim-object-1"], "evidence_ids": ["ev-object-1"]},
-        fact_id=OBJECT_FACT_ID,
-        subject="Alice",
-        predicate="WORKS_AT",
-        object_value="Acme Corp",
-        canonical_subject="alice",
-        canonical_predicate="WORKS_AT",
-        canonical_object="acme corp",
-    )
-    pool.connection.claim_rows["claim-object-1"] = _claim_row(
-        owner_id=OBJECT_FACT_ID, claim_id="claim-object-1"
-    )
-    _configure_app(monkeypatch, main, pool)
-    client = TestClient(main.app)
-
-    try:
-        response = client.get(
-            "/v1/ingestion/review/candidate-facts",
-            params={"entity": "acme corp"},
-            headers=TENANT_HEADERS,
-        )
-    finally:
-        _clear_app(main)
-
-    assert response.status_code == 200
-    facts = response.json()["candidate_facts"]
-    object_fact = next(fact for fact in facts if fact["fact_id"] == OBJECT_FACT_ID)
-    assert object_fact["object_value"] == "Acme Corp"
-    assert object_fact["canonical_object"] == "acme corp"
-    assert object_fact["claim_ids"] == ["claim-object-1"]
-    assert object_fact["claims"][0]["metadata"] == {"candidate_fact_id": OBJECT_FACT_ID}
-    assert object_fact["claims"][0]["evidence_state"] == "linked"
-    assert object_fact["claims"][0]["evidence"][0]["evidence_id"] == "ev-object-1"
-    assert object_fact["claims"][0]["citations"][0]["label"] == "[candidate-1]"
-
-
-def test_review_queue_default_status_excludes_terminal_facts_until_filtered(
-    monkeypatch: Any,
-) -> None:
-    main = _load_dashboard_main()
-    pool = FakePool()
-    pool.connection.rows["candidate-pending"] = _candidate_row(
-        status="candidate_pending", fact_id="candidate-pending"
-    )
-    pool.connection.rows["candidate-rejected"] = _candidate_row(
-        status="rejected", fact_id="candidate-rejected"
-    )
-    pool.connection.rows["candidate-promoted"] = _candidate_row(
-        status="promoted", fact_id="candidate-promoted"
-    )
-    _configure_app(monkeypatch, main, pool)
-    client = TestClient(main.app)
-
-    try:
-        default_response = client.get(
-            "/v1/ingestion/review/candidate-facts", headers=TENANT_HEADERS
-        )
-        rejected_response = client.get(
-            "/v1/ingestion/review/candidate-facts",
-            params={"status": "rejected"},
-            headers=TENANT_HEADERS,
-        )
-    finally:
-        _clear_app(main)
-
-    assert default_response.status_code == 200
-    default_ids = {fact["fact_id"] for fact in default_response.json()["candidate_facts"]}
-    assert "candidate-pending" in default_ids
-    assert "candidate-rejected" not in default_ids
-    assert "candidate-promoted" not in default_ids
-    assert rejected_response.status_code == 200
-    assert [fact["fact_id"] for fact in rejected_response.json()["candidate_facts"]] == [
-        "candidate-rejected"
-    ]
-
-
-def test_approve_uses_header_actor_and_requires_override_for_failed_gates(monkeypatch: Any) -> None:
-    main = _load_dashboard_main()
-    pool = FakePool()
-    pool.connection.rows[FACT_ID] = _candidate_row(metadata={"evidence_ids": []})
-    pool.connection.evidence_count = 0
-    pool.connection.source_count = 0
-    _configure_app(monkeypatch, main, pool)
-    client = TestClient(main.app)
-
-    try:
-        blocked = client.post(
-            f"/v1/ingestion/review/candidate-facts/{FACT_ID}/approve",
-            json={"reason": "looks good", "reviewed_by": "mallory"},
-            headers=TENANT_HEADERS,
-        )
-        approved = client.post(
-            f"/v1/ingestion/review/candidate-facts/{FACT_ID}/approve",
-            json={"reason": "manual source review", "override_reason": "reviewed source quote"},
-            headers=TENANT_HEADERS,
-        )
-    finally:
-        _clear_app(main)
-
-    assert blocked.status_code == 409
-    assert blocked.json()["detail"]["reason"] == "override_required"
-    assert approved.status_code == 200
-    body = approved.json()["candidate_fact"]
-    assert body["status"] == "approved"
-    assert body["reviewed_by"] == "alice"
-    assert pool.connection.audit_events[-1]["actor"] == "alice"
-    assert pool.connection.audit_events[-1]["override"]["failed_gates"] == [
-        "missing_evidence",
-        "needs_corroboration",
-    ]
-
-
-def test_reject_is_terminal_without_deleting_candidate(monkeypatch: Any) -> None:
-    main = _load_dashboard_main()
-    pool = FakePool()
-    _configure_app(monkeypatch, main, pool)
-    client = TestClient(main.app)
-
-    try:
-        rejected = client.post(
-            f"/v1/ingestion/review/candidate-facts/{FACT_ID}/reject",
-            json={"reason": "unsupported"},
-            headers=TENANT_HEADERS,
-        )
-        repeated = client.post(
-            f"/v1/ingestion/review/candidate-facts/{FACT_ID}/approve",
-            json={"reason": "try again"},
-            headers=TENANT_HEADERS,
-        )
-    finally:
-        _clear_app(main)
-
-    assert rejected.status_code == 200
-    assert rejected.json()["candidate_fact"]["status"] == "rejected"
-    assert FACT_ID in pool.connection.rows
-    assert repeated.status_code == 409
-    assert repeated.json()["detail"]["reason"] == "terminal_status"
-
-
-def test_promote_requires_approval_and_is_idempotent(monkeypatch: Any) -> None:
-    main = _load_dashboard_main()
-    pool = FakePool()
-    pool.connection.rows[FACT_ID] = _candidate_row(status="approved")
-    _configure_app(monkeypatch, main, pool)
-    client = TestClient(main.app)
-
-    try:
-        promoted = client.post(
-            f"/v1/ingestion/review/candidate-facts/{FACT_ID}/promote",
-            json={"reason": "approved by reviewer"},
-            headers=TENANT_HEADERS,
-        )
-        repeated = client.post(
-            f"/v1/ingestion/review/candidate-facts/{FACT_ID}/promote",
-            json={"reason": "retry"},
-            headers=TENANT_HEADERS,
-        )
-    finally:
-        _clear_app(main)
-
-    assert promoted.status_code == 200
-    assert promoted.json()["candidate_fact"]["status"] == "promoted"
-    assert repeated.status_code == 200
-    assert (
-        repeated.json()["candidate_fact"]["promoted_relation_id"]
-        == promoted.json()["candidate_fact"]["promoted_relation_id"]
-    )
-    assert len(pool.connection.relation_inserts) == 1
-
-
-def test_stale_precondition_blocks_review_transition(monkeypatch: Any) -> None:
-    main = _load_dashboard_main()
-    pool = FakePool()
-    _configure_app(monkeypatch, main, pool)
+    monkeypatch.setattr(main, "_review_transition", fake_transition)
     client = TestClient(main.app)
 
     try:
         response = client.post(
-            f"/v1/ingestion/review/candidate-facts/{FACT_ID}/approve",
-            json={"reason": "reviewed", "expected_status": "candidate_pending"},
-            headers=TENANT_HEADERS,
+            f"/v1/ingestion/review/candidate-facts/{FACT_ID}/reject",
+            json={"reason": "unsupported", "expected_status": "review_required"},
+            headers=TENANT_OWNER_HEADERS,
         )
     finally:
         _clear_app(main)
 
     assert response.status_code == 409
-    assert response.json()["detail"]["reason"] == "precondition_failed"
-    assert pool.connection.rows[FACT_ID]["status"] == "review_required"
-    assert pool.connection.audit_events == []
+    assert response.json()["detail"] == {
+        "reason": "precondition_failed",
+        "expected": "review_required",
+        "actual": "approved",
+    }
+    assert observed == {
+        "fact_id": FACT_ID,
+        "tenant_id": "tenant-a",
+        "new_status": "rejected",
+        "reviewed_by": "alice",
+        "reason": "unsupported",
+        "expected_status": "review_required",
+        "expected_fingerprint": None,
+    }
 
 
-def test_conflict_candidate_requires_override_before_approval(monkeypatch: Any) -> None:
+def test_review_transition_route_auth_blocks_before_runtime_offline(monkeypatch: Any) -> None:
     main = _load_dashboard_main()
     pool = FakePool()
-    pool.connection.rows[FACT_ID] = _candidate_row(
-        status="conflict_detected",
-        metadata={"evidence_ids": ["ev-1", "ev-2"], "failed_gates": ["conflict_detected"]},
-    )
     _configure_app(monkeypatch, main, pool)
+    called = False
+
+    async def fake_transition(**_kwargs: Any) -> dict[str, Any]:
+        nonlocal called
+        called = True
+        return {"candidate_fact": {"fact_id": FACT_ID}}
+
+    monkeypatch.setattr(main, "_review_transition", fake_transition)
     client = TestClient(main.app)
+    forbidden_headers = {
+        "X-Tenant-ID": "tenant-a",
+        "X-Subject-ID": "alice",
+        "X-Subject-Tenants": "other-tenant",
+    }
 
     try:
-        blocked = client.post(
+        response = client.post(
             f"/v1/ingestion/review/candidate-facts/{FACT_ID}/approve",
-            json={"reason": "conflict reviewed"},
-            headers=TENANT_HEADERS,
-        )
-        approved = client.post(
-            f"/v1/ingestion/review/candidate-facts/{FACT_ID}/approve",
-            json={"reason": "conflict reviewed", "override_reason": "source conflict accepted"},
-            headers=TENANT_HEADERS,
+            json={"reason": "reviewed"},
+            headers=forbidden_headers,
         )
     finally:
         _clear_app(main)
+
+    assert response.status_code == 403
+    assert response.json()["detail"]["reason"] == "subject_tenant_not_allowed"
+    assert called is False
+
+
+def _real_headers(tenant_id: str) -> dict[str, str]:
+    return {
+        "X-Tenant-ID": tenant_id,
+        "X-Subject-ID": "alice",
+        "X-Subject-Tenants": tenant_id,
+    }
+
+
+def _real_evidence(tenant_id: str, evidence_id: str, source: str) -> EvidenceLink:
+    quote = f"Acme relation evidence {source}."
+    return EvidenceLink(
+        evidence_id=evidence_id,
+        tenant_id=tenant_id,
+        owner_type=ArtifactKind.RELATION,
+        owner_id=f"owner:{evidence_id}",
+        document_id=f"doc:{source}",
+        chunk_id=f"chunk:{source}",
+        span_offsets=SpanOffsets(page_start=1, page_end=1, char_start=0, char_end=len(quote)),
+        weight=0.9,
+        extractor_id="entity-relation-extractor",
+        model_id="local-test-model",
+        provider="local-test",
+        provider_version="v1",
+        citation_label=f"[{evidence_id}]",
+        created_at=datetime(2026, 5, 6, 12, 0, 0, tzinfo=UTC),
+        metadata={"quote": quote, "source_uri": f"fixture://{tenant_id}/{source}"},
+    )
+
+
+def _real_candidate(
+    tenant_id: str,
+    source: str,
+    evidence_links: list[EvidenceLink],
+    *,
+    status: CandidateFactStatus = CandidateFactStatus.REVIEW_REQUIRED,
+    subject: str = "Acme Corp",
+    predicate: str = "RELATED_TO",
+    object_value: str = "Project Atlas",
+) -> CandidateFactRecord:
+    return CandidateFactRecord(
+        fact_id=stable_candidate_fact_id(
+            tenant_id=tenant_id,
+            subject=subject,
+            predicate=predicate,
+            object_value=object_value,
+            chunk_id=source,
+        ),
+        tenant_id=tenant_id,
+        document_id=f"doc:{source}",
+        chunk_id=f"chunk:{source}",
+        subject=subject,
+        predicate=predicate,
+        object_value=object_value,
+        confidence=0.91,
+        evidence_links=evidence_links,
+        extractor_id="entity-relation-extractor",
+        extractor_version="candidate-fact-v1",
+        model_id="local-test-model",
+        provider="local-test",
+        provider_version="v1",
+        status=status,
+        review_required=status == CandidateFactStatus.REVIEW_REQUIRED,
+        metadata={"source_span_id": f"span:{source}"},
+    )
+
+
+def _configure_real_app(monkeypatch: Any, main_module: Any, raw_pool: Any) -> None:
+    config = cast(Any, RAGConfig)(
+        _env_file=None, rag_config_toml_path="", default_tenant_id="default"
+    )
+    monkeypatch.setattr(main_module, "get_settings", lambda: config)
+    main_module._db_pool = None
+    main_module._policy_service = TenantPolicyService(config=config, tenant_configs={})
+    main_module.app.dependency_overrides[main_module.get_db_pool] = lambda: raw_pool
+    main_module.app.state.allow_header_auth_fallback = True
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_review_approve_override_preserves_actor_and_metadata_pg(monkeypatch: Any) -> None:
+    main = _load_dashboard_main()
+    raw_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
+    tenant_id = f"api-review-approve-{uuid.uuid4().hex}"
+    _configure_real_app(monkeypatch, main, raw_pool)
+    store = AsyncPostgresGraphFactStore(TenantScopedPool(raw_pool, tenant_id))
+    candidate = _real_candidate(tenant_id, "api-approve-no-evidence", [])
+    candidate.metadata.update(
+        {
+            "source_span_id": "span-api-approve",
+            "provenance": {"document_id": str(DOCUMENT_ID)},
+        }
+    )
+    await store.save_candidate(candidate)
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=main.app), base_url="http://testserver"
+        ) as client:
+            blocked = await client.post(
+                f"/v1/ingestion/review/candidate-facts/{candidate.fact_id}/approve",
+                json={"reason": "looks good", "reviewed_by": "mallory"},
+                headers=_real_headers(tenant_id),
+            )
+            approved = await client.post(
+                f"/v1/ingestion/review/candidate-facts/{candidate.fact_id}/approve",
+                json={"reason": "manual source review", "override_reason": "reviewed source quote"},
+                headers=_real_headers(tenant_id),
+            )
+    finally:
+        _clear_app(main)
+        await raw_pool.close()
+
+    assert blocked.status_code == 409
+    assert blocked.json()["detail"] == {
+        "reason": "override_required",
+        "failed_gates": ["missing_evidence", "needs_corroboration"],
+    }
+    assert approved.status_code == 200, approved.text
+    body = approved.json()["candidate_fact"]
+    assert body["status"] == "approved"
+    assert body["reviewed_by"] == "alice"
+    assert body["metadata"]["source_span_id"] == "span-api-approve"
+    assert body["metadata"]["provenance"] == {"document_id": str(DOCUMENT_ID)}
+    assert body["metadata"]["review_reason"] == "manual source review"
+    assert body["metadata"]["override"] == {
+        "reason": "reviewed source quote",
+        "failed_gates": ["missing_evidence", "needs_corroboration"],
+    }
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_review_reject_is_terminal_and_expected_status_blocks_pg(monkeypatch: Any) -> None:
+    main = _load_dashboard_main()
+    raw_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
+    tenant_id = f"api-review-reject-{uuid.uuid4().hex}"
+    _configure_real_app(monkeypatch, main, raw_pool)
+    store = AsyncPostgresGraphFactStore(TenantScopedPool(raw_pool, tenant_id))
+    stale_candidate = _real_candidate(
+        tenant_id,
+        "api-stale",
+        [
+            _real_evidence(tenant_id, f"ev-stale-a-{uuid.uuid4().hex}", "stale-a"),
+            _real_evidence(tenant_id, f"ev-stale-b-{uuid.uuid4().hex}", "stale-b"),
+        ],
+    )
+    reject_candidate = _real_candidate(
+        tenant_id,
+        "api-reject",
+        [
+            _real_evidence(tenant_id, f"ev-reject-a-{uuid.uuid4().hex}", "reject-a"),
+            _real_evidence(tenant_id, f"ev-reject-b-{uuid.uuid4().hex}", "reject-b"),
+        ],
+    )
+    await store.save_candidate(stale_candidate)
+    await store.save_candidate(reject_candidate)
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=main.app), base_url="http://testserver"
+        ) as client:
+            stale = await client.post(
+                f"/v1/ingestion/review/candidate-facts/{stale_candidate.fact_id}/approve",
+                json={"reason": "reviewed", "expected_status": "candidate_pending"},
+                headers=_real_headers(tenant_id),
+            )
+            rejected = await client.post(
+                f"/v1/ingestion/review/candidate-facts/{reject_candidate.fact_id}/reject",
+                json={"reason": "unsupported", "expected_status": "review_required"},
+                headers=_real_headers(tenant_id),
+            )
+            repeated = await client.post(
+                f"/v1/ingestion/review/candidate-facts/{reject_candidate.fact_id}/approve",
+                json={"reason": "try again"},
+                headers=_real_headers(tenant_id),
+            )
+    finally:
+        _clear_app(main)
+        await raw_pool.close()
+
+    assert stale.status_code == 409
+    assert stale.json()["detail"] == {
+        "reason": "precondition_failed",
+        "expected": "candidate_pending",
+        "actual": "review_required",
+    }
+    assert rejected.status_code == 200, rejected.text
+    assert rejected.json()["candidate_fact"]["status"] == "rejected"
+    assert rejected.json()["candidate_fact"]["reviewed_by"] == "alice"
+    assert repeated.status_code == 409
+    assert repeated.json()["detail"]["reason"] == "terminal_status"
+
+    verify_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
+    try:
+        restarted = AsyncPostgresGraphFactStore(TenantScopedPool(verify_pool, tenant_id))
+        stale_reloaded = await restarted.get_candidate(stale_candidate.fact_id)
+        reject_reloaded = await restarted.get_candidate(reject_candidate.fact_id)
+        assert stale_reloaded is not None
+        assert stale_reloaded.status == CandidateFactStatus.REVIEW_REQUIRED
+        assert reject_reloaded is not None
+        assert reject_reloaded.status == CandidateFactStatus.REJECTED
+    finally:
+        await verify_pool.close()
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_review_routes_enforce_header_membership_before_transition_pg(
+    monkeypatch: Any,
+) -> None:
+    main = _load_dashboard_main()
+    raw_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
+    tenant_id = f"api-review-auth-{uuid.uuid4().hex}"
+    _configure_real_app(monkeypatch, main, raw_pool)
+    store = AsyncPostgresGraphFactStore(TenantScopedPool(raw_pool, tenant_id))
+    candidate = _real_candidate(
+        tenant_id,
+        "api-auth",
+        [
+            _real_evidence(tenant_id, f"ev-auth-a-{uuid.uuid4().hex}", "auth-a"),
+            _real_evidence(tenant_id, f"ev-auth-b-{uuid.uuid4().hex}", "auth-b"),
+        ],
+    )
+    await store.save_candidate(candidate)
+    forbidden_headers = {
+        "X-Tenant-ID": tenant_id,
+        "X-Subject-ID": "alice",
+        "X-Subject-Tenants": "other-tenant",
+    }
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=main.app), base_url="http://testserver"
+        ) as client:
+            forbidden = await client.post(
+                f"/v1/ingestion/review/candidate-facts/{candidate.fact_id}/reject",
+                json={"reason": "unsupported"},
+                headers=forbidden_headers,
+            )
+    finally:
+        _clear_app(main)
+        await raw_pool.close()
+
+    assert forbidden.status_code == 403
+    assert forbidden.json()["detail"]["reason"] == "subject_tenant_not_allowed"
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_review_promote_without_provenance_does_not_materialize_pg(
+    monkeypatch: Any,
+) -> None:
+    main = _load_dashboard_main()
+    raw_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
+    tenant_id = f"api-review-no-prov-{uuid.uuid4().hex}"
+    _configure_real_app(monkeypatch, main, raw_pool)
+    store = AsyncPostgresGraphFactStore(TenantScopedPool(raw_pool, tenant_id))
+    candidate = _real_candidate(
+        tenant_id,
+        "api-no-prov",
+        [],
+        status=CandidateFactStatus.APPROVED,
+    )
+    await store.save_candidate(candidate)
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=main.app), base_url="http://testserver"
+        ) as client:
+            response = await client.post(
+                f"/v1/ingestion/review/candidate-facts/{candidate.fact_id}/promote",
+                json={"reason": "approved by reviewer", "expected_status": "approved"},
+                headers=_real_headers(tenant_id),
+            )
+    finally:
+        _clear_app(main)
+        await raw_pool.close()
+
+    assert response.status_code == 409
+    assert response.json()["detail"]["reason"] == "promotion_provenance_required"
+    verify_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
+    try:
+        restarted = AsyncPostgresGraphFactStore(TenantScopedPool(verify_pool, tenant_id))
+        reloaded = await restarted.get_candidate(candidate.fact_id)
+        assert reloaded is not None
+        assert reloaded.status == CandidateFactStatus.APPROVED
+        assert reloaded.promoted_relation_id is None
+        async with TenantScopedPool(verify_pool, tenant_id).acquire() as conn:
+            relation_count = await conn.fetchval(
+                """
+                SELECT count(*) FROM rag_relations
+                WHERE tenant_id = $1 AND metadata->>'graph_fact_promotion' = 'true'
+                """,
+                tenant_id,
+            )
+        assert relation_count == 0
+    finally:
+        await verify_pool.close()
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_review_conflict_override_and_promote_keepboth_pg(monkeypatch: Any) -> None:
+    main = _load_dashboard_main()
+    raw_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
+    tenant_id = f"api-review-conflict-{uuid.uuid4().hex}"
+    _configure_real_app(monkeypatch, main, raw_pool)
+    store = AsyncPostgresGraphFactStore(TenantScopedPool(raw_pool, tenant_id))
+    conflict_review = _real_candidate(
+        tenant_id,
+        "api-conflict-review",
+        [
+            _real_evidence(tenant_id, f"ev-conflict-review-a-{uuid.uuid4().hex}", "conflict-ra"),
+            _real_evidence(tenant_id, f"ev-conflict-review-b-{uuid.uuid4().hex}", "conflict-rb"),
+        ],
+        status=CandidateFactStatus.CONFLICT_DETECTED,
+        subject="Alice",
+        predicate="WORKS_FOR",
+        object_value="Acme",
+    )
+    conflict_review.metadata["failed_gates"] = ["conflict_detected"]
+    promoted_source = _real_candidate(
+        tenant_id,
+        "api-conflict-source",
+        [
+            _real_evidence(tenant_id, f"ev-conflict-source-a-{uuid.uuid4().hex}", "conflict-sa"),
+            _real_evidence(tenant_id, f"ev-conflict-source-b-{uuid.uuid4().hex}", "conflict-sb"),
+        ],
+        status=CandidateFactStatus.APPROVED,
+        subject="Bob",
+        predicate="WORKS_FOR",
+        object_value="Acme",
+    )
+    conflicting_candidate = _real_candidate(
+        tenant_id,
+        "api-conflict-candidate",
+        [
+            _real_evidence(tenant_id, f"ev-conflict-cand-a-{uuid.uuid4().hex}", "conflict-ca"),
+            _real_evidence(tenant_id, f"ev-conflict-cand-b-{uuid.uuid4().hex}", "conflict-cb"),
+        ],
+        status=CandidateFactStatus.APPROVED,
+        subject="Bob",
+        predicate="WORKS_FOR",
+        object_value="Contoso",
+    )
+    await store.save_candidate(conflict_review)
+    await store.save_candidate(promoted_source)
+    await store.save_candidate(conflicting_candidate)
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=main.app), base_url="http://testserver"
+        ) as client:
+            blocked = await client.post(
+                f"/v1/ingestion/review/candidate-facts/{conflict_review.fact_id}/approve",
+                json={"reason": "conflict reviewed"},
+                headers=_real_headers(tenant_id),
+            )
+            approved = await client.post(
+                f"/v1/ingestion/review/candidate-facts/{conflict_review.fact_id}/approve",
+                json={"reason": "conflict reviewed", "override_reason": "source conflict accepted"},
+                headers=_real_headers(tenant_id),
+            )
+            promoted = await client.post(
+                f"/v1/ingestion/review/candidate-facts/{promoted_source.fact_id}/promote",
+                json={"reason": "canonical source", "expected_status": "approved"},
+                headers=_real_headers(tenant_id),
+            )
+            conflict = await client.post(
+                f"/v1/ingestion/review/candidate-facts/{conflicting_candidate.fact_id}/promote",
+                json={"reason": "conflicting source", "expected_status": "approved"},
+                headers=_real_headers(tenant_id),
+            )
+    finally:
+        _clear_app(main)
+        await raw_pool.close()
 
     assert blocked.status_code == 409
     assert blocked.json()["detail"]["failed_gates"] == ["conflict_detected"]
-    assert approved.status_code == 200
+    assert approved.status_code == 200, approved.text
     assert approved.json()["candidate_fact"]["status"] == "approved"
-    assert pool.connection.audit_events[-1]["override"]["failed_gates"] == ["conflict_detected"]
-
-
-def test_supersede_is_terminal_without_deleting_or_materializing(monkeypatch: Any) -> None:
-    main = _load_dashboard_main()
-    pool = FakePool()
-    _configure_app(monkeypatch, main, pool)
-    client = TestClient(main.app)
-
+    assert approved.json()["candidate_fact"]["metadata"]["override"]["failed_gates"] == [
+        "conflict_detected"
+    ]
+    assert promoted.status_code == 200, promoted.text
+    assert conflict.status_code == 409
+    assert conflict.json()["detail"]["reason"] == "conflict_detected"
+    verify_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
     try:
-        superseded = client.post(
-            f"/v1/ingestion/review/candidate-facts/{FACT_ID}/supersede",
-            json={"reason": "newer candidate exists", "supersedes_fact_id": "candidate-older"},
-            headers=TENANT_HEADERS,
-        )
-        promoted = client.post(
-            f"/v1/ingestion/review/candidate-facts/{FACT_ID}/promote",
-            json={"reason": "try promote"},
-            headers=TENANT_HEADERS,
+        restarted = AsyncPostgresGraphFactStore(TenantScopedPool(verify_pool, tenant_id))
+        reloaded = await restarted.get_candidate(conflicting_candidate.fact_id)
+        assert reloaded is not None
+        assert reloaded.status == CandidateFactStatus.CONFLICT_DETECTED
+        assert reloaded.metadata["keep_both"] is True
+        assert (
+            reloaded.metadata["conflicting_relation_id"]
+            == promoted.json()["candidate_fact"]["promoted_relation_id"]
         )
     finally:
-        _clear_app(main)
+        await verify_pool.close()
 
-    assert superseded.status_code == 200
-    assert superseded.json()["candidate_fact"]["status"] == "superseded"
-    assert FACT_ID in pool.connection.rows
-    assert promoted.status_code == 409
-    assert promoted.json()["detail"]["reason"] == "approval_required"
-    assert pool.connection.relation_inserts == []
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_review_promote_routes_use_real_graph_service_pg_and_tenant_isolation(
+    monkeypatch: Any,
+) -> None:
+    main = _load_dashboard_main()
+    raw_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
+    tenant_a = f"api-review-a-{uuid.uuid4().hex}"
+    tenant_b = f"api-review-b-{uuid.uuid4().hex}"
+    _configure_real_app(monkeypatch, main, raw_pool)
+    store_a = AsyncPostgresGraphFactStore(TenantScopedPool(raw_pool, tenant_a))
+    store_b = AsyncPostgresGraphFactStore(TenantScopedPool(raw_pool, tenant_b))
+    candidate_a = _real_candidate(
+        tenant_a,
+        "api-promote",
+        [
+            _real_evidence(tenant_a, f"ev-api-a-{uuid.uuid4().hex}", "api-a"),
+            _real_evidence(tenant_a, f"ev-api-b-{uuid.uuid4().hex}", "api-b"),
+        ],
+        status=CandidateFactStatus.APPROVED,
+    )
+    candidate_b = _real_candidate(
+        tenant_b,
+        "api-promote",
+        [
+            _real_evidence(tenant_b, f"ev-api-c-{uuid.uuid4().hex}", "api-c"),
+            _real_evidence(tenant_b, f"ev-api-d-{uuid.uuid4().hex}", "api-d"),
+        ],
+        status=CandidateFactStatus.APPROVED,
+    )
+    await store_a.save_candidate(candidate_a)
+    await store_b.save_candidate(candidate_b)
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=main.app), base_url="http://testserver"
+        ) as client:
+            promoted = await client.post(
+                f"/v1/ingestion/review/candidate-facts/{candidate_a.fact_id}/promote",
+                json={"reason": "approved by reviewer", "expected_status": "approved"},
+                headers=_real_headers(tenant_a),
+            )
+            repeated = await client.post(
+                f"/v1/ingestion/review/candidate-facts/{candidate_a.fact_id}/promote",
+                json={"reason": "retry", "expected_status": "promoted"},
+                headers=_real_headers(tenant_a),
+            )
+            cross_tenant = await client.post(
+                f"/v1/ingestion/review/candidate-facts/{candidate_a.fact_id}/promote",
+                json={"reason": "wrong tenant", "expected_status": "approved"},
+                headers=_real_headers(tenant_b),
+            )
+    finally:
+        _clear_app(main)
+        await raw_pool.close()
+
+    assert promoted.status_code == 200, promoted.text
+    assert repeated.status_code == 200, repeated.text
+    first = promoted.json()["candidate_fact"]
+    second = repeated.json()["candidate_fact"]
+    assert first["status"] == "promoted"
+    assert first["reviewed_by"] == "alice"
+    assert second["promoted_relation_id"] == first["promoted_relation_id"]
+    assert cross_tenant.status_code == 404
+
+    verify_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
+    try:
+        restarted_a = AsyncPostgresGraphFactStore(TenantScopedPool(verify_pool, tenant_a))
+        restarted_b = AsyncPostgresGraphFactStore(TenantScopedPool(verify_pool, tenant_b))
+        reloaded_a = await restarted_a.get_candidate(candidate_a.fact_id)
+        reloaded_b = await restarted_b.get_candidate(candidate_b.fact_id)
+        assert reloaded_a is not None
+        assert reloaded_a.status == CandidateFactStatus.PROMOTED
+        assert reloaded_a.promoted_relation_id == first["promoted_relation_id"]
+        assert reloaded_b is not None
+        assert reloaded_b.status == CandidateFactStatus.APPROVED
+        async with TenantScopedPool(verify_pool, tenant_a).acquire() as conn:
+            relation_count = await conn.fetchval(
+                """
+                SELECT count(*) FROM rag_relations
+                WHERE tenant_id = $1 AND metadata->>'graph_fact_promotion' = 'true'
+                """,
+                tenant_a,
+            )
+            review_audit_count = await conn.fetchval(
+                """
+                SELECT count(*) FROM rag_audit_events
+                WHERE tenant_id = $1 AND resource_id = $2
+                  AND metadata->>'contract' = 'graph_fact_promotion.review_audit.v1'
+                """,
+                tenant_a,
+                candidate_a.fact_id,
+            )
+        assert relation_count == 1
+        assert review_audit_count >= 1
+    finally:
+        await verify_pool.close()
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_review_promote_api_rolls_back_late_relation_failure(monkeypatch: Any) -> None:
+    main = _load_dashboard_main()
+    raw_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
+    tenant_id = f"api-review-rollback-{uuid.uuid4().hex}"
+    _configure_real_app(monkeypatch, main, raw_pool)
+    store = AsyncPostgresGraphFactStore(TenantScopedPool(raw_pool, tenant_id))
+    candidate = _real_candidate(
+        tenant_id,
+        "api-rollback",
+        [
+            _real_evidence(tenant_id, f"ev-api-rb-a-{uuid.uuid4().hex}", "api-rb-a"),
+            _real_evidence(tenant_id, f"ev-api-rb-b-{uuid.uuid4().hex}", "api-rb-b"),
+        ],
+        status=CandidateFactStatus.APPROVED,
+    )
+    await store.save_candidate(candidate)
+    from triple_hybrid_rag.graph.puppygraph import PostgresCanonicalGraphWriter
+
+    original_create_relation = PostgresCanonicalGraphWriter.create_relation
+
+    async def fail_after_create_relation(self: Any, relation: Any) -> Any:
+        await original_create_relation(self, relation)
+        raise RuntimeError("late failure after canonical relation write")
+
+    monkeypatch.setattr(PostgresCanonicalGraphWriter, "create_relation", fail_after_create_relation)
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=main.app), base_url="http://testserver"
+        ) as client:
+            with pytest.raises(RuntimeError, match="late failure"):
+                await client.post(
+                    f"/v1/ingestion/review/candidate-facts/{candidate.fact_id}/promote",
+                    json={"reason": "approved by reviewer", "expected_status": "approved"},
+                    headers=_real_headers(tenant_id),
+                )
+    finally:
+        _clear_app(main)
+        await raw_pool.close()
+
+    verify_pool = await asyncpg.create_pool(_live_dsn(), min_size=1, max_size=2)
+    try:
+        restarted = AsyncPostgresGraphFactStore(TenantScopedPool(verify_pool, tenant_id))
+        reloaded = await restarted.get_candidate(candidate.fact_id)
+        assert reloaded is not None
+        assert reloaded.status == CandidateFactStatus.APPROVED
+        assert reloaded.promoted_relation_id is None
+        async with TenantScopedPool(verify_pool, tenant_id).acquire() as conn:
+            relation_count = await conn.fetchval(
+                """
+                SELECT count(*) FROM rag_relations
+                WHERE tenant_id = $1 AND metadata->>'graph_fact_promotion' = 'true'
+                """,
+                tenant_id,
+            )
+            event_count = await conn.fetchval(
+                """
+                SELECT count(*) FROM rag_audit_events
+                WHERE tenant_id = $1 AND action = 'graph.fact_event.appended'
+                """,
+                tenant_id,
+            )
+        assert relation_count == 0
+        assert event_count == 0
+    finally:
+        await verify_pool.close()

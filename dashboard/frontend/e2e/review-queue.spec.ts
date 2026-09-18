@@ -9,11 +9,18 @@ import { stubCommonRoutes } from './_fixtures';
 test.describe('Review Queue', () => {
     test.beforeEach(async ({ page }) => {
         await stubCommonRoutes(page);
-        await page.route(/\/v1\/review-queue(?:\?.*)?$/, async (route) => {
+        await page.route(/\/v1\/review\/queue(?:\?.*)?$/, async (route) => {
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
-                body: JSON.stringify({ items: [], total: 0 }),
+                body: JSON.stringify({ candidate_facts: [] }),
+            });
+        });
+        await page.route(/\/v1\/review\/decide(?:\?.*)?$/, async (route) => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({ candidate_fact: { fact_id: 'fact-1' } }),
             });
         });
         await page.goto('/');

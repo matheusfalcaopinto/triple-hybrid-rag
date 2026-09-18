@@ -144,10 +144,9 @@ describe('TraceDetailPanel', () => {
 	});
 
 	it('exposes AbortController and aborts on unmount', async () => {
-		// Create a promise that we can check for abort signal
-		let capturedSignal: AbortSignal | null = null;
 		mockFetchApi.mockImplementation((_endpoint: string, options?: RequestInit) => {
-			capturedSignal = options?.signal ?? null;
+			// Verify an AbortSignal is provided by the component.
+			expect(options?.signal).toBeTruthy();
 			// Never resolve — so component stays in loading state
 			return new Promise(() => {});
 		});

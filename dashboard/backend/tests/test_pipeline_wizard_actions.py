@@ -9,9 +9,21 @@ from typing import Any, cast
 
 from fastapi.testclient import TestClient
 
+from triple_hybrid_rag.config import RAGConfig
+from triple_hybrid_rag.policy import TenantPolicyService
+
 TENANT_HEADERS = {
     "X-Tenant-ID": "tenant-a",
     "X-Subject-ID": "alice",
+    "X-Subject-Tenants": "tenant-a",
+    "X-Subject-Roles": "admin",
+}
+
+MEMBER_HEADERS = {
+    "X-Tenant-ID": "tenant-a",
+    "X-Subject-ID": "bob",
+    "X-Subject-Tenants": "tenant-a",
+    "X-Subject-Roles": "member",
 }
 
 
@@ -44,12 +56,19 @@ def _load_dashboard_main() -> ModuleType:
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
+    cast(Any, module)._policy_service = TenantPolicyService(
+        config=cast(Any, RAGConfig)(_env_file=None),
+        tenant_configs={"tenant-a": {}, "tenant-b": {}},
+    )
+    module.app.state.allow_header_auth_fallback = True
     return module
 
 
 def _clear_app(main_module: Any) -> None:
     main_module.app.dependency_overrides.clear()
     cast(Any, main_module)._runtime_config_overrides.clear()
+    cast(Any, main_module)._policy_service = None
+    main_module.app.state.allow_header_auth_fallback = False
 
 
 def _pipeline_payload() -> dict[str, Any]:
@@ -151,7 +170,7 @@ def test_wizard_deploy_applies_safe_runtime_draft(monkeypatch: Any) -> None:
         overrides: dict[str, Any],
         actor: str = "dashboard-admin",
         expires_at: object | None = None,
-    ) -> None:
+    ) -> dict[str, Any]:
         persist_calls.append(
             {
                 "pool": pool,
@@ -161,9 +180,13 @@ def test_wizard_deploy_applies_safe_runtime_draft(monkeypatch: Any) -> None:
                 "expires_at": expires_at,
             }
         )
+        return {"mode": "test", "persisted": True, "durable": True, "applied": True}
 
-    monkeypatch.setattr(main, "_persist_runtime_config_overrides", fake_persist_runtime_config_overrides)
+    monkeypatch.setattr(
+        main, "_persist_runtime_config_overrides", fake_persist_runtime_config_overrides
+    )
     main.app.dependency_overrides[main.get_optional_db_pool] = lambda: object()
+    main.app.state.allow_header_auth_fallback = True
     client = TestClient(main.app)
 
     try:
@@ -210,3 +233,98 @@ def test_wizard_deploy_rejects_invalid_draft_without_success_state() -> None:
         "embedding.embedProvider",
     }
     assert runtime_overrides == {}
+
+
+def test_wizard_deploy_returns_503_when_persistence_pool_unavailable() -> None:
+    main = _load_dashboard_main()
+    client = TestClient(main.app)
+
+    try:
+        response = client.post("/v1/wizard/deploy", json=_wizard_payload(), headers=TENANT_HEADERS)
+    finally:
+        _clear_app(main)
+
+    assert response.status_code == 503
+    assert response.json()["detail"]["reason"] == "config_persistence_unavailable"
+
+
+def test_wizard_deploy_returns_503_when_persistence_reports_not_applied(
+    monkeypatch: Any,
+) -> None:
+    main = _load_dashboard_main()
+    persist_calls: list[dict[str, Any]] = []
+
+    async def fake_persist_runtime_config_overrides(
+        pool: object,
+        *,
+        tenant_id: str,
+        overrides: dict[str, Any],
+        actor: str = "dashboard-admin",
+        expires_at: object | None = None,
+    ) -> dict[str, Any]:
+        persist_calls.append({"pool": pool, "tenant_id": tenant_id, "actor": actor})
+        return {"mode": "test", "persisted": True, "durable": True, "applied": False}
+
+    monkeypatch.setattr(
+        main, "_persist_runtime_config_overrides", fake_persist_runtime_config_overrides
+    )
+    main.app.dependency_overrides[main.get_optional_db_pool] = lambda: object()
+    client = TestClient(main.app)
+
+    try:
+        response = client.post("/v1/wizard/deploy", json=_wizard_payload(), headers=TENANT_HEADERS)
+    finally:
+        _clear_app(main)
+
+    assert response.status_code == 503
+    assert response.json()["detail"]["reason"] == "config_persistence_unavailable"
+    assert persist_calls[0]["tenant_id"] == "tenant-a"
+
+
+def test_wizard_deploy_rejects_tenant_mismatch_before_persistence_helper(
+    monkeypatch: Any,
+) -> None:
+    main = _load_dashboard_main()
+    persist_calls: list[dict[str, Any]] = []
+
+    async def fake_persist_runtime_config_overrides(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        persist_calls.append({"args": args, "kwargs": kwargs})
+        return {"mode": "test", "persisted": True, "durable": True, "applied": True}
+
+    monkeypatch.setattr(
+        main, "_persist_runtime_config_overrides", fake_persist_runtime_config_overrides
+    )
+    headers = {**TENANT_HEADERS, "X-Tenant-ID": "tenant-b"}
+    client = TestClient(main.app)
+
+    try:
+        response = client.post("/v1/wizard/deploy", json=_wizard_payload(), headers=headers)
+    finally:
+        _clear_app(main)
+
+    assert response.status_code == 403
+    assert response.json()["detail"]["reason"] == "subject_tenant_not_allowed"
+    assert persist_calls == []
+
+
+def test_wizard_deploy_rejects_member_before_persistence_helper(monkeypatch: Any) -> None:
+    main = _load_dashboard_main()
+    persist_calls: list[dict[str, Any]] = []
+
+    async def fake_persist_runtime_config_overrides(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        persist_calls.append({"args": args, "kwargs": kwargs})
+        return {"mode": "test", "persisted": True, "durable": True, "applied": True}
+
+    monkeypatch.setattr(
+        main, "_persist_runtime_config_overrides", fake_persist_runtime_config_overrides
+    )
+    client = TestClient(main.app)
+
+    try:
+        response = client.post("/v1/wizard/deploy", json=_wizard_payload(), headers=MEMBER_HEADERS)
+    finally:
+        _clear_app(main)
+
+    assert response.status_code == 403
+    assert response.json()["detail"]["reason"] == "admin_role_required"
+    assert persist_calls == []

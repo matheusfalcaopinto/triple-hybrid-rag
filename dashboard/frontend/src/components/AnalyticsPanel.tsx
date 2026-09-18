@@ -1,6 +1,8 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { fetchApi } from '../hooks/useApi';
+import { tenantRequestHeaders } from '../hooks/apiUtils';
+import { useTenant } from '../context/useTenant';
 
 // ── Analytics Engine Definitions ─────────────────────────────────────────────
 
@@ -20,15 +22,56 @@ interface AnalyticsEngine {
     renderResults: (data: unknown, title: string) => React.ReactNode;
 }
 
+interface AnalyticsRunSummary {
+    run_id: string;
+    function_name: string;
+    function_version: string;
+    status: string;
+    persisted: boolean;
+    created_at: string;
+    completed_at?: string | null;
+    error?: string | null;
+}
+
+interface AnalyticsRunsResponse {
+    tenant_id: string;
+    runs: AnalyticsRunSummary[];
+}
+
+interface AnalyticsRunDetailResponse {
+    tenant_id: string;
+    analytics_run: AnalyticsRunSummary;
+    inputs: Record<string, unknown>;
+    response: unknown;
+    metadata: Record<string, unknown>;
+    created_at: string;
+    completed_at?: string | null;
+    error?: string | null;
+}
+
 // ── Result rendering helpers ─────────────────────────────────────────────────
+
+function resultEntries(data: Record<string, unknown>): [string, unknown][] {
+    return Object.entries(data).sort(([left], [right]) => left.localeCompare(right));
+}
 
 function formatJsonPretty(data: unknown): string {
     if (data === null || data === undefined) return 'null';
     try {
-        return JSON.stringify(data, null, 2);
+        return JSON.stringify(data, (_key, value: unknown) => (
+            value && typeof value === 'object' && !Array.isArray(value)
+                ? Object.fromEntries(resultEntries(value as Record<string, unknown>))
+                : value
+        ), 2);
     } catch {
         return String(data);
     }
+}
+
+function formatResultValue(value: unknown): string {
+    if (typeof value === 'number') return Number.isInteger(value) ? String(value) : value.toFixed(6);
+    if (value !== null && typeof value === 'object') return formatJsonPretty(value);
+    return String(value ?? '—');
 }
 
 function ResultBlock({ title, data }: { title: string; data: unknown }): React.ReactNode {
@@ -41,15 +84,11 @@ function ResultBlock({ title, data }: { title: string; data: unknown }): React.R
             <h4 className="analytics-result-block-title">{title}</h4>
             {isObject && !isArray ? (
                 <div className="analytics-result-grid">
-                    {Object.entries(data as Record<string, unknown>).map(([key, value]) => (
+                    {resultEntries(data as Record<string, unknown>).map(([key, value]) => (
                         <div key={key} className="analytics-result-field">
                             <span className="analytics-result-field-key">{formatLabel(key)}</span>
                             <span className="analytics-result-field-value">
-                                {typeof value === 'number'
-                                    ? Number.isInteger(value)
-                                        ? String(value)
-                                        : value.toFixed(6)
-                                    : String(value ?? '—')}
+                                {formatResultValue(value)}
                             </span>
                         </div>
                     ))}
@@ -61,15 +100,11 @@ function ResultBlock({ title, data }: { title: string; data: unknown }): React.R
                         <div key={`list-item-${idx}`} className="analytics-result-list-item">
                             {typeof item === 'object' && item !== null ? (
                                 <div className="analytics-result-grid">
-                                    {Object.entries(item as Record<string, unknown>).map(([k, v]) => (
+                                    {resultEntries(item as Record<string, unknown>).map(([k, v]) => (
                                         <div key={k} className="analytics-result-field">
                                             <span className="analytics-result-field-key">{formatLabel(k)}</span>
                                             <span className="analytics-result-field-value">
-                                                {typeof v === 'number'
-                                                    ? Number.isInteger(v)
-                                                        ? String(v)
-                                                        : v.toFixed(6)
-                                                    : String(v ?? '—')}
+                                                {formatResultValue(v)}
                                             </span>
                                         </div>
                                     ))}
@@ -94,9 +129,80 @@ function GenericResultDisplay({ data }: { data: Record<string, unknown> }) {
 
     return (
         <div className="analytics-results-container">
-            {Object.entries(data).map(([key, value]) => (
+            {resultEntries(data).map(([key, value]) => (
                 <ResultBlock key={key} title={formatLabel(key)} data={value} />
             ))}
+        </div>
+    );
+}
+
+function analyticsResultPayload(data: unknown): Record<string, unknown> {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+    const record = data as Record<string, unknown>;
+    if (record.result && typeof record.result === 'object' && !Array.isArray(record.result)) {
+        return { ...record.result as Record<string, unknown>, analytics_run: record.analytics_run };
+    }
+    return record;
+}
+
+function BrierCalibrationResults({ data }: { data: unknown }) {
+    const payload = analyticsResultPayload(data);
+    const biasSystem = payload.bias_system && typeof payload.bias_system === 'object' && !Array.isArray(payload.bias_system)
+        ? payload.bias_system as Record<string, unknown>
+        : null;
+    const reports = Array.isArray(biasSystem?.reports) ? biasSystem.reports as Record<string, unknown>[] : [];
+    const references = Array.isArray(payload.prediction_references) ? payload.prediction_references : [];
+    const visiblePayload = Object.fromEntries(
+        Object.entries(payload).filter(([key]) => key !== 'bias_system' && key !== 'prediction_references'),
+    );
+
+    return (
+        <div className="analytics-results-container">
+            {biasSystem && (
+                <ResultBlock title="Bias System" data={{
+                    algorithm_version: biasSystem.algorithm_version,
+                    reference_provenance: 'caller provided; not independently verified by this run',
+                    prediction_records: biasSystem.prediction_records,
+                    historical_records: biasSystem.historical_records,
+                }} />
+            )}
+            {reports.length > 0 && (
+                <div className="analytics-result-block">
+                    <h4 className="analytics-result-block-title">Bias System Reports</h4>
+                    <div className="analytics-result-list">
+                        {reports.map((report) => (
+                            <div key={String(report.agent_id)} className="analytics-result-list-item">
+                                <div className="analytics-result-grid">
+                                    <div className="analytics-result-field">
+                                        <span className="analytics-result-field-key">Agent</span>
+                                        <span className="analytics-result-field-value">{String(report.agent_id ?? 'unknown')}</span>
+                                    </div>
+                                    <div className="analytics-result-field">
+                                        <span className="analytics-result-field-key">Brier</span>
+                                        <span className="analytics-result-field-value">{formatResultValue(report.brier)}</span>
+                                    </div>
+                                    <div className="analytics-result-field">
+                                        <span className="analytics-result-field-key">Shown</span>
+                                        <span className="analytics-result-field-value">{String(report.shown ?? '—')}</span>
+                                    </div>
+                                    <div className="analytics-result-field">
+                                        <span className="analytics-result-field-key">Contrarian</span>
+                                        <span className="analytics-result-field-value">{String(report.contrarian ?? false)}</span>
+                                    </div>
+                                    <div className="analytics-result-field">
+                                        <span className="analytics-result-field-key">Weights</span>
+                                        <span className="analytics-result-field-value">{formatJsonPretty(report.weights ?? {})}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+            {references.length > 0 && (
+                <ResultBlock title="Prediction References (Caller Provided)" data={references} />
+            )}
+            <GenericResultDisplay data={visiblePayload} />
         </div>
     );
 }
@@ -180,13 +286,54 @@ function selectField(
 
 // ── JSON array/number parsing helpers ────────────────────────────────────────
 
-function parseNumberList(raw: string): number[] {
-    return raw
-        .split(',')
-        .map((s) => s.trim())
-        .filter((s) => s.length > 0)
-        .map(Number)
-        .filter((n) => !Number.isNaN(n));
+function parseNumberList(raw: string, label = 'Number list'): number[] {
+    return parseStrictNumberList(raw, label);
+}
+
+function parseStrictNumber(raw: string, label: string): number {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+        throw new Error(`${label} must be a valid number.`);
+    }
+    const value = Number(trimmed);
+    if (!Number.isFinite(value)) {
+        throw new Error(`${label} must be a valid number.`);
+    }
+    return value;
+}
+
+function parseStrictInteger(raw: string, label: string): number {
+    const value = parseStrictNumber(raw, label);
+    if (!Number.isInteger(value)) {
+        throw new Error(`${label} must be a valid integer.`);
+    }
+    return value;
+}
+
+function parseStrictNumberList(raw: string, label: string): number[] {
+    const tokens = raw.split(',').map((s) => s.trim());
+    if (tokens.length === 0 || tokens.every((token) => token.length === 0)) {
+        throw new Error(`${label} must contain at least one number.`);
+    }
+    return tokens.map((token) => {
+        if (!token) {
+            throw new Error(`${label} contains an empty value.`);
+        }
+        const value = Number(token);
+        if (!Number.isFinite(value)) {
+            throw new Error(`${label} contains an invalid number: ${token}.`);
+        }
+        return value;
+    });
+}
+
+function parseBinaryOutcomeList(raw: string): number[] {
+    return parseStrictNumberList(raw, 'Outcomes').map((value) => {
+        if (value !== 0 && value !== 1) {
+            throw new Error(`Outcomes must contain only 0 or 1 values. Invalid token: ${value}.`);
+        }
+        return value;
+    });
 }
 
 function parseStrList(raw: string): string[] {
@@ -200,11 +347,60 @@ function parseEdgeList(raw: string): { source: string; target: string }[] {
     return raw
         .split('\n')
         .map((line) => line.trim())
-        .filter((line) => line.includes('->'))
+        .filter((line) => line.length > 0)
         .map((line) => {
             const parts = line.split('->').map((s) => s.trim());
+            if (parts.length !== 2 || !parts[0] || !parts[1]) {
+                throw new Error(`Edges contains an invalid edge: ${line}. Use source->target.`);
+            }
             return { source: parts[0], target: parts[1] };
         });
+}
+
+function parseJsonField<T>(raw: string, fallback: T, label = 'JSON field'): T {
+    const trimmed = raw.trim();
+    if (!trimmed) return fallback;
+    try {
+        return JSON.parse(trimmed) as T;
+    } catch {
+        throw new Error(`${label} must be valid JSON.`);
+    }
+}
+
+function parseJsonArrayField(raw: string, label: string): unknown[] {
+    if (!raw.trim()) {
+        throw new Error(`${label} is required.`);
+    }
+    const value = parseJsonField<unknown>(raw, undefined, label);
+    if (!Array.isArray(value)) {
+        throw new Error(`${label} must be a JSON array.`);
+    }
+    return value;
+}
+
+function parseJsonObjectField(raw: string, label: string, fallback: Record<string, unknown> = {}): Record<string, unknown> {
+    const value = parseJsonField<unknown>(raw, fallback, label);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        throw new Error(`${label} must be a JSON object.`);
+    }
+    return value as Record<string, unknown>;
+}
+
+function parseNumberMatrixField(raw: string, label: string): number[][] {
+    const value = parseJsonArrayField(raw, label);
+    if (!value.every((row) => Array.isArray(row) && row.every((item) => typeof item === 'number' && Number.isFinite(item)))) {
+        throw new Error(`${label} must be a JSON array of number arrays.`);
+    }
+    return value as number[][];
+}
+
+function parseOptionalJsonObject(raw: string, label = 'JSON field'): Record<string, unknown> | undefined {
+    if (!raw.trim()) return undefined;
+    return parseJsonObjectField(raw, label);
+}
+
+function parseBoolean(raw: string): boolean {
+    return raw === 'true';
 }
 
 // ── ENGINE DEFINITIONS ───────────────────────────────────────────────────────
@@ -215,7 +411,7 @@ const engines: AnalyticsEngine[] = [
         label: 'Monte Carlo Simulation',
         group: 'Simulation',
         description: 'Geometric Brownian motion simulation for asset path modeling with confidence intervals.',
-        endpoint: '/analytics/monte-carlo',
+        endpoint: '/v1/analytics/monte-carlo',
         icon: (
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <title>Analytics engine</title>
@@ -234,15 +430,15 @@ const engines: AnalyticsEngine[] = [
             histogram_bins: '50',
         },
         buildParams: (f) => ({
-            initial_value: parseFloat(f.initial_value) || 1.0,
-            drift: parseFloat(f.drift) || 0.05,
-            volatility: parseFloat(f.volatility) || 0.2,
-            time_horizon: parseFloat(f.time_horizon) || 1.0,
-            steps: parseInt(f.steps, 10) || 252,
-            path_count: parseInt(f.path_count, 10) || 1000,
-            seed: parseInt(f.seed, 10) || 42,
-            confidence_level: parseFloat(f.confidence_level) || 0.95,
-            histogram_bins: parseInt(f.histogram_bins, 10) || 50,
+            initial_value: parseStrictNumber(f.initial_value, 'Initial Value'),
+            drift: parseStrictNumber(f.drift, 'Drift (μ)'),
+            volatility: parseStrictNumber(f.volatility, 'Volatility (σ)'),
+            time_horizon: parseStrictNumber(f.time_horizon, 'Time Horizon'),
+            steps: parseStrictInteger(f.steps, 'Steps'),
+            path_count: parseStrictInteger(f.path_count, 'Path Count'),
+            seed: parseStrictInteger(f.seed, 'Seed'),
+            confidence_level: parseStrictNumber(f.confidence_level, 'Confidence Level'),
+            histogram_bins: parseStrictInteger(f.histogram_bins, 'Histogram Bins'),
         }),
         renderForm: (p, onChange) => (
             <>
@@ -264,7 +460,7 @@ const engines: AnalyticsEngine[] = [
         label: 'Causal Analysis',
         group: 'Inference',
         description: 'Bayesian network causal inference with interventions and adjustment sets.',
-        endpoint: '/analytics/causal',
+        endpoint: '/v1/analytics/causal',
         icon: (
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <title>Analytics engine</title>
@@ -296,12 +492,9 @@ const engines: AnalyticsEngine[] = [
             adjustment_set: '',
         },
         buildParams: (f) => {
-            const nodes: unknown[] = [];
-            try { nodes.push(...JSON.parse(f.nodes_json)); } catch { /* use empty */ }
-            const evidence: Record<string, unknown> = {};
-            try { Object.assign(evidence, JSON.parse(f.evidence)); } catch { /* use empty */ }
-            const interventions: Record<string, unknown> = {};
-            try { Object.assign(interventions, JSON.parse(f.interventions)); } catch { /* use empty */ }
+            const nodes = parseJsonArrayField(f.nodes_json, 'Nodes');
+            const evidence = parseJsonObjectField(f.evidence, 'Evidence');
+            const interventions = parseJsonObjectField(f.interventions, 'Interventions');
             return {
                 nodes,
                 query: f.query,
@@ -330,7 +523,7 @@ const engines: AnalyticsEngine[] = [
         label: 'Network Centrality',
         group: 'Graph',
         description: 'PageRank centrality, betweenness, closeness, eigenvector centrality, plus SIR epidemic simulation on network graphs.',
-        endpoint: '/analytics/centrality',
+        endpoint: '/v1/analytics/centrality',
         icon: (
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <title>Analytics engine</title>
@@ -360,14 +553,14 @@ const engines: AnalyticsEngine[] = [
             nodes: parseStrList(f.nodes),
             edges: parseEdgeList(f.edges),
             directed: f.directed === 'true',
-            damping: parseFloat(f.damping) || 0.85,
-            max_iterations: parseInt(f.max_iterations, 10) || 100,
-            tolerance: parseFloat(f.tolerance) || 0.0001,
-            infection_probability: parseFloat(f.infection_probability) || 0.3,
-            recovery_probability: parseFloat(f.recovery_probability) || 0.1,
-            initial_infected_count: parseInt(f.initial_infected_count, 10) || 1,
-            sir_max_steps: parseInt(f.sir_max_steps, 10) || 50,
-            seed: parseInt(f.seed, 10) || 42,
+            damping: parseStrictNumber(f.damping, 'Damping'),
+            max_iterations: parseStrictInteger(f.max_iterations, 'Max Iterations'),
+            tolerance: parseStrictNumber(f.tolerance, 'Tolerance'),
+            infection_probability: parseStrictNumber(f.infection_probability, 'Infection Probability'),
+            recovery_probability: parseStrictNumber(f.recovery_probability, 'Recovery Probability'),
+            initial_infected_count: parseStrictInteger(f.initial_infected_count, 'Initial Infected Count'),
+            sir_max_steps: parseStrictInteger(f.sir_max_steps, 'SIR Max Steps'),
+            seed: parseStrictInteger(f.seed, 'Seed'),
         }),
         renderForm: (p, onChange) => (
             <>
@@ -394,7 +587,7 @@ const engines: AnalyticsEngine[] = [
         label: 'Tail Risk (EVT)',
         group: 'Risk',
         description: 'Extreme Value Theory peaks-over-threshold analysis for tail-risk estimation and return levels.',
-        endpoint: '/analytics/tail-risk',
+        endpoint: '/v1/analytics/tail-risk',
         icon: (
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <title>Analytics engine</title>
@@ -411,10 +604,10 @@ const engines: AnalyticsEngine[] = [
             min_exceedances: '3',
         },
         buildParams: (f) => ({
-            samples: parseNumberList(f.samples),
-            threshold: parseFloat(f.threshold) || 2.0,
-            return_periods: parseNumberList(f.return_periods),
-            min_exceedances: parseInt(f.min_exceedances, 10) || 3,
+            samples: parseNumberList(f.samples, 'Samples'),
+            threshold: parseStrictNumber(f.threshold, 'Threshold'),
+            return_periods: parseNumberList(f.return_periods, 'Return Periods'),
+            min_exceedances: parseStrictInteger(f.min_exceedances, 'Min Exceedances'),
         }),
         renderForm: (p, onChange) => (
             <>
@@ -431,7 +624,7 @@ const engines: AnalyticsEngine[] = [
         label: 'Regime Detection',
         group: 'Time Series',
         description: 'Hidden Markov Model-style 3-state regime detection (bull/bear/neutral) from time series data.',
-        endpoint: '/analytics/regime',
+        endpoint: '/v1/analytics/regime',
         icon: (
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <title>Analytics engine</title>
@@ -443,8 +636,8 @@ const engines: AnalyticsEngine[] = [
             stay_probability: '0.95',
         },
         buildParams: (f) => ({
-            series: parseNumberList(f.series),
-            stay_probability: parseFloat(f.stay_probability) || 0.95,
+            series: parseNumberList(f.series, 'Time Series Values'),
+            stay_probability: parseStrictNumber(f.stay_probability, 'Stay Probability'),
         }),
         renderForm: (p, onChange) => (
             <>
@@ -459,7 +652,7 @@ const engines: AnalyticsEngine[] = [
         label: 'Information Theory',
         group: 'Statistics',
         description: 'Entropy, mutual information, KL divergence, and Jensen-Shannon divergence computations.',
-        endpoint: '/analytics/info-metrics',
+        endpoint: '/v1/analytics/info-metrics',
         icon: (
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <title>Analytics engine</title>
@@ -479,11 +672,8 @@ const engines: AnalyticsEngine[] = [
             };
             const paired = parseStrList(f.paired_observations);
             if (paired.length > 0) params.paired_observations = paired;
-            if (f.reference_distribution.trim()) {
-                try {
-                    params.reference_distribution = JSON.parse(f.reference_distribution);
-                } catch { /* ignore */ }
-            }
+            const referenceDistribution = parseOptionalJsonObject(f.reference_distribution, 'Reference Distribution');
+            if (referenceDistribution) params.reference_distribution = referenceDistribution;
             return params;
         },
         renderForm: (p, onChange) => (
@@ -495,12 +685,77 @@ const engines: AnalyticsEngine[] = [
         ),
         renderResults: (data) => <GenericResultDisplay data={data as Record<string, unknown>} />,
     },
+
+    {
+        id: 'evidence-chain-confidence',
+        label: 'Evidence Chain Confidence',
+        group: 'Graph',
+        description: 'Score an explicit evidence-hop chain with deterministic per-hop decay and audit-ready contributions.',
+        endpoint: '/v1/analytics/evidence-chain-confidence',
+        icon: (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <title>Analytics engine</title>
+                <path d="M4 12h4l3-6 4 12 3-6h2" />
+                <circle cx="4" cy="12" r="2" />
+                <circle cx="20" cy="12" r="2" />
+            </svg>
+        ),
+        defaultParams: {
+            root_id: 'claim:root',
+            target_id: 'evidence:target',
+            hops_json: JSON.stringify([
+                {
+                    source_id: 'claim:root',
+                    target_id: 'chunk:1',
+                    relation_type: 'supports',
+                    confidence: 0.92,
+                    evidence_id: 'evidence:1',
+                    sequence: 0,
+                    metadata: {},
+                },
+                {
+                    source_id: 'chunk:1',
+                    target_id: 'evidence:target',
+                    relation_type: 'cites',
+                    confidence: 0.88,
+                    evidence_id: 'evidence:2',
+                    sequence: 1,
+                    metadata: {},
+                },
+            ], null, 2),
+            per_hop_decay: '0.85',
+            empty_chain_confidence: '0',
+            chain_id: '',
+            metadata_json: '{}',
+        },
+        buildParams: (f) => ({
+            root_id: f.root_id,
+            target_id: f.target_id,
+            hops: parseJsonField<unknown[]>(f.hops_json, []),
+            per_hop_decay: parseStrictNumber(f.per_hop_decay, 'Per-hop Decay'),
+            empty_chain_confidence: parseStrictNumber(f.empty_chain_confidence, 'Empty Chain Confidence'),
+            chain_id: f.chain_id || undefined,
+            metadata: parseOptionalJsonObject(f.metadata_json, 'Metadata') ?? {},
+        }),
+        renderForm: (p, onChange) => (
+            <>
+                {textField('root_id', 'Root ID', p.root_id, onChange, 'claim:root')}
+                {textField('target_id', 'Target ID', p.target_id, onChange, 'evidence:target')}
+                {textareaField('hops_json', 'Evidence Hops (JSON array)', p.hops_json, onChange, 8)}
+                {textField('per_hop_decay', 'Per-hop Decay', p.per_hop_decay, onChange, '0.85', 'number')}
+                {textField('empty_chain_confidence', 'Empty Chain Confidence', p.empty_chain_confidence, onChange, '0', 'number')}
+                {textField('chain_id', 'Chain ID (optional)', p.chain_id, onChange, 'evidence-chain:...')}
+                {textareaField('metadata_json', 'Metadata (JSON object)', p.metadata_json, onChange, 3)}
+            </>
+        ),
+        renderResults: (data) => <GenericResultDisplay data={analyticsResultPayload(data)} />,
+    },
     {
         id: 'time-series',
         label: 'Time Series (VAR)',
         group: 'Time Series',
         description: 'Vector Autoregression modeling with Granger causality tests, impulse response, and forecasting.',
-        endpoint: '/analytics/time-series',
+        endpoint: '/v1/analytics/time-series',
         icon: (
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <title>Analytics engine</title>
@@ -527,13 +782,12 @@ const engines: AnalyticsEngine[] = [
             target_variable: '',
         },
         buildParams: (f) => {
-            let series: Record<string, number[]> = {};
-            try { series = JSON.parse(f.series_json); } catch { /* use empty */ }
+            const series = parseJsonObjectField(f.series_json, 'Series') as Record<string, number[]>;
             return {
                 series,
-                lag_order: parseInt(f.lag_order, 10) || 2,
-                forecast_steps: parseInt(f.forecast_steps, 10) || 5,
-                impulse_steps: parseInt(f.impulse_steps, 10) || 10,
+                lag_order: parseStrictInteger(f.lag_order, 'Lag Order'),
+                forecast_steps: parseStrictInteger(f.forecast_steps, 'Forecast Steps'),
+                impulse_steps: parseStrictInteger(f.impulse_steps, 'Impulse Steps'),
                 cause_variable: f.cause_variable || undefined,
                 target_variable: f.target_variable || undefined,
             };
@@ -555,7 +809,7 @@ const engines: AnalyticsEngine[] = [
         label: 'Copula Analysis',
         group: 'Risk',
         description: 'Joint tail dependency modeling using Gaussian/Clayton/Gumbel/Frank copulas with rolling window analysis.',
-        endpoint: '/analytics/copula',
+        endpoint: '/v1/analytics/copula',
         icon: (
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <title>Analytics engine</title>
@@ -572,12 +826,12 @@ const engines: AnalyticsEngine[] = [
             rolling_window: '5',
         },
         buildParams: (f) => ({
-            left_samples: parseNumberList(f.left_samples),
-            right_samples: parseNumberList(f.right_samples),
+            left_samples: parseNumberList(f.left_samples, 'Left Samples'),
+            right_samples: parseNumberList(f.right_samples, 'Right Samples'),
             family: f.family,
             tail: f.tail,
-            quantile: parseFloat(f.quantile) || 0.95,
-            rolling_window: parseInt(f.rolling_window, 10) || 5,
+            quantile: parseStrictNumber(f.quantile, 'Quantile'),
+            rolling_window: parseStrictInteger(f.rolling_window, 'Rolling Window'),
         }),
         renderForm: (p, onChange) => (
             <>
@@ -600,12 +854,97 @@ const engines: AnalyticsEngine[] = [
         ),
         renderResults: (data) => <GenericResultDisplay data={data as Record<string, unknown>} />,
     },
+
+    {
+        id: 'brier-calibration',
+        label: 'Brier Calibration',
+        group: 'Evaluation',
+        description: 'Compute per-agent Brier scores, calibration guardrails, correction multipliers, and optional monthly trends.',
+        endpoint: '/v1/analytics/brier-calibration',
+        icon: (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <title>Analytics engine</title>
+                <path d="M4 19V5" />
+                <path d="M4 19h16" />
+                <path d="M7 15l3-3 3 2 5-7" />
+                <circle cx="10" cy="12" r="1" />
+                <circle cx="13" cy="14" r="1" />
+                <circle cx="18" cy="7" r="1" />
+            </svg>
+        ),
+        defaultParams: {
+            agent_predictions_json: JSON.stringify({
+                'agent-a': [0.8, 0.2, 0.7],
+                'agent-b': [0.6, 0.4, 0.55],
+            }, null, 2),
+            outcomes: '1, 0, 1',
+            historical_data_json: JSON.stringify({
+                '2026-07': { 'agent-a': [0.7, 0.3], 'agent-b': [0.6, 0.4] },
+                '2026-08': { 'agent-a': [0.8, 0.2], 'agent-b': [0.65, 0.35] },
+            }, null, 2),
+            monthly_outcomes_json: JSON.stringify({
+                '2026-07': [1, 0],
+                '2026-08': [1, 0],
+            }, null, 2),
+            agent_weights_json: JSON.stringify({ 'agent-a': 0.7, 'agent-b': 0.3 }, null, 2),
+            dimension_weights_json: JSON.stringify({ accuracy: { 'agent-a': 0.8, 'agent-b': 0.2 } }, null, 2),
+            prediction_dimensions: 'accuracy, evidence_quality, timeliness',
+            prediction_references: 'caller-ref-1, caller-ref-2, caller-ref-3',
+            guardrail_threshold: '0.2',
+            include_monthly_evolution: 'true',
+            include_correction_multipliers: 'true',
+        },
+        buildParams: (f) => {
+            const agentPredictions = parseJsonField<Record<string, number[]>>(f.agent_predictions_json, {});
+            const outcomes = parseBinaryOutcomeList(f.outcomes);
+            for (const [agentId, predictions] of Object.entries(agentPredictions)) {
+                if (!Array.isArray(predictions) || predictions.length !== outcomes.length) {
+                    throw new Error(`Agent predictions for ${agentId} must match the outcomes length.`);
+                }
+            }
+            return {
+                agent_predictions: agentPredictions,
+                outcomes,
+                historical_data: parseJsonField<Record<string, Record<string, number[]>>>(f.historical_data_json, {}),
+                monthly_outcomes: parseJsonField<Record<string, number[]>>(f.monthly_outcomes_json, {}),
+                agent_weights: parseJsonField<Record<string, number>>(f.agent_weights_json, {}),
+                dimension_weights: parseJsonField<Record<string, Record<string, number>>>(f.dimension_weights_json, {}),
+                prediction_dimensions: parseStrList(f.prediction_dimensions),
+                prediction_references: parseStrList(f.prediction_references),
+                guardrail_threshold: parseStrictNumber(f.guardrail_threshold, 'Guardrail Threshold'),
+                include_monthly_evolution: parseBoolean(f.include_monthly_evolution),
+                include_correction_multipliers: parseBoolean(f.include_correction_multipliers),
+            };
+        },
+        renderForm: (p, onChange) => (
+            <>
+                {textareaField('agent_predictions_json', 'Agent Predictions (JSON object)', p.agent_predictions_json, onChange, 6)}
+                {textField('outcomes', 'Outcomes (comma-separated 0/1)', p.outcomes, onChange, '1, 0, 1')}
+                {textareaField('historical_data_json', 'Historical Data (JSON object)', p.historical_data_json, onChange, 6)}
+                {textareaField('monthly_outcomes_json', 'Monthly Outcomes (JSON object)', p.monthly_outcomes_json, onChange, 4)}
+                {textareaField('agent_weights_json', 'Agent Weights (JSON object, optional)', p.agent_weights_json, onChange, 3)}
+                {textareaField('dimension_weights_json', 'Dimension Weights (JSON object, optional)', p.dimension_weights_json, onChange, 3)}
+                {textField('prediction_dimensions', 'Prediction Dimensions (one per outcome, optional)', p.prediction_dimensions, onChange, 'accuracy, evidence_quality, timeliness')}
+                {textField('prediction_references', 'Prediction References (caller provided, one per outcome)', p.prediction_references, onChange, 'caller-ref-1, caller-ref-2, caller-ref-3')}
+                {textField('guardrail_threshold', 'Guardrail Threshold', p.guardrail_threshold, onChange, '0.2', 'number')}
+                {selectField('include_monthly_evolution', 'Include Monthly Evolution', p.include_monthly_evolution, onChange, [
+                    { value: 'true', label: 'Yes' },
+                    { value: 'false', label: 'No' },
+                ])}
+                {selectField('include_correction_multipliers', 'Include Correction Multipliers', p.include_correction_multipliers, onChange, [
+                    { value: 'true', label: 'Yes' },
+                    { value: 'false', label: 'No' },
+                ])}
+            </>
+        ),
+        renderResults: (data) => <BrierCalibrationResults data={data} />,
+    },
     {
         id: 'game-theory',
         label: 'Game Theory',
         group: 'Strategy',
         description: 'Nash equilibrium computation for two-player normal-form games using payoff matrices.',
-        endpoint: '/analytics/game-theory',
+        endpoint: '/v1/analytics/game-theory',
         icon: (
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <title>Analytics engine</title>
@@ -628,16 +967,10 @@ const engines: AnalyticsEngine[] = [
                 [0, 1],
             ]),
         },
-        buildParams: (f) => {
-            let row: number[][] = [[3, 0], [5, 1]];
-            let col: number[][] = [[3, 5], [0, 1]];
-            try { row = JSON.parse(f.payoff_matrix_row); } catch { /* use default */ }
-            try { col = JSON.parse(f.payoff_matrix_col); } catch { /* use default */ }
-            return {
-                payoff_matrix_row: row,
-                payoff_matrix_col: col,
-            };
-        },
+        buildParams: (f) => ({
+            payoff_matrix_row: parseNumberMatrixField(f.payoff_matrix_row, 'Payoff Matrix - Row Player'),
+            payoff_matrix_col: parseNumberMatrixField(f.payoff_matrix_col, 'Payoff Matrix - Column Player'),
+        }),
         renderForm: (p, onChange) => (
             <>
                 {textareaField(
@@ -666,6 +999,7 @@ const engines: AnalyticsEngine[] = [
 // ── MAIN COMPONENT ───────────────────────────────────────────────────────────
 
 export function AnalyticsPanel() {
+    const { tenantId } = useTenant();
     const [activeEngineId, setActiveEngineId] = useState<string>(engines[0].id);
     const [formState, setFormState] = useState<Record<string, Record<string, string>>>(() => {
         const initial: Record<string, Record<string, string>> = {};
@@ -675,8 +1009,12 @@ export function AnalyticsPanel() {
         return initial;
     });
     const [loading, setLoading] = useState(false);
+    const [historyLoading, setHistoryLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [historyError, setHistoryError] = useState<string | null>(null);
     const [results, setResults] = useState<unknown | null>(null);
+    const [analyticsRuns, setAnalyticsRuns] = useState<AnalyticsRunSummary[]>([]);
+    const requestVersionRef = useRef(0);
 
     const activeEngine = engines.find((e) => e.id === activeEngineId) ?? engines[0];
     const activeFormState = formState[activeEngineId] ?? activeEngine.defaultParams;
@@ -695,7 +1033,67 @@ export function AnalyticsPanel() {
         [activeEngineId],
     );
 
+    const loadHistory = useCallback(async (engineId: string, version: number) => {
+        setHistoryLoading(true);
+        setHistoryError(null);
+        try {
+            const query = new URLSearchParams({ function_name: engineId, limit: '50' });
+            const data = await fetchApi<AnalyticsRunsResponse>(`/v1/analytics/runs?${query.toString()}`, {
+                headers: tenantRequestHeaders(tenantId),
+            });
+            if (requestVersionRef.current === version) {
+                setAnalyticsRuns(data.runs ?? []);
+            }
+        } catch (err) {
+            if (requestVersionRef.current === version) {
+                setAnalyticsRuns([]);
+                setHistoryError(err instanceof Error ? err.message : 'Analytics history failed');
+            }
+        } finally {
+            if (requestVersionRef.current === version) setHistoryLoading(false);
+        }
+    }, [tenantId]);
+
+    useEffect(() => {
+        requestVersionRef.current += 1;
+        const version = requestVersionRef.current;
+        setResults(null);
+        setError(null);
+        setHistoryError(null);
+        setAnalyticsRuns([]);
+        void loadHistory(activeEngineId, version);
+    }, [activeEngineId, loadHistory, tenantId]);
+
+    const reopenRun = useCallback(async (runId: string) => {
+        const version = requestVersionRef.current;
+        setLoading(true);
+        setError(null);
+        setResults(null);
+        try {
+            const data = await fetchApi<AnalyticsRunDetailResponse>(`/v1/analytics/runs/${encodeURIComponent(runId)}`, {
+                headers: tenantRequestHeaders(tenantId),
+            });
+            if (requestVersionRef.current === version) {
+                if (data.analytics_run.status === 'failed') {
+                    throw new Error(data.error || data.analytics_run.error || 'The saved analysis failed.');
+                }
+                if (!data.response || typeof data.response !== 'object' || Array.isArray(data.response)) {
+                    throw new Error('The stored analytics response is not a structured object.');
+                }
+                setResults({ ...data.response, analytics_run: data.analytics_run });
+            }
+        } catch (err) {
+            if (requestVersionRef.current === version) {
+                setError(err instanceof Error ? err.message : 'Analytics run load failed');
+            }
+        } finally {
+            if (requestVersionRef.current === version) setLoading(false);
+        }
+    }, [tenantId]);
+
     const handleRun = useCallback(async () => {
+        requestVersionRef.current += 1;
+        const version = requestVersionRef.current;
         setLoading(true);
         setError(null);
         setResults(null);
@@ -704,16 +1102,22 @@ export function AnalyticsPanel() {
             const params = activeEngine.buildParams(activeFormState);
             const data = await fetchApi<unknown>(activeEngine.endpoint, {
                 method: 'POST',
+                headers: tenantRequestHeaders(tenantId),
                 body: JSON.stringify(params),
             });
-            setResults(data);
+            if (requestVersionRef.current === version) {
+                setResults(data);
+                void loadHistory(activeEngine.id, version);
+            }
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Analysis failed';
-            setError(message);
+            if (requestVersionRef.current === version) {
+                const message = err instanceof Error ? err.message : 'Analysis failed';
+                setError(message);
+            }
         } finally {
-            setLoading(false);
+            if (requestVersionRef.current === version) setLoading(false);
         }
-    }, [activeEngine, activeFormState]);
+    }, [activeEngine, activeFormState, loadHistory, tenantId]);
 
     const handleEngineChange = useCallback((engineId: string) => {
         setActiveEngineId(engineId);
@@ -773,9 +1177,32 @@ export function AnalyticsPanel() {
                             </div>
                         ))}
                     </nav>
+                    <div className="analytics-history" style={{ marginTop: 'var(--space-5)' }}>
+                        <div className="config-sidebar-header">
+                            <span>Run History</span>
+                            <span className="config-sidebar-count">{analyticsRuns.length}</span>
+                        </div>
+                        {historyLoading && <p className="empty-state">Loading analytics history...</p>}
+                        {historyError && <p className="config-alert config-alert-error">{historyError}</p>}
+                        {!historyLoading && !historyError && analyticsRuns.length === 0 && (
+                            <p className="empty-state">No persisted runs for this engine.</p>
+                        )}
+                        {analyticsRuns.map((run) => (
+                            <button
+                                type="button"
+                                key={run.run_id}
+                                className="config-sidebar-item"
+                                onClick={() => reopenRun(run.run_id)}
+                                title={run.error || undefined}
+                            >
+                                <span className="config-sidebar-item-label">{run.run_id}</span>
+                                <span className={`badge ${run.status === 'completed' ? 'badge-success' : run.status === 'failed' ? 'badge-error' : 'badge-warning'}`}>{run.status}</span>
+                            </button>
+                        ))}
+                    </div>
                 </aside>
 
-                <main className="analytics-main">
+                <section className="analytics-main" aria-label="Analytics workspace">
                     <div className="analytics-engine-header">
                         <div className="analytics-engine-title">
                             <span className="config-main-title-icon">{activeEngine.icon}</span>
@@ -852,7 +1279,7 @@ export function AnalyticsPanel() {
                             </div>
                         </div>
                     )}
-                </main>
+                </section>
             </div>
         </div>
     );

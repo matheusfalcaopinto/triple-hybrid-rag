@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any, cast
+from unittest.mock import AsyncMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -171,12 +172,14 @@ def _configure_app(
         config=config, tenant_configs={"default": {}, "tenant-a": {}}
     )
     main_module.app.dependency_overrides[main_module.get_db_pool] = lambda: pool
+    main_module.app.state.allow_header_auth_fallback = True
     monkeypatch.setattr(main_module, "create_retrieval_service", lambda **_kwargs: service)
 
 
 def _clear_app(main_module: Any) -> None:
     main_module.app.dependency_overrides.clear()
     cast(Any, main_module)._policy_service = None
+    main_module.app.state.allow_header_auth_fallback = False
 
 
 def test_legacy_api_retrieve_delegates_to_canonical_query_once(monkeypatch: Any) -> None:
@@ -246,6 +249,7 @@ async def test_dashboard_ingestion_background_task_uses_canonical_service(
     file_path.write_text("canonical", encoding="utf-8")
     main.ingestion_jobs[job_id] = main.IngestionJob(
         job_id=job_id,
+        tenant_id="tenant-a",
         status="pending",
         file_name="canonical.txt",
         file_type="txt",
@@ -302,3 +306,77 @@ async def test_dashboard_ingestion_background_task_uses_canonical_service(
     assert job.result is not None
     assert job.result["document_id"] == "document-1"
     assert [name for name, _payload in calls] == ["init", "ingest_file", "close"]
+    init_kwargs = calls[0][1]
+    assert init_kwargs["tenant_id"] == "tenant-a"
+    assert init_kwargs["collection"] == "general"
+    assert "pool" in init_kwargs
+
+
+@pytest.mark.asyncio
+async def test_dashboard_ingestion_passes_scoped_pool_to_canonical_service(
+    monkeypatch: Any, tmp_path: Path
+) -> None:
+    main = _load_dashboard_main()
+    job_id = "job-scoped-pool"
+    file_path = tmp_path / "scoped.txt"
+    file_path.write_text("tenant scoped canonical ingestion", encoding="utf-8")
+    main.ingestion_jobs[job_id] = main.IngestionJob(
+        job_id=job_id,
+        tenant_id="tenant-a",
+        status="pending",
+        file_name="scoped.txt",
+        file_type="txt",
+        progress=0.0,
+        stages=[],
+        created_at="2026-04-29T12:00:00",
+        updated_at="2026-04-29T12:00:00",
+    )
+    raw_pool = object()
+    scoped_pool = object()
+    init_kwargs: dict[str, Any] = {}
+
+    class FakeCanonicalIngestionService:
+        def __init__(self, **kwargs: Any) -> None:
+            init_kwargs.update(kwargs)
+
+        async def ingest_file(self, request: Any, progress_callback: Any = None) -> Any:
+            assert request.tenant_id == "tenant-a"
+            assert request.collection == "general"
+            return SimpleNamespace(
+                success=True,
+                metadata={"document_id": "00000000-0000-0000-0000-000000000111"},
+                stats=SimpleNamespace(
+                    pages_processed=1,
+                    ocr_pages_processed=0,
+                    parent_chunks=1,
+                    child_chunks=1,
+                    chunks_stored=1,
+                ),
+                error=None,
+            )
+
+        async def close(self) -> None:
+            return None
+
+    monkeypatch.setattr(main, "get_settings", lambda: RAGConfig(default_tenant_id="default"))
+    monkeypatch.setattr(main, "_resolve_db_pool", AsyncMock(return_value=raw_pool))
+    monkeypatch.setattr(
+        main,
+        "_content_pool_for_tenant",
+        lambda pool, tenant_id: scoped_pool
+        if pool is raw_pool and tenant_id == "tenant-a"
+        else None,
+    )
+    monkeypatch.setattr(
+        main, "_canonical_ingestion_persistence_failure", AsyncMock(return_value=None)
+    )
+    monkeypatch.setattr(
+        main.ingestion_service, "CanonicalIngestionService", FakeCanonicalIngestionService
+    )
+
+    await main.run_ingestion(job_id, file_path, tenant_id="tenant-a")
+
+    assert init_kwargs["tenant_id"] == "tenant-a"
+    assert init_kwargs["collection"] == "general"
+    assert init_kwargs["pool"] is scoped_pool
+    assert main.ingestion_jobs[job_id].status == "completed"

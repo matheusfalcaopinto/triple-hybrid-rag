@@ -228,10 +228,15 @@ code {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  width: 100%;
   padding: var(--space-3) var(--space-4);
+  border: 0;
   border-radius: var(--radius-lg);
+  background: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
+  font: inherit;
+  text-align: left;
   transition: all var(--transition-fast);
   margin-bottom: var(--space-1);
 }
@@ -258,6 +263,30 @@ code {
   margin-left: var(--sidebar-width);
   padding: var(--space-8);
   overflow-y: auto;
+}
+
+.page-loading {
+  display: flex;
+  min-height: 240px;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.page-loading-error {
+  color: var(--color-error);
+}
+
+.page-loading button {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  cursor: pointer;
 }
 
 .page-header {
@@ -2187,6 +2216,8 @@ code {
   font-size: var(--text-sm);
   font-family: var(--font-mono);
   color: var(--color-text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .analytics-result-list {
@@ -2716,4 +2747,167 @@ code {
   overflow-x: auto;
   white-space: pre-wrap;
   line-height: 1.6;
+}
+
+/* Operations & Governance */
+.operations-page .ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+.ops-card {
+  padding: var(--space-5);
+}
+
+.ops-form-grid,
+.ops-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+  align-items: end;
+  margin: var(--space-4) 0;
+}
+
+.ops-settings-grid {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.ops-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.ops-muted,
+.ops-card small {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-sm);
+}
+
+.ops-error {
+  color: var(--color-error);
+  font-size: var(--text-sm);
+}
+
+.ops-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+
+.ops-detail-grid dt {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ops-detail-grid dd {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.ops-report-list,
+.ops-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.ops-report-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-glass);
+  color: var(--color-text-primary);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  cursor: pointer;
+  text-align: left;
+}
+
+.ops-status-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.ops-list {
+  padding-left: 0;
+  list-style: none;
+}
+
+.ops-list li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-text-secondary);
+}
+
+.ops-table-wrap {
+  overflow-x: auto;
+  margin-bottom: var(--space-4);
+}
+
+.ops-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.ops-table th,
+.ops-table td {
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-2);
+  text-align: left;
+}
+
+.ops-key-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+
+.ops-key-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ops-key-card span {
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.ops-textarea {
+  min-height: 140px;
+  font-family: var(--font-mono);
+  resize: vertical;
+}
+
+.ops-redaction-result {
+  margin-top: var(--space-4);
+}
+
+.ops-redaction-result pre {
+  overflow-x: auto;
+  background: var(--color-bg-tertiary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  font-size: var(--text-xs);
 }

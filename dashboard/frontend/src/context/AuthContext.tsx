@@ -30,78 +30,149 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [tenants, setTenants] = useState<TenantSummary[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const readRevisionRef = useRef(0);
+    const mutationRevisionRef = useRef(0);
+    const pendingMutationsRef = useRef(0);
+    const authQueueRef = useRef(Promise.resolve());
+
+    const commitAuthenticatedUser = useCallback((nextUser: UserPublic, nextTenants: TenantSummary[]) => {
+        setUser(nextUser);
+        setTenants(nextTenants);
+    }, []);
 
     const refreshUser = useCallback(async () => {
+        const revision = readRevisionRef.current + 1;
+        const mutationRevision = mutationRevisionRef.current;
+        const mutationPending = pendingMutationsRef.current > 0;
+        readRevisionRef.current = revision;
         setIsLoading(true);
         setError(null);
         try {
             const response = await fetch(`${getApiBase()}/auth/me`, {
                 credentials: 'include',
             });
+            if (readRevisionRef.current !== revision || mutationRevisionRef.current !== mutationRevision || mutationPending) return;
             if (!response.ok) {
                 if (response.status === 401) {
                     setUser(null);
                     setTenants([]);
-                    return;
+                } else {
+                    throw new Error('Connection failed');
                 }
-                throw new Error('Connection failed');
+            } else {
+                const data: UserWithTenants = await response.json();
+                if (readRevisionRef.current !== revision || mutationRevisionRef.current !== mutationRevision || mutationPending) return;
+                commitAuthenticatedUser({
+                    id: data.id,
+                    email: data.email,
+                    display_name: data.display_name,
+                    is_admin: data.is_admin,
+                    created_at: data.created_at,
+                }, data.tenants);
             }
-            const data: UserWithTenants = await response.json();
-            setUser({
-                id: data.id,
-                email: data.email,
-                display_name: data.display_name,
-                is_admin: data.is_admin,
-                created_at: data.created_at,
-            });
-            setTenants(data.tenants);
         } catch (err) {
+            if (readRevisionRef.current !== revision || mutationRevisionRef.current !== mutationRevision || mutationPending) return;
             console.error('AuthContext refreshUser failed:', err);
             setUser(null);
             setTenants([]);
-        } finally {
-            setIsLoading(false);
         }
-    }, []);
+        if (readRevisionRef.current !== revision || mutationRevisionRef.current !== mutationRevision || mutationPending) return;
+        setIsLoading(false);
+    }, [commitAuthenticatedUser]);
 
     const login = useCallback(async (email: string, password: string) => {
-        setError(null);
-        const response = await fetch(`${getApiBase()}/auth/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ email, password }),
-        });
+        mutationRevisionRef.current += 1;
+        readRevisionRef.current += 1;
+        pendingMutationsRef.current += 1;
+        const mutationRevision = mutationRevisionRef.current;
+        const runLogin = async () => {
+            let handledError: Error | null = null;
+            try {
+                if (mutationRevisionRef.current !== mutationRevision) return;
+                setError(null);
+                const response = await fetch(`${getApiBase()}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ email, password }),
+                });
 
-        if (!response.ok) {
-            if (response.status === 401) {
-                const body = await response.json().catch(() => ({}));
-                const detail: string | undefined = (body as Record<string, unknown>).detail as string | undefined;
-                const message = detail || 'Invalid email or password';
-                setError(message);
-                throw new Error(message);
+                if (mutationRevisionRef.current !== mutationRevision) return;
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        const body = await response.json().catch(() => ({}));
+                        if (mutationRevisionRef.current !== mutationRevision) return;
+                        const detail: string | undefined = (body as Record<string, unknown>).detail as string | undefined;
+                        const message = detail || 'Invalid email or password';
+                        handledError = new Error(message);
+                        setError(message);
+                        setIsLoading(false);
+                        throw handledError;
+                    }
+                    handledError = new Error('Connection failed');
+                    setError('Connection failed');
+                    setIsLoading(false);
+                    throw handledError;
+                }
+
+                const data: LoginResponse = await response.json();
+                if (mutationRevisionRef.current !== mutationRevision) return;
+                commitAuthenticatedUser(data.user, data.tenants);
+                setIsLoading(false);
+            } catch {
+                if (mutationRevisionRef.current !== mutationRevision) return;
+                if (handledError !== null) throw handledError;
+                setError('Connection failed');
+                setIsLoading(false);
+                throw new Error('Connection failed');
+            } finally {
+                pendingMutationsRef.current = Math.max(0, pendingMutationsRef.current - 1);
             }
-            setError('Connection failed');
-            throw new Error('Connection failed');
-        }
+        };
+        authQueueRef.current = authQueueRef.current.then(runLogin, runLogin);
+        await authQueueRef.current;
+    }, [commitAuthenticatedUser]);
 
-        const data: LoginResponse = await response.json();
-        setUser(data.user);
-        setTenants(data.tenants);
-    }, []);
 
     const logout = useCallback(async () => {
-        try {
-            await fetch(`${getApiBase()}/auth/logout`, {
-                method: 'POST',
-                credentials: 'include',
-            });
-        } finally {
-            setUser(null);
-            setTenants([]);
-            setError(null);
-        }
+        mutationRevisionRef.current += 1;
+        readRevisionRef.current += 1;
+        pendingMutationsRef.current += 1;
+        const mutationRevision = mutationRevisionRef.current;
+        setError(null);
+        const runLogout = async () => {
+            try {
+                if (mutationRevisionRef.current !== mutationRevision) return;
+                let response: Response;
+                try {
+                    response = await fetch(`${getApiBase()}/auth/logout`, {
+                        method: 'POST',
+                        credentials: 'include',
+                    });
+                } catch {
+                    if (mutationRevisionRef.current !== mutationRevision) return;
+                    setError('Connection failed');
+                    setIsLoading(false);
+                    return;
+                }
+                if (mutationRevisionRef.current !== mutationRevision) return;
+                if (!response.ok) {
+                    setError('Connection failed');
+                    setIsLoading(false);
+                    return;
+                }
+                setUser(null);
+                setTenants([]);
+                setError(null);
+                setIsLoading(false);
+            } finally {
+                pendingMutationsRef.current = Math.max(0, pendingMutationsRef.current - 1);
+            }
+        };
+        authQueueRef.current = authQueueRef.current.then(runLogout, runLogout);
+        await authQueueRef.current;
     }, []);
+
 
     useEffect(() => {
         if (initialized.current) return;

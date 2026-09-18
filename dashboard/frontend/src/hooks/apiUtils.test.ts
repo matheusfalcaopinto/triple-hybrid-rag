@@ -8,21 +8,35 @@
 
 import { describe, it, expect } from 'vitest';
 
-import { getApiBase, getV1Base, resolveApiUrl, readJsonResponse } from './apiUtils';
+import {
+    getApiBase,
+    getV1Base,
+    mergeHeaders,
+    readJsonResponse,
+    readSseMessages,
+    resolveApiUrl,
+    tenantRequestHeaders,
+} from './apiUtils';
 
 describe('getApiBase', () => {
     it('returns the Vite dev proxy path in dev mode', () => {
         expect(getApiBase(true, 'myhost.example')).toBe('/api');
     });
 
-    it('builds an https://<host>:8009/api URL in production mode', () => {
-        expect(getApiBase(false, 'dashboard.example.com')).toBe(
-            'https://dashboard.example.com:8009/api',
+    it('returns the same-origin API path in production mode', () => {
+        expect(getApiBase(false, 'dashboard.example.com')).toBe('/api');
+    });
+
+    it('preserves an explicit backend origin and appends /api', () => {
+        expect(getApiBase(false, 'dashboard.example.com', 'http://127.0.0.1:8019')).toBe(
+            'http://127.0.0.1:8019/api',
         );
     });
 
-    it('falls back to "localhost" when no hostname is supplied in production', () => {
-        expect(getApiBase(false)).toBe('https://localhost:8009/api');
+    it('preserves an explicit /api base without duplicating the path', () => {
+        expect(getApiBase(false, 'dashboard.example.com', 'https://api.example.com/api/')).toBe(
+            'https://api.example.com/api',
+        );
     });
 });
 
@@ -31,9 +45,19 @@ describe('getV1Base', () => {
         expect(getV1Base(true, 'myhost.example')).toBe('/v1');
     });
 
-    it('builds an https://<host>:8009/v1 URL in production mode', () => {
-        expect(getV1Base(false, 'dashboard.example.com')).toBe(
-            'https://dashboard.example.com:8009/v1',
+    it('returns the same-origin v1 path in production mode', () => {
+        expect(getV1Base(false, 'dashboard.example.com')).toBe('/v1');
+    });
+
+    it('preserves an explicit backend origin and appends /v1', () => {
+        expect(getV1Base(false, 'dashboard.example.com', 'http://127.0.0.1:8019')).toBe(
+            'http://127.0.0.1:8019/v1',
+        );
+    });
+
+    it('derives /v1 from an explicit /api base', () => {
+        expect(getV1Base(false, 'dashboard.example.com', 'https://api.example.com/api/')).toBe(
+            'https://api.example.com/v1',
         );
     });
 });
@@ -83,17 +107,14 @@ describe('resolveApiUrl', () => {
         });
     });
 
-    describe('acceptance: dev and production both produce absolute same-shape URLs for /v1/history', () => {
+    describe('acceptance: packaged and dev deployments use same-origin routes by default', () => {
         it('dev mode: resolveApiUrl("/v1/history", "/api", "/v1") === "/v1/history"', () => {
             expect(resolveApiUrl('/v1/history', '/api', '/v1')).toBe('/v1/history');
         });
 
-        it('production mode: resolveApiUrl("/v1/history", "https://<host>:8009/api", "https://<host>:8009/v1") === "https://<host>:8009/v1/history"', () => {
-            const host = 'dashboard.example.com';
-            const apiBase = `https://${host}:8009/api`;
-            const v1Base = `https://${host}:8009/v1`;
-            expect(resolveApiUrl('/v1/history', apiBase, v1Base)).toBe(
-                `https://${host}:8009/v1/history`,
+        it('production mode: resolveApiUrl("/v1/history", "/api", "/v1") === "/v1/history"', () => {
+            expect(resolveApiUrl('/v1/history', getApiBase(false), getV1Base(false))).toBe(
+                '/v1/history',
             );
         });
     });
@@ -159,5 +180,60 @@ describe('readJsonResponse — 204 and empty-body handling', () => {
         );
         const result = await readJsonResponse<{ status: string; count: number }>(response as unknown as Response);
         expect(result).toEqual({ status: 'ok', count: 3 });
+    });
+});
+
+describe('request headers', () => {
+    it('merges tenant and caller headers without dropping overrides', () => {
+        const headers = mergeHeaders(
+            { 'Content-Type': 'application/json', Accept: 'application/json' },
+            tenantRequestHeaders('tenant-a', 'user-1'),
+            { Accept: 'text/event-stream' },
+        );
+
+        expect(headers.get('content-type')).toBe('application/json');
+        expect(headers.get('accept')).toBe('text/event-stream');
+        expect(headers.get('x-tenant-id')).toBe('tenant-a');
+        expect(headers.get('x-subject-id')).toBe('user-1');
+    });
+
+    it('omits blank tenant and subject headers', () => {
+        const headers = tenantRequestHeaders('  ', null);
+
+        expect(headers.has('x-tenant-id')).toBe(false);
+        expect(headers.has('x-subject-id')).toBe(false);
+    });
+});
+
+describe('readSseMessages', () => {
+    function streamResponse(chunks: string[]): Response {
+        return {
+            body: new ReadableStream<Uint8Array>({
+                start(controller) {
+                    const encoder = new TextEncoder();
+                    for (const chunk of chunks) {
+                        controller.enqueue(encoder.encode(chunk));
+                    }
+                    controller.close();
+                },
+            }),
+        } as Response;
+    }
+
+    it('parses named SSE events split across chunks', async () => {
+        const messages: Array<{ event: string; data: string }> = [];
+        await readSseMessages(
+            streamResponse([
+                'event: token\ndata: {"token":"hel',
+                'lo"}\n\n',
+                'event: complete\ndata: {"answer":"hello"}\n\n',
+            ]),
+            (message) => messages.push(message),
+        );
+
+        expect(messages).toEqual([
+            { event: 'token', data: '{"token":"hello"}' },
+            { event: 'complete', data: '{"answer":"hello"}' },
+        ]);
     });
 });

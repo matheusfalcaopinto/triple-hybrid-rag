@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { fetchApi } from '../hooks/useApi';
+import { tenantRequestHeaders } from '../hooks/apiUtils';
+import { useTenant } from '../context/useTenant';
+import { FeedbackControls } from './FeedbackControls';
 
 interface HistoryEntry {
     id: string;
@@ -36,24 +39,50 @@ function formatTime(iso: string): string {
 
 
 export function HistoryPanel({ onReplay }: HistoryPanelProps) {
+    const { tenantId } = useTenant();
     const [entries, setEntries] = useState<HistoryEntry[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
+    const tenantGenerationRef = useRef(0);
+    const currentTenantRef = useRef(tenantId);
+
+    const isCurrentTenantRequest = useCallback((generation: number, requestTenantId: string | null | undefined) => (
+        generation === tenantGenerationRef.current && requestTenantId === currentTenantRef.current
+    ), []);
+
+    useEffect(() => {
+        currentTenantRef.current = tenantId;
+        tenantGenerationRef.current += 1;
+        setEntries([]);
+        setError(null);
+        setDeletingId(null);
+        setLoading(false);
+    }, [tenantId]);
 
     const loadHistory = useCallback(async () => {
+        const requestTenantId = tenantId;
+        const requestGeneration = tenantGenerationRef.current;
         setLoading(true);
         setError(null);
         try {
-            const data = await fetchApi<HistoryResponse>('/v1/history');
-            setEntries(data.entries);
+            const data = await fetchApi<HistoryResponse>('/v1/history', {
+                headers: tenantRequestHeaders(requestTenantId),
+            });
+            if (isCurrentTenantRequest(requestGeneration, requestTenantId)) {
+                setEntries(data.entries);
+            }
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Failed to load history';
-            setError(message);
+            if (isCurrentTenantRequest(requestGeneration, requestTenantId)) {
+                const message = err instanceof Error ? err.message : 'Failed to load history';
+                setError(message);
+            }
         } finally {
-            setLoading(false);
+            if (isCurrentTenantRequest(requestGeneration, requestTenantId)) {
+                setLoading(false);
+            }
         }
-    }, []);
+    }, [isCurrentTenantRequest, tenantId]);
 
     useEffect(() => {
         void Promise.resolve().then(loadHistory);
@@ -68,32 +97,54 @@ export function HistoryPanel({ onReplay }: HistoryPanelProps) {
 
     const handleDeleteOne = useCallback(
         async (entryId: string) => {
+            const requestTenantId = tenantId;
+            const requestGeneration = tenantGenerationRef.current;
             setDeletingId(entryId);
             try {
-                await fetchApi(`/v1/history/${entryId}`, { method: 'DELETE' });
-                setEntries((prev) => prev.filter((e) => e.id !== entryId));
+                await fetchApi(`/v1/history/${entryId}`, {
+                    method: 'DELETE',
+                    headers: tenantRequestHeaders(requestTenantId),
+                });
+                if (isCurrentTenantRequest(requestGeneration, requestTenantId)) {
+                    setEntries((prev) => prev.filter((e) => e.id !== entryId));
+                }
             } catch (err) {
-                const message = err instanceof Error ? err.message : 'Failed to delete entry';
-                setError(message);
+                if (isCurrentTenantRequest(requestGeneration, requestTenantId)) {
+                    const message = err instanceof Error ? err.message : 'Failed to delete entry';
+                    setError(message);
+                }
             } finally {
-                setDeletingId(null);
+                if (isCurrentTenantRequest(requestGeneration, requestTenantId)) {
+                    setDeletingId(null);
+                }
             }
         },
-        [],
+        [isCurrentTenantRequest, tenantId],
     );
 
     const handleClearAll = useCallback(async () => {
+        const requestTenantId = tenantId;
+        const requestGeneration = tenantGenerationRef.current;
         setLoading(true);
         try {
-            await fetchApi('/v1/history', { method: 'DELETE' });
-            setEntries([]);
+            await fetchApi('/v1/history', {
+                method: 'DELETE',
+                headers: tenantRequestHeaders(requestTenantId),
+            });
+            if (isCurrentTenantRequest(requestGeneration, requestTenantId)) {
+                setEntries([]);
+            }
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Failed to clear history';
-            setError(message);
+            if (isCurrentTenantRequest(requestGeneration, requestTenantId)) {
+                const message = err instanceof Error ? err.message : 'Failed to clear history';
+                setError(message);
+            }
         } finally {
-            setLoading(false);
+            if (isCurrentTenantRequest(requestGeneration, requestTenantId)) {
+                setLoading(false);
+            }
         }
-    }, []);
+    }, [isCurrentTenantRequest, tenantId]);
 
     return (
         <div className="animate-fadeIn">
@@ -233,6 +284,12 @@ export function HistoryPanel({ onReplay }: HistoryPanelProps) {
                                                         </svg>
                                                     )}
                                                 </button>
+                                                <FeedbackControls
+                                                    targetKind="history"
+                                                    targetId={entry.id}
+                                                    label="History feedback"
+                                                    compact
+                                                />
                                             </div>
                                         </td>
                                     </tr>

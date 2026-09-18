@@ -16,6 +16,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any, cast
 
+import pytest
 from fastapi import Request
 from fastapi.testclient import TestClient
 
@@ -28,6 +29,7 @@ TENANT_ID = "acme-corp"
 
 
 # ── stub helpers ─────────────────────────────────────────────────────────────
+
 
 class _FakeEncoding:
     def encode(self, text: str) -> list[str]:
@@ -68,6 +70,7 @@ def _load_dashboard_main() -> ModuleType:
 
 
 # ── fake pool & connection ────────────────────────────────────────────────────
+
 
 class FakeConnection:
     """A fake asyncpg connection whose fetch/fetchrow/execute methods
@@ -117,6 +120,7 @@ class FakePool:
 
 # ── canned-data helpers ──────────────────────────────────────────────────────
 
+
 def _make_user_row(user_id: str, email: str, display_name: str) -> dict[str, Any]:
     return {
         "id": user_id,
@@ -134,6 +138,7 @@ def _make_user_row(user_id: str, email: str, display_name: str) -> dict[str, Any
 def _override_get_current_user(main: ModuleType, session: AuthSession) -> None:
     async def _bypass(request: Request) -> AuthSession:  # noqa: ARG001
         return session
+
     main.app.dependency_overrides[main.get_current_user] = _bypass
 
 
@@ -146,14 +151,21 @@ def _clear_overrides(main: ModuleType) -> None:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
-def test_list_tenants_for_user() -> None:
+def test_list_tenants_for_user(monkeypatch: pytest.MonkeyPatch) -> None:
     main = _load_dashboard_main()
     pool = FakePool()
 
-    pool.connection.fetch = _make_recording_fetch(pool.connection, [
-        {"id": "acme-corp", "display_name": "Acme Corporation", "role": "owner"},
-        {"id": "startup-inc", "display_name": "Startup Inc", "role": "member"},
-    ])
+    monkeypatch.setattr(
+        pool.connection,
+        "fetch",
+        _make_recording_fetch(
+            pool.connection,
+            [
+                {"id": "acme-corp", "display_name": "Acme Corporation", "role": "owner"},
+                {"id": "startup-inc", "display_name": "Startup Inc", "role": "member"},
+            ],
+        ),
+    )
 
     mock_user = make_test_session(user_id=OWNER_USER_ID, email="owner@example.com")
     _override_get_current_user(main, mock_user)
@@ -209,7 +221,7 @@ def test_create_tenant_auto_owner() -> None:
         _clear_overrides(main)
 
 
-def test_delete_tenant_as_owner() -> None:
+def test_delete_tenant_as_owner(monkeypatch: pytest.MonkeyPatch) -> None:
     main = _load_dashboard_main()
     pool = FakePool()
 
@@ -219,8 +231,11 @@ def test_delete_tenant_as_owner() -> None:
         if "from rag_user_tenant_memberships" in sql:
             return {"role": "owner"}
         return None
-    pool.connection.fetchrow = _fetchrow
-    pool.connection.execute = _make_recording_execute(pool.connection, "DELETE 1")
+
+    monkeypatch.setattr(pool.connection, "fetchrow", _fetchrow)
+    monkeypatch.setattr(
+        pool.connection, "execute", _make_recording_execute(pool.connection, "DELETE 1")
+    )
 
     owner_session = make_test_session(user_id=OWNER_USER_ID, email="owner@example.com")
     _override_get_current_user(main, owner_session)
@@ -238,15 +253,14 @@ def test_delete_tenant_as_owner() -> None:
         assert data["tenant_id"] == TENANT_ID
 
         delete_calls = [
-            c for c in pool.connection.execute_calls
-            if "DELETE FROM rag_tenants" in str(c[0])
+            c for c in pool.connection.execute_calls if "DELETE FROM rag_tenants" in str(c[0])
         ]
         assert len(delete_calls) == 1
     finally:
         _clear_overrides(main)
 
 
-def test_delete_tenant_as_non_owner() -> None:
+def test_delete_tenant_as_non_owner(monkeypatch: pytest.MonkeyPatch) -> None:
     main = _load_dashboard_main()
     pool = FakePool()
 
@@ -256,7 +270,8 @@ def test_delete_tenant_as_non_owner() -> None:
         if "from rag_user_tenant_memberships" in sql:
             return {"role": "member"}
         return None
-    pool.connection.fetchrow = _fetchrow
+
+    monkeypatch.setattr(pool.connection, "fetchrow", _fetchrow)
 
     non_owner = make_test_session(user_id=MEMBER_USER_ID, email="member@example.com")
     _override_get_current_user(main, non_owner)
@@ -273,15 +288,14 @@ def test_delete_tenant_as_non_owner() -> None:
         assert "Owner access required" in data.get("detail", "")
 
         delete_calls = [
-            c for c in pool.connection.execute_calls
-            if "DELETE FROM rag_tenants" in str(c[0])
+            c for c in pool.connection.execute_calls if "DELETE FROM rag_tenants" in str(c[0])
         ]
         assert len(delete_calls) == 0
     finally:
         _clear_overrides(main)
 
 
-def test_invite_member() -> None:
+def test_invite_member(monkeypatch: pytest.MonkeyPatch) -> None:
     main = _load_dashboard_main()
     pool = FakePool()
 
@@ -295,8 +309,11 @@ def test_invite_member() -> None:
         if "from rag_users" in sql:
             return _make_user_row(invited_user_id, "member@example.com", "Member")
         return None
-    pool.connection.fetchrow = _fetchrow
-    pool.connection.execute = _make_recording_execute(pool.connection, "INSERT 0 1")
+
+    monkeypatch.setattr(pool.connection, "fetchrow", _fetchrow)
+    monkeypatch.setattr(
+        pool.connection, "execute", _make_recording_execute(pool.connection, "INSERT 0 1")
+    )
 
     owner_session = make_test_session(user_id=OWNER_USER_ID, email="owner@example.com")
     _override_get_current_user(main, owner_session)
@@ -316,15 +333,14 @@ def test_invite_member() -> None:
         assert data["role"] == "member"
 
         insert_calls = [
-            c for c in pool.connection.execute_calls
-            if "rag_user_tenant_memberships" in str(c[0])
+            c for c in pool.connection.execute_calls if "rag_user_tenant_memberships" in str(c[0])
         ]
         assert len(insert_calls) == 1
     finally:
         _clear_overrides(main)
 
 
-def test_remove_member() -> None:
+def test_remove_member(monkeypatch: pytest.MonkeyPatch) -> None:
     main = _load_dashboard_main()
     pool = FakePool()
 
@@ -334,8 +350,11 @@ def test_remove_member() -> None:
         if "from rag_user_tenant_memberships" in sql:
             return {"role": "owner"}
         return None
-    pool.connection.fetchrow = _fetchrow
-    pool.connection.execute = _make_recording_execute(pool.connection, "DELETE 1")
+
+    monkeypatch.setattr(pool.connection, "fetchrow", _fetchrow)
+    monkeypatch.setattr(
+        pool.connection, "execute", _make_recording_execute(pool.connection, "DELETE 1")
+    )
 
     owner_session = make_test_session(user_id=OWNER_USER_ID, email="owner@example.com")
     _override_get_current_user(main, owner_session)
@@ -354,7 +373,8 @@ def test_remove_member() -> None:
         assert data["tenant_id"] == TENANT_ID
 
         delete_calls = [
-            c for c in pool.connection.execute_calls
+            c
+            for c in pool.connection.execute_calls
             if "DELETE FROM rag_user_tenant_memberships" in str(c[0])
         ]
         assert len(delete_calls) == 1
@@ -366,10 +386,12 @@ def test_remove_member() -> None:
 
 # ── canned-return factories ──────────────────────────────────────────────────
 
+
 def _make_recording_fetch(conn: FakeConnection, rows: list[dict[str, Any]]) -> Any:
     async def _fetch(*args: Any) -> list[dict[str, Any]]:
         conn.fetch_calls.append(args)
         return rows
+
     return _fetch
 
 
@@ -377,4 +399,5 @@ def _make_recording_execute(conn: FakeConnection, result: str) -> Any:
     async def _execute(*args: Any) -> str:
         conn.execute_calls.append(args)
         return result
+
     return _execute

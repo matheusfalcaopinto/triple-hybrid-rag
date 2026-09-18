@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { readSseMessages, resolveApiUrl, tenantRequestHeaders } from '../hooks/apiUtils';
+import { useTenant } from '../context/useTenant';
 
 interface GpuStats {
     available: boolean;
@@ -7,16 +9,6 @@ interface GpuStats {
     gpu_utilization_pct: number;
     temperature_c: number;
 }
-
-function getV1Base(): string {
-    if (import.meta.env.DEV) {
-        return '/v1';
-    }
-    const hostname = window.location.hostname;
-    return `https://${hostname}:8009/v1`;
-}
-
-const V1_BASE = getV1Base();
 
 function formatMemoryMB(mb: number): string {
     if (mb >= 1024) {
@@ -38,11 +30,12 @@ function temperatureColor(celsius: number): string {
 }
 
 export function GPUTelemetry() {
+    const { tenantId } = useTenant();
     const [devices, setDevices] = useState<GpuStats[]>([]);
     const [connected, setConnected] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [unavailable, setUnavailable] = useState<string | null>(null);
-    const eventSourceRef = useRef<EventSource | null>(null);
+    const abortRef = useRef<AbortController | null>(null);
     const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const unavailableReasonRef = useRef<string | null>(null);
     const connectRef = useRef<() => void>(() => {});
@@ -52,94 +45,110 @@ export function GPUTelemetry() {
             clearTimeout(reconnectTimerRef.current);
             reconnectTimerRef.current = null;
         }
-        eventSourceRef.current?.close();
-        eventSourceRef.current = null;
+        abortRef.current?.abort();
+        abortRef.current = null;
+    }, []);
+
+    const scheduleReconnect = useCallback(() => {
+        if (unavailableReasonRef.current) {
+            setError(null);
+            return;
+        }
+        setError('Connection lost. Reconnecting...');
+        reconnectTimerRef.current = setTimeout(() => {
+            setError(null);
+            connectRef.current();
+        }, 3000);
     }, []);
 
     const connect = useCallback(() => {
         cleanup();
+        const controller = new AbortController();
+        abortRef.current = controller;
 
-        const url = `${V1_BASE}/telemetry/gpu`;
-        const source = new EventSource(url);
-        eventSourceRef.current = source;
-
-        source.addEventListener('error', (event: Event) => {
-            const msgEvent = event as MessageEvent;
-            let reason: string | null = null;
-            if (typeof msgEvent.data === 'string' && msgEvent.data.length > 0) {
-                try {
-                    const payload = JSON.parse(msgEvent.data) as { reason?: unknown };
-                    reason = typeof payload.reason === 'string' ? payload.reason : null;
-                } catch {
-                    reason = null;
-                }
-            }
-
-            source.close();
-            eventSourceRef.current = null;
-            setConnected(false);
-
-            if (reason) {
-                unavailableReasonRef.current = reason;
-                setDevices([]);
-                setError(null);
-                setUnavailable(reason);
-                return;
-            }
-
-            if (unavailableReasonRef.current) {
-                setError(null);
-                return;
-            }
-
-            setError('Connection lost. Reconnecting...');
-            reconnectTimerRef.current = setTimeout(() => {
-                setError(null);
-                connectRef.current();
-            }, 3000);
-        });
-
-        source.addEventListener('message', (event: MessageEvent) => {
+        void (async () => {
             try {
-                const data = JSON.parse(event.data) as GpuStats;
-                if (data.available) {
-                    setConnected(true);
-                    setError(null);
-                    unavailableReasonRef.current = null;
-                    setUnavailable(null);
-                    setDevices((prev) => {
-                        const existing = prev.findIndex(
-                            (d) => d.device_index === data.device_index,
-                        );
-                        if (existing >= 0) {
-                            const next = [...prev];
-                            next[existing] = data;
-                            return next;
+                const response = await fetch(resolveApiUrl('/v1/telemetry/gpu'), {
+                    headers: tenantRequestHeaders(tenantId),
+                    credentials: 'include',
+                    signal: controller.signal,
+                });
+                if (!response.ok) {
+                    throw new Error(`GPU telemetry request failed with ${response.status}`);
+                }
+
+                setConnected(true);
+                setError(null);
+
+                await readSseMessages(response, (message) => {
+                    if (message.event === 'error') {
+                        let reason: string | null = null;
+                        try {
+                            const payload = JSON.parse(message.data) as { reason?: unknown };
+                            reason = typeof payload.reason === 'string' ? payload.reason : null;
+                        } catch {
+                            reason = null;
                         }
-                        return [...prev, data].sort(
-                            (a, b) => a.device_index - b.device_index,
-                        );
-                    });
+                        if (reason) {
+                            unavailableReasonRef.current = reason;
+                            setDevices([]);
+                            setError(null);
+                            setUnavailable(reason);
+                            controller.abort();
+                        }
+                        return;
+                    }
+
+                    try {
+                        const data = JSON.parse(message.data) as GpuStats;
+                        if (data.available) {
+                            setConnected(true);
+                            setError(null);
+                            unavailableReasonRef.current = null;
+                            setUnavailable(null);
+                            setDevices((prev) => {
+                                const existing = prev.findIndex(
+                                    (d) => d.device_index === data.device_index,
+                                );
+                                if (existing >= 0) {
+                                    const next = [...prev];
+                                    next[existing] = data;
+                                    return next;
+                                }
+                                return [...prev, data].sort(
+                                    (a, b) => a.device_index - b.device_index,
+                                );
+                            });
+                        }
+                    } catch {
+                        // malformed message, skip
+                    }
+                });
+
+                if (!controller.signal.aborted) {
+                    setConnected(false);
+                    scheduleReconnect();
                 }
             } catch {
-                // malformed message, skip
+                if (controller.signal.aborted) return;
+                setConnected(false);
+                scheduleReconnect();
+            } finally {
+                if (abortRef.current === controller) {
+                    abortRef.current = null;
+                }
             }
-        });
+        })();
+    }, [cleanup, scheduleReconnect, tenantId]);
 
-        source.onopen = () => {
-            setConnected(true);
-            setError(null);
-        };
-    }, [cleanup]);
+    useEffect(() => {
+        connectRef.current = connect;
+    }, [connect]);
 
     useEffect(() => {
         connect();
         return cleanup;
     }, [connect, cleanup]);
-
-    useEffect(() => {
-        connectRef.current = connect;
-    }, [connect]);
 
     return (
         <div className="gpu-telemetry animate-fadeIn">

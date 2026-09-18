@@ -8,6 +8,7 @@ export interface TenantContextValue {
     subjectId: string;
     session: DashboardSession | null;
     loading: boolean;
+    isReady: boolean;
     error: string | null;
     persistenceDegraded: boolean;
     persistenceMessage: string | null;

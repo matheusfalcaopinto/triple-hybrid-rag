@@ -35,7 +35,11 @@ from test_api_contracts import (
     _sse_events,
 )
 from test_analytics_api import HAPPY_PAYLOADS
-from test_pipeline_wizard_actions import _pipeline_payload, _wizard_payload
+from test_pipeline_wizard_actions import (
+    TENANT_HEADERS as WIZARD_ADMIN_HEADERS,
+    _pipeline_payload,
+    _wizard_payload,
+)
 
 
 class _TenantStrictConnection(FakeConnection):
@@ -45,7 +49,7 @@ class _TenantStrictConnection(FakeConnection):
             return None
         if "select e.id, e.name, e.entity_type, e.tenant_id" in sql and args[2] != "tenant-a":
             return None
-        return await super().fetchrow(*args)
+        return cast(dict[str, Any] | None, await super().fetchrow(*args))
 
 
 class _TenantStrictPool(FakePool):
@@ -83,7 +87,9 @@ class _AsyncWrongTenantDocumentConnection:
         self.closed = True
 
 
-def _install_asyncpg_document_connection(monkeypatch: Any, connection: _AsyncWrongTenantDocumentConnection) -> None:
+def _install_asyncpg_document_connection(
+    monkeypatch: Any, connection: _AsyncWrongTenantDocumentConnection
+) -> None:
     fake_asyncpg = ModuleType("asyncpg")
 
     async def connect(_database_url: str) -> _AsyncWrongTenantDocumentConnection:
@@ -107,6 +113,7 @@ def test_task_14_provider_readiness_no_key_does_not_probe_network(monkeypatch: A
         config=config,
         tenant_configs={"default": {}, "tenant-a": {}},
     )
+    main.app.state.allow_header_auth_fallback = True
     monkeypatch.setattr(main.httpx, "AsyncClient", _ForbiddenAsyncClient)
 
     try:
@@ -154,7 +161,7 @@ def test_task_14_pipeline_and_wizard_invalid_inputs_have_exact_error_contracts()
     wizard = _wizard_payload()
     wizard["retrieval"]["fusionMethod"] = "unsupported"
     wizard["reranking"]["rerankProvider"] = ""
-    wizard_response = client.post("/v1/wizard/deploy", json=wizard, headers=TENANT_HEADERS)
+    wizard_response = client.post("/v1/wizard/deploy", json=wizard, headers=WIZARD_ADMIN_HEADERS)
     runtime_overrides = dict(cast(Any, main)._runtime_config_overrides)
 
     _clear_app(main)
@@ -171,7 +178,9 @@ def test_task_14_pipeline_and_wizard_invalid_inputs_have_exact_error_contracts()
     wizard_detail = wizard_response.json()["detail"]
     assert wizard_detail["reason"] == "invalid_wizard_deploy_draft"
     assert {tuple(error.items()) for error in wizard_detail["errors"]} == {
-        tuple({"field": "retrieval.fusionMethod", "message": "Fusion method is not supported"}.items()),
+        tuple(
+            {"field": "retrieval.fusionMethod", "message": "Fusion method is not supported"}.items()
+        ),
         tuple(
             {
                 "field": "reranking.rerankProvider",
@@ -203,20 +212,43 @@ def test_task_14_query_and_chat_stream_error_frames_are_terminal(monkeypatch: An
     finally:
         _clear_app(main)
 
-    for response, expected_metadata in (
-        (query_response, {"terminal": True}),
-        (chat_response, {"terminal": True, "surface": "bidirectional_chat", "agent": "critic"}),
-    ):
-        assert response.status_code == 200
-        assert response.headers["content-type"].startswith("text/event-stream")
-        events = _sse_events(response.text)
-        assert [name for name, _payload in events] == ["error"]
-        payload = events[0][1]
-        assert payload["event"] == "error"
-        assert payload["done"] is True
-        assert payload["complete"] is False
-        assert payload["reason"] == "contract stream failure"
-        assert payload["stream_metadata"] == expected_metadata
+    assert query_response.status_code == 200
+    assert query_response.headers["content-type"].startswith("text/event-stream")
+    query_events = _sse_events(query_response.text)
+    assert [name for name, _payload in query_events] == ["error"]
+    query_payload = query_events[0][1]
+    assert query_payload["event"] == "error"
+    assert query_payload["done"] is True
+    assert query_payload["complete"] is False
+    assert query_payload["reason"] == "RuntimeError"
+    assert "contract stream failure" not in query_response.text
+    assert query_payload["discard_partial"] is True
+    assert query_payload["stream_metadata"] == {"terminal": True}
+
+    assert chat_response.status_code == 200
+    assert chat_response.headers["content-type"].startswith("text/event-stream")
+    chat_events = _sse_events(chat_response.text)
+    assert [name for name, _payload in chat_events] == ["metadata", "error"]
+    metadata_payload = chat_events[0][1]
+    assert metadata_payload == {
+        "agent": "critic",
+        "event": "metadata",
+        "reason": "agent_disabled",
+        "surface": "bidirectional_chat",
+        "tenant_id": "tenant-a",
+    }
+    chat_payload = chat_events[1][1]
+    assert chat_payload["event"] == "error"
+    assert chat_payload["done"] is True
+    assert chat_payload["complete"] is False
+    assert chat_payload["reason"] == "agent_disabled"
+    assert chat_payload["stream_metadata"] == {
+        "agent": "critic",
+        "reason": "agent_disabled",
+        "surface": "bidirectional_chat",
+        "tenant_id": "tenant-a",
+        "terminal": True,
+    }
 
 
 def test_task_14_history_crud_returns_stable_shapes() -> None:
@@ -226,7 +258,11 @@ def test_task_14_history_crud_returns_stable_shapes() -> None:
 
     created = client.post(
         "/v1/history",
-        json={"query": "task 14 history", "results_count": 2, "timestamp": "2026-06-03T00:00:00+00:00"},
+        json={
+            "query": "task 14 history",
+            "results_count": 2,
+            "timestamp": "2026-06-03T00:00:00+00:00",
+        },
     )
     listed = client.get("/v1/history?limit=1")
     entry_id = created.json()["id"]
@@ -248,9 +284,15 @@ def test_task_14_history_crud_returns_stable_shapes() -> None:
     assert cleared.json() == {"cleared": 0, "status": "cleared"}
 
 
-def test_task_14_gpu_telemetry_disabled_error_frame_is_single_terminal_event(monkeypatch: Any) -> None:
+def test_task_14_gpu_telemetry_disabled_error_frame_is_single_terminal_event(
+    monkeypatch: Any,
+) -> None:
     main = _load_dashboard_main()
-    monkeypatch.setattr(main, "get_settings", lambda: SimpleNamespace(rag_gpu_telemetry_enabled=False))
+    monkeypatch.setattr(
+        main,
+        "get_settings",
+        lambda: RAGConfig(_env_file=None, rag_gpu_telemetry_enabled=False),  # type: ignore[call-arg]
+    )
 
     with TestClient(main.app).stream("GET", "/v1/telemetry/gpu") as response:
         body = next(response.iter_text())
@@ -274,11 +316,17 @@ def test_task_14_v1_document_and_entity_routes_reject_wrong_tenant_before_destru
     monkeypatch.setattr(main, "DOCUMENT_STORAGE_DIR", tmp_path)
     async_connection = _AsyncWrongTenantDocumentConnection()
     _install_asyncpg_document_connection(monkeypatch, async_connection)
-    monkeypatch.setattr(main, "get_settings", lambda: SimpleNamespace(database_url="postgresql://fixture"))
+    monkeypatch.setattr(
+        main, "get_settings", lambda: SimpleNamespace(database_url="postgresql://fixture")
+    )
     client = TestClient(main.app)
     document_id = "00000000-0000-0000-0000-000000000001"
     entity_id = "00000000-0000-0000-0000-000000000011"
-    wrong_headers = {"X-Tenant-ID": "tenant-b", "X-Subject-ID": "bob", "X-Subject-Tenants": "tenant-b"}
+    wrong_headers = {
+        "X-Tenant-ID": "tenant-b",
+        "X-Subject-ID": "bob",
+        "X-Subject-Tenants": "tenant-b",
+    }
 
     try:
         document_detail = client.get(f"/v1/documents/{document_id}/details", headers=wrong_headers)
@@ -294,4 +342,7 @@ def test_task_14_v1_document_and_entity_routes_reject_wrong_tenant_before_destru
     assert document_delete.status_code == 404
     assert document_delete.json()["detail"]["reason"] == "document_not_found_for_tenant"
     assert async_connection.execute_calls == []
-    assert not any("delete from rag_documents" in str(call[0]).lower() for call in pool.connection.execute_calls)
+    assert not any(
+        "delete from rag_documents" in str(call[0]).lower()
+        for call in pool.connection.execute_calls
+    )

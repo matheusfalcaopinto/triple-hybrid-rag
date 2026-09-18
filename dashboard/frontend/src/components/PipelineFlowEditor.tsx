@@ -15,6 +15,8 @@ import ReactFlow, {
 import 'reactflow/dist/style.css';
 
 import { fetchApi } from '../hooks/useApi';
+import { tenantRequestHeaders } from '../hooks/apiUtils';
+import { useTenant } from '../context/useTenant';
 
 /* ────────────────────────────────────────────────────────────────────────
    Node Type Configuration
@@ -210,6 +212,7 @@ const NODE_TYPES_REGISTRY = { pipelineNode: PipelineNode };
 let nodeIdCounter = 10;
 
 export function PipelineFlowEditor() {
+    const { tenantId } = useTenant();
     const [nodes, setNodes, onNodesChange] = useNodesState(INITIAL_NODES);
     const [edges, setEdges, onEdgesChange] = useEdgesState(INITIAL_EDGES);
     const [exportState, setExportState] = useState<PipelineExportState>({
@@ -262,6 +265,7 @@ export function PipelineFlowEditor() {
         try {
             const artifact = await fetchApi<PipelineExportArtifact>('/v1/pipelines/export', {
                 method: 'POST',
+                headers: tenantRequestHeaders(tenantId),
                 body: JSON.stringify({
                     nodes: nodes.map((n) => ({
                         id: n.id,
@@ -281,7 +285,7 @@ export function PipelineFlowEditor() {
             const message = err instanceof Error ? err.message : 'Pipeline export failed';
             setExportState({ loading: false, artifact: null, error: message });
         }
-    }, [nodes, edges]);
+    }, [nodes, edges, tenantId]);
 
     const handleClear = useCallback(() => {
         setNodes([]);

@@ -47,6 +47,5 @@ export function RedactedText({ text, maxLength }: RedactedTextProps) {
   // SAFETY: `redactText` fully entity-escapes the input, so the string
   // passed to `__html` contains only safe HTML entities, `<br>` tags,
   // and the literal text `(redacted)` — no unescaped user content.
-  // eslint-disable-next-line react-dom/no-dangerously-set-inner-html
   return <span dangerouslySetInnerHTML={{ __html: display }} />;
 }

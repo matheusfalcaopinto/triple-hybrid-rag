@@ -20,7 +20,9 @@ test.describe('Setup Wizard (deploy)', () => {
     });
 
     test('navigates to the Setup Wizard page and renders the wizard UI', async ({ page }) => {
-        await page.locator('nav.sidebar-nav').getByText('Setup Wizard', { exact: true }).click();
+        const setupWizardNav = page.locator('nav.sidebar-nav').getByText('Setup Wizard', { exact: true });
+        await setupWizardNav.scrollIntoViewIfNeeded();
+        await setupWizardNav.click();
         await expect(page.locator('h2, h1').first()).toBeVisible();
     });
 });

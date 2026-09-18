@@ -1,3 +1,5 @@
+import { getApiBase as resolveApiBase } from '../hooks/apiUtils';
+
 export const DEFAULT_TENANT_ID = 'default';
 export const DEFAULT_SUBJECT_ID = 'dashboard-user';
 
@@ -17,13 +19,7 @@ export interface SessionEnvelope {
     session: DashboardSession | null;
 }
 
-export const getApiBase = (): string => {
-    if (import.meta.env.DEV) {
-        return '/api';
-    }
-    const hostname = window.location.hostname;
-    return `https://${hostname}:8009/api`;
-};
+export const getApiBase = (): string => resolveApiBase();
 
 export async function requestSession(
     endpoint: string,

@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
-import { API_BASE } from '../hooks/apiUtils';
+import { tenantRequestHeaders } from '../hooks/apiUtils';
+import { fetchApi } from '../hooks/useApi';
 import { useTenant } from '../context/useTenant';
 
 interface ObsidianNote {
@@ -49,18 +50,15 @@ export function ObsidianVaultManager() {
 
 	const headers = useCallback(() => ({
 		'Content-Type': 'application/json',
-		'X-Tenant-ID': tenantId,
-		'X-Subject-ID': tenantId,
-		'X-Subject-Tenants': tenantId,
+		...Object.fromEntries(tenantRequestHeaders(tenantId)),
 	}), [tenantId]);
 
 	const fetchNotes = useCallback(async () => {
 		try {
-			const response = await fetch(`${API_BASE}/v1/obsidian/notes`, { headers: headers() });
-			if (response.ok) {
-				const data = await response.json();
-				setNotes(data.notes || []);
-			}
+			const data = await fetchApi<{ notes: ObsidianNote[] }>('/v1/obsidian/notes', {
+				headers: headers(),
+			});
+			setNotes(data.notes || []);
 		} catch (err) {
 			console.error('ObsidianVaultManager fetchNotes failed:', err);
 			// Notes fetch is non-critical
@@ -76,7 +74,7 @@ export function ObsidianVaultManager() {
 		setError(null);
 		setSyncStatus(null);
 		try {
-			const response = await fetch(`${API_BASE}/v1/obsidian/sync/local`, {
+			const data = await fetchApi<SyncResult>('/v1/obsidian/sync/local', {
 				method: 'POST',
 				headers: headers(),
 				body: JSON.stringify({
@@ -85,7 +83,6 @@ export function ObsidianVaultManager() {
 					vault_name: vaultName || 'My Vault',
 				}),
 			});
-			const data = await response.json();
 			setSyncStatus(data);
 			if (data.status === 'completed') {
 				await fetchNotes();
@@ -105,7 +102,7 @@ export function ObsidianVaultManager() {
 		setError(null);
 		setSyncStatus(null);
 		try {
-			const response = await fetch(`${API_BASE}/v1/obsidian/sync/upload`, {
+			const data = await fetchApi<SyncResult>('/v1/obsidian/sync/upload', {
 				method: 'POST',
 				headers: headers(),
 				body: JSON.stringify({
@@ -114,7 +111,6 @@ export function ObsidianVaultManager() {
 					files: uploadFiles,
 				}),
 			});
-			const data = await response.json();
 			setSyncStatus(data);
 			if (data.status === 'completed') {
 				await fetchNotes();
