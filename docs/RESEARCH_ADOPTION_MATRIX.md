@@ -72,7 +72,7 @@ Consolidated from 9 research sources: triple-hybrid-rag self-analysis, Ouroboros
 | 25 | **Document receipts + idempotency** | ✅ DONE | — | SHA-256 hashing, upsert semantics. |
 | 26 | **OCR (Gundam tiling)** | ✅ DONE | — | `rag_ocr_enabled=True` (default), Local Visual RAG API. |
 | 27 | **OCR backend switching** | ⚠️ PARTIAL | embed-rerank-ocr-server | Only Local VRAG OCR used. embed-rerank-ocr-server offers LightOnOCR, Nemotron OCR v2 multilingual, GLM-OCR — with speed modes and Docker worker isolation. |
-| 28 | **Multimodal embeddings** | 🚫 GATED | embed-rerank-ocr-server | `rag_multimodal_embedding_enabled=True` but uses OCR-first text, not native image embeddings. Nemotron VL models support image+text combined embeddings — could unlock true multimodal retrieval. |
+| 28 | **Multimodal embeddings** | 🚫 GATED | embed-rerank-ocr-server | `rag_multimodal_embedding_enabled=False` by default; the opt-in path uses OCR-first text rather than native image embeddings. Nemotron VL models support image+text combined embeddings — could unlock true multimodal retrieval. |
 | 29 | **Batch embeddings** | ⚠️ PARTIAL | embed-rerank-ocr-server | Config exists (`rag_embed_batch_size=200`, `rag_embed_concurrent_batches=8`) but likely calls single-chunk endpoint. embed-rerank-ocr-server has `POST /v1/embeddings/batch` — switching endpoint is a config fix, not new code. |
 | 30 | **Embedding cache** | ✅ DONE | — | L1 in-memory. L2 Redis placeholder. |
 | 31 | **Matryoshka embedding truncation** | ✅ DONE | — | 2048→1024, configurable. |

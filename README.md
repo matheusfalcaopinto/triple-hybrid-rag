@@ -1,12 +1,31 @@
 # Triple-Hybrid-RAG
 
-> **State-of-the-Art RAG System: Lexical + Semantic + Graph with Advanced Retrieval Enhancements**
+> **Triple-hybrid RAG: lexical + semantic + graph retrieval with gated advanced capabilities**
 
-A production-ready Retrieval-Augmented Generation (RAG) library featuring triple-hybrid search, multimodal support, and cutting-edge retrieval techniques including HyDE, Self-RAG, Agentic RAG, and more.
+Triple-Hybrid-RAG is a `1.0.0` Beta library. Its stable baseline is the local,
+deterministic lexical/semantic/graph contract; advanced techniques such as HyDE,
+Self-RAG, Agentic RAG, and external providers remain optional and are enabled only
+through their documented feature flags, policy checks, and evaluation gates.
 
-[![Tests](https://img.shields.io/badge/tests-400%2B%20passed-brightgreen)]()
+[![Status](https://img.shields.io/badge/status-1.0.0%20Beta-yellow)]()
 [![Python](https://img.shields.io/badge/python-3.12+-blue)]()
 [![License](https://img.shields.io/badge/license-MIT-green)]()
+
+## Verification baseline
+
+Release claims are based on reproducible, no-network checks rather than a fixed
+test-count badge. The blocking local baseline consists of the curated pytest
+groups (`unit`, `contract`, `dashboard`, `all-safe`, and `ci`) with
+`--block-network`, full-package mypy, the full configured Ruff lint and formatting
+profiles, and sequential frontend lint, Vitest, and build commands. The
+[local validation guide](docs/LOCAL_VALIDATION.md) lists the exact commands and
+the single deliberately invalid parser fixture excluded from static checks.
+Docker, live databases, GPUs, browsers, Playwright, and live providers are
+separate opt-in validation profiles.
+
+The canonical feature lifecycle is recorded in `docs/FEATURE_LEDGER.md`; an API
+being importable or unit-tested does not by itself make that capability a default
+or production-ready runtime path.
 
 ## ✨ What's New (Waves 7-14)
 
@@ -46,7 +65,7 @@ A production-ready Retrieval-Augmented Generation (RAG) library featuring triple
 - **Claim Chains** - Disputed fact tracking with cascade re-evaluation
 - **Event-Sourced Graph** - Append-only graph with materialized projections
 - **Ontology Suggestions** - Automated relationship type classification
-- **Dual-DB Router** - Per-tenant dispatch to PuppyGraph/Neo4j/SQL
+- **Graph Backend Router** - Per-tenant dispatch to SQL graph baseline, with optional PuppyGraph/Neo4j backends behind deployment and eval gates
 
 ### 📈 Quantitative Analytics (Wave 10)
 
@@ -103,7 +122,7 @@ A production-ready Retrieval-Augmented Generation (RAG) library featuring triple
 
 - **Lexical Search (BM25/FTS)**: PostgreSQL full-text search with ts_rank_cd
 - **Semantic Search (HNSW)**: Vector similarity using pgvector with 1024d embeddings
-- **Graph Search (Cypher)**: Knowledge graph traversal via PuppyGraph
+- **Graph Search**: SQL graph traversal by default; PuppyGraph Cypher is an optional backend
 
 ### Multimodal Support
 
@@ -156,9 +175,9 @@ RAG_IMAGE_INGESTION_MODE=direct  # Embed image directly (multimodal)
 
 ### Knowledge Graph
 
-- **Entity Extraction**: GPT-5 NER/RE during ingestion
+- **Entity Extraction**: Optional provider-backed NER/RE during ingestion
 - **Relation Mapping**: Typed edges between entities
-- **Cypher Queries**: Full graph traversal via PuppyGraph Bolt protocol
+- **Graph Traversal**: SQL graph baseline; Cypher via opt-in PuppyGraph Bolt profile
 
 ## 🏗️ Architecture
 
@@ -218,11 +237,16 @@ RAG_IMAGE_INGESTION_MODE=direct  # Embed image directly (multimodal)
 docker compose up -d
 ```
 
-This starts:
+This starts the default Postgres-only local profile:
 
 - PostgreSQL + pgvector on port **54332**
-- PuppyGraph Bolt on port **7697**
-- PuppyGraph Web UI on port **8091**
+
+PuppyGraph remains an optional graph backend. Start it explicitly only when
+validating that provider profile:
+
+```bash
+docker compose up -d postgres puppygraph
+```
 
 ### 2. Install Package
 
@@ -358,17 +382,17 @@ triple-hybrid-rag/
 | `RAG_ENABLED` | `true` | Master enable/disable |
 | `RAG_LEXICAL_ENABLED` | `true` | BM25/FTS search |
 | `RAG_SEMANTIC_ENABLED` | `true` | Vector (HNSW) search |
-| `RAG_GRAPH_ENABLED` | `true` | PuppyGraph Cypher search |
+| `RAG_GRAPH_ENABLED` | `true` | SQL graph search baseline; optional graph providers are separately gated |
 | `RAG_RERANK_ENABLED` | `true` | Reranking |
 
 ### Phase 2 Enhancements
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `RAG_HYDE_ENABLED` | `true` | HyDE generation |
-| `RAG_QUERY_EXPANSION_ENABLED` | `true` | Multi-query expansion |
-| `RAG_MULTISTAGE_RERANK_ENABLED` | `true` | Multi-stage reranking |
-| `RAG_DIVERSITY_ENABLED` | `true` | MMR diversity optimization |
+| `RAG_HYDE_ENABLED` | `false` | Gated HyDE generation |
+| `RAG_QUERY_EXPANSION_ENABLED` | `false` | Gated multi-query expansion |
+| `RAG_MULTISTAGE_RERANK_ENABLED` | `false` | Gated multi-stage reranking |
+| `RAG_DIVERSITY_ENABLED` | `false` | Gated MMR diversity optimization |
 
 ### Retrieval Weights
 
@@ -501,30 +525,24 @@ results = retriever.retrieve("Python features", top_k=10)
 
 ## 📊 Performance
 
-### Benchmark Results
+### Benchmark posture
 
-| Metric | Value |
-|--------|-------|
-| Chunking Throughput | 2,700+ chunks/s |
-| Embedding Throughput | 55+ texts/s |
-| Reranking Latency | 48ms |
-| Diversity Score | 0.94 |
-| Test Coverage | 400+ tests passing |
+Performance numbers depend on the selected provider, model, hardware, corpus, and
+feature gates. This Beta does not publish historical local measurements as release
+guarantees. Use the evaluation harness and the deployment-specific observability
+surface to produce comparable evidence for a concrete profile.
 
-### Pipeline Stages
+### Pipeline stages
 
 ```
-Stage 1: Chunking           ✅ 2678.9/s
-Stage 2: Embedding          ✅ 55.7/s
-Stage 3: NER                ✅ (with valid API key)
-Stage 4: DB Storage         ✅
-Stage 5: Entity Storage     ✅
-Stage 6: HyDE & Expansion   ✅
-Stage 7: Retrieval          ✅ PuppyGraph
-Stage 8: RRF Fusion         ✅
-Stage 9: Multi-Stage Rerank ✅
-Stage 10: Diversity Opt     ✅
-Stage 11: Pipeline Demo     ✅
+Stage 1: Chunking
+Stage 2: Embedding
+Stage 3: NER (provider-dependent)
+Stage 4: Document/entity storage (database-dependent)
+Stage 5: Lexical, semantic, and graph retrieval
+Stage 6: RRF fusion
+Stage 7: Optional gated retrieval enhancements
+Stage 8: Optional reranking and diversity
 ```
 
 ## 🖥️ Web Dashboard
@@ -538,7 +556,7 @@ A full-featured web dashboard for managing the RAG pipeline visually.
 - **📁 File Ingestion**: Drag-drop upload with stage progress tracking
 - **🔍 Query Interface**: Triple-hybrid search with score breakdown
 - **🗃️ Database Browser**: Document management with delete/download
-- **🔗 Graph Viewer**: Embedded PuppyGraph Web UI
+- **🔗 Graph Viewer**: Tenant graph exploration; PuppyGraph Web UI embedding is optional-provider only
 
 ### Quick Start
 

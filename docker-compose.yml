@@ -1,8 +1,6 @@
-version: '3.8'
-
 # ═══════════════════════════════════════════════════════════════════════════════
 # TRIPLE-HYBRID-RAG INFRASTRUCTURE
-# PostgreSQL + pgvector + PuppyGraph
+# PostgreSQL + pgvector + optional PuppyGraph
 # ═══════════════════════════════════════════════════════════════════════════════
 
 services:
@@ -19,9 +17,32 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: rag_db
     ports:
-      - "54332:5432"
+      - "${POSTGRES_PORT:-54332}:5432"
     volumes:
-      - /mnt/raid0/triple-hybrid-rag/postgres:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d rag_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - rag-network
+
+  # Optional host bind mount for local operators who explicitly select it.
+  postgres-bind:
+    image: pgvector/pgvector:pg16
+    container_name: triple-hybrid-rag-postgres-bind
+    profiles: ["local-bind"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: rag_db
+    ports:
+      - "${POSTGRES_PORT:-54332}:5432"
+    volumes:
+      - ${RAG_POSTGRES_DATA_DIR:-./data/postgres}:/var/lib/postgresql/data
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d rag_db"]
@@ -41,6 +62,7 @@ services:
   puppygraph:
     image: puppygraph/puppygraph:stable
     container_name: triple-hybrid-rag-puppygraph
+    profiles: ["puppygraph"]
     restart: unless-stopped
     environment:
       PUPPYGRAPH_USERNAME: admin
@@ -52,7 +74,7 @@ services:
       - "8091:8081"   # Web UI (mapped to 8091 externally)
     volumes:
       - ./infrastructure/puppygraph/schema.json:/app/schema.json:ro
-      - /mnt/raid0/triple-hybrid-rag/puppygraph:/data/storage
+      - puppygraph-data:/data/storage
     depends_on:
       postgres:
         condition: service_healthy
@@ -69,3 +91,9 @@ networks:
   rag-network:
     name: triple-hybrid-rag-network
     driver: bridge
+
+volumes:
+  postgres-data:
+    name: triple-hybrid-rag-postgres-data
+  puppygraph-data:
+    name: triple-hybrid-rag-puppygraph-data

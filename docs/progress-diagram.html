@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raio-X do Progresso — Triple-Hybrid RAG</title>
+<style>
+:root{--bg:#0f1420;--card:#1a2130;--card2:#222b3d;--ink:#e8edf5;--muted:#9fb0c8;--green:#4caf50;--amber:#f9a825;--blue:#42a5f5;--purple:#ab47bc;--red:#e53935;--line:#2c3850}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;line-height:1.5;padding:24px;max-width:1180px;margin:0 auto}
+header{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:22px}
+header h1{font-size:1.55rem;font-weight:700;letter-spacing:.2px}
+header .sub{color:var(--muted);margin-top:4px;font-size:.92rem}
+header .sub a{color:var(--blue)}
+h2{font-size:1.08rem;margin:26px 0 12px;padding-left:10px;border-left:4px solid var(--blue)}
+h2 .tag{font-size:.75rem;color:var(--muted);font-weight:400;margin-left:8px}
+section{margin-bottom:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .v{font-size:1.5rem;font-weight:800;line-height:1.15}
+.kpi .l{color:var(--muted);font-size:.78rem;margin-top:4px}
+.kpi.warn{border-color:#8a6d1a}.kpi.bad{border-color:#7f2b28}.kpi.live{border-color:#2e5c35}
+.bar{display:flex;width:100%;height:26px;border-radius:8px;overflow:hidden;background:var(--card2);border:1px solid var(--line)}
+.seg{height:100%;min-width:2px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0 4px;font-size:.8rem;color:var(--muted)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.catrow{display:flex;align-items:center;gap:10px;margin:7px 0}
+.catname{width:210px;flex:0 0 auto;font-size:.8rem;color:var(--muted);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.catbar{flex:1;display:flex;height:20px;border-radius:6px;overflow:hidden;background:var(--card2);border:1px solid var(--line)}
+.catcount{width:28px;font-size:.8rem;color:var(--muted);text-align:center}
+.donuts{display:flex;flex-wrap:wrap;gap:26px;align-items:center}
+.donut{text-align:center}
+.donut .ring{position:relative;width:150px;height:150px}
+.donut svg{transform:rotate(-90deg)}
+.donut .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut .center .v{font-size:1.35rem;font-weight:800}
+.donut .center .l{font-size:.7rem;color:var(--muted);max-width:110px}
+.donut .cap{font-size:.8rem;color:var(--muted);margin-top:8px;max-width:180px}
+.stats{flex:1;min-width:280px}
+.stats .row{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:5px 2px;font-size:.85rem}
+.stats .row b{font-variant-numeric:tabular-nums}
+.phases{counter-reset:p}
+.phase{display:flex;gap:12px;margin:10px 0;align-items:flex-start}
+.phase .n{width:30px;height:30px;flex:0 0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.9rem}
+.phase .body{font-size:.88rem}
+.phase .body b{display:block}
+.phase .body span{color:var(--muted)}
+.ph-done{background:var(--green);color:#062b09}.ph-part{background:var(--amber);color:#2b1e00}.ph-wait{background:var(--card2);color:var(--muted);border:1px solid var(--line)}
+.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.task{border-radius:8px;padding:7px 4px;text-align:center;font-size:.72rem;font-weight:700;border:1px solid var(--line)}
+.t-done{background:#1c3a20;color:#9ad0a1;border-color:#2e5c35}
+.t-inprog{background:#3d3413;color:#f3d27a;border-color:#6b5a1e}
+.t-pend{background:var(--card2);color:var(--muted)}
+.t-final{background:#241a3a;color:#c9a8ef;border-color:#4a3580}
+.wave{font-size:.78rem;color:var(--muted);margin:10px 0 4px}
+.wave b{color:var(--ink)}
+.qrow{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:.86rem}
+.qname{width:250px;flex:0 0 auto;color:var(--muted)}
+.qbar{flex:1;display:flex;height:20px;border-radius:6px;overflow:hidden;background:var(--card2);border:1px solid var(--line)}
+.qval{width:150px;flex:0 0 auto;text-align:right;font-size:.78rem;color:var(--muted)}
+.qval b{color:var(--ink)}
+.warnbox{background:#2b2113;border:1px solid #8a6d1a;border-radius:10px;padding:12px 14px;font-size:.86rem;margin:10px 0}
+.warnbox b{color:var(--amber)}
+.okbox{background:#12241a;border:1px solid #2e5c35;border-radius:10px;padding:12px 14px;font-size:.86rem;margin:10px 0}
+.okbox b{color:var(--green)}
+.timeline{position:relative;margin:6px 0 0 8px;padding-left:22px;border-left:2px solid var(--line)}
+.evt{position:relative;margin:0 0 16px}
+.evt::before{content:"";position:absolute;left:-28.5px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--blue);border:2px solid var(--bg)}
+.evt.interrupted::before{background:var(--red)}
+.evt.done::before{background:var(--green)}
+.evt.live::before{background:var(--amber);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(249,168,37,.5)}70%{box-shadow:0 0 0 8px rgba(249,168,37,0)}100%{box-shadow:0 0 0 0 rgba(249,168,37,0)}}
+.evt .d{font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.evt .t{font-size:.9rem;font-weight:600}
+.evt .x{font-size:.8rem;color:var(--muted)}
+.steps{counter-reset:s;list-style:none}
+.steps li{position:relative;padding:8px 8px 8px 40px;margin:7px 0;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:.88rem}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:10px;top:8px;width:22px;height:22px;border-radius:50%;background:var(--card2);color:var(--muted);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.78rem}
+.steps li.crit::before{background:var(--red);color:#fff}
+.steps li.hot::before{background:var(--amber);color:#2b1e00}
+footer{margin-top:30px;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:.78rem}
+.two{grid-template-columns:1fr 1fr}
+@media(max-width:820px){.two{grid-template-columns:1fr}.catname{width:130px}.qname{width:140px}.qval{width:110px}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📊 Raio-X do Progresso — Triple-Hybrid RAG</h1>
+  <div class="sub">Snapshot vivo de <b>2026-09-11 ~17:25</b> · rodada de verificação das fases B/C <b>EM ANDAMENTO</b> (sessões Codex ativas) · <a href="RAIO_X_ESTADO_DESENVOLVIMENTO.md">relatório raio-x (Markdown)</a> · <a href="IMPLEMENTATION_VALIDATION_2026-09-11.md">validação de hoje</a></div>
+</header>
+
+<section>
+  <h2>Visão geral <span class="tag">freeze 156c6251… (11/09) + estado atual</span></h2>
+  <div class="grid kpis">
+    <div class="kpi live"><div class="v" style="color:var(--green)">3404</div><div class="l">all-safe passando no freeze de hoje (90,9s; 30 skip, 335 deselect)</div></div>
+    <div class="kpi"><div class="v" style="color:var(--green)">414</div><div class="l">testes do dashboard backend no freeze de hoje</div></div>
+    <div class="kpi"><div class="v" style="color:var(--green)">317</div><div class="l">arquivos Python limpos no mypy (src + backend + testes)</div></div>
+    <div class="kpi"><div class="v" style="color:var(--green)">157</div><div class="l">testes frontend (20 arquivos) — era 126 na rodada anterior</div></div>
+    <div class="kpi bad"><div class="v" style="color:var(--red)">0/166</div><div class="l">features com aceite de evidência (todas continuam pending)</div></div>
+    <div class="kpi warn"><div class="v" style="color:var(--amber)">8.709+</div><div class="l">entradas sujas no git — rodada de setembro ainda NÃO commitada</div></div>
+  </div>
+  <div class="okbox">✅ <b>Progresso de hoje (11/09):</b> fingerprint <code>code_revision()</code> corrigido (ignorava ancestors venv/node_modules/.git/certs), wheel novo fora do checkout com parity de revisão, prova Temporal real (12 passos canônicos + retry conflict + resume kill -9), prova browser de seleção de tenant durável (logout revocation red→green), fixes AuthContext (8 testes) e TenantContext (7 testes).</div>
+  <div class="warnbox">⚠️ <b>Bloqueio atual (fase C):</b> root anunciou NEWFREEZE (<code>b4641039…</code>) mas a matriz ficou <b>stale</b> após fixes de teste (tentativa 6 parou no <code>feature-matrix --check</code>); grupo backend pré-freeze tem <b>10 falhas em test_session_state.py</b> (453 passed). Aguardando nova freeze + <code>run_final_phase_b_verification.sh</code>.</div>
+</section>
+
+<section>
+  <h2>Convergência dos 166 recursos</h2>
+  <div class="card">
+    <div class="donuts">
+      <div class="donut">
+        <div class="ring">
+          <svg width="150" height="150" viewBox="0 0 150 150">
+            <circle cx="75" cy="75" r="60" fill="none" stroke="#2c3850" stroke-width="16"/>
+            <circle cx="75" cy="75" r="60" fill="none" stroke="#42a5f5" stroke-width="16" stroke-dasharray="376.99" stroke-dashoffset="0" stroke-linecap="round"/>
+          </svg>
+          <div class="center"><div class="v">100%</div><div class="l">interfaces declaradas verificadas (166/166)</div></div>
+        </div>
+        <div class="cap">Bindings estáticos provam superfície pública — ainda não comportamento.</div>
+      </div>
+      <div class="donut">
+        <div class="ring">
+          <svg width="150" height="150" viewBox="0 0 150 150">
+            <circle cx="75" cy="75" r="60" fill="none" stroke="#2c3850" stroke-width="16"/>
+            <circle cx="75" cy="75" r="60" fill="none" stroke="#e53935" stroke-width="16" stroke-dasharray="376.99" stroke-dashoffset="376.99"/>
+          </svg>
+          <div class="center"><div class="v" style="color:var(--red)">0%</div><div class="l">aceite de evidência concluído (0/166)</div></div>
+        </div>
+        <div class="cap">Cada ID precisa de evidência vinculada a tenant/config/modelo/corpus/schema/code antes de promover.</div>
+      </div>
+      <div class="stats">
+        <div class="row"><span>Fonte (source) estritamente verificado</span><b>166 / 166</b></div>
+        <div class="row"><span>Testes estritamente verificados</span><b>163 / 166</b></div>
+        <div class="row"><span>Exigem prova de restart/persistência</span><b>64</b></div>
+        <div class="row"><span>Com dependências de runtime</span><b>43</b></div>
+        <div class="row"><span>Com flags de runtime</span><b>16</b></div>
+        <div class="row"><span>Com requisito de métricas de aceite</span><b>2 (IDs 135/136)</b></div>
+        <div class="row"><span>IDs excluídos do escopo</span><b>74 e 130</b></div>
+        <div class="row"><span>Veredicto da verificação de hoje</span><b style="color:var(--amber)">PARTIAL</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Catálogo — 168 registros por rótulo legado <span class="tag">ID 74 (ABSENT) excluído · ID 130 (PARTIAL) excluído</span></h2>
+  <div class="card">
+    <div class="bar"><div class="seg" style="width:39.29%;background:#2e7d32" title="Concluído (rótulo legado): 66 de 168"></div><div class="seg" style="width:22.02%;background:#f9a825" title="Parcial: 37 de 168"></div><div class="seg" style="width:10.71%;background:#1565c0" title="Gated: 18 de 168"></div><div class="seg" style="width:7.14%;background:#7b1fa2" title="Scaffold: 12 de 168"></div><div class="seg" style="width:20.83%;background:#c62828" title="Ausente: 35 de 168"></div></div>
+    <div class="legend"><span class="lg"><i style="background:#2e7d32"></i>Concluído (rótulo legado)</span><span class="lg"><i style="background:#f9a825"></i>Parcial</span><span class="lg"><i style="background:#1565c0"></i>Gated</span><span class="lg"><i style="background:#7b1fa2"></i>Scaffold</span><span class="lg"><i style="background:#c62828"></i>Ausente</span></div>
+    <div class="catrow"><div class="catname">Graph & Knowledge Representation</div><div class="catbar"><div class="seg" style="width:17.39%;background:#2e7d32" title="Concluído (rótulo legado): 4"></div><div class="seg" style="width:26.09%;background:#f9a825" title="Parcial: 6"></div><div class="seg" style="width:4.35%;background:#1565c0" title="Gated: 1"></div><div class="seg" style="width:8.70%;background:#7b1fa2" title="Scaffold: 2"></div><div class="seg" style="width:43.48%;background:#c62828" title="Ausente: 10"></div></div><div class="catcount">23</div></div><div class="catrow"><div class="catname">Retrieval & Search</div><div class="catbar"><div class="seg" style="width:27.27%;background:#2e7d32" title="Concluído (rótulo legado): 6"></div><div class="seg" style="width:9.09%;background:#f9a825" title="Parcial: 2"></div><div class="seg" style="width:59.09%;background:#1565c0" title="Gated: 13"></div><div class="seg" style="width:4.55%;background:#7b1fa2" title="Scaffold: 1"></div></div><div class="catcount">22</div></div><div class="catrow"><div class="catname">Ingestion & Document Processing</div><div class="catbar"><div class="seg" style="width:44.44%;background:#2e7d32" title="Concluído (rótulo legado): 8"></div><div class="seg" style="width:27.78%;background:#f9a825" title="Parcial: 5"></div><div class="seg" style="width:11.11%;background:#1565c0" title="Gated: 2"></div><div class="seg" style="width:5.56%;background:#7b1fa2" title="Scaffold: 1"></div><div class="seg" style="width:11.11%;background:#c62828" title="Ausente: 2"></div></div><div class="catcount">18</div></div><div class="catrow"><div class="catname">LLM, Model & Provider Infrastructure</div><div class="catbar"><div class="seg" style="width:30.77%;background:#2e7d32" title="Concluído (rótulo legado): 4"></div><div class="seg" style="width:23.08%;background:#f9a825" title="Parcial: 3"></div><div class="seg" style="width:46.15%;background:#c62828" title="Ausente: 6"></div></div><div class="catcount">13</div></div><div class="catrow"><div class="catname">Security, Observability & Operations</div><div class="catbar"><div class="seg" style="width:61.54%;background:#2e7d32" title="Concluído (rótulo legado): 8"></div><div class="seg" style="width:23.08%;background:#f9a825" title="Parcial: 3"></div><div class="seg" style="width:15.38%;background:#7b1fa2" title="Scaffold: 2"></div></div><div class="catcount">13</div></div><div class="catrow"><div class="catname">Agent Orchestration & Multi-Agent</div><div class="catbar"><div class="seg" style="width:16.67%;background:#f9a825" title="Parcial: 2"></div><div class="seg" style="width:8.33%;background:#1565c0" title="Gated: 1"></div><div class="seg" style="width:75.00%;background:#c62828" title="Ausente: 9"></div></div><div class="catcount">12</div></div><div class="catrow"><div class="catname">API, Dashboard & UI</div><div class="catbar"><div class="seg" style="width:75.00%;background:#2e7d32" title="Concluído (rótulo legado): 9"></div><div class="seg" style="width:25.00%;background:#f9a825" title="Parcial: 3"></div></div><div class="catcount">12</div></div><div class="catrow"><div class="catname">Quantitative & Analytical Layer</div><div class="catbar"><div class="seg" style="width:72.73%;background:#f9a825" title="Parcial: 8"></div><div class="seg" style="width:27.27%;background:#c62828" title="Ausente: 3"></div></div><div class="catcount">11</div></div><div class="catrow"><div class="catname">Web Search & External Data</div><div class="catbar"><div class="seg" style="width:63.64%;background:#2e7d32" title="Concluído (rótulo legado): 7"></div><div class="seg" style="width:9.09%;background:#1565c0" title="Gated: 1"></div><div class="seg" style="width:27.27%;background:#7b1fa2" title="Scaffold: 3"></div></div><div class="catcount">11</div></div><div class="catrow"><div class="catname">Memory, Persistence & State</div><div class="catbar"><div class="seg" style="width:50.00%;background:#2e7d32" title="Concluído (rótulo legado): 4"></div><div class="seg" style="width:12.50%;background:#f9a825" title="Parcial: 1"></div><div class="seg" style="width:37.50%;background:#7b1fa2" title="Scaffold: 3"></div></div><div class="catcount">8</div></div><div class="catrow"><div class="catname">Cross-Cutting Architectural Patterns</div><div class="catbar"><div class="seg" style="width:87.50%;background:#2e7d32" title="Concluído (rótulo legado): 7"></div><div class="seg" style="width:12.50%;background:#f9a825" title="Parcial: 1"></div></div><div class="catcount">8</div></div><div class="catrow"><div class="catname">Configuration & Developer Experience</div><div class="catbar"><div class="seg" style="width:57.14%;background:#2e7d32" title="Concluído (rótulo legado): 4"></div><div class="seg" style="width:14.29%;background:#f9a825" title="Parcial: 1"></div><div class="seg" style="width:28.57%;background:#c62828" title="Ausente: 2"></div></div><div class="catcount">7</div></div><div class="catrow"><div class="catname">Evaluation, Testing & Quality</div><div class="catbar"><div class="seg" style="width:16.67%;background:#2e7d32" title="Concluído (rótulo legado): 1"></div><div class="seg" style="width:33.33%;background:#f9a825" title="Parcial: 2"></div><div class="seg" style="width:50.00%;background:#c62828" title="Ausente: 3"></div></div><div class="catcount">6</div></div><div class="catrow"><div class="catname">Vault, Export & Knowledge Management</div><div class="catbar"><div class="seg" style="width:100.00%;background:#2e7d32" title="Concluído (rótulo legado): 4"></div></div><div class="catcount">4</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Plano de setembro — sequência aprovada</h2>
+  <div class="card">
+    <div class="phases">
+      <div class="phase"><div class="n ph-done">1</div><div class="body"><b>Contratos, migrações, tenant, proveniência, eval-gates</b><span>feito — V001–V013, RLS, CLI de governança</span></div></div>
+      <div class="phase"><div class="n ph-done">2</div><div class="body"><b>Ingestão/recuperação/providers via serviços canônicos</b><span>feito — CanonicalRetrievalService como caminho comum</span></div></div>
+      <div class="phase"><div class="n ph-done">3</div><div class="body"><b>Grafo, agentes, analytics, memória, web, dashboard, MCP</b><span>feito — atrás de flags/políticas</span></div></div>
+      <div class="phase"><div class="n ph-part">4</div><div class="body"><b>Testes válido/inválido, dep-missing, tenant A/B, restart, gates</b><span>broad suites verdes no freeze de hoje; aceite feature-a-feature ainda pendente</span></div></div>
+      <div class="phase"><div class="n ph-part">5</div><div class="body"><b>Promover somente com evidência explícita vinculada</b><span>EM ANDAMENTO — rodada de verificação 11/09 (fases B/C) rodando agora</span></div></div>
+    </div>
+    <div class="warnbox"><b>Bug de gate confirmado em 08/09 e ainda em revisão:</b> <code>required_metrics=[]</code> habilitava capability sem métricas. Verificar se o gatefix entrou na freeze corrente.</div>
+  </div>
+</section>
+
+<section>
+  <h2>Rodada de verificação de hoje (11/09) — fases A/B/C <span class="tag">EM ANDAMENTO</span></h2>
+  <div class="grid two">
+    <div class="card">
+      <h2 style="margin-top:0">Concluído hoje (evidência pré-freeze)</h2>
+      <div class="qrow"><div class="qname">Fingerprint <code>code_revision()</code></div><div class="qbar"><div class="seg" style="width:100%;background:var(--green)"></div></div><div class="qval"><b>43+45</b> testes verdes</div></div>
+      <div class="qrow"><div class="qname">Wheel fora do checkout (11/09)</div><div class="qbar"><div class="seg" style="width:100%;background:var(--green)"></div></div><div class="qval"><b>2,07 MB</b> SHA dab4ba89…</div></div>
+      <div class="qrow"><div class="qname">Prova Temporal real (ID152)</div><div class="qbar"><div class="seg" style="width:100%;background:var(--green)"></div></div><div class="qval"><b>12/12</b> passos + kill -9</div></div>
+      <div class="qrow"><div class="qname">Seleção de tenant durável (browser)</div><div class="qbar"><div class="seg" style="width:100%;background:var(--green)"></div></div><div class="qval"><b>green</b> run1+run2+fresh</div></div>
+      <div class="qrow"><div class="qname">AuthContext login-reject fix</div><div class="qbar"><div class="seg" style="width:100%;background:var(--green)"></div></div><div class="qval"><b>8</b> testes</div></div>
+      <div class="qrow"><div class="qname">TenantContext markReady fix</div><div class="qbar"><div class="seg" style="width:100%;background:var(--green)"></div></div><div class="qval"><b>7</b> testes</div></div>
+      <div class="qrow"><div class="qname">IPC pending-response loss</div><div class="qbar"><div class="seg" style="width:100%;background:var(--green)"></div></div><div class="qval"><b>fix</b> + regressão</div></div>
+      <div class="qrow"><div class="qname">Admin identity 403 → green</div><div class="qbar"><div class="seg" style="width:100%;background:var(--green)"></div></div><div class="qval"><b>8</b> testes</div></div>
+      <div class="qrow"><div class="qname">Doc-count PostgreSQL real</div><div class="qbar"><div class="seg" style="width:100%;background:var(--green)"></div></div><div class="qval"><b>7/7</b> assertions</div></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Pendente (bloqueios da fase C)</h2>
+      <div class="qrow"><div class="qname">NEWFREEZE formal (root)</div><div class="qbar"><div class="seg" style="width:40%;background:var(--amber)"></div></div><div class="qval"><b>aguardando</b></div></div>
+      <div class="qrow"><div class="qname">Matriz de features sincronizada</div><div class="qbar"><div class="seg" style="width:30%;background:var(--red)"></div></div><div class="qval"><b>stale</b> (attempt 6)</div></div>
+      <div class="qrow"><div class="qname">Dashboard backend (pré-freeze)</div><div class="qbar"><div class="seg" style="width:97.8%;background:var(--green)"></div><div class="seg" style="width:2.2%;background:var(--red)" title="10 falhas em test_session_state.py"></div></div><div class="qval"><b>453</b> ok · 10 falha</div></div>
+      <div class="qrow"><div class="qname">Runner final de verificação</div><div class="qbar"><div class="seg" style="width:20%;background:var(--amber)"></div></div><div class="qval">preparado, não executado</div></div>
+      <div class="qrow"><div class="qname">Aceite de evidência (166 IDs)</div><div class="qbar"><div class="seg" style="width:2%;background:var(--red)"></div></div><div class="qval"><b>0/166</b></div></div>
+      <div class="warnbox"><b>Próximo passo esperado:</b> regenerar a matriz → root emitir NEWFREEZE → rodar <code>run_final_phase_b_verification.sh</code> (all-safe, dashboard, wheel, parity de revisões, lint/mypy/OpenAPI).</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Plano de junho — RAG Studio Explainability <span class="tag">sem mudança desde 12/06</span></h2>
+  <div class="card">
+    <div class="wave"><b>Wave 0 — pré-flight</b> (commitada 745754d)</div>
+    <div class="tasks"><div class="task t-done">T0</div><div class="task t-done">T1</div><div class="task t-done">T2</div><div class="task t-done">T3</div><div class="task t-done">T4</div><div class="task t-done">T5</div></div>
+    <div class="wave"><b>Wave 1 — componentes</b> (commitada 92c548b)</div>
+    <div class="tasks"><div class="task t-done">T6</div><div class="task t-done">T7</div><div class="task t-done">T8</div><div class="task t-done">T9</div><div class="task t-done">T10</div><div class="task t-done">T11</div></div>
+    <div class="wave"><b>Wave 2 — integração</b> (commitada 42311ba; 15 e 17 pararam por saldo)</div>
+    <div class="tasks"><div class="task t-done">T12</div><div class="task t-done">T13</div><div class="task t-done">T14</div><div class="task t-inprog">T15</div><div class="task t-done">T16</div><div class="task t-inprog">T17</div></div>
+    <div class="wave"><b>Wave 3 — E2E/docs/regressão</b> (pendente)</div>
+    <div class="tasks"><div class="task t-pend">T18</div><div class="task t-pend">T19</div><div class="task t-pend">T20</div><div class="task t-pend">T21</div><div class="task t-pend">T22</div><div class="task t-pend">T23</div></div>
+    <div class="wave"><b>Final — auditorias</b> (pendente)</div>
+    <div class="tasks"><div class="task t-final">F1</div><div class="task t-final">F2</div><div class="task t-final">F3</div><div class="task t-final">F4</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Testes e qualidade <span class="tag">freeze de hoje + rodada anterior</span></h2>
+  <div class="card">
+    <div class="qrow"><div class="qname">all-safe — freeze 11/09 (156c6251…)</div><div class="qbar"><div class="seg" style="width:99.13%;background:var(--green)" title="passou: 3404"></div><div class="seg" style="width:0.87%;background:var(--card2)" title="skip: 30"></div></div><div class="qval"><b>3404</b> ok · 30 skip <span style="color:var(--muted)">(90,9s · 335 deselected)</span></div></div><div class="qrow"><div class="qname">dashboard backend — freeze 11/09</div><div class="qbar"><div class="seg" style="width:96.28%;background:var(--green)" title="passou: 414"></div><div class="seg" style="width:3.72%;background:var(--card2)" title="skip: 16"></div></div><div class="qval"><b>414</b> ok · 16 skip <span style="color:var(--muted)">(60,2s)</span></div></div><div class="qrow"><div class="qname">all-safe — 11/09 primeira corrida (fonte em edição)</div><div class="qbar"><div class="seg" style="width:99.03%;background:var(--green)" title="passou: 3386"></div><div class="seg" style="width:0.09%;background:var(--red)" title="falhou: 3"></div><div class="seg" style="width:0.88%;background:var(--card2)" title="skip: 30"></div></div><div class="qval"><b>3386</b> ok · <b style="color:var(--red)">3</b> falha · 30 skip <span style="color:var(--muted)">(3 falhas tiktoken/DNS; corrigidas após fixture fix)</span></div></div><div class="qrow"><div class="qname">all-safe — 08/09 histórico (v12)</div><div class="qbar"><div class="seg" style="width:99.12%;background:var(--green)" title="passou: 3376"></div><div class="seg" style="width:0.88%;background:var(--card2)" title="skip: 30"></div></div><div class="qval"><b>3376</b> ok · 30 skip <span style="color:var(--muted)">(309,2s)</span></div></div><div class="qrow"><div class="qname">dashboard backend — pré-freeze fase C (agora)</div><div class="qbar"><div class="seg" style="width:94.57%;background:var(--green)" title="passou: 453"></div><div class="seg" style="width:2.09%;background:var(--red)" title="falhou: 10"></div><div class="seg" style="width:3.34%;background:var(--card2)" title="skip: 16"></div></div><div class="qval"><b>453</b> ok · <b style="color:var(--red)">10</b> falha · 16 skip <span style="color:var(--muted)">(10 falhas em test_session_state.py)</span></div></div><div class="qrow"><div class="qname">Frontend vitest — fase C (hoje)</div><div class="qbar"><div class="seg" style="width:100.00%;background:var(--green)" title="passou: 157"></div></div><div class="qval"><b>157</b> ok <span style="color:var(--muted)">(20 arquivos)</span></div></div><div class="qrow"><div class="qname">mypy — freeze 11/09</div><div class="qbar"><div class="seg" style="width:100.00%;background:var(--green)" title="passou: 317"></div></div><div class="qval"><b>317</b> ok <span style="color:var(--muted)">(src + dashboard/backend + testes)</span></div></div><div class="qrow"><div class="qname">ruff check — freeze 11/09</div><div class="qbar"><div class="seg" style="width:100.00%;background:var(--green)" title="passou: 1"></div></div><div class="qval"><b>1</b> ok <span style="color:var(--muted)">(All checks passed (exceto fixture inválida))</span></div></div><div class="qrow"><div class="qname">ruff format — freeze 11/09</div><div class="qbar"><div class="seg" style="width:100.00%;background:var(--green)" title="passou: 677"></div></div><div class="qval"><b>677</b> ok <span style="color:var(--muted)">(arquivos já formatados)</span></div></div><div class="qrow"><div class="qname">PostgreSQL live contracts</div><div class="qbar"><div class="seg" style="width:100.00%;background:var(--green)" title="passou: 5"></div></div><div class="qval"><b>5</b> ok <span style="color:var(--muted)">(porta 55439 · status READY)</span></div></div><div class="qrow"><div class="qname">Wheel fora do checkout — 11/09</div><div class="qbar"><div class="seg" style="width:100.00%;background:var(--green)" title="passou: 1"></div></div><div class="qval"><b>1</b> ok <span style="color:var(--muted)">(2.072.752 B · SHA dab4ba89… · inventory/lint/entrypoints)</span></div></div><div class="qrow"><div class="qname">OpenAPI + security markers — runner final</div><div class="qbar"><div class="seg" style="width:0.00%;background:var(--green)" title="passou: 0"></div></div><div class="qval"><b>0</b> ok <span style="color:var(--muted)">(preparados; aguardam NEWFREEZE)</span></div></div>
+  </div>
+</section>
+
+<section>
+  <h2 id="git">Git — o que está versionado vs. o que está em disco</h2>
+  <div class="card">
+    <div class="qrow"><div class="qname">Working tree (8.710 entradas)</div><div class="qbar">
+      <div class="seg" style="width:2.94%;background:var(--blue)" title="novos (untracked): 256"></div>
+      <div class="seg" style="width:5.05%;background:var(--amber)" title="modificados: 440"></div>
+      <div class="seg" style="width:92.01%;background:var(--red)" title="deletados: 8.054 (venv+pyc+logs)"></div>
+    </div><div class="qval"><b>256</b> novos · <b>440</b> mod · <b>8.054</b> del</div></div>
+    <div class="warnbox">⚠️ <b>Índice sujo:</b> 8.053 deleções (1.674.622 linhas) continuam <b>staged</b>. Primeiro passo seguro antes de qualquer commit: <code>git reset</code> (mixed).</div>
+    <div class="qrow"><div class="qname">Commits no histórico</div><div class="qbar"><div class="seg" style="width:100%;background:var(--green)" title="47 commits (2026-01-16 → 2026-06-12)"></div></div><div class="qval"><b>47</b> commits</div></div>
+    <div class="qrow"><div class="qname">Commits locais não publicados</div><div class="qbar"><div class="seg" style="width:100%;background:var(--amber)" title="3 commits à frente de origin/main"></div></div><div class="qval"><b>3</b> à frente de origin/main</div></div>
+    <div class="qrow"><div class="qname">Wheel 1.0.0 (11/09, fora do checkout)</div><div class="qbar"><div class="seg" style="width:100%;background:var(--green)" title="build+install+inventory+lint+entrypoints"></div></div><div class="qval">✅ <b>2.072.752 B</b></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Timeline das iterações</h2>
+  <div class="card">
+    <div class="timeline">
+      <div class="evt done"><div class="d">2026-01-16 → 01-22</div><div class="t">Fundação — RAG triplo-híbrido</div><div class="x">commit inicial b97c18d; TUI Rich; Jina; dashboard HTTPS. ⚠️ b1fc32c commitou o venv/ inteiro (7.268 arquivos).</div></div>
+      <div class="evt done"><div class="d">2026-05-18 → 05-19</div><div class="t">GraphViewer — presets e configuração</div><div class="x">GraphConfig types, useGraphConfig (localStorage), drawer, wiring.</div></div>
+      <div class="evt done"><div class="d">2026-06-06 → 06-11</div><div class="t">Auditoria, remediação, auth e provider profiles</div><div class="x">api-contract-fix; massive-remediation; auth TDD (bcrypt+PyJWT); perfis de provider por kind.</div></div>
+      <div class="evt interrupted"><div class="d">2026-06-11 → 06-12</div><div class="t">RAG Studio Explainability — Waves 0–2</div><div class="x">3 commits (745754d, 92c548b, 42311ba). Parou por “Insufficient Balance” nas tasks 15/17.</div></div>
+      <div class="evt interrupted"><div class="d">2026-09-07 → 09-08</div><div class="t">Rodada de conclusão dos 166 recursos — NÃO commitada</div><div class="x">~50 sessões Codex; migrações V001–V013; CLI 52 comandos; parou por créditos no inventário de aceite.</div></div>
+      <div class="evt live"><div class="d">2026-09-11 · EM ANDAMENTO</div><div class="t">Rodada de verificação/resume — fases A/B/C</div><div class="x">Fingerprint code_revision corrigido; wheel + parity; Temporal real; session-selection browser; fixes Auth/TenantContext; NEWFREEZE pendente (matriz stale + 10 falhas em test_session_state.py).</div></div>
+      <div class="evt"><div class="d">2026-09-11 ~17:25</div><div class="t">Atualização deste dashboard</div><div class="x">Snapshot vivo gerado enquanto as sessões da rodada de verificação rodam.</div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Próximos passos — ordem recomendada</h2>
+  <div class="card">
+    <ol class="steps">
+      <li class="crit">Destravar o índice: <code>git reset</code> (mixed) para tirar as 8.053 deleções staged antes de qualquer commit.</li>
+      <li class="hot">Deixar a fase C concluir: regenerar matriz → root NEWFREEZE → rodar <code>run_final_phase_b_verification.sh</code>.</li>
+      <li class="hot">Corrigir as 10 falhas de <code>test_session_state.py</code> (backend pré-freeze).</li>
+      <li class="hot">Gatefix: confirmar que <code>required_metrics=[]</code> foi corrigido no código corrente e revalidar.</li>
+      <li>Commits em fases (backup): limpeza (venv/pyc/logs + .gitignore) → src + migrações → testes/scripts → dashboard → docs/state.</li>
+      <li>Aceite por capability: <code>thr eval --acceptance-manifest</code> + import das evidências (browser, PG, Temporal, wheel) já executadas.</li>
+      <li>Concluir IDs 161/165 com publish + readback próprios.</li>
+      <li>Retomar plano de junho: tasks 15, 17, 18–23 e F1–F4 do RAG Studio Explainability.</li>
+      <li>Push dos commits locais + rodada de setembro; alinhar origin/HEAD (aponta para vector-rag).</li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  Snapshot vivo gerado em 2026-09-11 ~17:25 · fontes: docs/IMPLEMENTATION_VALIDATION_2026-09-11.md (verdict PARTIAL), .sisyphus/evidence/verification-resume-20260911/, git status, ~/.codex/sessions/2026/09/11.
+  A árvore está sendo modificada por sessões ativas — os números podem mudar em minutos. Diagnóstico apenas: não promove status de features.
+</footer>
+
+</body>
+</html>

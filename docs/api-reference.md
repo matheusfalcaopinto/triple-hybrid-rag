@@ -228,6 +228,36 @@ follow the `triple_hybrid_rag.<package>.<module>` convention.
 The dashboard exposes stable `/v1/*` routes for LLM profile management, analytics, and retrieval,
 plus compatibility `/api/*` routes.
 
+### Canonical `/v1` Contract Snapshot
+
+These routes are implemented in the FastAPI app and are the documented baseline for new clients.
+Advanced or provider-backed behavior remains gated; route presence is not live provider evidence.
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/v1/documents` | List tenant-scoped documents. |
+| `GET` | `/v1/evals` | Report configured evaluation gate state. |
+| `POST` | `/v1/feedback` | Record dashboard feedback. |
+| `GET` | `/v1/graphs` | Return tenant-scoped graph data. |
+| `GET` | `/v1/providers` | List provider registry entries. |
+| `GET` | `/v1/providers/config` | Return redacted provider configuration. |
+| `POST` | `/v1/providers/readiness` | Check readiness without unsafe live calls by default. |
+| `POST` | `/v1/query` | Run retrieval and return evidence-bearing results. |
+| `GET` | `/v1/traces` | List redacted query traces. |
+| `GET` | `/v1/traces/{trace_id}` | Return one redacted trace. |
+
+`/v1/query` responses preserve `api_version`, `search_results`, `trace_id`,
+`channels`, `evidence`, `citations`, `rerank_scores`, `graph_paths`,
+`verification_status`, `answer_status`, and `generation_status`. Answer states are
+`retrieval_only`, `generated`, `refused`, and `verification_failed`.
+
+Provider readiness uses these condition names: `Configured`, `PolicyAllowed`,
+`EndpointSafe`, `Reachable`, `Authenticated`, `ModelCompatible`,
+`DimensionsCompatible`, and `Ready`. When no key or endpoint should be used, the
+response uses `connection_attempted=false`; fake and test-only providers must not
+appear as production-ready runtime options. Live provider tests are opt in and
+readiness shape alone is not live provider evidence.
+
 ### LLM Profiles (`/v1/llm-profiles`)
 
 | Route | Method | Purpose |
@@ -248,8 +278,8 @@ readiness-gated with a 15-minute cache window. See [Dashboard README](../dashboa
 |-------|--------|---------|
 | `/v1/analytics/monte-carlo` | POST | Monte Carlo simulation with parameter distributions. |
 | `/v1/analytics/causal` | POST | Bayesian causal inference with do-calculus. |
-| `/v1/analytics/network` | POST | Network centrality and contagion analysis. |
-| `/v1/analytics/evt` | POST | Extreme value theory tail risk estimation. |
+| `/v1/analytics/centrality` | POST | Network centrality and contagion analysis. |
+| `/v1/analytics/tail-risk` | POST | Extreme value theory tail risk estimation. |
 | `/v1/analytics/regime` | POST | Hidden Markov model regime detection. |
 | `/v1/analytics/info-metrics` | POST | Information theory metrics (entropy, MI, KL). |
 | `/v1/analytics/time-series` | POST | Granger causality and VAR analysis. |
@@ -270,6 +300,10 @@ readiness-gated with a 15-minute cache window. See [Dashboard README](../dashboa
 | `/api/database/entities` | GET | List entities. |
 | `/api/metrics` | GET | Pipeline metrics. |
 
+Compatibility paths such as `/api/config`, `/api/info`, `/api/ingest/upload`, and
+`/api/tenants` are dashboard support routes. New integrations should use `/v1/*`
+unless a compatibility route is explicitly required.
+
 ### Bootstrap Configuration
 
 `.env` is bootstrap-only for provider setup. Operators seed initial runtime settings via `.env`,
@@ -278,3 +312,40 @@ surface reports `env_mutated=false` — dashboard flows do not write `.env`.
 
 `RAG_PROVIDER_SECRET_KEY` is required for profile CRUD. Without it the backend fails closed:
 secret-writing operations are rejected or migrated without stored secret material.
+
+## Governance CLI v1
+
+Governance commands are a read-only reporting surface for local release checks:
+`doctor`, `lint`, `graph-check`, `provenance-check`, `eval-gates`,
+`export-wiki`, and `stale-claims`. They support `--json`, `--tenant`,
+`--collection`, `--strict`, and `--fail-on warning|error`.
+
+Default runs use no live external API keys and no OpenAI/Jina credentials. DB-backed
+checks use tenant-scoped read-only transactions, set tenant context before reading,
+redact secrets and raw absolute paths, and don't fix issues. Deferred mutations
+include gc, repair, reindex, push, sync, auto-fix, provider config mutation,
+ingestion mutation, graph mutation, and review queue mutation.
+
+Exit codes: `0` Pass, `1` findings at or above threshold, `2` Invalid CLI usage,
+`3` Dependency unavailable, and `4` Unexpected internal error. JSON reports include
+`command`, `status`, `tenant`, `collection`, `summary`, `findings`,
+`dependencies`, `metadata`, `resource_type`, and `resource_id`. Text output uses
+`Governance <command>: <status>`. `thr lint` means governance/data-contract lint
+and doesn't replace `ruff`.
+
+`thr export-wiki` is the controlled export exception. Without `--output`, it prints
+a dry-run summary to stdout. With `--output`, Feature D `WikiExportService` writes
+only to a new target and refuses existing targets.
+
+## Claim Chain And Export Semantics
+
+Claim links can `supersedes`, `contradicts`, or `invalidates` another tenant-local
+claim. The status order for display is `deleted > invalidated > superseded > disputed > active`;
+a contradicted claim is not globally false and must remain visible and auditable.
+There is no automated contradiction inference and no cross-tenant links.
+
+Export governance records `review_action`, `promotion_conflict`,
+`manual_import_metadata`, `invalidation_event`, `stale_span`, `source_event_id`,
+`recommended_next_action`, `non_authoritative`, and `review_required`. Claim export
+paths use `claims/{claim_id}-{slug}.md` and include `lifecycle_status` plus
+`chain_summary`. Traversal is tenant-local and bounded to depth 2.

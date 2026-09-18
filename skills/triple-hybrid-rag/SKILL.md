@@ -1,4 +1,21 @@
+---
+name: triple-hybrid-rag
+description: Operate Triple-Hybrid RAG through its CLI or Python library for tenant-scoped ingestion, retrieval, provenance review, and governed local workflows.
+---
+
 # Triple-Hybrid RAG Agent Skill
+
+## Installed package usage
+
+- Read this bundled resource with `thr skill` or `triple_hybrid_rag.agent_skill.read_agent_skill()`.
+- Export it to an explicitly selected, new file with `thr skill --output /chosen/agent/skills/triple-hybrid-rag/SKILL.md`; create the destination directory first. Existing files are never overwritten.
+- These commands work outside the source checkout and do not start services or contact providers.
+- Repository-relative paths below describe source development. An installed agent should use `thr --help`, subcommand help, the capability registry, and the running server's `/openapi.json` when checkout files are unavailable.
+- Library ingestion uses `CanonicalIngestionService`; retrieval uses `RAG.retrieve` or `CanonicalRetrievalService`. Pass an explicit tenant and effective `RAGConfig`.
+- PostgreSQL runtime credentials must not own protected tables or bypass RLS. A tenant header selects an authorized membership; it does not grant one.
+- Documents use tenant-plus-content identity; occurrences distinguish repeated chunks. Preserve `document_id`, `occurrence_id`, source URIs, evidence references, and collections when displaying or exporting results.
+- `thr eval --no-network --json` runs a synthetic smoke suite. This result is not evidence for promoting a feature that requires real inference or integrations.
+- `thr db-migrate --status` reads migration history. `--apply` explicitly changes the configured database; startup never applies migrations. Rollback disables incompatible writes and preserves data.
 
 ## Hermes Skill Contract
 
@@ -58,7 +75,7 @@
 - Use `uv run ...` for commands that should execute in the project environment.
 - Do not use `pip` directly.
 - Use `thr` for repository CLI behavior.
-- Use `thr ingest <file_or_dir>` for ingestion when infrastructure is explicitly available.
+- Use `thr ingest <file>` for document ingestion when infrastructure is explicitly available; use `thr code-ingest <directory>` for code scanning.
 - Use `thr retrieve "query"` for retrieval when infrastructure and providers are available.
 - Use `thr doctor` for health and readiness checks.
 - Use `thr eval-gates` for governed feature evidence.
@@ -226,9 +243,9 @@
 ## Graph Schema Checks
 
 - Look for `rag_entities` when validating entity storage expectations.
-- Look for `rag_relationships` when validating relation storage expectations.
+- Look for `rag_relations` when validating relation storage expectations.
 - Look for `rag_entity_mentions` when validating mention or evidence anchors.
-- Look for `rag_evidence` when validating per-triple provenance tasks.
+- Look for `rag_evidence_links` when validating per-triple provenance tasks.
 - Look for `rag_claim_chains` when validating claim lifecycle tasks.
 - Look for candidate fact tables when validating fact promotion tasks.
 - Look for code graph tables only when code-aware ingestion scope requires them.
@@ -332,7 +349,7 @@
 
 ## Ingestion Workflow
 
-- Use `thr ingest <file_or_dir>` only when ingestion infrastructure is scoped.
+- Use `thr ingest <file>` only when ingestion infrastructure is scoped.
 - Ingestion starts with source discovery and document loading.
 - Ingestion should compute or preserve canonical document identity.
 - Ingestion should apply receipt and idempotency checks.
@@ -592,7 +609,7 @@
 
 - Package manager: `uv`.
 - CLI: `thr`.
-- Ingest command: `thr ingest <file_or_dir>`.
+- Ingest command: `thr ingest <file>`.
 - Retrieve command: `thr retrieve "query"`.
 - Safe doctor command: `uv run thr doctor --json --tenant default --no-db`.
 - Read-only lint command: `uv run thr lint --json --tenant default`.

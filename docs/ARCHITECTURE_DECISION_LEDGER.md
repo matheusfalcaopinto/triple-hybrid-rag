@@ -12,6 +12,7 @@ This ledger records fixed architecture decisions for Triple-Hybrid RAG convergen
 | Source provenance | No Ouroboros source code may be copied into this repository unless license and provenance are explicitly approved. |
 | Feature rollout | Advanced capabilities stay behind feature flags and evaluation gates until tests prove safe defaults. |
 | Tenant safety | Tenant isolation, provenance metadata, and citation evidence are required for migrated retrieval behavior. |
+| Beta persistence boundary | Version 1.0.0 Beta does not self-migrate at runtime. Durable Beta state is approved only through explicit, versioned, tenant-safe migrations such as `V002__provenance_and_durable_state.sql`. |
 
 ## Reference Defaults
 
@@ -25,6 +26,13 @@ These defaults guide new work unless a later task records a stricter contract.
 | Storage | Preserve PostgreSQL plus pgvector as the default durable store. Add adapters only through documented interfaces. |
 | Evaluation | Require deterministic unit tests for contracts and targeted retrieval evaluation before enabling new behavior by default. |
 | Configuration | Use `RAGConfig` and environment-backed settings for provider selection, gates, and migration toggles. |
+| Runtime overrides | Beta runtime overrides must resolve to validated effective tenant configuration, reject secret-like keys, and persist only through audited tenant-scoped repositories. |
+
+## Beta Durable Persistence Decision
+
+The earlier Beta posture that deferred persistence for advanced state is superseded for approved additive migrations. Receipts, artifacts, jobs, readiness, evaluation runs, gates, feedback, graph events, graph write queues, and checkpoints may be persisted when the implementation uses the versioned migration path, tenant-scoped keys, and compatibility readers.
+
+For ID45, durable graph-write serialization uses the explicit V014 `graph_write_queue` migration and remains behind `rag_graph_write_queue_enabled` plus the dedicated graph-write serialization eval gate until acceptance evidence is published. This decision does not authorize startup DDL, destructive rollback, automatic reingestion, or inferred provenance backfill. If a deployment needs rollback after new durable data exists, use a compatible release, flags, policy blocks, and write disabling while preserving tables and data.
 
 ## User-Decision Triggers
 
