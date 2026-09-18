@@ -1,5 +1,0 @@
-[      70ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://localhost:5173/node_modules/.vite/deps/chunk-JA53R2GO.js?v=18735f1d:20102
-[    1468ms] [WARNING] [.WebGL-0x1dd4000fba00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels @ https://localhost:5173/#/graph:0
-[    1497ms] [WARNING] [.WebGL-0x1dd4000fba00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels @ https://localhost:5173/#/graph:0
-[    1830ms] [WARNING] [.WebGL-0x1dd4000fba00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels @ https://localhost:5173/#/graph:0
-[    1830ms] [WARNING] [.WebGL-0x1dd40637d200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat) @ https://localhost:5173/#/graph:0

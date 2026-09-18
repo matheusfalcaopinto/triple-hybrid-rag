@@ -1,6 +1,0 @@
-[      56ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ https://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=adf48a33:20102
-[   24070ms] [LOG] [vite] server connection lost. Polling for restart... @ https://localhost:5173/@vite/client:864
-[   24071ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ https://localhost:5173/api/session/current:0
-[   24072ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ https://localhost:5173/api/auth/me:0
-[   24072ms] [ERROR] AuthContext refreshUser failed: TypeError: Failed to fetch
-    at https://localhost:5173/src/context/AuthContext.tsx:26:30 @ https://localhost:5173/src/context/AuthContext.tsx:46

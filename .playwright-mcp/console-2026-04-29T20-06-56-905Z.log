@@ -1,5 +1,0 @@
-[   19820ms] [ERROR] Access to script at 'file:///assets/index-BaQn5R4v.js' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-extension, chrome-untrusted, data, http, https, isolated-app. @ file:///mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/dist/index.html:0
-[   19820ms] [ERROR] Failed to load resource: net::ERR_FAILED @ file:///assets/index-BaQn5R4v.js:0
-[   19820ms] [ERROR] Access to CSS stylesheet at 'file:///assets/index-CTjAqEex.css' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-extension, chrome-untrusted, data, http, https, isolated-app. @ file:///mnt/nvme1tb/repos/triple-hybrid-rag/dashboard/frontend/dist/index.html:0
-[   19820ms] [ERROR] Failed to load resource: net::ERR_FAILED @ file:///assets/index-CTjAqEex.css:0
-[   19831ms] [ERROR] Failed to load resource: net::ERR_FILE_NOT_FOUND @ file:///vite.svg:0
