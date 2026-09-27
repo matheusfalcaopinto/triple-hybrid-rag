@@ -22,24 +22,32 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
 from fastapi import WebSocket
-
+from pipecat.audio.dtmf.types import KeypadEntry
 from pipecat.frames.frames import (
     AudioRawFrame,
     CancelFrame,
-    DTMFFrame,
     EndFrame,
     Frame,
     InputAudioRawFrame,
+    InputDTMFFrame,
+    InputTransportMessageFrame,
+    InterruptionFrame,
     OutputAudioRawFrame,
     StartFrame,
-    StartInterruptionFrame,
-    TransportMessageFrame,
     UserStartedSpeakingFrame,
     UserStoppedSpeakingFrame,
 )
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
-from pipecat.transports.base_transport import TransportParams
-from pipecat.audio.vad.vad_analyzer import VADAnalyzer, VADState
+
+from voice_agent.media_session import (
+    MediaSessionBinding,
+    MediaSessionProtocolError,
+    bind_twilio_start_event,
+    validate_twilio_stream_event,
+)
+
+StartInterruptionFrame = InterruptionFrame
+TransportMessageFrame = InputTransportMessageFrame
 
 logger = logging.getLogger("voice_agent_pipecat.transports.twilio")
 
@@ -310,9 +318,9 @@ class TwilioWebsocketTransport:
             logger.info("Twilio stream connected")
             
         elif event == "start":
-            self._stream_sid = message.get("streamSid")
-            start_data = message.get("start", {})
-            self._call_sid = start_data.get("callSid")
+            binding = bind_twilio_start_event(message, expected_call_sid=self._call_sid)
+            self._stream_sid = binding.stream_sid
+            self._call_sid = binding.call_sid
             logger.info(
                 "Twilio stream started: stream_sid=%s, call_sid=%s",
                 self._stream_sid, self._call_sid,
@@ -320,6 +328,8 @@ class TwilioWebsocketTransport:
             await self._input_processor.push_frame(StartFrame())
             
         elif event == "media":
+            binding = self._require_binding()
+            validate_twilio_stream_event(message, binding, allowed_events={"media"})
             media = message.get("media", {})
             payload = media.get("payload", "")
             if payload:
@@ -333,19 +343,25 @@ class TwilioWebsocketTransport:
                 self._audio_frames_received += 1
                 
         elif event == "dtmf":
+            binding = self._require_binding()
+            validate_twilio_stream_event(message, binding, allowed_events={"dtmf"})
             # Handle DTMF digits
             dtmf_data = message.get("dtmf", {})
             digit = dtmf_data.get("digit", "")
             if digit:
                 self._handle_dtmf(digit)
                 # Also push as DTMFFrame for pipeline processing
-                await self._input_processor.push_frame(DTMFFrame(dtmf=digit))
+                keypad_entry = _keypad_entry_from_digit(digit)
+                if keypad_entry is not None:
+                    await self._input_processor.push_frame(_dtmf_frame(keypad_entry))
                 
                 # Optionally interrupt TTS on DTMF
                 if self._params.dtmf_interrupts_tts:
                     await self.clear_audio()
                 
         elif event == "mark":
+            binding = self._require_binding()
+            validate_twilio_stream_event(message, binding, allowed_events={"mark"})
             mark = message.get("mark", {})
             name = mark.get("name", "")
             logger.debug("Received mark: %s", name)
@@ -364,9 +380,28 @@ class TwilioWebsocketTransport:
             )
             
         elif event == "stop":
+            binding = self._require_binding()
+            validate_twilio_stream_event(message, binding, allowed_events={"stop"})
             logger.info("Twilio stream stopped")
             self._running = False
             await self._input_processor.push_frame(EndFrame())
+
+    def _require_binding(self) -> MediaSessionBinding:
+        if not self._stream_sid or not self._call_sid:
+            raise MediaSessionProtocolError("Twilio stream event received before start binding")
+        return MediaSessionBinding(stream_sid=self._stream_sid, call_sid=self._call_sid)
+
+
+def _keypad_entry_from_digit(digit: str) -> Optional[KeypadEntry]:
+    for entry in KeypadEntry:
+        if entry.value == digit:
+            return entry
+    return None
+
+
+def _dtmf_frame(button: KeypadEntry) -> InputDTMFFrame:
+    """Create a concrete Pipecat input DTMF frame."""
+    return InputDTMFFrame(button=button)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -384,8 +419,13 @@ class TwilioInputProcessor(FrameProcessor):
         self._transport = transport
         self._queue: asyncio.Queue[Frame] = asyncio.Queue()
     
-    async def push_frame(self, frame: Frame) -> None:
+    async def push_frame(
+        self,
+        frame: Frame,
+        direction: FrameDirection = FrameDirection.DOWNSTREAM,
+    ) -> Any:
         """Push a frame from the transport into the pipeline."""
+        _ = direction
         await self._queue.put(frame)
     
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:

@@ -53,7 +53,6 @@ def _load_env(repo_root: Path) -> None:
 _ensure_repo_on_path()
 
 # Imports after path/env setup
-from dataclasses import asdict  # noqa: E402
 
 from voice_agent_v4.actor import SessionActor, SinkProtocol  # noqa: E402
 from voice_agent_v4.config import SETTINGS, Settings  # noqa: E402
@@ -110,7 +109,7 @@ class ConsoleSink(SinkProtocol):
 
     async def play_clip(
         self,
-        frames,
+        frames: object,
         *,
         start_mark: str | None = None,
         end_mark: str | None = None,

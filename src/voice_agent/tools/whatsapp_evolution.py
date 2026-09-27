@@ -14,25 +14,21 @@ Reference: https://doc.evolution-api.com/v2/
 from __future__ import annotations
 
 import asyncio
-import base64
 import logging
 import uuid
-from pathlib import Path
-from typing import Any, Callable, Dict, Optional
+from collections.abc import Awaitable, Callable, Coroutine
+from typing import Any, Dict, Optional, cast
 
 from voice_agent.communication import events as comm_events
 from voice_agent.communication.storage import CommunicationEvent, record_event_sync
+from voice_agent.config import SETTINGS
 from voice_agent.services.evolution_client import (
-    EVOLUTION_AVAILABLE,
     EvolutionAPIError,
-    EvolutionClient,
     get_evolution_client,
 )
 from voice_agent.services.whatsapp_voice import (
     generate_audio_reply,
-    media_base_url_configured,
 )
-from voice_agent.config import SETTINGS
 
 logger = logging.getLogger("voice_agent.whatsapp_evolution")
 
@@ -165,7 +161,7 @@ def send_text_message(
     )
     
     try:
-        loop = asyncio.get_running_loop()
+        asyncio.get_running_loop()
         # Use thread to avoid blocking event loop
         import concurrent.futures
         with concurrent.futures.ThreadPoolExecutor() as pool:
@@ -266,16 +262,17 @@ async def _send_media_message_async(
         return {"success": False, "error": f"Failed to send media: {str(e)}"}
 
 
-def _run_async(coro):
+def _run_async(coro: Coroutine[Any, Any, Dict[str, Any]]) -> Dict[str, Any]:
     """Helper to run async coroutine from sync context."""
     try:
-        loop = asyncio.get_running_loop()
+        asyncio.get_running_loop()
         import concurrent.futures
         with concurrent.futures.ThreadPoolExecutor() as pool:
+            future: concurrent.futures.Future[Dict[str, Any]]
             future = pool.submit(asyncio.run, coro)
-            return future.result()
+            return cast(Dict[str, Any], future.result())
     except RuntimeError:
-        return asyncio.run(coro)
+        return cast(Dict[str, Any], asyncio.run(coro))
 
 
 def send_media_message(
@@ -607,8 +604,8 @@ async def send_template_message_async(
 # The agent can confirm "WhatsApp sendo enviado" without waiting for API response.
 
 async def _fire_and_forget_task(
-    coro_func,
-    args: tuple,
+    coro_func: Callable[..., Awaitable[Dict[str, Any]]],
+    args: tuple[Any, ...],
     description: str,
 ) -> None:
     """Execute a coroutine in background and log result."""
@@ -793,7 +790,10 @@ async def send_template_message_fire_and_forget(
 TOOL_DEFINITIONS = [
     {
         "name": "send_whatsapp_message",
-        "description": "Send a text message via WhatsApp using Evolution API. Returns immediately while message sends in background.",
+        "description": (
+            "Send a text message via WhatsApp using Evolution API. "
+            "Returns immediately while message sends in background."
+        ),
         "parameters": {
             "to": {
                 "type": "string",
@@ -813,7 +813,10 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "send_whatsapp_image",
-        "description": "Send an image via WhatsApp. Image must be publicly accessible. Returns immediately while message sends in background.",
+        "description": (
+            "Send an image via WhatsApp. Image must be publicly accessible. "
+            "Returns immediately while message sends in background."
+        ),
         "parameters": {
             "to": {"type": "string", "description": "Recipient phone with country code"},
             "image_url": {"type": "string", "description": "Public URL of the image"},
@@ -825,7 +828,10 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "send_whatsapp_video",
-        "description": "Send a video via WhatsApp. Returns immediately while message sends in background.",
+        "description": (
+            "Send a video via WhatsApp. "
+            "Returns immediately while message sends in background."
+        ),
         "parameters": {
             "to": {"type": "string", "description": "Recipient phone with country code"},
             "video_url": {"type": "string", "description": "Public URL of the video"},
@@ -837,7 +843,10 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "send_whatsapp_document",
-        "description": "Send a document via WhatsApp. Returns immediately while message sends in background.",
+        "description": (
+            "Send a document via WhatsApp. "
+            "Returns immediately while message sends in background."
+        ),
         "parameters": {
             "to": {"type": "string", "description": "Recipient phone with country code"},
             "document_url": {"type": "string", "description": "Public URL of the document"},
@@ -849,7 +858,10 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "send_whatsapp_audio",
-        "description": "Send an audio file via WhatsApp. Returns immediately while message sends in background.",
+        "description": (
+            "Send an audio file via WhatsApp. "
+            "Returns immediately while message sends in background."
+        ),
         "parameters": {
             "to": {"type": "string", "description": "Recipient phone with country code"},
             "audio_url": {"type": "string", "description": "Public URL of the audio"},
@@ -871,7 +883,10 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "send_whatsapp_location",
-        "description": "Send a location via WhatsApp as a Google Maps link. Returns immediately while message sends in background.",
+        "description": (
+            "Send a location via WhatsApp as a Google Maps link. "
+            "Returns immediately while message sends in background."
+        ),
         "parameters": {
             "to": {"type": "string", "description": "Recipient phone with country code"},
             "latitude": {"type": "number", "description": "Location latitude"},
@@ -885,14 +900,23 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "send_whatsapp_template",
-        "description": "Send a template message (falls back to text with Baileys). Returns immediately while message sends in background.",
+        "description": (
+            "Send a template message (falls back to text with Baileys). "
+            "Returns immediately while message sends in background."
+        ),
         "parameters": {
             "to": {"type": "string", "description": "Recipient phone with country code"},
             "content_sid": {"type": "string", "description": "Template ID"},
             "content_variables": {
                 "type": "array",
                 "description": "Template variables",
-                "items": {"type": "object", "properties": {"key": {"type": "string"}, "value": {"type": "string"}}}
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "key": {"type": "string"},
+                        "value": {"type": "string"},
+                    },
+                }
             },
             "from_number": {"type": "string", "description": "Ignored for Evolution API"}
         },

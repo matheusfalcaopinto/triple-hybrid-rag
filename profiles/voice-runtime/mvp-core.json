@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "id": "mvp-core",
+  "prompt_file": "prompts/runtime_mvp_core.md",
+  "ambiguity_observation_ms": 300,
+  "tts_aggregation": "token",
+  "tts_buffer_ms": 100,
+  "fixed_audio_manifest": "audio_assets/runtime-mvp/manifest.json"
+}

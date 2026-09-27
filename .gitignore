@@ -16,6 +16,9 @@ data/
 *.sqlite
 *.json
 !database/schema.sql
+!profiles/voice-runtime/*.json
+!tests/fixtures/voice_runtime_mvp/*.json
+!docs/testing/*.json
 
 # IDE
 .vscode/

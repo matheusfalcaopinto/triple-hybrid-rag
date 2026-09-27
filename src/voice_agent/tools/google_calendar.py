@@ -13,20 +13,24 @@ Requires Google Calendar API OAuth2 credentials.
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
-import json
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional, cast
 
 from voice_agent.config import SETTINGS
 
 logger = logging.getLogger(__name__)
 # Try to import whatsapp tool; gracefully handle if missing/circular
+send_text_message: Callable[..., dict[str, Any]] | None
 try:
-    from .whatsapp import send_text_message
+    from .whatsapp import send_text_message as imported_send_text_message
+
+    send_text_message = imported_send_text_message
 except ImportError:
     send_text_message = None
 
@@ -68,7 +72,10 @@ Para cancelar ou reagendar, responda esta mensagem."""
         
         with open(template_path, "r", encoding="utf-8") as f:
             data = json.load(f)
-            return data.get("calendar", defaults)
+            calendar_templates = (
+                data.get("calendar", defaults) if isinstance(data, dict) else defaults
+            )
+            return cast(Dict[str, str], calendar_templates)
     except Exception as e:
         logger.error("Failed to load calendar templates: %s", e)
         return defaults
@@ -120,12 +127,19 @@ except ImportError:
 # IPv6 Connectivity Workaround
 # Some environments have broken IPv6 connectivity which causes Google API
 # calls to hang. This forces Python to use IPv4 when connecting to Google.
-def _force_ipv4_for_google_apis():
+def _force_ipv4_for_google_apis() -> None:
     """Force IPv4 connections to work around IPv6 connectivity issues."""
     import socket
     _original_getaddrinfo = socket.getaddrinfo
     
-    def _ipv4_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
+    def _ipv4_getaddrinfo(
+        host: Any,
+        port: Any,
+        family: int = 0,
+        type: int = 0,
+        proto: int = 0,
+        flags: int = 0,
+    ) -> Any:
         # Only force IPv4 for Google domains
         if host:
             # Handle both str and bytes host
@@ -189,8 +203,10 @@ def get_calendar_service() -> Any:
         )
     
     # Get config from SETTINGS (with env var fallback for backwards compatibility)
-    auth_mode = getattr(SETTINGS, 'google_calendar_auth_mode', None) or \
-                os.getenv("GOOGLE_CALENDAR_AUTH_MODE", "service_account")
+    auth_mode = str(
+        getattr(SETTINGS, 'google_calendar_auth_mode', None)
+        or os.getenv("GOOGLE_CALENDAR_AUTH_MODE", "service_account")
+    )
     auth_mode = auth_mode.lower()
     
     delegation_email = getattr(SETTINGS, 'google_calendar_delegation_email', None) or \
@@ -257,7 +273,8 @@ def get_calendar_service() -> Any:
     # --- Interactive OAuth2 (WARNING: Opens browser, will hang in headless) ---
     if auth_mode == "oauth_interactive":
         logger.warning(
-            "Using interactive OAuth2 flow. This will open a browser and HANG in headless environments!"
+            "Using interactive OAuth2 flow. This will open a browser and HANG in "
+            "headless environments!"
         )
         credentials_path = get_credentials_path()
         token_path = get_token_path()
@@ -300,7 +317,7 @@ def _get_service_account_path() -> Path:
     return Path(__file__).parent.parent / "data" / "google_calendar_service_account.json"
 
 
-def _get_supabase_client():
+def _get_supabase_client() -> Any:
     """Get Supabase client for database operations."""
     try:
         from voice_agent.utils.db import get_supabase_client
@@ -330,7 +347,9 @@ def _get_default_org_id() -> Optional[str]:
         try:
             result = client.table("organizations").select("id").limit(1).execute()
             if result.data:
-                return result.data[0]["id"]
+                row = result.data[0]
+                if isinstance(row, dict):
+                    return str(row["id"])
         except Exception as e:
             logger.warning("Failed to fetch default org_id from database: %s", e)
     
@@ -386,7 +405,7 @@ def resolve_attendee_by_name(
             .execute()
 
         if result.data:
-            return result.data[0]
+            return cast(Dict[str, Any], result.data[0])
 
         # Fallback: search any org (helps stub/harness cases)
         fallback = client.table("org_calendar_connections") \
@@ -396,7 +415,7 @@ def resolve_attendee_by_name(
             .execute()
 
         if fallback.data:
-            return fallback.data[0]
+            return cast(Dict[str, Any], fallback.data[0])
         return None
     except Exception as e:
         logger.debug("Failed to resolve attendee '%s': %s", attendee_name, e)
@@ -430,18 +449,25 @@ def list_attendees(
         }
     
     org_id = org_id or _get_default_org_id()
-    # If org_id is missing or invalid format (e.g., uuid required by backend), skip filtering to allow stub data
+    # If org_id is missing or invalid format, skip filtering to allow stub data.
     org_filter = bool(org_id)
 
     try:
-        query = client.table("org_calendar_connections").select("attendee_name, calendar_type, is_default")
+        connection_fields = "attendee_name, calendar_type, is_default"
+        query = client.table("org_calendar_connections").select(connection_fields)
         if org_filter:
             query = query.eq("org_id", org_id)
         result = query.order("is_default", desc=True).order("attendee_name").execute()
 
-        # Fallback: if org-scoped query returned nothing (or failed due to bad format), try without org filter
+        # Fallback: if org-scoped query returned nothing, try without org filter.
         if not result.data:
-            fallback = client.table("org_calendar_connections").select("attendee_name, calendar_type, is_default").order("is_default", desc=True).order("attendee_name").execute()
+            fallback = (
+                client.table("org_calendar_connections")
+                .select(connection_fields)
+                .order("is_default", desc=True)
+                .order("attendee_name")
+                .execute()
+            )
             result = fallback
 
         if not result.data:
@@ -505,7 +531,7 @@ def get_freebusy(
         "timeZone": os.getenv("TIMEZONE", "America/Sao_Paulo"),
     }
     
-    return calendar_service.freebusy().query(body=body).execute()
+    return cast(Dict[str, Any], calendar_service.freebusy().query(body=body).execute())
 
 
 def _parse_working_hours(working_hours: dict, dt: datetime) -> tuple[datetime, datetime] | None:
@@ -531,8 +557,12 @@ def _parse_working_hours(working_hours: dict, dt: datetime) -> tuple[datetime, d
         start_time = datetime.strptime(day_schedule["start"], "%H:%M").time()
         end_time = datetime.strptime(day_schedule["end"], "%H:%M").time()
         
-        start_dt = dt.replace(hour=start_time.hour, minute=start_time.minute, second=0, microsecond=0)
-        end_dt = dt.replace(hour=end_time.hour, minute=end_time.minute, second=0, microsecond=0)
+        start_dt = dt.replace(
+            hour=start_time.hour, minute=start_time.minute, second=0, microsecond=0
+        )
+        end_dt = dt.replace(
+            hour=end_time.hour, minute=end_time.minute, second=0, microsecond=0
+        )
         
         return start_dt, end_dt
     except (ValueError, KeyError):
@@ -584,12 +614,13 @@ def get_attendee_availability(
         }
 
     # 2. Determine Time Range
-    tz_str = os.getenv("TIMEZONE", "America/Sao_Paulo")
     # Simple naive implementation for now, ideally use pytz or zoneinfo
     now = datetime.now()
     if start_date:
         try:
-            current_dt = datetime.fromisoformat(start_date.replace("Z", "+00:00")).replace(tzinfo=None)
+            current_dt = datetime.fromisoformat(start_date.replace("Z", "+00:00")).replace(
+                tzinfo=None
+            )
         except ValueError:
             current_dt = now
     else:
@@ -622,9 +653,13 @@ def get_attendee_availability(
     normalized_busy = []
     for slot in busy_slots:
         try:
-            s = datetime.fromisoformat(slot["start"].replace("Z", "+00:00")).replace(tzinfo=None)
-            e = datetime.fromisoformat(slot["end"].replace("Z", "+00:00")).replace(tzinfo=None)
-            normalized_busy.append((s, e))
+            busy_start_dt = datetime.fromisoformat(slot["start"].replace("Z", "+00:00")).replace(
+                tzinfo=None
+            )
+            busy_end_dt = datetime.fromisoformat(slot["end"].replace("Z", "+00:00")).replace(
+                tzinfo=None
+            )
+            normalized_busy.append((busy_start_dt, busy_end_dt))
         except ValueError:
             pass
 
@@ -685,7 +720,7 @@ def _get_customer_by_phone(phone: str) -> dict[str, Any] | None:
         # The DB likely stores E.164
         response = client.table("customers").select("*").eq("phone", phone).execute()
         if response.data:
-            return response.data[0]
+            return cast(Dict[str, Any], response.data[0])
     except Exception as e:
         print(f"Error fetching customer: {e}")
         
@@ -696,8 +731,8 @@ def book_appointment(
     attendee_name: str,
     customer_phone: str,
     start_time: str,
-    summary: str = None,
-    end_time: str = None,
+    summary: str | None = None,
+    end_time: str | None = None,
     add_video_meeting: bool = True,
     org_id: str | None = None,
 ) -> dict[str, Any]:
@@ -770,9 +805,12 @@ def book_appointment(
     # 4. Create Event
     service = get_calendar_service()
     
-    event_body = {
+    event_body: Dict[str, Any] = {
         "summary": summary,
-        "description": f"Appointment with {attendee['attendee_name']}.\nCustomer: {customer_name} ({customer_phone})",
+        "description": (
+            f"Appointment with {attendee['attendee_name']}.\n"
+            f"Customer: {customer_name} ({customer_phone})"
+        ),
         "start": {"dateTime": start_time, "timeZone": os.getenv("TIMEZONE", "America/Sao_Paulo")},
         "end": {"dateTime": end_time_str, "timeZone": os.getenv("TIMEZONE", "America/Sao_Paulo")},
     }
@@ -810,8 +848,11 @@ def book_appointment(
                 conferenceDataVersion=conference_data_version
             ).execute()
         except HttpError as meet_error:
-            # If Meet creation fails (common for service accounts on personal calendars), retry without Meet
-            if "Invalid conference type" in str(meet_error) or "conference" in str(meet_error).lower():
+            # If Meet creation fails for service accounts, retry without Meet.
+            if (
+                "Invalid conference type" in str(meet_error)
+                or "conference" in str(meet_error).lower()
+            ):
                 logger.warning("Meet creation not supported, retrying without video conference")
                 if "conferenceData" in event_body:
                     del event_body["conferenceData"]
@@ -830,7 +871,7 @@ def book_appointment(
         whatsapp_sent = False
         whatsapp_number = customer.get("whatsapp_number")
         
-        if whatsapp_number and send_text_message:
+        if whatsapp_number and send_text_message is not None:
             try:
                 # Format Data
                 dt_obj = datetime.fromisoformat(start_time.replace("Z", "+00:00"))
@@ -902,9 +943,9 @@ def parse_datetime(dt_string: str) -> str:
 
 
 def create_event(
-    summary: str = None,
-    start_time: str = None,
-    end_time: str = None,
+    summary: str | None = None,
+    start_time: str | None = None,
+    end_time: str | None = None,
     description: Optional[str] = None,
     location: Optional[str] = None,
     attendees: Optional[str] = None,
@@ -1233,7 +1274,7 @@ def update_event(
         # Only notify if start time changed
         time_changed = start_time and (old_start != new_start)
 
-        if time_changed and send_text_message:
+        if time_changed and send_text_message is not None:
             try:
                 current_description = updated_event.get("description", "")
                 customer_info = _extract_customer_info(current_description)
@@ -1246,11 +1287,13 @@ def update_event(
                     time_str = dt_obj.strftime("%H:%M")
 
                     attendee_name = "Profissional"  # TODO: Extract from owner or attendees
-                    meet_link = updated_event.get("htmlLink")  # Use event link if no meet link
-
                     meet_section = ""
                     if updated_event.get("conferenceData"):
-                        uri = updated_event.get("conferenceData", {}).get("entryPoints", [{}])[0].get("uri")
+                        uri = (
+                            updated_event.get("conferenceData", {})
+                            .get("entryPoints", [{}])[0]
+                            .get("uri")
+                        )
                         if uri:
                             meet_section = f"📹 *Link:* {uri}\n"
 
@@ -1329,7 +1372,7 @@ def cancel_event(event_id: str, calendar_id: str = "primary") -> Dict[str, Any]:
 
         # 3. Send Notification
         whatsapp_sent = False
-        if whatsapp_number and send_text_message:
+        if whatsapp_number and send_text_message is not None:
             try:
                 # Format Date/Time
                 date_str = "Unknown"
@@ -1611,7 +1654,8 @@ TOOL_DEFINITIONS = [
     {
         "name": "get_calendar_availability_for_attendee",
         "description": (
-            "Check availability for a specific professional (e.g., 'Dr. Matheus') for the next few days. "
+            "Check availability for a specific professional (e.g., 'Dr. Matheus') "
+            "for the next few days. "
             "Returns a list of available time slots. "
             "Always call 'list_calendar_attendees' first to get valid names."
         ),
@@ -1641,7 +1685,8 @@ TOOL_DEFINITIONS = [
         "description": (
             "Book an appointment with a professional. "
             "Requires attendee name, customer phone, and start time. "
-            "Sends WhatsApp confirmation to customer. Email invites require GOOGLE_CALENDAR_ENABLE_ATTENDEE_INVITES=true."
+            "Sends WhatsApp confirmation to customer. Email invites require "
+            "GOOGLE_CALENDAR_ENABLE_ATTENDEE_INVITES=true."
         ),
         "parameters": {
             "attendee_name": {

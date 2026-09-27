@@ -17,16 +17,16 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import os
 import time
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any, Callable, TypeVar, cast
 
-from ..config import SETTINGS
 from .metrics import Trace
 
 # Global flag set at import time based on environment
-_TIMING_ENABLED = SETTINGS.log_timing
+_TIMING_ENABLED = os.getenv("LOG_TIMING", "").strip().lower() in {"1", "true", "yes", "on"}
 
 # Statistics tracking per operation
 @dataclass

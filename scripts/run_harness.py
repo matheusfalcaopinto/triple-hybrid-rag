@@ -19,7 +19,6 @@ import asyncio
 import json
 import logging
 import sys
-from dataclasses import asdict
 from pathlib import Path
 from typing import List, Sequence
 
@@ -35,23 +34,23 @@ except ImportError:
     pass
 
 
-from rich.console import Console
-from rich.table import Table
+from rich.console import Console  # noqa: E402
+from rich.table import Table  # noqa: E402
 
-from tool_tests.harness import (
+from tool_tests.harness import (  # noqa: E402
+    OutcomeStatus,
     PipecatToolTestHarness,
     SampleData,
-    ToolTestCase,
     ToolExecutionResult,
-    OutcomeStatus,
+    ToolTestCase,
 )
-from tool_tests.harness.scenarios import (
+from tool_tests.harness.scenarios import (  # noqa: E402
     build_tool_test_cases,
-    get_utility_cases,
-    get_crm_cases,
+    get_calendar_cases,
     get_communication_cases,
     get_communication_twilio_cases,
-    get_calendar_cases,
+    get_crm_cases,
+    get_utility_cases,
 )
 
 console = Console()
@@ -158,7 +157,10 @@ def print_summary(results: List[ToolExecutionResult]) -> None:
     total_time = sum(r.duration_s for r in results) * 1000
 
     console.print()
-    console.print(f"[bold]Summary:[/bold] {passed}/{total} passed, {expected_fail} expected failures, {failed} unexpected failures")
+    console.print(
+        f"[bold]Summary:[/bold] {passed}/{total} passed, "
+        f"{expected_fail} expected failures, {failed} unexpected failures"
+    )
     console.print(f"[bold]Total time:[/bold] {total_time:.1f}ms")
 
 

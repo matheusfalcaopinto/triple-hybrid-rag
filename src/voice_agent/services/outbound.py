@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from enum import Enum
-from typing import Optional
+from typing import Any, Optional
 
 from ..config import SETTINGS
 
@@ -57,10 +57,10 @@ class OutboundCallResult:
 class OutboundCallService:
     """Service for making outbound calls with AMD support."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._client = None
 
-    def _get_client(self):
+    def _get_client(self) -> Any:
         """Get or create Twilio client (lazy loading)."""
         if self._client is None:
             if not SETTINGS.twilio_account_sid or not SETTINGS.twilio_auth_token:
@@ -102,7 +102,7 @@ class OutboundCallService:
             status_callback = f"{callback_base_url}/call-status"
             
             # Call creation parameters
-            call_params = {
+            call_params: dict[str, Any] = {
                 "to": to_number,
                 "from_": SETTINGS.twilio_phone_number,
                 "url": twiml_url,

@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     # Pipecat Framework
-    "pipecat-ai[cartesia,openai,silero]>=0.0.98",
+    "pipecat-ai[cartesia,openai,silero]>=1.7.0,<2",
 
     # FastAPI Server
     "fastapi>=0.116.0",
@@ -41,20 +41,6 @@ dependencies = [
 # WebRTC support for WhatsApp Calling (Meta Business API)
 webrtc = ["aiortc>=1.9.0", "aioice>=0.9.0", "av>=12.0.0"]
 
-# RAG support for document ingestion and hybrid search
-rag = [
-    "PyMuPDF>=1.24.0",       # PDF loading (fitz)
-    "pypdf>=4.0.0",          # PDF fallback
-    "python-docx>=1.1.0",    # DOCX loading
-    "openpyxl>=3.1.0",       # XLSX loading
-    "sentence-transformers>=2.5.0",  # Cross-encoder reranking
-    "sentencepiece>=0.2.0",  # Required for SigLIP tokenizer
-    "torch>=2.2.0",          # PyTorch for embeddings
-    "transformers>=4.40.0",  # SigLIP image embeddings
-    "numpy>=1.26.0",         # Vector operations
-    "Pillow>=10.0.0",        # Image processing
-]
-
 [dependency-groups]
 dev = [
     "pytest>=8.0.0",
@@ -68,8 +54,20 @@ dev = [
 voice-agent = "voice_agent.app:main"
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling==1.32.0"]
 build-backend = "hatchling.build"
+
+[tool.uv]
+# Captured existing local builder versions; separate from runtime lock resolution.
+build-constraint-dependencies = [
+    "hatchling==1.32.0",
+    "packaging==26.3",
+    "pathspec==1.1.1",
+    "pluggy==1.6.0",
+    "setuptools==84.0.0",
+    "tomlkit==0.15.1",
+    "trove-classifiers==2026.6.1.19",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/voice_agent"]
@@ -84,6 +82,9 @@ filterwarnings = [
     "ignore:.*audioop.*:DeprecationWarning",
     "ignore:.*PydanticDeprecatedSince212.*",
     "ignore::DeprecationWarning:pyiceberg.*",
+]
+markers = [
+    "integration: integration tests that may require Docker or external local services",
 ]
 
 [tool.ruff]

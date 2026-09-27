@@ -10,6 +10,7 @@ from typing import Optional
 from pipecat.audio.vad.vad_analyzer import VADAnalyzer, VADState
 from pipecat.frames.frames import (
     AudioRawFrame,
+    Frame,
     InputAudioRawFrame,
     UserStartedSpeakingFrame,
     UserStoppedSpeakingFrame,
@@ -30,7 +31,7 @@ class VADFrameProcessor(FrameProcessor):
         self._forced_sample_rate = sample_rate
         self._is_speaking = False
 
-    async def process_frame(self, frame, direction: FrameDirection):
+    async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         # Only analyze downstream audio frames
         if direction == FrameDirection.DOWNSTREAM and isinstance(
             frame, (InputAudioRawFrame, AudioRawFrame)

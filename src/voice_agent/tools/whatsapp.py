@@ -19,15 +19,16 @@ import asyncio
 import logging
 import os
 import uuid
+from collections.abc import Awaitable
 from typing import Any, Callable, Dict, Optional, Type
 
 from voice_agent.communication import events as comm_events
 from voice_agent.communication.storage import CommunicationEvent, record_event_sync
+from voice_agent.config import SETTINGS
 from voice_agent.services.whatsapp_voice import (
     generate_audio_reply,
     media_base_url_configured,
 )
-from voice_agent.config import SETTINGS
 
 logger = logging.getLogger("voice_agent.whatsapp")
 
@@ -42,23 +43,57 @@ if _USE_EVOLUTION:
     try:
         from voice_agent.tools.whatsapp_evolution import (
             TOOL_DEFINITIONS as EVOLUTION_TOOL_DEFINITIONS,
-            send_text_message as _evo_send_text_message,
-            send_media_message as _evo_send_media_message,
-            send_image as _evo_send_image,
-            send_video as _evo_send_video,
-            send_document as _evo_send_document,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
             send_audio as _evo_send_audio,
-            send_location as _evo_send_location,
-            send_generated_audio as _evo_send_generated_audio,
-            send_template_message as _evo_send_template_message,
-            send_text_message_async as _evo_send_text_message_async,
-            send_media_message_async as _evo_send_media_message_async,
-            send_image_async as _evo_send_image_async,
-            send_video_async as _evo_send_video_async,
-            send_document_async as _evo_send_document_async,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
             send_audio_async as _evo_send_audio_async,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
+            send_document as _evo_send_document,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
+            send_document_async as _evo_send_document_async,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
+            send_generated_audio as _evo_send_generated_audio,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
+            send_image as _evo_send_image,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
+            send_image_async as _evo_send_image_async,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
+            send_location as _evo_send_location,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
             send_location_async as _evo_send_location_async,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
+            send_media_message as _evo_send_media_message,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
+            send_media_message_async as _evo_send_media_message_async,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
+            send_template_message as _evo_send_template_message,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
             send_template_message_async as _evo_send_template_message_async,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
+            send_text_message as _evo_send_text_message,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
+            send_text_message_async as _evo_send_text_message_async,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
+            send_video as _evo_send_video,
+        )
+        from voice_agent.tools.whatsapp_evolution import (
+            send_video_async as _evo_send_video_async,
         )
         EVOLUTION_IMPORTED = True
     except ImportError as e:
@@ -936,8 +971,8 @@ async def send_template_message_async(
 # The agent can confirm "WhatsApp sendo enviado" without waiting for API response.
 
 async def _fire_and_forget_task(
-    coro_func,
-    args: tuple,
+    coro_func: Callable[..., Awaitable[Dict[str, Any]]],
+    args: tuple[Any, ...],
     description: str,
 ) -> None:
     """Execute a coroutine in background and log result."""
@@ -1120,7 +1155,10 @@ async def send_template_message_fire_and_forget(
 TOOL_DEFINITIONS = [
     {
         "name": "send_whatsapp_message",
-        "description": "Send a text message via WhatsApp using Twilio. Simple and reliable. Returns immediately while message sends in background.",
+        "description": (
+            "Send a text message via WhatsApp using Twilio. Simple and reliable. "
+            "Returns immediately while message sends in background."
+        ),
         "parameters": {
             "to": {
                 "type": "string",
@@ -1140,7 +1178,10 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "send_whatsapp_image",
-        "description": "Send an image via WhatsApp. Image must be publicly accessible via HTTPS. Returns immediately while message sends in background.",
+        "description": (
+            "Send an image via WhatsApp. Image must be publicly accessible via HTTPS. "
+            "Returns immediately while message sends in background."
+        ),
         "parameters": {
             "to": {
                 "type": "string",
@@ -1164,7 +1205,10 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "send_whatsapp_video",
-        "description": "Send a video via WhatsApp. Video must be publicly accessible via HTTPS. Returns immediately while message sends in background.",
+        "description": (
+            "Send a video via WhatsApp. Video must be publicly accessible via HTTPS. "
+            "Returns immediately while message sends in background."
+        ),
         "parameters": {
             "to": {
                 "type": "string",

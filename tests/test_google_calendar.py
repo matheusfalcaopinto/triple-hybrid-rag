@@ -10,19 +10,16 @@ import pytest
 
 from voice_agent.tools.google_calendar import (
     TOOL_DEFINITIONS,
+    book_appointment,
     cancel_event,
     check_availability,
     create_event,
+    get_attendee_availability,
     get_event,
     list_upcoming_events,
     parse_datetime,
     search_events,
     update_event,
-    get_freebusy,
-    get_attendee_availability,
-    resolve_attendee_by_name,
-    list_attendees,
-    book_appointment,
 )
 
 
@@ -494,11 +491,7 @@ class TestAvailabilityLogic:
         # Expected slots: 09-10, 11-12
         slots = result["available_slots"]
         
-        # Helper to extract hour from ISO string
-        def get_hour(iso):
-            return int(iso.split("T")[1].split(":")[0])
-            
-        start_hours = [get_hour(s["start"]) for s in slots]
+        assert slots
         
 
 class TestBookingLogic:
@@ -508,7 +501,9 @@ class TestBookingLogic:
     @patch("voice_agent.tools.google_calendar.get_calendar_service")
     @patch("voice_agent.tools.google_calendar._get_customer_by_phone")
     @patch("voice_agent.tools.google_calendar.send_text_message")
-    def test_book_appointment_success(self, mock_send_whatsapp, mock_get_customer, mock_service_factory, mock_resolve):
+    def test_book_appointment_success(
+        self, mock_send_whatsapp, mock_get_customer, mock_service_factory, mock_resolve
+    ):
         """Test booking appointment with customer lookup and WhatsApp notification"""
         # 1. Mock Attendee
         mock_resolve.return_value = {
@@ -577,7 +572,7 @@ class TestBookingLogic:
             "calendar_id": "dr.smith@example.com"
         }
         
-        # We need to mock _get_customer_by_phone too, but lets do it via context manager or just verify it fails 
+        # Mock _get_customer_by_phone with a context manager.
         # Actually easier to use the decorator pattern on class or test
         
         with patch("voice_agent.tools.google_calendar._get_customer_by_phone", return_value=None):

@@ -6,10 +6,11 @@ import logging
 import os
 import smtplib
 import uuid
-from pathlib import Path
+from collections.abc import Awaitable
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
-from typing import Any, Callable, Dict, Optional
+from pathlib import Path
+from typing import Any, Callable, Dict, Optional, cast
 
 from voice_agent.communication import events as comm_events
 from voice_agent.communication.storage import CommunicationEvent, record_event_sync
@@ -366,7 +367,8 @@ def _load_email_templates() -> Dict[str, Any]:
         
         with open(template_path, "r", encoding="utf-8") as f:
             data = json.load(f)
-            return data.get("email", {})
+            templates = data.get("email", {}) if isinstance(data, dict) else {}
+            return cast(Dict[str, Any], templates)
     except Exception as e:
         logger.error("Failed to load email templates: %s", e)
         return {}
@@ -480,7 +482,10 @@ async def send_email_template_async(
     variables: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Async wrapper for `send_email_template`."""
-    return await asyncio.to_thread(send_email_template, to, template, variables)
+    return cast(
+        Dict[str, Any],
+        await asyncio.to_thread(send_email_template, to, template, variables),
+    )
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -490,8 +495,8 @@ async def send_email_template_async(
 # The agent can confirm "Email sendo enviado" without waiting 15-20s for SMTP.
 
 async def _fire_and_forget_task(
-    coro_func,
-    args: tuple,
+    coro_func: Callable[..., Awaitable[Dict[str, Any]]],
+    args: tuple[Any, ...],
     description: str,
 ) -> None:
     """Execute a coroutine in background and log result."""
@@ -660,7 +665,10 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "send_html_email",
-        "description": "Send an HTML-formatted email with styling and formatting via SMTP. Returns immediately while email sends in background.",
+        "description": (
+            "Send an HTML-formatted email with styling and formatting via SMTP. "
+            "Returns immediately while email sends in background."
+        ),
         "parameters": {
             "to": {
                 "type": "string",
@@ -688,7 +696,10 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "send_bulk_email",
-        "description": "Send the same email to multiple recipients at once (bulk/broadcast email). Returns immediately while emails send in background.",
+        "description": (
+            "Send the same email to multiple recipients at once (bulk/broadcast email). "
+            "Returns immediately while emails send in background."
+        ),
         "parameters": {
             "recipients": {
                 "type": "string",

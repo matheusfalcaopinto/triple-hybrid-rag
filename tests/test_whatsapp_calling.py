@@ -1,6 +1,6 @@
 """Tests for WhatsApp Business Calling API integration."""
 
-from unittest.mock import MagicMock, patch, AsyncMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -78,9 +78,10 @@ class TestMetaCallingClient:
 
     def test_verify_webhook_signature_valid(self):
         """Test valid webhook signature verification."""
-        from voice_agent.services.meta_calling import MetaCallingClient
         import hashlib
         import hmac
+
+        from voice_agent.services.meta_calling import MetaCallingClient
         
         with patch("voice_agent.services.meta_calling.SETTINGS") as mock_settings:
             mock_settings.meta_app_secret = "test_secret"
@@ -113,20 +114,19 @@ class TestMetaCallingClient:
             
             assert result is False
 
-    def test_verify_webhook_signature_no_secret(self):
+    def test_verify_webhook_signature_no_secret_fails_closed(self):
         """Test signature verification when no secret configured."""
         from voice_agent.services.meta_calling import MetaCallingClient
         
         with patch("voice_agent.services.meta_calling.SETTINGS") as mock_settings:
             mock_settings.meta_app_secret = ""
             
-            # Should return True (skip verification)
             result = MetaCallingClient.verify_webhook_signature(
                 b'{"test": "data"}',
                 "sha256=any",
             )
             
-            assert result is True
+            assert result is False
 
 
 class TestWhatsAppWebRTCTransport:
@@ -176,6 +176,38 @@ class TestWhatsAppWebRTCTransport:
         assert input_proc is not None
         assert output_proc is not None
 
+    @pytest.mark.asyncio
+    async def test_input_processor_audio_pump_emits_input_audio_frame(self):
+        """WebRTC input audio must enter Pipecat as a concrete input frame."""
+        from pipecat.frames.frames import Frame, InputAudioRawFrame
+        from pipecat.processors.frame_processor import FrameDirection
+
+        from voice_agent.transports.whatsapp_webrtc import WhatsAppWebRTCInputProcessor
+
+        processor = WhatsAppWebRTCInputProcessor(sample_rate=16000)
+        emitted: list[tuple[Frame, FrameDirection]] = []
+
+        async def capture_frame(frame: Frame, direction: FrameDirection) -> None:
+            emitted.append((frame, direction))
+            await processor.stop()
+
+        processor.push_frame = capture_frame  # type: ignore[method-assign]
+
+        await processor.start()
+        await processor.receive_audio(b"\x01\x02\x03\x04")
+        await processor.run_audio_pump()
+
+        assert len(emitted) == 1
+        frame, direction = emitted[0]
+        assert direction is FrameDirection.DOWNSTREAM
+        assert isinstance(frame, Frame)
+        assert isinstance(frame, InputAudioRawFrame)
+        assert frame.audio == b"\x01\x02\x03\x04"
+        assert frame.sample_rate == 16000
+        assert frame.num_channels == 1
+        assert frame.num_frames == 2
+        assert isinstance(frame.metadata, dict)
+
 
 class TestTransportRegistry:
     """Test transport registry functions."""
@@ -184,8 +216,8 @@ class TestTransportRegistry:
         """Test registering and getting transport."""
         from voice_agent.transports.whatsapp_webrtc import (
             WhatsAppWebRTCTransport,
-            register_transport,
             get_transport,
+            register_transport,
             unregister_transport,
         )
         

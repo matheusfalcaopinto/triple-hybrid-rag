@@ -17,6 +17,18 @@ if importlib.util.find_spec("pydantic_settings") is None:  # pragma: no cover - 
     sys.modules["pydantic_settings"] = stub
 
 
+try:  # pragma: no cover - import compatibility for Pipecat 1.7 test runtime
+    frames = importlib.import_module("pipecat.frames.frames")
+    if not hasattr(frames, "StartInterruptionFrame") and hasattr(frames, "InterruptionFrame"):
+        frames.StartInterruptionFrame = frames.InterruptionFrame
+    if not hasattr(frames, "TransportMessageFrame") and hasattr(
+        frames, "InputTransportMessageFrame"
+    ):
+        frames.TransportMessageFrame = frames.InputTransportMessageFrame
+except ImportError:
+    pass
+
+
 # Ensure the package is importable as ``voice_agent_v4`` when running tests directly
 # from the repository checkout.
 # if "voice_agent_v4" not in sys.modules:  # pragma: no cover - import plumbing

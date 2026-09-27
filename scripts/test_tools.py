@@ -6,7 +6,8 @@ using the Pipecat tools adapter.
 Usage:
     source venv/bin/activate
     python scripts/pipecat_tool_tests.py --tool get_current_time
-    python scripts/pipecat_tool_tests.py --tool get_customer_by_phone --args '{"phone": "+5511999999999"}'
+    python scripts/pipecat_tool_tests.py --tool get_customer_by_phone \
+        --args '{"phone": "+5511999999999"}'
     python scripts/pipecat_tool_tests.py --category crm
     python scripts/pipecat_tool_tests.py --list
 """
@@ -21,12 +22,8 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional
-
-try:
-    from dotenv import load_dotenv
-except Exception:
-    load_dotenv = None
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from uuid import uuid4 as _uuid4
 
 
 def _ensure_repo_on_path() -> Path:
@@ -36,16 +33,66 @@ def _ensure_repo_on_path() -> Path:
     return repo_root
 
 
+_ensure_repo_on_path()
+
+from scripts._callback_bridge import (  # noqa: E402
+    OMITTED_ARGUMENTS,
+    ToolInvocationRejected,
+    ToolProtocolFault,
+    invoke_generated_tool,
+    parse_json_object,
+    result_is_success,
+    validate_invocation_id,
+)
+
+if TYPE_CHECKING:
+    from voice_agent.tools._execution import ToolExecutionSession
+
+
+class _UuidFactory:
+    @staticmethod
+    def uuid4() -> object:
+        return _uuid4()
+
+
+uuid = _UuidFactory()
+
+
 def _load_env(repo_root: Path) -> None:
-    if load_dotenv is None:
+    try:
+        from dotenv import load_dotenv
+    except Exception:
         return
     env_path = repo_root / ".env"
     load_dotenv(dotenv_path=str(env_path), override=False)
 
-
-_ensure_repo_on_path()
-
 logger = logging.getLogger("pipecat_tool_tests")
+
+
+def _tool_result_metadata(
+    *,
+    tool_name: str,
+    invocation_id: str,
+    payload: Any,
+    success: bool,
+) -> dict[str, object]:
+    metadata: dict[str, object] = {
+        "tool": tool_name,
+        "invocation_id": invocation_id,
+        "success": success,
+    }
+    if isinstance(payload, dict):
+        for key in (
+            "attempt_id",
+            "operation_status",
+            "effect_status",
+            "uncertain",
+            "retryable",
+        ):
+            value = payload.get(key)
+            if isinstance(value, (str, bool, int)) or value is None:
+                metadata[key] = value
+    return metadata
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -56,7 +103,7 @@ TOOL_CATEGORIES = {
     "crm": [
         "get_customer_by_phone",
         "create_customer",
-        "update_customer_by_phone",
+        "update_customer_info",
         "update_customer_status",
         "get_customer_facts",
         "add_customer_fact",
@@ -103,10 +150,11 @@ TOOL_CATEGORIES = {
         "get_calls_by_outcome",
     ],
     "tasks": [
-        "create_todo",
-        "list_todos",
-        "complete_todo",
-        "delete_todo",
+        "create_task",
+        "get_pending_tasks",
+        "get_all_pending_tasks",
+        "complete_task",
+        "delete_task",
     ],
 }
 
@@ -134,25 +182,53 @@ class PipecatToolTester:
     def __init__(self) -> None:
         self.tools: Dict[str, Any] = {}
         self.handlers: Dict[str, Any] = {}
+        self.execution_session: ToolExecutionSession | None = None
         self._initialized = False
+        self._closed = False
     
     def initialize(self) -> None:
         """Load tools from Pipecat adapter."""
+        if self._closed:
+            raise RuntimeError("Tool tester is closed")
         if self._initialized:
             return
         
+        from voice_agent.config import SETTINGS
         from voice_agent.tools import get_all_tools, get_tool_handlers
+        from voice_agent.tools._crm_scope import CrmScopeError, resolve_standalone_crm_scope
+        from voice_agent.tools._execution import ToolExecutionSession
+        from voice_agent.tools.policy import build_runtime_context
+
+        try:
+            crm_scope = resolve_standalone_crm_scope(SETTINGS)
+        except CrmScopeError:
+            crm_scope = None
         
-        tools_list = get_all_tools()
-        self.handlers = get_tool_handlers()
-        
-        for tool in tools_list:
-            name = tool.get("function", {}).get("name")
-            if name:
-                self.tools[name] = tool
-        
-        self._initialized = True
-        logger.info("Loaded %d tools", len(self.tools))
+        try:
+            runtime_context = build_runtime_context(crm_scope=crm_scope)
+            self.execution_session = ToolExecutionSession.from_runtime_context(
+                runtime_context,
+                call_sid="tool-tester",
+            )
+            tools_list = get_all_tools(
+                crm_scope=crm_scope,
+                execution_session=self.execution_session,
+            )
+            self.handlers = get_tool_handlers(
+                crm_scope=crm_scope,
+                execution_session=self.execution_session,
+            )
+
+            for tool in tools_list:
+                name = tool.get("function", {}).get("name")
+                if name:
+                    self.tools[name] = tool
+
+            self._initialized = True
+            logger.info("Loaded %d tools", len(self.tools))
+        except BaseException:
+            self.close()
+            raise
     
     def list_tools(self) -> List[str]:
         """Get list of available tool names."""
@@ -182,38 +258,95 @@ class PipecatToolTester:
     async def test_tool(
         self,
         tool_name: str,
-        arguments: Optional[Dict[str, Any]] = None,
+        arguments: object = OMITTED_ARGUMENTS,
+        *,
+        invocation_id: str | None = None,
     ) -> ToolTestResult:
         """Test a single tool."""
         self.initialize()
+        if self.execution_session is None:
+            raise RuntimeError("Tool tester session was not initialized")
         
         if tool_name not in self.handlers:
             return ToolTestResult(
                 tool_name=tool_name,
                 success=False,
                 duration_ms=0,
-                result=None,
+                result={
+                    "success": False,
+                    "error": f"Tool not found: {tool_name}",
+                    "operation_status": "failed",
+                    "effect_status": "not_started",
+                    "uncertain": False,
+                    "retryable": False,
+                },
                 error=f"Tool not found: {tool_name}",
             )
         
         handler = self.handlers[tool_name]
-        args = arguments or {}
+        try:
+            args = parse_json_object(arguments)
+        except (ToolInvocationRejected, ValueError) as exc:
+            payload = exc.payload if isinstance(exc, ToolInvocationRejected) else {
+                "success": False,
+                "error": "tool_arguments_invalid_json",
+                "operation_status": "failed",
+                "effect_status": "not_started",
+                "uncertain": False,
+                "retryable": False,
+            }
+            return ToolTestResult(
+                tool_name=tool_name,
+                success=False,
+                duration_ms=0,
+                result=payload,
+                error=str(payload.get("error", "tool_arguments_invalid_json")),
+            )
+        if invocation_id is None:
+            call_id = str(uuid.uuid4())
+        else:
+            try:
+                call_id = validate_invocation_id(invocation_id)
+            except ToolInvocationRejected as exc:
+                return ToolTestResult(
+                    tool_name=tool_name,
+                    success=False,
+                    duration_ms=0,
+                    result=exc.payload,
+                    error=str(exc.payload.get("error", "tool_invocation_id_required")),
+                )
         
         start = time.perf_counter()
         try:
-            result = await handler(**args)
+            result = await invoke_generated_tool(
+                handler=handler,
+                execution_session=self.execution_session,
+                tool_name=tool_name,
+                arguments=args,
+                invocation_id=call_id,
+            )
             duration = (time.perf_counter() - start) * 1000
-            
-            # Check if result indicates error
-            if isinstance(result, dict) and result.get("error"):
+            success = result_is_success(result)
+            logger.info(
+                "Tool test outcome: %s",
+                _tool_result_metadata(
+                    tool_name=tool_name,
+                    invocation_id=call_id,
+                    payload=result,
+                    success=success,
+                ),
+            )
+            if not success:
                 return ToolTestResult(
                     tool_name=tool_name,
                     success=False,
                     duration_ms=duration,
                     result=result,
-                    error=result.get("error"),
+                    error=str(result.get("error", "tool_execution_failed"))
+                    if isinstance(result, dict)
+                    else "tool_execution_failed",
                 )
-            
+
             return ToolTestResult(
                 tool_name=tool_name,
                 success=True,
@@ -221,7 +354,27 @@ class PipecatToolTester:
                 result=result,
             )
             
+        except asyncio.CancelledError:
+            if self.execution_session is not None:
+                self.execution_session.close()
+            self._closed = True
+            raise
+        except ToolProtocolFault as exc:
+            if self.execution_session is not None:
+                self.execution_session.close()
+            self._closed = True
+            duration = (time.perf_counter() - start) * 1000
+            return ToolTestResult(
+                tool_name=tool_name,
+                success=False,
+                duration_ms=duration,
+                result=exc.payload,
+                error=str(exc),
+            )
         except Exception as e:
+            if self.execution_session is not None:
+                self.execution_session.close()
+            self._closed = True
             duration = (time.perf_counter() - start) * 1000
             return ToolTestResult(
                 tool_name=tool_name,
@@ -247,6 +400,12 @@ class PipecatToolTester:
                 results.append(result)
         
         return results
+
+    def close(self) -> None:
+        """Close the owned tool execution session."""
+        if self.execution_session is not None:
+            self.execution_session.close()
+        self._closed = True
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -321,59 +480,59 @@ def _parse_args() -> argparse.Namespace:
 
 async def main_async(args: argparse.Namespace) -> int:
     tester = PipecatToolTester()
-    
-    if args.list:
-        categories = tester.list_tools_by_category()
-        print("\nAvailable Tools by Category:\n")
-        for category, tools in categories.items():
-            print(f"  {category.upper()}:")
-            for tool in tools:
-                print(f"    - {tool}")
-            print()
-        return 0
-    
-    if args.tool:
-        # Test single tool
-        tool_args = {}
-        if args.args:
-            try:
-                tool_args = json.loads(args.args)
-            except json.JSONDecodeError as e:
-                print(f"Error parsing --args: {e}")
-                return 1
-        
-        print(f"\nTesting tool: {args.tool}")
+    try:
+        if args.list:
+            categories = tester.list_tools_by_category()
+            print("\nAvailable Tools by Category:\n")
+            for category, tools in categories.items():
+                print(f"  {category.upper()}:")
+                for tool in tools:
+                    print(f"    - {tool}")
+                print()
+            return 0
+
+        if args.tool:
+            tool_args: object = OMITTED_ARGUMENTS
+            if args.args is not None:
+                try:
+                    tool_args = parse_json_object(args.args)
+                except (ToolInvocationRejected, ValueError) as e:
+                    print(f"Error parsing --args: {e}")
+                    return 1
+
+            print(f"\nTesting tool: {args.tool}")
+            print("-" * 40)
+
+            result = await tester.test_tool(args.tool, tool_args)
+            print_result(result, verbose=args.verbose)
+
+            return 0 if result.success else 1
+
+        if args.category:
+            print(f"\nTesting category: {args.category}")
+            print("-" * 40)
+
+            results = await tester.test_category(args.category)
+            for result in results:
+                print_result(result, verbose=args.verbose)
+
+            print_summary(results)
+
+            failed = sum(1 for r in results if not r.success)
+            return 1 if failed > 0 or not results else 0
+
+        print("\nNo tool/category specified. Testing utility tools...")
         print("-" * 40)
-        
-        result = await tester.test_tool(args.tool, tool_args)
-        print_result(result, verbose=args.verbose)
-        
-        return 0 if result.success else 1
-    
-    if args.category:
-        # Test category
-        print(f"\nTesting category: {args.category}")
-        print("-" * 40)
-        
-        results = await tester.test_category(args.category)
+
+        results = await tester.test_category("utility")
         for result in results:
             print_result(result, verbose=args.verbose)
-        
+
         print_summary(results)
-        
         failed = sum(1 for r in results if not r.success)
-        return 1 if failed > 0 else 0
-    
-    # Default: test utility tools
-    print("\nNo tool/category specified. Testing utility tools...")
-    print("-" * 40)
-    
-    results = await tester.test_category("utility")
-    for result in results:
-        print_result(result, verbose=args.verbose)
-    
-    print_summary(results)
-    return 0
+        return 1 if failed > 0 or not results else 0
+    finally:
+        tester.close()
 
 
 def main() -> int:

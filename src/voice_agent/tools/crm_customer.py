@@ -8,41 +8,57 @@ These tools allow the voice agent to lookup, create, and update customer informa
 from __future__ import annotations
 
 import logging
-import uuid
 from datetime import datetime
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, Optional
 
+from voice_agent.tools._crm_filters import postgrest_logic_literal
+from voice_agent.tools._crm_scope import (
+    CrmScopeError,
+    ResolvedCrmScope,
+    crm_scope_error_result,
+    require_crm_scope,
+)
 from voice_agent.utils.db import get_supabase_client
-
 
 logger = logging.getLogger(__name__)
 
 
 # Tool implementations
 
-def get_customer_by_phone(phone: str) -> Dict[str, Any]:
+def get_customer_by_phone(
+    phone: str,
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
+) -> Dict[str, Any]:
     """
     Lookup customer profile by phone number.
-    
+
     Args:
         phone: Phone number (can be in any format)
-        
+
     Returns:
         Customer profile dict or error message
     """
     try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
+    try:
         supabase = get_supabase_client()
-        
+        org_id = str(scope.org_id)
+
         # Clean phone number (remove spaces, dashes, parentheses)
         clean_phone = phone.replace(" ", "").replace("-", "").replace("(", "").replace(")", "")
-        
-        # Try exact match first
-        # We use the Service Role key, so we see all customers.
-        # Ideally we should filter by org_id, but for now we return the first match.
-        response = supabase.table("customers").select("*").or_(
-            f"phone.eq.{phone},phone.eq.{clean_phone},phone.eq.{clean_phone.replace('+', '')}"
+        phone_filter = ",".join(
+            f"phone.eq.{postgrest_logic_literal(alias)}"
+            for alias in (phone, clean_phone, clean_phone.replace("+", ""))
+        )
+
+        response = supabase.table("customers").select("*").eq("org_id", org_id).or_(
+            phone_filter
         ).execute()
-        
+
         if response.data:
             row = response.data[0]
             return {
@@ -55,7 +71,7 @@ def get_customer_by_phone(phone: str) -> Dict[str, Any]:
                 "message": f"No customer found with phone number: {phone}",
                 "phone": phone,
             }
-            
+
     except Exception as e:
         logger.error(f"Error fetching customer by phone: {e}")
         return {
@@ -64,21 +80,35 @@ def get_customer_by_phone(phone: str) -> Dict[str, Any]:
         }
 
 
-def get_customer_by_id(customer_id: str) -> Dict[str, Any]:
+def get_customer_by_id(
+    customer_id: str,
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
+) -> Dict[str, Any]:
     """
     Get full customer profile by customer ID.
-    
+
     Args:
         customer_id: Unique customer identifier
-        
+
     Returns:
         Customer profile dict or error message
     """
     try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
+    try:
         supabase = get_supabase_client()
-        
-        response = supabase.table("customers").select("*").eq("id", customer_id).execute()
-        
+        response = (
+            supabase.table("customers")
+            .select("*")
+            .eq("id", customer_id)
+            .eq("org_id", str(scope.org_id))
+            .execute()
+        )
+
         if response.data:
             return {
                 "found": True,
@@ -89,7 +119,7 @@ def get_customer_by_id(customer_id: str) -> Dict[str, Any]:
                 "found": False,
                 "message": f"No customer found with ID: {customer_id}",
             }
-            
+
     except Exception as e:
         logger.error(f"Error fetching customer by ID: {e}")
         return {
@@ -106,10 +136,12 @@ def create_customer(
     lead_source: Optional[str] = None,
     has_whatsapp: Optional[bool] = None,
     whatsapp_number: Optional[str] = None,
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
 ) -> Dict[str, Any]:
     """
     Create a new customer record.
-    
+
     Args:
         phone: Phone number (required)
         name: Customer name (optional)
@@ -119,29 +151,34 @@ def create_customer(
         lead_source: How they found us (optional)
         has_whatsapp: Whether phone has WhatsApp (optional: True/False/None)
         whatsapp_number: Alternative WhatsApp number if different from phone (optional)
-        
+
     Returns:
         New customer profile dict with customer_id
     """
     try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
+    try:
         supabase = get_supabase_client()
-        
+        org_id = str(scope.org_id)
+
         # Check if customer already exists
-        existing = supabase.table("customers").select("id").eq("phone", phone).execute()
-        
+        existing = (
+            supabase.table("customers")
+            .select("id")
+            .eq("org_id", org_id)
+            .eq("phone", phone)
+            .execute()
+        )
+
         if existing.data:
             return {
                 "error": f"Customer with phone {phone} already exists",
                 "customer_id": existing.data[0]["id"],
                 "message": "Use update_customer to modify existing customer",
             }
-        
-        # We need an org_id. For now, fetch the 'legacy' org or the first one.
-        # In a real multi-tenant setup, this should come from context.
-        org_response = supabase.table("organizations").select("id").limit(1).execute()
-        if not org_response.data:
-             return {"error": "No organization found to assign customer to."}
-        org_id = org_response.data[0]["id"]
 
         customer_data = {
             "org_id": org_id,
@@ -157,12 +194,12 @@ def create_customer(
             "created_at": datetime.now().isoformat(),
             "updated_at": datetime.now().isoformat(),
         }
-        
+
         # Remove None values to let DB defaults handle them if needed (though we set most)
         customer_data = {k: v for k, v in customer_data.items() if v is not None}
 
         response = supabase.table("customers").insert(customer_data).execute()
-        
+
         if response.data:
             new_customer = response.data[0]
             return {
@@ -175,7 +212,7 @@ def create_customer(
             }
         else:
              return {"error": "Failed to create customer (no data returned)"}
-        
+
     except Exception as e:
         logger.error(f"Error creating customer: {e}")
         return {
@@ -183,36 +220,52 @@ def create_customer(
         }
 
 
-def update_customer_status(customer_id: str, status: str) -> Dict[str, Any]:
+def update_customer_status(
+    customer_id: str,
+    status: str,
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
+) -> Dict[str, Any]:
     """
     Update customer's status in the sales pipeline.
-    
+
     Args:
         customer_id: Customer identifier
         status: New status (new, contacted, qualified, customer, lost)
-        
+
     Returns:
         Success confirmation or error message
     """
     # Valid statuses
     valid_statuses = ["new", "contacted", "qualified", "customer", "lost"]
-    
+
     if status not in valid_statuses:
         return {
             "error": f"Invalid status: {status}",
             "valid_statuses": valid_statuses,
         }
-    
+
+    try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
     try:
         supabase = get_supabase_client()
-        
+
         data = {
             "status": status,
             "updated_at": datetime.now().isoformat()
         }
-        
-        response = supabase.table("customers").update(data).eq("id", customer_id).execute()
-        
+
+        response = (
+            supabase.table("customers")
+            .update(data)
+            .eq("id", customer_id)
+            .eq("org_id", str(scope.org_id))
+            .execute()
+        )
+
         if response.data:
             return {
                 "success": True,
@@ -224,7 +277,7 @@ def update_customer_status(customer_id: str, status: str) -> Dict[str, Any]:
             return {
                 "error": f"Customer not found: {customer_id}",
             }
-        
+
     except Exception as e:
         logger.error(f"Error updating customer status: {e}")
         return {
@@ -233,7 +286,7 @@ def update_customer_status(customer_id: str, status: str) -> Dict[str, Any]:
 
 
 def update_customer_info(
-    customer_id: str = None,
+    customer_id: Optional[str] = None,
     name: Optional[str] = None,
     email: Optional[str] = None,
     company: Optional[str] = None,
@@ -242,10 +295,12 @@ def update_customer_info(
     has_whatsapp: Optional[bool] = None,
     whatsapp_number: Optional[str] = None,
     phone: Optional[str] = None,  # Alias: auto-lookup customer_id by phone
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
 ) -> Dict[str, Any]:
     """
     Update customer information fields.
-    
+
     Args:
         customer_id: Customer identifier
         name: Customer name (optional)
@@ -256,43 +311,62 @@ def update_customer_info(
         has_whatsapp: Whether phone has WhatsApp (optional: True/False/None)
         whatsapp_number: Alternative WhatsApp number if different from phone (optional)
         phone: Alternative - phone number (will lookup customer_id automatically)
-        
+
     Returns:
         Success confirmation with updated fields
     """
+    try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
     # Handle phone as alias - lookup customer_id
     if customer_id is None and phone is not None:
-        result = get_customer_by_phone(phone)
-        if result.get("found") and result.get("id"):
-            customer_id = result["id"]
+        result = get_customer_by_phone(phone, _crm_scope=scope)
+        found_customer_id = result.get("id")
+        if result.get("found") and isinstance(found_customer_id, str):
+            customer_id = found_customer_id
         else:
             return {"error": f"Customer not found with phone: {phone}"}
-    
+
     if not customer_id:
         return {"error": "Missing required parameter: customer_id (or phone)"}
-    
+
     try:
         supabase = get_supabase_client()
-        
-        updates = {}
-        if name is not None: updates["name"] = name
-        if email is not None: updates["email"] = email
-        if company is not None: updates["company"] = company
-        if role is not None: updates["role"] = role
-        if notes is not None: updates["notes"] = notes
-        if has_whatsapp is not None: updates["has_whatsapp"] = has_whatsapp
-        if whatsapp_number is not None: updates["whatsapp_number"] = whatsapp_number
-        
+
+        updates: Dict[str, Any] = {}
+        if name is not None:
+            updates["name"] = name
+        if email is not None:
+            updates["email"] = email
+        if company is not None:
+            updates["company"] = company
+        if role is not None:
+            updates["role"] = role
+        if notes is not None:
+            updates["notes"] = notes
+        if has_whatsapp is not None:
+            updates["has_whatsapp"] = has_whatsapp
+        if whatsapp_number is not None:
+            updates["whatsapp_number"] = whatsapp_number
+
         if not updates:
             return {
                 "error": "No fields provided to update",
                 "message": "Provide at least one field to update",
             }
-        
+
         updates["updated_at"] = datetime.now().isoformat()
-        
-        response = supabase.table("customers").update(updates).eq("id", customer_id).execute()
-        
+
+        response = (
+            supabase.table("customers")
+            .update(updates)
+            .eq("id", customer_id)
+            .eq("org_id", str(scope.org_id))
+            .execute()
+        )
+
         if response.data:
             return {
                 "success": True,
@@ -304,7 +378,7 @@ def update_customer_info(
             return {
                 "error": f"Customer not found: {customer_id}",
             }
-        
+
     except Exception as e:
         logger.error(f"Error updating customer info: {e}")
         return {
@@ -314,43 +388,53 @@ def update_customer_info(
 
 def search_customers(
     query: str,
-    limit: int = 10
+    limit: int = 10,
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
 ) -> Dict[str, Any]:
     """
     Search customers by name, company, or email.
-    
+
     Args:
         query: Search term (matches name, company, or email)
         limit: Maximum number of results (default 10)
-        
+
     Returns:
         List of matching customers
     """
     try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
+    try:
         supabase = get_supabase_client()
-        
-        # Supabase 'or' filter with ilike
-        search_filter = f"name.ilike.%{query}%,company.ilike.%{query}%,email.ilike.%{query}%"
-        
+
+        # Keep existing ILIKE pattern semantics while containing logic-tree syntax.
+        pattern = postgrest_logic_literal(f"%{query}%")
+        search_filter = f"name.ilike.{pattern},company.ilike.{pattern},email.ilike.{pattern}"
+
         response = supabase.table("customers").select(
             "id, phone, name, email, company, role, status, has_whatsapp, whatsapp_number"
-        ).or_(search_filter).order("updated_at", desc=True).limit(limit).execute()
-        
+        ).eq("org_id", str(scope.org_id)).or_(search_filter).order(
+            "updated_at", desc=True
+        ).limit(limit).execute()
+
         customers = []
         for row in response.data:
-            # Map 'id' back to 'customer_id' for compatibility if needed, 
+            # Map 'id' back to 'customer_id' for compatibility if needed,
             # but we should probably standardize on 'customer_id' in the output dict
             # or just 'id'. The tool definition says 'customer_id'.
             row["customer_id"] = row["id"]
             customers.append(row)
-        
+
         return {
             "success": True,
             "count": len(customers),
             "query": query,
             "customers": customers,
         }
-        
+
     except Exception as e:
         logger.error(f"Error searching customers: {e}")
         return {

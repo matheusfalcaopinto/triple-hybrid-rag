@@ -10,7 +10,7 @@ import asyncio
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, cast
 
 from voice_agent.utils.db import get_supabase_client
 
@@ -43,7 +43,7 @@ def _record_event_sync(event: CommunicationEvent) -> None:
     try:
         supabase = get_supabase_client()
         
-        data = {
+        data: dict[str, Any] = {
             "id": event.id,
             "correlation_id": event.correlation_id,
             "channel": event.channel,
@@ -53,7 +53,7 @@ def _record_event_sync(event: CommunicationEvent) -> None:
             "created_at": event.created_at.isoformat(),
         }
         
-        supabase.table("communication_events").insert(data).execute()
+        supabase.table("communication_events").insert(cast(Any, data)).execute()
         
     except Exception as e:
         logger.error(f"Failed to record communication event: {e}")
@@ -80,16 +80,24 @@ def fetch_events_sync(correlation_id: str, limit: int = 20) -> List[Communicatio
         ).eq("correlation_id", correlation_id).order("created_at", desc=True).limit(limit).execute()
         
         events = []
-        for row in response.data:
-            events.append(CommunicationEvent(
-                id=row["id"],
-                correlation_id=row["correlation_id"],
-                channel=row["channel"],
-                event_type=row["event_type"],
-                status=row["status"],
-                payload=row["payload"] or {},
-                created_at=datetime.fromisoformat(row["created_at"]),
-            ))
+        rows = response.data if isinstance(response.data, list) else []
+        for raw_row in rows:
+            if not isinstance(raw_row, dict):
+                continue
+            row = cast(dict[str, Any], raw_row)
+            raw_payload = row.get("payload")
+            raw_created_at = row.get("created_at")
+            events.append(
+                CommunicationEvent(
+                    id=str(row.get("id", "")),
+                    correlation_id=str(row.get("correlation_id", "")),
+                    channel=str(row.get("channel", "")),
+                    event_type=str(row.get("event_type", "")),
+                    status=str(row.get("status", "")),
+                    payload=raw_payload if isinstance(raw_payload, dict) else {},
+                    created_at=datetime.fromisoformat(str(raw_created_at)),
+                )
+            )
         return events
         
     except Exception as e:
