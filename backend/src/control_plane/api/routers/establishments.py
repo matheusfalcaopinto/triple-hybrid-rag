@@ -1,14 +1,15 @@
 """Establishment routes."""
 
+from collections.abc import Sequence
 from typing import Annotated
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Path, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from control_plane.auth.deps import RoleChecker, get_current_user
+from control_plane.db.models.agent import Agent
 from control_plane.db.models.establishment import (
     Establishment,
     EstablishmentTelephonyPolicy,
@@ -34,11 +35,59 @@ require_admin = RoleChecker(["admin"])
 require_viewer = RoleChecker(["admin", "operator", "viewer"])
 
 
+def _establishment_response(
+    establishment: Establishment,
+    *,
+    member_count: int | None = None,
+    agent_count: int | None = None,
+) -> EstablishmentResponse:
+    return EstablishmentResponse(
+        id=establishment.id,
+        name=establishment.name,
+        timezone=establishment.timezone,
+        locale=establishment.locale,
+        is_active=establishment.is_active,
+        billing_plan=establishment.billing_plan,
+        billing_status=establishment.billing_status,
+        member_count=member_count,
+        agent_count=agent_count,
+        created_at=establishment.created_at,
+    )
+
+
+async def _count_members_by_establishment(
+    session: AsyncSession,
+    establishment_ids: Sequence[str],
+) -> dict[str, int]:
+    if not establishment_ids:
+        return {}
+    result = await session.execute(
+        select(EstablishmentUser.establishment_id, func.count(EstablishmentUser.id))
+        .where(EstablishmentUser.establishment_id.in_(establishment_ids))
+        .group_by(EstablishmentUser.establishment_id)
+    )
+    return {establishment_id: count for establishment_id, count in result.all()}
+
+
+async def _count_agents_by_establishment(
+    session: AsyncSession,
+    establishment_ids: Sequence[str],
+) -> dict[str, int]:
+    if not establishment_ids:
+        return {}
+    result = await session.execute(
+        select(Agent.establishment_id, func.count(Agent.id))
+        .where(Agent.establishment_id.in_(establishment_ids))
+        .group_by(Agent.establishment_id)
+    )
+    return {establishment_id: count for establishment_id, count in result.all()}
+
+
 @router.get("", response_model=EstablishmentsListResponse)
 async def list_establishments(
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> EstablishmentsListResponse:
     """List establishments the user has access to."""
     if user.is_superuser:
         # Superuser sees all
@@ -52,17 +101,16 @@ async def list_establishments(
         )
         establishments = result.scalars().all()
 
+    counted_establishment_ids = [establishment.id for establishment in establishments]
+    member_counts = await _count_members_by_establishment(session, counted_establishment_ids)
+    agent_counts = await _count_agents_by_establishment(session, counted_establishment_ids)
+
     return EstablishmentsListResponse(
         items=[
-            EstablishmentResponse(
-                id=e.id,
-                name=e.name,
-                timezone=e.timezone,
-                locale=e.locale,
-                is_active=e.is_active,
-                billing_plan=e.billing_plan,
-                billing_status=e.billing_status,
-                created_at=e.created_at,
+            _establishment_response(
+                e,
+                member_count=member_counts.get(e.id, 0),
+                agent_count=agent_counts.get(e.id, 0),
             )
             for e in establishments
         ]
@@ -74,7 +122,7 @@ async def create_establishment(
     request: EstablishmentCreate,
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> EstablishmentResponse:
     """Create a new establishment."""
     establishment = Establishment(
         id=f"est_{uuid4().hex[:12]}",
@@ -102,13 +150,10 @@ async def create_establishment(
 
     await session.flush()
 
-    return EstablishmentResponse(
-        id=establishment.id,
-        name=establishment.name,
-        timezone=establishment.timezone,
-        locale=establishment.locale,
-        is_active=establishment.is_active,
-        created_at=establishment.created_at,
+    return _establishment_response(
+        establishment,
+        member_count=1,
+        agent_count=0,
     )
 
 
@@ -117,7 +162,7 @@ async def get_establishment(
     establishment_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(require_viewer)],
-):
+) -> EstablishmentResponse:
     """Get establishment details."""
     result = await session.execute(
         select(Establishment).where(Establishment.id == establishment_id)
@@ -130,15 +175,13 @@ async def get_establishment(
             detail="Establishment not found",
         )
 
-    return EstablishmentResponse(
-        id=establishment.id,
-        name=establishment.name,
-        timezone=establishment.timezone,
-        locale=establishment.locale,
-        is_active=establishment.is_active,
-        billing_plan=establishment.billing_plan,
-        billing_status=establishment.billing_status,
-        created_at=establishment.created_at,
+    member_counts = await _count_members_by_establishment(session, [establishment.id])
+    agent_counts = await _count_agents_by_establishment(session, [establishment.id])
+
+    return _establishment_response(
+        establishment,
+        member_count=member_counts.get(establishment.id, 0),
+        agent_count=agent_counts.get(establishment.id, 0),
     )
 
 
@@ -148,7 +191,7 @@ async def update_establishment(
     request: EstablishmentUpdate,
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(require_admin)],
-):
+) -> EstablishmentResponse:
     """Update establishment details."""
     result = await session.execute(
         select(Establishment).where(Establishment.id == establishment_id)
@@ -172,15 +215,13 @@ async def update_establishment(
 
     await session.flush()
 
-    return EstablishmentResponse(
-        id=establishment.id,
-        name=establishment.name,
-        timezone=establishment.timezone,
-        locale=establishment.locale,
-        is_active=establishment.is_active,
-        billing_plan=establishment.billing_plan,
-        billing_status=establishment.billing_status,
-        created_at=establishment.created_at,
+    member_counts = await _count_members_by_establishment(session, [establishment.id])
+    agent_counts = await _count_agents_by_establishment(session, [establishment.id])
+
+    return _establishment_response(
+        establishment,
+        member_count=member_counts.get(establishment.id, 0),
+        agent_count=agent_counts.get(establishment.id, 0),
     )
 
 
@@ -189,7 +230,7 @@ async def get_telephony_policy(
     establishment_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(require_viewer)],
-):
+) -> TelephonyPolicyResponse:
     """Get telephony policy for an establishment."""
     result = await session.execute(
         select(EstablishmentTelephonyPolicy).where(
@@ -205,10 +246,10 @@ async def get_telephony_policy(
         )
 
     # Get phone numbers
-    result = await session.execute(
+    phone_result = await session.execute(
         select(PhoneNumber).where(PhoneNumber.establishment_id == establishment_id)
     )
-    phone_numbers = result.scalars().all()
+    phone_numbers: Sequence[PhoneNumber] = phone_result.scalars().all()
 
     return TelephonyPolicyResponse(
         establishment_id=establishment_id,
@@ -227,6 +268,7 @@ async def get_telephony_policy(
         max_call_duration_seconds=policy.max_call_duration_seconds,
         business_hours=[
             BusinessHours(**bh) for bh in (policy.business_hours or [])
+            if isinstance(bh, dict)
         ],
         blacklist_e164=policy.blacklist_e164,
     )
@@ -238,7 +280,7 @@ async def update_telephony_policy(
     request: TelephonyPolicyUpdate,
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(require_admin)],
-):
+) -> TelephonyPolicyResponse:
     """Update telephony policy."""
     result = await session.execute(
         select(EstablishmentTelephonyPolicy).where(
@@ -265,10 +307,10 @@ async def update_telephony_policy(
     await session.flush()
 
     # Get phone numbers
-    result = await session.execute(
+    phone_result = await session.execute(
         select(PhoneNumber).where(PhoneNumber.establishment_id == establishment_id)
     )
-    phone_numbers = result.scalars().all()
+    phone_numbers: Sequence[PhoneNumber] = phone_result.scalars().all()
 
     return TelephonyPolicyResponse(
         establishment_id=establishment_id,
@@ -287,6 +329,7 @@ async def update_telephony_policy(
         max_call_duration_seconds=policy.max_call_duration_seconds,
         business_hours=[
             BusinessHours(**bh) for bh in (policy.business_hours or [])
+            if isinstance(bh, dict)
         ],
         blacklist_e164=policy.blacklist_e164,
     )

@@ -1,13 +1,25 @@
 # Voice Agent Pipecat
 
-Standalone Pipecat-based voice agent with 63 MCP tools for CRM, Calendar, and WhatsApp integration.
+Voice-product workspace with a Pipecat/Twilio runtime, a separate control-plane,
+and a governed catalog of CRM, knowledge, calendar, and communication tools.
+
+The product path is the React application → control-plane → separate
+Hermes/OpenCall engine. The root Pipecat runtime described below is a compatibility
+path, not the canonical product deployment. Both remain local candidates until
+their supported paths are qualified. Start with the
+[project guide](docs/project_master_guide.md),
+[verification commands](docs/development/PROJECT_VERIFICATION.md) and
+[readiness matrix](docs/certification/p1-readiness-matrix.md).
 
 ## Quick Start
 
+These commands start the root compatibility runtime. For reproducible installs,
+use the locked environments documented in the verification guide.
+
 ```bash
 # Create virtual environment
-python -m venv venv
-source venv/bin/activate
+python -m venv .venv
+source .venv/bin/activate
 
 # Install dependencies
 pip install -e .
@@ -28,7 +40,8 @@ cp .env.example .env
 ### Core Pipeline
 
 - **Pipecat Framework**: Modern async pipeline architecture
-- **63 MCP Tools**: Full CRM, Calendar, and Communication toolset
+- **Governed tool catalog**: production, candidate, mock, and disabled tiers with
+  tenant/agent allowlists, timeouts, rate limits, and redacted audit
 - **Cartesia TTS/STT**: High-quality Portuguese voice
 - **Silero VAD**: Voice activity detection
 - **Twilio Integration**: WebSocket media streaming
@@ -65,11 +78,12 @@ TWILIO_AUTH_TOKEN=your-token
 
 ```bash
 curl -X POST https://your-domain/api/outbound-call \
+  -H "Authorization: Bearer $RUNTIME_SERVICE_BEARER_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"to_number": "+1234567890"}'
 ```
 
-### 💬 WhatsApp Business Calling
+### 💬 WhatsApp Business Calling (experimental/P2)
 
 Receive voice calls via WhatsApp using Meta's Business Calling API.
 
@@ -79,7 +93,9 @@ META_ACCESS_TOKEN=your-token
 WHATSAPP_PHONE_NUMBER_ID=your-id
 ```
 
-> **Note:** Requires `aiortc` package (`pip install -e ".[webrtc]"`) and Meta Business Calling API beta access.
+> **Note:** This path is not part of the certified P0/P1 launch. It remains an
+> experimental adapter until WebRTC media and provider callbacks pass live
+> conformance tests.
 
 ## Directory Structure
 
@@ -89,7 +105,7 @@ src/voice_agent/
 ├── bot.py              # Pipecat pipeline builder
 ├── config.py           # Settings from .env
 ├── context.py          # Customer prefetch & prompts
-├── tools/              # 63 MCP tools
+├── tools/              # Governed tool catalog; only a bounded subset is exposed
 ├── services/           # WhatsApp, Evolution, Outbound, Meta Calling
 ├── processors/         # Idle handler, custom processors
 ├── communication/      # Event storage
@@ -112,10 +128,16 @@ src/voice_agent/
 
 | Category | Tools |
 |----------|-------|
-| CRM | Customer CRUD, Facts, Knowledge, Tasks, Calls, Scripts |
-| Calendar | Google Calendar scheduling, availability |
-| Communication | WhatsApp, Email |
-| Utility | Time, calculations |
+| Production default | Read-only CRM/customer lookup, textual knowledge, call termination, time and calculations |
+| Candidate | CRM mutations, tasks, calendar, email and the selected WhatsApp backend; requires an explicit allowlist |
+| Mock | Weather; development/test only |
+| Disabled | System information and the duplicate WhatsApp registry |
+
+These are legacy tool-policy tiers, not production certification. The legacy
+CRM handlers and automatic customer prefetch are not organization-scoped; do not
+enable them against shared-tenant data. The canonical control-plane tool gateway
+derives organization scope from the persisted call and CRM binding. See the
+[current review](docs/certification/repository-closeout-review-2026-09-07.md).
 
 ## Environment Variables
 
@@ -123,13 +145,12 @@ See `.env.example` for all configuration options. Key sections:
 
 | Section | Variables |
 |---------|-----------|
-| OpenAI LLM | 3 |
-| Cartesia TTS/STT | 3 |
-| Supabase | 2 |
-| Recording | 5 |
-| Turn Detection | 5 |
-| Twilio/Voicemail | 7 |
-| WhatsApp Calling | 8 |
+| OpenAI LLM | Model, key and endpoint |
+| Cartesia TTS/STT | Key, voice and model settings |
+| Supabase | URL and service key |
+| Tool governance | Environment, allow/deny lists, timeout and rate limit |
+| Twilio/runtime security | Provider credentials, service bearer and callback signature policy |
+| Optional adapters | Recording, WhatsApp Calling and local speech profiles |
 
 ## Scripts
 
@@ -142,46 +163,43 @@ See `.env.example` for all configuration options. Key sections:
 ## Testing
 
 ```bash
-# Run all feature tests
+# Run root compatibility-runtime tests (not the whole product)
 PYTHONPATH=src python -m pytest tests/ -v
 
-# Run specific feature tests
-pytest tests/test_recording.py       # 8 tests
-pytest tests/test_turn_detection.py  # 9 tests
-pytest tests/test_voicemail.py       # 13 tests
-pytest tests/test_whatsapp_calling.py # 14 tests
+# Product gates; use their separate documented environments
+bash scripts/verify_p0_p1.sh backend
+bash scripts/verify_p0_p1.sh frontend
+bash scripts/verify_p0_p1.sh static
 ```
 
 ## Database
 
-The agent uses Supabase for CRM data. See `database/schema.sql` for the schema.
+The agent uses Supabase for CRM data. See `database/schema.sql` for the fresh baseline schema.
 
 ```bash
 cd database
 docker-compose up -d
 ```
 
-## RAG 2.0
+## Knowledge Search
 
-The voice agent uses **RAG 2.0** with triple-hybrid retrieval for intelligent document search:
+In-repo RAG was intentionally removed from this baseline. The external RAG service is future work and is not integrated here yet.
 
-| Channel | Weight | Purpose |
-|---------|--------|---------|
-| Graph | 1.0 | Entity relationships via PuppyGraph |
-| Semantic | 0.8 | Concept similarity via embeddings |
-| Lexical | 0.7 | Keyword matching via BM25 |
+The `search_knowledge_base` tool remains as a non-RAG compatibility seam. Today it can read simple textual `knowledge_base` records when Supabase is configured, or return a clear unconfigured response when no provider is available.
 
-**Features:**
-- ✅ Triple-hybrid retrieval (Lexical + Semantic + Graph)
-- ✅ GPT-5 entity extraction with knowledge graph
-- ✅ Weighted RRF fusion
-- ✅ Late interaction reranking
-- ✅ Safety thresholds & conformal denoising
-- ✅ Gundam Tiling OCR for large images
+## Known Follow-ups
 
-**Test Coverage:** 195 passing tests
+- The backend and active frontend implement operational workflows; invitation
+  delivery/acceptance, password recovery and live certification remain open.
+- Frontend package tooling, Python locks, contracts and migrations exist in the
+  working tree but still require an intentional tracked release snapshot and CI.
+- Producer handoff continuity, enabled legacy boundaries, shared-ticket topology
+  and uncertain external-write outcomes remain tracked correctness/release work.
+- Real provider approval, browser/Coturn media, scoped CRM and operational
+  restore/rollback/soak evidence must be collected for the supported deployment.
 
-See [RAG 2.0 Documentation](docs/RAG2.0/README.md) for details.
+See the [remaining backlog](docs/remaining-backlog.md) for explicit unavailable
+scope. Local tests and a successful build do not promote a capability to production.
 
 ## License
 

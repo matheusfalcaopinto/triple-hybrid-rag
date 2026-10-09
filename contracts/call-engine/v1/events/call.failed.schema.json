@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://voice-agent.local/contracts/call-engine/v1/events/call.failed.schema.json",
+  "title": "call.failed payload v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "ended_at", "failure_class"],
+  "properties": {
+    "status": {"const": "failed"},
+    "provider_status": {"type": ["string", "null"], "maxLength": 64},
+    "ended_at": {"type": "string", "format": "date-time"},
+    "failure_class": {
+      "enum": ["busy", "no_answer", "provider_error", "provider_timeout", "internal_error"]
+    },
+    "failure_reason": {"type": ["string", "null"], "maxLength": 2048},
+    "metadata": {"type": "object", "additionalProperties": true}
+  }
+}

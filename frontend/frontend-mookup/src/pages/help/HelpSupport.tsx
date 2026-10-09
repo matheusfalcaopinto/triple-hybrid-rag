@@ -10,7 +10,7 @@ import { Textarea } from '../../components/ui/textarea';
 
 const faqs = [
   { question: 'How do I activate premium voice tiers?', answer: 'Navigate to Agents > Voice Config and toggle Premium. Ensure billing has capacity.' },
-  { question: 'Can I import leads automatically?', answer: 'Yes, connect your CRM in Integrations or schedule S3 ingests via MCP.' },
+  { question: 'Can I import leads automatically?', answer: 'CSV lead import is available in this launch. External ingestion adapters remain future capabilities.' },
   { question: 'Where are call recordings stored?', answer: 'Recordings are encrypted and stored in your configured cloud bucket with retention policies.' },
 ];
 

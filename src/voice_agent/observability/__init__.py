@@ -2,4 +2,4 @@
 
 from __future__ import annotations
 
-__all__ = ["metrics", "trace", "logging", "timing"]
+__all__ = ["call_events", "metrics", "trace", "logging", "timing", "pipecat_latency"]

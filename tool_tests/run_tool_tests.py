@@ -11,7 +11,7 @@ if str(REPO_PARENT) not in sys.path:
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from tool_tests.harness.runner import main as harness_main
+from tool_tests.harness.runner import main as harness_main  # noqa: E402
 
 
 def main() -> None:

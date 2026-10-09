@@ -1,0 +1,92 @@
+name: voice-agent-evolution
+
+services:
+  evolution-api:
+    image: ${EVOLUTION_IMAGE:-evoapicloud/evolution-api:v2.3.7@sha256:1bd8afc4a6cf48822e6cf02469aeae7bd35a12a6b616eacd1291926307f4d339}
+    environment:
+      SERVER_TYPE: http
+      SERVER_PORT: 8080
+      SERVER_URL: ${EVOLUTION_SERVER_URL:-http://192.168.20.125:8086}
+      # Upstream 2.3.7 rejects requests without Origin unless '*' is allowed,
+      # including its manager document, probes and server-to-server clients.
+      # Administrative API routes still require the private apikey header.
+      CORS_ORIGIN: ${EVOLUTION_CORS_ORIGINS:-*}
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?set a new private Evolution API key}
+      AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: 'false'
+      DATABASE_ENABLED: 'true'
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:${EVOLUTION_DB_PASSWORD:?set a new private database password}@evolution-db:5432/evolution_api
+      DATABASE_CONNECTION_CLIENT_NAME: voice_agent_evolution
+      DATABASE_SAVE_DATA_INSTANCE: 'true'
+      DATABASE_SAVE_DATA_NEW_MESSAGE: 'true'
+      DATABASE_DELETE_MESSAGE: 'false'
+      CACHE_REDIS_ENABLED: 'true'
+      CACHE_REDIS_URI: redis://evolution-redis:6379/0
+      CACHE_REDIS_PREFIX_KEY: voice_agent_evolution
+      CACHE_REDIS_SAVE_INSTANCES: 'false'
+      CACHE_LOCAL_ENABLED: 'false'
+      WEBHOOK_GLOBAL_ENABLED: 'false'
+      WEBHOOK_GLOBAL_URL: ''
+      WEBHOOK_GLOBAL_WEBHOOK_BY_EVENTS: 'false'
+      WEBSOCKET_ENABLED: 'true'
+      DEL_INSTANCE: 'false'
+      TELEMETRY_ENABLED: 'false'
+    ports:
+      - '${EVOLUTION_BIND_IP:-192.168.20.125}:${EVOLUTION_PORT:-8086}:8080'
+    volumes:
+      - evolution_instances:/evolution/instances
+    depends_on:
+      evolution-db:
+        condition: service_healthy
+      evolution-redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "const r=require('http').get('http://127.0.0.1:8080/',s=>{s.resume();process.exit(s.statusCode===200?0:1)});r.setTimeout(5000,()=>{r.destroy();process.exit(1)});r.on('error',()=>process.exit(1))"
+      interval: 15s
+      timeout: 6s
+      retries: 20
+      start_period: 60s
+    restart: unless-stopped
+    logging: &bounded-logs
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+  evolution-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: evolution_api
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: ${EVOLUTION_DB_PASSWORD:?set a new private database password}
+    volumes:
+      - evolution_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U evolution -d evolution_api']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    logging: *bounded-logs
+
+  evolution-redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, 'yes']
+    volumes:
+      - evolution_redis:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    logging: *bounded-logs
+
+volumes:
+  evolution_instances:
+  evolution_postgres:
+  evolution_redis:

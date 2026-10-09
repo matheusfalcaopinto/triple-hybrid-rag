@@ -3,27 +3,55 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEstablishmentId } from '../../contexts';
 import { campaignsApi } from '../services/campaigns';
-import type { CampaignCreate, CampaignUpdate, CampaignStatus } from '../types';
+import type { Campaign, CampaignCreate, CampaignUpdate, CampaignStatus } from '../types';
 
 export const campaignKeys = {
   all: ['campaigns'] as const,
   lists: () => [...campaignKeys.all, 'list'] as const,
   list: (status?: CampaignStatus) => [...campaignKeys.lists(), status] as const,
   details: () => [...campaignKeys.all, 'detail'] as const,
-  detail: (id: string) => [...campaignKeys.details(), id] as const,
-  enrollments: (id: string) => [...campaignKeys.detail(id), 'enrollments'] as const,
-  stats: (id: string) => [...campaignKeys.detail(id), 'stats'] as const,
-  runs: (id: string) => [...campaignKeys.detail(id), 'runs'] as const,
+  detail: (id: string, establishmentId?: string | null) =>
+    establishmentId === undefined
+      ? [...campaignKeys.details(), id] as const
+      : [...campaignKeys.details(), id, establishmentId] as const,
+  stats: (id: string, establishmentId?: string | null) =>
+    establishmentId === undefined
+      ? [...campaignKeys.details(), id, 'stats'] as const
+      : [...campaignKeys.details(), id, 'stats', establishmentId] as const,
 };
+
+function assertSelectedEstablishmentCampaign(
+  campaign: Campaign,
+  establishmentId: string
+): Campaign {
+  if (campaign.establishment_id !== establishmentId) {
+    throw new Error('Campaign does not belong to the selected establishment.');
+  }
+  return campaign;
+}
+
+function invalidateCampaignOperatorState(
+  queryClient: ReturnType<typeof useQueryClient>,
+  id: string
+) {
+  queryClient.invalidateQueries({ queryKey: campaignKeys.detail(id) });
+  queryClient.invalidateQueries({ queryKey: campaignKeys.lists() });
+}
 
 /**
  * Hook to list campaigns
  */
-export function useCampaigns(status?: CampaignStatus) {
+export function useCampaigns(status?: CampaignStatus, establishmentId?: string | null) {
+  const selectedEstablishmentId = useEstablishmentId();
+  const activeEstablishmentId = establishmentId ?? selectedEstablishmentId;
+
   return useQuery({
-    queryKey: campaignKeys.list(status),
-    queryFn: () => campaignsApi.list({ status }),
+    queryKey: [...campaignKeys.list(status), activeEstablishmentId] as const,
+    queryFn: () =>
+      campaignsApi.list({ status, establishment_id: activeEstablishmentId as string }),
+    enabled: !!activeEstablishmentId,
   });
 }
 
@@ -31,10 +59,15 @@ export function useCampaigns(status?: CampaignStatus) {
  * Hook to get campaign by ID
  */
 export function useCampaign(id: string) {
+  const establishmentId = useEstablishmentId();
+
   return useQuery({
-    queryKey: campaignKeys.detail(id),
-    queryFn: () => campaignsApi.get(id),
-    enabled: !!id,
+    queryKey: campaignKeys.detail(id, establishmentId),
+    queryFn: async () => {
+      const campaign = await campaignsApi.get(id);
+      return assertSelectedEstablishmentCampaign(campaign, establishmentId as string);
+    },
+    enabled: !!id && !!establishmentId,
   });
 }
 
@@ -92,7 +125,7 @@ export function usePauseCampaign() {
   return useMutation({
     mutationFn: (id: string) => campaignsApi.pause(id),
     onSuccess: (_, id) => {
-      queryClient.invalidateQueries({ queryKey: campaignKeys.detail(id) });
+      invalidateCampaignOperatorState(queryClient, id);
     },
   });
 }
@@ -106,7 +139,7 @@ export function useResumeCampaign() {
   return useMutation({
     mutationFn: (id: string) => campaignsApi.resume(id),
     onSuccess: (_, id) => {
-      queryClient.invalidateQueries({ queryKey: campaignKeys.detail(id) });
+      invalidateCampaignOperatorState(queryClient, id);
     },
   });
 }
@@ -127,39 +160,18 @@ export function useCancelCampaign() {
 }
 
 /**
- * Hook to get campaign enrollments
- */
-export function useCampaignEnrollments(id: string, status?: string) {
-  return useQuery({
-    queryKey: campaignKeys.enrollments(id),
-    queryFn: () => campaignsApi.getEnrollments(id, { status }),
-    enabled: !!id,
-  });
-}
-
-/**
- * Hook to enroll leads in campaign
- */
-export function useEnrollLeads() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ campaignId, leadIds }: { campaignId: string; leadIds: string[] }) =>
-      campaignsApi.enrollLeads(campaignId, leadIds),
-    onSuccess: (_, { campaignId }) => {
-      queryClient.invalidateQueries({ queryKey: campaignKeys.enrollments(campaignId) });
-      queryClient.invalidateQueries({ queryKey: campaignKeys.detail(campaignId) });
-    },
-  });
-}
-
-/**
  * Hook to get campaign stats
  */
 export function useCampaignStats(id: string) {
+  const establishmentId = useEstablishmentId();
+
   return useQuery({
-    queryKey: campaignKeys.stats(id),
-    queryFn: () => campaignsApi.getStats(id),
-    enabled: !!id,
+    queryKey: campaignKeys.stats(id, establishmentId),
+    queryFn: async () => {
+      const campaign = await campaignsApi.get(id);
+      assertSelectedEstablishmentCampaign(campaign, establishmentId as string);
+      return campaignsApi.getStats(id);
+    },
+    enabled: !!id && !!establishmentId,
   });
 }

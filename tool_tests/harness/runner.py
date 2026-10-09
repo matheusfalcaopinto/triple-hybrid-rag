@@ -4,7 +4,6 @@ import argparse
 import asyncio
 import json
 from collections import Counter
-from pathlib import Path
 from typing import Optional, Sequence, Set
 
 from tool_tests.logger import configure_logger
@@ -14,10 +13,10 @@ from .executor import PipecatToolTestHarness as ToolTestHarness
 from .scenarios import build_tool_test_cases
 
 
-async def _run_schema_validation() -> None:
+async def _run_schema_validation(*, remote: bool) -> int:
     from tool_tests.tool_validator import run_validation
 
-    await run_validation()
+    return await run_validation(remote=remote)
 
 
 def _summarize(results: Sequence[ToolExecutionResult]) -> dict[str, int]:
@@ -45,6 +44,11 @@ async def main(argv: Optional[Sequence[str]] = None) -> int:
         help="Skip Responses API schema validation.",
     )
     parser.add_argument(
+        "--remote-schema",
+        action="store_true",
+        help="Also submit schemas to the configured Responses API (may incur network/cost).",
+    )
+    parser.add_argument(
         "--summary-json",
         action="store_true",
         help="Emit machine-readable JSON summary to stdout.",
@@ -53,11 +57,12 @@ async def main(argv: Optional[Sequence[str]] = None) -> int:
 
     requested_tools = _filter_tools_arg(args.tools)
     logger = configure_logger("tool_tests.runner")
-    repo_root = Path(__file__).resolve().parents[2]
 
     if not args.skip_schema and (requested_tools is None or requested_tools):
-        logger.info("Running OpenAI Responses schema validation…")
-        await _run_schema_validation()
+        logger.info("Running local Responses-compatible schema validation…")
+        if await _run_schema_validation(remote=args.remote_schema):
+            logger.error("Tool schema validation failed.")
+            return 1
 
     async with ToolTestHarness() as harness:
         if harness.sample_data is None:

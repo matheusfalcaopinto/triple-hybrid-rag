@@ -1,0 +1,17 @@
+# Evaluated relative to the sibling engine build context.
+# Send only the inputs used by engine.Dockerfile, not copied environments/secrets.
+**
+!pyproject.toml
+!uv.lock
+!README.md
+!alembic.ini
+!src/
+!src/**
+!profiles/
+!profiles/**
+!alembic/
+!alembic/**
+**/__pycache__/
+**/*.py[cod]
+**/.env
+**/.env.*

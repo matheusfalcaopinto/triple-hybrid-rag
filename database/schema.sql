@@ -1,5 +1,4 @@
 -- Enable Extensions
-create extension if not exists vector;
 create extension if not exists "uuid-ossp";
 
 -- 1. Organizations
@@ -82,10 +81,18 @@ create table customer_facts (
   customer_id uuid references customers(id) not null,
   fact_type text,
   content text not null,
+  idempotency_key text,
   confidence real default 1.0,
   learned_from_call uuid references calls(id),
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
+
+create unique index customer_facts_org_idempotency_key_unique
+  on customer_facts(org_id, idempotency_key)
+  where idempotency_key is not null;
+
+create unique index customer_facts_org_idempotency_key_full_unique
+  on customer_facts(org_id, idempotency_key);
 
 -- 7. Action Items
 create table action_items (
@@ -99,9 +106,17 @@ create table action_items (
   status text default 'pending',
   priority text default 'medium',
   assigned_to text,
+  idempotency_key text,
   completed_at timestamp with time zone,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
+
+create unique index action_items_org_idempotency_key_unique
+  on action_items(org_id, idempotency_key)
+  where idempotency_key is not null;
+
+create unique index action_items_org_idempotency_key_full_unique
+  on action_items(org_id, idempotency_key);
 
 -- 8. Call Scripts
 create table call_scripts (
@@ -131,8 +146,7 @@ create table knowledge_base (
   source_document text,
   access_count integer default 0,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
-  updated_at timestamp with time zone default timezone('utc'::text, now()) not null,
-  vector_embedding vector(1536)
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
 -- 10. Communication Events
@@ -216,7 +230,6 @@ create policy "Communication Events Admin Access" on communication_events
 -- Indexes
 create index idx_customers_org_phone on customers(org_id, phone);
 create index idx_calls_org_date on calls(org_id, call_date desc);
-create index idx_kb_embedding on knowledge_base using ivfflat (vector_embedding vector_cosine_ops);
 create index idx_comm_events_correlation on communication_events(correlation_id);
 create index idx_org_calendars_org on org_calendar_connections(org_id);
 create index idx_org_calendars_name on org_calendar_connections(org_id, attendee_name);

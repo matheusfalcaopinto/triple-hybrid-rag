@@ -1,84 +1,127 @@
-import { usePreviewStore } from '../../stores/usePreviewStore';
+import { Loader2 } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { useEstablishment } from '../../api/hooks/useEstablishments';
 import { Button } from '../../components/ui/button';
+import { config } from '../../config';
 
-const tabs = ['Overview', 'Agents', 'Billing', 'Settings'];
-
-const tabKeyMap: Record<string, string> = {
-  Overview: 'establishment-tab-overview',
-  Agents: 'establishment-tab-agents',
-  Billing: 'establishment-tab-billing',
-  Settings: 'establishment-tab-settings',
-};
+function renderCountMetric(value: number | undefined) {
+  if (typeof value === 'number') {
+    return value.toLocaleString();
+  }
+  return 'Unavailable';
+}
 
 const EstablishmentDetails = () => {
-  const openPreview = usePreviewStore((state) => state.open);
+  const { id = '' } = useParams();
+  const { data: establishment, isLoading, isError } = useEstablishment(id);
+
+  if (isLoading) {
+    return (
+      <div className="section">
+        <div className="card" style={{ display: 'flex', justifyContent: 'center', padding: 40 }}>
+          <Loader2 className="animate-spin" size={32} />
+        </div>
+      </div>
+    );
+  }
+
+  if (isError || !establishment) {
+    return (
+      <div className="section">
+        <div className="card" style={{ color: 'var(--error)' }}>
+          Unable to load this establishment from the control-plane API.
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="section">
       <div className="card">
         <div className="section-title">
-          <h2>Helios Energy HQ</h2>
-          <span className="tag">Enterprise</span>
+          <h2>{establishment.name}</h2>
+          <span className="tag">
+            {establishment.is_active ? 'Active' : 'Inactive'}
+          </span>
         </div>
         <p style={{ color: 'var(--muted)', margin: 0 }}>
-          CNPJ 12.345.678/0001-90 · São Paulo · Operating 24/7 · Budget $12k
+          {establishment.timezone} · {establishment.billing_plan || 'No billing plan'} ·{' '}
+          {establishment.billing_status || establishment.subscription_status || 'No billing status'}
+        </p>
+        <p style={{ color: 'var(--muted)', marginBottom: 0 }}>
+          Account-wide establishment overview. Viewing this page does not change your active workspace.
         </p>
       </div>
 
       <div className="card">
         <div className="tabs">
-          {tabs.map((tab, index) => (
-            <Button
-              key={tab}
-              variant={index === 0 ? 'secondary' : 'ghost'}
-              className={`tab${index === 0 ? ' active' : ''}`}
-              onClick={() => openPreview(tabKeyMap[tab])}
-            >
-              {tab}
+          <Button variant="secondary" className="tab active">Overview</Button>
+          <Button asChild variant="ghost" className="tab">
+            <Link to={`/establishments/${establishment.id}/members`}>Members</Link>
+          </Button>
+          <Button asChild variant="ghost" className="tab">
+            <Link to="/agents">Agents</Link>
+          </Button>
+          {config.enableMockData ? (
+            <Button asChild variant="ghost" className="tab">
+              <Link to={`/establishments/${establishment.id}/billing`}>Billing</Link>
             </Button>
-          ))}
+          ) : (
+            <Button
+              variant="ghost"
+              className="tab"
+              disabled
+              title="Billing is not available in the current control-plane contract"
+            >
+              Billing unavailable
+            </Button>
+          )}
         </div>
         <div className="section" style={{ paddingTop: 12 }}>
           <div className="grid-3">
             <div className="card" style={{ borderRadius: 12 }}>
-              <h3>Calls (7d)</h3>
-              <div className="metric">1,284</div>
-              <span className="kpi-trend">+6.2% vs prior</span>
+              <h3>Agents</h3>
+              <div className="metric">{renderCountMetric(establishment.agent_count)}</div>
+              <span className="kpi-trend">
+                {typeof establishment.agent_count === 'number'
+                  ? 'From control-plane API'
+                  : 'Agent count unavailable'}
+              </span>
             </div>
             <div className="card" style={{ borderRadius: 12 }}>
-              <h3>Minutes</h3>
-              <div className="metric">9,472</div>
-              <span className="kpi-trend">Budget at 64%</span>
+              <h3>Members</h3>
+              <div className="metric">{renderCountMetric(establishment.member_count)}</div>
+              <span className="kpi-trend">
+                {typeof establishment.member_count === 'number'
+                  ? 'Tenant membership'
+                  : 'Member count unavailable'}
+              </span>
             </div>
             <div className="card" style={{ borderRadius: 12 }}>
-              <h3>CSAT</h3>
-              <div className="metric">4.7</div>
-              <span className="kpi-trend">Top performer</span>
+              <h3>Monthly cost</h3>
+              <div className="metric">
+                {typeof establishment.monthly_cost === 'number'
+                  ? `$${establishment.monthly_cost.toFixed(2)}`
+                  : 'Unavailable'}
+              </div>
+              <span className="kpi-trend">
+                {typeof establishment.monthly_cost === 'number'
+                  ? 'Reported by backend'
+                  : 'Cost contract unavailable'}
+              </span>
             </div>
           </div>
           <div className="card" style={{ borderRadius: 12 }}>
             <div className="section-title">
-              <h3>Agents</h3>
-              <Button variant="secondary" size="sm" onClick={() => openPreview('establishment-add-agent')}>
-                Add agent
+              <h3>Launch surface</h3>
+              <Button asChild variant="secondary" size="sm">
+                <Link to="/agents">Open agents</Link>
               </Button>
             </div>
-            <div style={{ display: 'grid', gap: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <div>
-                  <strong>Nova GPT</strong>
-                  <div style={{ color: 'var(--muted)', fontSize: 12 }}>Premium · 98 calls</div>
-                </div>
-                <span className="tag">Calling</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <div>
-                  <strong>Atlas Billing</strong>
-                  <div style={{ color: 'var(--muted)', fontSize: 12 }}>Economic · 64 calls</div>
-                </div>
-                <span className="tag" style={{ background: 'rgba(59,130,246,0.18)', color: 'var(--info)' }}>Online</span>
-              </div>
-            </div>
+            <p style={{ color: 'var(--muted)', margin: 0 }}>
+              Establishment details show only data returned by the control-plane. Billing,
+              settings and agent management actions remain API-backed pages or explicit future work.
+            </p>
           </div>
         </div>
       </div>

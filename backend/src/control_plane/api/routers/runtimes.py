@@ -1,15 +1,15 @@
 """Runtime routes."""
 
 from typing import Annotated
-from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from control_plane.auth.deps import RoleChecker, get_current_user
+from control_plane.db.models.establishment import Establishment
 from control_plane.db.models.runtime import Runtime
-from control_plane.db.models.user import User
+from control_plane.db.models.user import EstablishmentUser, User
 from control_plane.db.session import get_session
 from control_plane.schemas.runtime import (
     RuntimeAgentInfo,
@@ -17,14 +17,55 @@ from control_plane.schemas.runtime import (
     RuntimeResponse,
     RuntimeStatusResponse,
 )
-from control_plane.services.runtime_manager import runtime_manager
+from control_plane.services.runtime_manager import runtime_manager, runtime_policy_issues
 
 router = APIRouter()
 
 # Role checkers
 require_admin = RoleChecker(["admin"])
-require_operator = RoleChecker(["admin", "operator"])
 require_viewer = RoleChecker(["admin", "operator", "viewer"])
+
+
+def _membership_for_establishment(
+    user: User, establishment_id: str
+) -> EstablishmentUser | None:
+    return next(
+        (m for m in user.memberships if str(m.establishment_id) == str(establishment_id)),
+        None,
+    )
+
+
+def _require_runtime_role(user: User, runtime: Runtime, allowed_roles: set[str]) -> None:
+    if user.is_superuser:
+        return
+    membership = _membership_for_establishment(user, runtime.establishment_id)
+    if not membership:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No access to this runtime",
+        )
+    if membership.role not in allowed_roles:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Requires one of roles: {', '.join(sorted(allowed_roles))}",
+        )
+
+
+async def _get_runtime_or_404(session: AsyncSession, runtime_id: str) -> Runtime:
+    result = await session.execute(select(Runtime).where(Runtime.id == runtime_id))
+    runtime = result.scalar_one_or_none()
+    if not runtime:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Runtime not found",
+        )
+    return runtime
+
+
+def _require_governed_runtime(runtime: Runtime, *, stopping: bool = False) -> None:
+    issues = runtime_policy_issues(runtime, stopping=stopping)
+    if issues:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="; ".join(issues))
 
 
 @router.get(
@@ -35,7 +76,7 @@ async def get_establishment_runtime(
     establishment_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(require_viewer)],
-):
+) -> RuntimeResponse | None:
     """Get runtime for an establishment."""
     result = await session.execute(
         select(Runtime).where(Runtime.establishment_id == establishment_id)
@@ -68,8 +109,12 @@ async def create_runtime(
     request: RuntimeCreateRequest,
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(require_admin)],
-):
-    """Create a runtime for an establishment."""
+) -> RuntimeResponse:
+    """Create a platform-governed runtime for an existing establishment."""
+    if not user.is_superuser:
+        raise HTTPException(status_code=403, detail="Runtime provisioning requires platform admin")
+    if await session.get(Establishment, establishment_id) is None:
+        raise HTTPException(status_code=404, detail="Establishment not found")
     # Check if runtime already exists
     result = await session.execute(
         select(Runtime).where(Runtime.establishment_id == establishment_id)
@@ -86,14 +131,14 @@ async def create_runtime(
     try:
         container_info = await runtime_manager.create_runtime(
             establishment_id=establishment_id,
-            image=request.image,
-            env=request.env,
         )
-    except Exception as e:
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail="Invalid platform runtime profile") from exc
+    except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to create runtime: {e}",
-        )
+            detail="Failed to create runtime",
+        ) from exc
 
     # Store runtime record
     runtime = Runtime(
@@ -105,7 +150,7 @@ async def create_runtime(
         host_port=container_info["host_port"],
         base_url=container_info["base_url"],
         status="created",
-        env_config=request.env,
+        env_config=None,
     )
     session.add(runtime)
     await session.flush()
@@ -128,18 +173,11 @@ async def start_runtime(
     runtime_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> RuntimeStatusResponse:
     """Start a runtime."""
-    result = await session.execute(
-        select(Runtime).where(Runtime.id == runtime_id)
-    )
-    runtime = result.scalar_one_or_none()
-
-    if not runtime:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Runtime not found",
-        )
+    runtime = await _get_runtime_or_404(session, runtime_id)
+    _require_runtime_role(user, runtime, {"admin", "operator"})
+    _require_governed_runtime(runtime)
 
     try:
         await runtime_manager.start_runtime(runtime.container_name)
@@ -165,18 +203,11 @@ async def stop_runtime(
     runtime_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> RuntimeStatusResponse:
     """Stop a runtime."""
-    result = await session.execute(
-        select(Runtime).where(Runtime.id == runtime_id)
-    )
-    runtime = result.scalar_one_or_none()
-
-    if not runtime:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Runtime not found",
-        )
+    runtime = await _get_runtime_or_404(session, runtime_id)
+    _require_runtime_role(user, runtime, {"admin", "operator"})
+    _require_governed_runtime(runtime, stopping=True)
 
     try:
         await runtime_manager.stop_runtime(runtime.container_name)
@@ -203,18 +234,11 @@ async def restart_runtime(
     runtime_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> RuntimeStatusResponse:
     """Restart a runtime."""
-    result = await session.execute(
-        select(Runtime).where(Runtime.id == runtime_id)
-    )
-    runtime = result.scalar_one_or_none()
-
-    if not runtime:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Runtime not found",
-        )
+    runtime = await _get_runtime_or_404(session, runtime_id)
+    _require_runtime_role(user, runtime, {"admin", "operator"})
+    _require_governed_runtime(runtime)
 
     try:
         await runtime_manager.restart_runtime(runtime.container_name)
@@ -241,28 +265,20 @@ async def drain_runtime(
     runtime_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> RuntimeStatusResponse:
     """Drain a runtime (stop accepting new calls)."""
-    result = await session.execute(
-        select(Runtime).where(Runtime.id == runtime_id)
-    )
-    runtime = result.scalar_one_or_none()
-
-    if not runtime:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Runtime not found",
-        )
+    runtime = await _get_runtime_or_404(session, runtime_id)
+    _require_runtime_role(user, runtime, {"admin", "operator"})
+    _require_governed_runtime(runtime)
 
     try:
-        await runtime_manager.drain_runtime(runtime.base_url)
-        runtime.status = "draining"
-        await session.flush()
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to drain runtime: {e}",
-        )
+        result = await runtime_manager.drain_runtime(runtime.base_url)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Runtime did not acknowledge drain") from exc
+    if not isinstance(result, dict) or result.get("success") is not True:
+        raise HTTPException(status_code=502, detail="Runtime did not acknowledge drain")
+    runtime.status = "draining"
+    await session.flush()
 
     return RuntimeStatusResponse(
         id=runtime.id,
@@ -278,28 +294,20 @@ async def resume_runtime(
     runtime_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> RuntimeStatusResponse:
     """Resume a drained runtime."""
-    result = await session.execute(
-        select(Runtime).where(Runtime.id == runtime_id)
-    )
-    runtime = result.scalar_one_or_none()
-
-    if not runtime:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Runtime not found",
-        )
+    runtime = await _get_runtime_or_404(session, runtime_id)
+    _require_runtime_role(user, runtime, {"admin", "operator"})
+    _require_governed_runtime(runtime)
 
     try:
-        await runtime_manager.resume_runtime(runtime.base_url)
-        runtime.status = "running"
-        await session.flush()
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to resume runtime: {e}",
-        )
+        result = await runtime_manager.resume_runtime(runtime.base_url)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Runtime did not acknowledge resume") from exc
+    if not isinstance(result, dict) or result.get("success") is not True:
+        raise HTTPException(status_code=502, detail="Runtime did not acknowledge resume")
+    runtime.status = "running"
+    await session.flush()
 
     return RuntimeStatusResponse(
         id=runtime.id,
@@ -315,18 +323,11 @@ async def get_runtime_status(
     runtime_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> RuntimeStatusResponse:
     """Get runtime status."""
-    result = await session.execute(
-        select(Runtime).where(Runtime.id == runtime_id)
-    )
-    runtime = result.scalar_one_or_none()
-
-    if not runtime:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Runtime not found",
-        )
+    runtime = await _get_runtime_or_404(session, runtime_id)
+    _require_runtime_role(user, runtime, {"admin", "operator", "viewer"})
+    _require_governed_runtime(runtime)
 
     # Get fresh status from container
     container_status = await runtime_manager.get_container_status(runtime.container_name)

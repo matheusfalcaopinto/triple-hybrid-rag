@@ -4,6 +4,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { establishmentsApi } from '../services/establishments';
+import type { MemberRole } from '../services/establishments';
 import type { EstablishmentCreate, EstablishmentUpdate } from '../types';
 
 export const establishmentKeys = {
@@ -106,10 +107,35 @@ export function useInviteMember() {
     }: {
       establishmentId: string;
       email: string;
-      role: 'admin' | 'member' | 'viewer';
+      role: MemberRole;
     }) => establishmentsApi.inviteMember(establishmentId, email, role),
     onSuccess: (_, { establishmentId }) => {
       queryClient.invalidateQueries({ queryKey: establishmentKeys.members(establishmentId) });
+      queryClient.invalidateQueries({ queryKey: establishmentKeys.lists() });
+    },
+  });
+}
+
+export function useUpdateMemberRole() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ establishmentId, userId, role }: {
+      establishmentId: string; userId: string; role: MemberRole;
+    }) => establishmentsApi.updateMemberRole(establishmentId, userId, role),
+    onSuccess: (_, { establishmentId }) => {
+      queryClient.invalidateQueries({ queryKey: establishmentKeys.members(establishmentId) });
+    },
+  });
+}
+
+export function useRemoveMember() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ establishmentId, userId }: { establishmentId: string; userId: string }) =>
+      establishmentsApi.removeMember(establishmentId, userId),
+    onSuccess: (_, { establishmentId }) => {
+      queryClient.invalidateQueries({ queryKey: establishmentKeys.detail(establishmentId) });
+      queryClient.invalidateQueries({ queryKey: establishmentKeys.lists() });
     },
   });
 }

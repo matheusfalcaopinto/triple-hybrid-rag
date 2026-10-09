@@ -12,7 +12,7 @@ from __future__ import annotations
 import base64
 import logging
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple, cast
 
 import httpx
 
@@ -154,7 +154,7 @@ class EvolutionClient:
             if response.status_code == 204:
                 return {"success": True}
             
-            return response.json()
+            return cast(Dict[str, Any], response.json())
 
         except httpx.RequestError as e:
             raise EvolutionAPIError(f"Request failed: {str(e)}") from e

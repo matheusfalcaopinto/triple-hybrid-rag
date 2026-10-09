@@ -1,5 +1,10 @@
 # User Guides
 
+Diagnóstico de chamadas: [visualizador de latência por resposta](LATENCY_VISUALIZER.md),
+com barras no `run_local` e reprodução offline dos registros.
+
+Configuração LLM: [modo Fast da OpenAI pelo `.env`](OPENAI_FAST_MODE.md).
+
 ## 1. Quick Start & Usage
 
 ### 1.1 Prerequisites
@@ -9,19 +14,15 @@
 
 ### 1.2 Installation
 ```bash
-# Using uv (recommended)
-uv sync
-
-# Or using pip
 python3 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+pip install -e .
 ```
 
 ### 1.3 Running the Server
 ```bash
 # Start the FastAPI server
-uv run uvicorn voice_agent_v4.app:app --host 0.0.0.0 --port 5050
+PYTHONPATH=src uvicorn voice_agent.app:app --host 0.0.0.0 --port 5050
 ```
 
 ### 1.4 Exposing to Twilio
@@ -36,9 +37,11 @@ Then configure your Twilio Phone Number's Voice URL to: `https://<your-ngrok-dom
 ## 2. CRM Integration
 
 ### 2.1 Setup
-Initialize the SQLite database:
+Configure Supabase credentials in `.env` and apply the baseline schema from `database/schema.sql` to your Supabase/Postgres database. The old in-repo SQLite CRM bootstrap is no longer the current baseline.
+
 ```bash
-python scripts/init_crm_db.py
+cp .env.example .env
+# Edit SUPABASE_URL and SERVICE_ROLE_KEY.
 ```
 
 ### 2.2 Features
@@ -58,11 +61,10 @@ python scripts/init_crm_db.py
 ### 3.1 Recommended Settings (Silero VAD)
 For natural conversation, use these settings in `.env`:
 ```bash
-VAD_IMPL=silero
 VAD_SILERO_THRESHOLD=0.40           # Sensitivity (0.35=Fast, 0.5=Conservative)
 VAD_SILERO_MIN_SILENCE_MS=180       # Silence before turn end
-VAD_SILERO_WINDOW_MS=30             # Processing window
-VAD_SILERO_DEVICE=cpu               # 'cuda' if GPU available
+USER_IDLE_WARNING_SECONDS=8.0       # Warn after silence
+USER_IDLE_MAX_WARNINGS=2            # End after N warnings
 ```
 
 ### 3.2 Troubleshooting

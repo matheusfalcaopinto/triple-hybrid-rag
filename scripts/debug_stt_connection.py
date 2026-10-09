@@ -1,55 +1,66 @@
+"""Probe Cartesia's WebSocket handshake; this does not validate transcription.
+
+Uses CARTESIA_API_KEY from the process environment, never a dotenv file.
+Run with the project's installed environment: python scripts/debug_stt_connection.py.
+"""
+
+from __future__ import annotations
 
 import asyncio
-import os
 import logging
+import os
 from urllib.parse import urlencode
 
-try:
-    from websockets.asyncio.client import connect
-except ImportError:
-    print("Could not import websockets.asyncio.client, trying legacy")
-    from websockets.client import connect
-
-logging.basicConfig(level=logging.DEBUG)
-
-API_KEY = os.getenv("CARTESIA_API_KEY")
-if not API_KEY:
-    print("Missing CARTESIA_API_KEY")
-    exit(1)
+from websockets.asyncio.client import connect
 
 WS_URL = "wss://api.cartesia.ai/stt/websocket"
+CARTESIA_VERSION = "2025-04-16"
 
-async def test_connect():
+
+async def test_connect() -> int:
+    api_key = (os.getenv("CARTESIA_API_KEY") or "").strip()
+    if not api_key:
+        print("Missing CARTESIA_API_KEY")
+        return 1
+
     params = {
-        "api_key": API_KEY.strip(),  # Ensure no whitespace
-        "cartesia_version": "2025-04-16",
+        "cartesia_version": CARTESIA_VERSION,
         "model": "ink-whisper",
-        "encoding": "pcm_s16le", # Testing if this causes timeout
+        "encoding": "pcm_s16le",
         "sample_rate": "8000",
         "language": "pt",
-        # "min_volume": "0.005000",
-        "max_silence_duration_secs": "0.5"
+        "max_silence_duration_secs": "0.5",
     }
     url = f"{WS_URL}?{urlencode(params)}"
-    print(f"Connecting to: {url.replace(API_KEY, 'REDACTED')}")
-    
+    # WebSocket DEBUG logs contain authentication headers. Keep this connection's
+    # wire logging disabled even when a caller has enabled global DEBUG logging.
+    wire_logger = logging.Logger("cartesia.handshake")
+    wire_logger.disabled = True
+    print(f"Connecting to: {WS_URL}")
     try:
         async with connect(
             url,
-            additional_headers={"X-Cartesia-Version": "2025-04-16"},
+            additional_headers={
+                "Authorization": f"Bearer {api_key}",
+                "X-Cartesia-Version": CARTESIA_VERSION,
+            },
             open_timeout=10,
-            close_timeout=5
-        ) as ws:
-            print("Successfully connected!")
-            await ws.send("test")
-            print("Sent test message")
-            # Wait a bit
-            await asyncio.sleep(1)
-            print("Closing...")
-    except Exception as e:
-        print(f"Connection failed: {e}")
-        import traceback
-        traceback.print_exc()
+            close_timeout=5,
+            logger=wire_logger,
+        ):
+            pass
+    except Exception as exc:
+        # Provider/proxy exception text may contain headers or credential-bearing URLs.
+        print(f"Connection failed ({type(exc).__name__})")
+        return 1
+
+    print("WebSocket handshake completed and closed; transcription was not tested.")
+    return 0
+
+
+def main() -> int:
+    return asyncio.run(test_connect())
+
 
 if __name__ == "__main__":
-    asyncio.run(test_connect())
+    raise SystemExit(main())

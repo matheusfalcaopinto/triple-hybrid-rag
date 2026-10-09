@@ -19,7 +19,6 @@ from voice_agent.tools.email import (
     send_email_template_async,
     send_email_template_fire_and_forget,
     send_html_email,
-    send_html_email_async,
     send_html_email_fire_and_forget,
 )
 

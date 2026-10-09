@@ -1,111 +1,231 @@
 import logging
 import os
 from copy import deepcopy
-from typing import Any, Dict, List, Optional
-
-try:  # Optional dependency: real Supabase client
-    from supabase import Client, create_client
-except Exception:  # pragma: no cover - allow stub-only usage
-    Client = object  # type: ignore[assignment]
-
-    def create_client(url: str, key: str):  # type: ignore[misc]
-        raise ImportError("supabase client not installed")
+from typing import Any, Dict, List, Optional, Protocol, TypeAlias, cast
 
 from voice_agent.config import SETTINGS
 
+_create_client: Any
+try:  # Optional dependency: real Supabase client
+    from supabase import create_client as _create_client
+except Exception:  # pragma: no cover - allow stub-only usage
+    _create_client = None
+
 logger = logging.getLogger(__name__)
 
-# Optional runtime cache; keep loose typing because Client may be stub
-_supabase_client: Any = None
+Row: TypeAlias = Dict[str, Any]
+Rows: TypeAlias = List[Row]
+
+
+class SupabaseResponse(Protocol):
+    data: Rows
+
+
+class SupabaseQuery(Protocol):
+    def select(self, *args: str, **kwargs: Any) -> "SupabaseQuery": ...
+
+    def eq(self, field: str, value: Any) -> "SupabaseQuery": ...
+
+    def lt(self, field: str, value: Any) -> "SupabaseQuery": ...
+
+    def or_(self, expr: str) -> "SupabaseQuery": ...
+
+    def ilike(self, field: str, pattern: str) -> "SupabaseQuery": ...
+
+    def order(self, field: str, desc: bool = False) -> "SupabaseQuery": ...
+
+    def limit(self, n: int) -> "SupabaseQuery": ...
+
+    def update(self, data: Row) -> "SupabaseQuery": ...
+
+    def insert(self, data: Row | Rows) -> "SupabaseQuery": ...
+
+    def delete(self) -> "SupabaseQuery": ...
+
+    def execute(self) -> SupabaseResponse: ...
+
+
+class SupabaseClientLike(Protocol):
+    def table(self, name: str) -> SupabaseQuery: ...
+
+
+_supabase_client: SupabaseClientLike | None = None
+
+
+def _split_postgrest_or_terms(expr: str) -> list[str]:
+    terms: list[str] = []
+    current: list[str] = []
+    in_quotes = False
+    escaped = False
+
+    for char in expr:
+        if escaped:
+            current.append(char)
+            escaped = False
+            continue
+        if char == "\\" and in_quotes:
+            current.append(char)
+            escaped = True
+            continue
+        if char == '"':
+            in_quotes = not in_quotes
+            current.append(char)
+            continue
+        if char == "," and not in_quotes:
+            term = "".join(current).strip()
+            if term:
+                terms.append(term)
+            current = []
+            continue
+        current.append(char)
+
+    if in_quotes:
+        raise ValueError(f"Unsupported Supabase stub or_ expression: {expr}")
+
+    term = "".join(current).strip()
+    if term:
+        terms.append(term)
+    return terms
+
+
+def _decode_postgrest_logic_literal(value: str) -> str:
+    if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
+        decoded: list[str] = []
+        escaped = False
+        for char in value[1:-1]:
+            if escaped:
+                decoded.append(char)
+                escaped = False
+                continue
+            if char == "\\":
+                escaped = True
+                continue
+            decoded.append(char)
+        if escaped:
+            decoded.append("\\")
+        return "".join(decoded)
+
+    if any(char in value for char in ',()"'):
+        raise ValueError(f"Unsupported Supabase stub or_ literal: {value}")
+    return value
+
+
+def _ilike_needle_from_pattern(pattern: str) -> str:
+    if pattern.startswith("%") and pattern.endswith("%") and len(pattern) >= 2:
+        pattern = pattern[1:-1]
+    return pattern.replace("\\%", "%").replace("\\_", "_").lower()
+
+
+def _parse_postgrest_or_term(term: str) -> tuple[str, Any]:
+    if ".eq." in term:
+        field, value = term.split(".eq.", maxsplit=1)
+        return field.split(".")[-1], _decode_postgrest_logic_literal(value)
+    if ".ilike." in term:
+        field, value = term.split(".ilike.", maxsplit=1)
+        literal = _decode_postgrest_logic_literal(value)
+        return field.split(".")[-1], ("ilike", _ilike_needle_from_pattern(literal))
+    raise ValueError(f"Unsupported Supabase stub or_ expression term: {term}")
+
+
+def reset_supabase_client_for_tests() -> None:
+    """Clear the cached Supabase client between isolated tests."""
+    global _supabase_client
+    _supabase_client = None
 
 
 
 class _StubResponse:
-    def __init__(self, data: List[Dict[str, Any]]):
+    def __init__(self, data: Rows) -> None:
         self.data = data
 
 
 class _StubTable:
-    def __init__(self, name: str, store: Dict[str, List[Dict[str, Any]]]):
+    def __init__(self, name: str, store: Dict[str, Rows]) -> None:
         self.name = name
         self.store = store
-        self._filters: List[Any] = []
-        self._or_filters: List[List[Any]] = []
+        self._filters: List[tuple[str, Any]] = []
+        self._or_filters: List[List[tuple[str, Any]]] = []
         self._limit: Optional[int] = None
         self._order: Optional[tuple[str, bool]] = None
-        self._pending_update: Optional[Dict[str, Any]] = None
+        self._pending_update: Optional[Row] = None
         self._pending_delete: bool = False
-        self._insert_data: Optional[List[Dict[str, Any]]] = None
+        self._insert_data: Optional[Rows] = None
 
     # Query builders -----------------------------------------------------
-    def select(self, *args, **kwargs):  # type: ignore[override]
+    def select(self, *args: str, **kwargs: Any) -> "_StubTable":
         return self
 
-    def eq(self, field: str, value: Any):
+    def eq(self, field: str, value: Any) -> "_StubTable":
         self._filters.append((field, value))
         return self
 
-    def or_(self, expr: str):
-        parts = [p for p in expr.split(",") if ".eq." in p]
-        or_list = []
-        for p in parts:
-            tokens = p.split(".eq.")
-            if len(tokens) == 2:
-                field, val = tokens
-                field = field.split(".")[-1]
-                or_list.append((field, val))
-        if or_list:
-            self._or_filters.append(or_list)
+    def lt(self, field: str, value: Any) -> "_StubTable":
+        self._filters.append((field, ("lt", value)))
         return self
 
-    def ilike(self, field: str, pattern: str):
-        needle = pattern.replace("%", "").lower()
-        self._filters.append((field, ("ilike", needle)))
+    def or_(self, expr: str) -> "_StubTable":
+        or_list = [_parse_postgrest_or_term(term) for term in _split_postgrest_or_terms(expr)]
+        if not or_list:
+            raise ValueError(f"Unsupported Supabase stub or_ expression: {expr}")
+        self._or_filters.append(or_list)
         return self
 
-    def order(self, field: str, desc: bool = False):  # type: ignore[override]
+    def ilike(self, field: str, pattern: str) -> "_StubTable":
+        self._filters.append((field, ("ilike", _ilike_needle_from_pattern(pattern))))
+        return self
+
+    def order(self, field: str, desc: bool = False) -> "_StubTable":
         self._order = (field, desc)
         return self
 
-    def limit(self, n: int):
+    def limit(self, n: int) -> "_StubTable":
         self._limit = n
         return self
 
-    def update(self, data: Dict[str, Any]):
+    def update(self, data: Row) -> "_StubTable":
         self._pending_update = data
         return self
 
-    def insert(self, data: Any):
+    def insert(self, data: Row | Rows) -> "_StubTable":
         if isinstance(data, dict):
             self._insert_data = [data]
         elif isinstance(data, list):
-            self._insert_data = data
+            self._insert_data = [row for row in data if isinstance(row, dict)]
         else:
             self._insert_data = []
         return self
 
-    def delete(self):
+    def delete(self) -> "_StubTable":
         self._pending_delete = True
         return self
 
     # Execution ----------------------------------------------------------
-    def execute(self):
+    def execute(self) -> _StubResponse:
         records = deepcopy(self.store.get(self.name, []))
 
-        def match_filters(row: Dict[str, Any]) -> bool:
+        def matches_value(row: Row, field: str, val: Any) -> bool:
+            if isinstance(val, tuple) and val[0] == "ilike":
+                needle = val[1]
+                return needle in str(row.get(field, "")).lower()
+            if isinstance(val, tuple) and val[0] == "lt":
+                row_value = row.get(field)
+                if row_value is None:
+                    return False
+                try:
+                    return bool(row_value < val[1])
+                except TypeError:
+                    return False
+            return bool(row.get(field) == val)
+
+        def match_filters(row: Row) -> bool:
             for field, val in self._filters:
-                if isinstance(val, tuple) and val[0] == "ilike":
-                    needle = val[1]
-                    if needle not in str(row.get(field, "")).lower():
-                        return False
-                else:
-                    if row.get(field) != val:
-                        return False
+                if not matches_value(row, field, val):
+                    return False
             if self._or_filters:
                 ok = False
                 for or_list in self._or_filters:
                     for field, val in or_list:
-                        if row.get(field) == val:
+                        if matches_value(row, field, val):
                             ok = True
                             break
                     if ok:
@@ -130,8 +250,15 @@ class _StubTable:
             return _StubResponse(updated)
 
         if self._insert_data is not None:
-            self.store.setdefault(self.name, []).extend(deepcopy(self._insert_data))
-            return _StubResponse(self._insert_data)
+            inserted = deepcopy(self._insert_data)
+            if self.name == "knowledge_base":
+                for row in inserted:
+                    row.setdefault("keywords", "")
+                    row.setdefault("source_document", None)
+                    row.setdefault("updated_at", row.get("created_at"))
+                    row.setdefault("access_count", 0)
+            self.store.setdefault(self.name, []).extend(deepcopy(inserted))
+            return _StubResponse(inserted)
 
         if self._order:
             field, desc = self._order
@@ -145,7 +272,7 @@ class _StubTable:
 
 class _StubSupabaseClient:
     def __init__(self) -> None:
-        self.store: Dict[str, List[Dict[str, Any]]] = {}
+        self.store: Dict[str, Rows] = {}
         self._seed()
 
     def _seed(self) -> None:
@@ -183,6 +310,7 @@ class _StubSupabaseClient:
         self.store["calls"] = [
             {
                 "id": "call-1",
+                "org_id": org_id,
                 "customer_id": primary_customer_id,
                 "call_date": "2025-01-05T15:30:00Z",
                 "duration_seconds": 300,
@@ -219,13 +347,18 @@ class _StubSupabaseClient:
                 "category": "general",
                 "title": "Pricing overview",
                 "content": "Base plan starts at $99",
+                "keywords": "pricing base plan",
+                "source_document": None,
                 "created_at": "2025-01-03T09:00:00Z",
+                "updated_at": "2025-01-03T09:00:00Z",
+                "access_count": 1,
             }
         ]
 
         self.store["call_scripts"] = [
             {
                 "id": "script-1",
+                "org_id": org_id,
                 "name": "Cold call v1",
                 "call_type": "outbound_cold_call",
                 "industry": None,
@@ -287,6 +420,7 @@ class _StubSupabaseClient:
         self.store["calls"].append(
             {
                 "id": "4da187ed-db61-48df-b4e1-5ea49048b132",
+                "org_id": org_id,
                 "customer_id": primary_customer_id,
                 "call_date": "2025-01-06T10:00:00Z",
                 "duration_seconds": 200,
@@ -352,7 +486,11 @@ class _StubSupabaseClient:
                     "category": "product",
                     "title": "Legacy entry for update",
                     "content": "Old content",
+                    "keywords": "legacy update",
+                    "source_document": None,
                     "created_at": "2025-01-04T09:00:00Z",
+                    "updated_at": "2025-01-04T09:00:00Z",
+                    "access_count": 0,
                 },
                 {
                     "id": "0dbd2be6-419f-49de-a3d3-db02eb04c0e8",
@@ -360,7 +498,11 @@ class _StubSupabaseClient:
                     "category": "product",
                     "title": "Legacy entry for deletion",
                     "content": "To be deleted",
+                    "keywords": "legacy deletion",
+                    "source_document": None,
                     "created_at": "2025-01-04T09:30:00Z",
+                    "updated_at": "2025-01-04T09:30:00Z",
+                    "access_count": 0,
                 },
             ]
         )
@@ -370,15 +512,16 @@ class _StubSupabaseClient:
 
 
 def _should_use_stub(url: str, key: str) -> bool:
-    if not url or not key:
-        return True
     return os.getenv("SUPABASE_USE_STUB", "false").lower() == "true"
 
 
-def get_supabase_client() -> Client:
+def get_supabase_client() -> SupabaseClientLike:
     """
-    Get or initialize the Supabase client. Falls back to an in-memory stub when
-    Supabase credentials are missing (useful for local tests/harness).
+    Get or initialize the Supabase client.
+
+    The in-memory stub is only used when SUPABASE_USE_STUB=true. Missing real
+    Supabase credentials are surfaced to callers so tools can report an honest
+    unconfigured state instead of returning synthetic CRM data.
     """
     global _supabase_client
 
@@ -387,12 +530,18 @@ def get_supabase_client() -> Client:
 
     if _should_use_stub(url, key):
         logger.info("Using stub Supabase client (in-memory)")
-        _supabase_client = _StubSupabaseClient()  # type: ignore[assignment]
+        if not isinstance(_supabase_client, _StubSupabaseClient):
+            _supabase_client = _StubSupabaseClient()
         return _supabase_client
 
-    if _supabase_client is None:
+    if not url or not key:
+        raise RuntimeError("Supabase is not configured")
+
+    if _supabase_client is None or isinstance(_supabase_client, _StubSupabaseClient):
+        if _create_client is None:
+            raise ImportError("supabase client not installed")
         try:
-            _supabase_client = create_client(url, key)
+            _supabase_client = cast(SupabaseClientLike, _create_client(url, key))
         except Exception as e:
             logger.error(f"Failed to initialize Supabase client: {e}")
             raise

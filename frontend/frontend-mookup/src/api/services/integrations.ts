@@ -26,6 +26,13 @@ export interface ToolProxyResponse {
   error?: string;
 }
 
+export interface IntegrationConnectResponse {
+  integration_id: string;
+  type: string;
+  status: string;
+  auth_url?: string | null;
+}
+
 export const integrationsApi = {
   /**
    * List available integrations
@@ -46,22 +53,30 @@ export const integrationsApi = {
   /**
    * List connected integrations for establishment
    */
-  listConnections: async (): Promise<IntegrationConnection[]> => {
-    return apiClient.get<IntegrationConnection[]>('/integrations/connections');
+  listConnections: async (establishmentId: string): Promise<IntegrationConnection[]> => {
+    return apiClient.get<IntegrationConnection[]>(
+      `/establishments/${establishmentId}/integrations`
+    );
   },
 
   /**
    * Get connection details
    */
   getConnection: async (id: string): Promise<IntegrationConnection> => {
-    return apiClient.get<IntegrationConnection>(`/integrations/connections/${id}`);
+    return apiClient.get<IntegrationConnection>(`/integrations/${id}`);
   },
 
   /**
    * Create connection (for non-OAuth integrations)
    */
-  createConnection: async (data: IntegrationConnectionCreate): Promise<IntegrationConnection> => {
-    return apiClient.post<IntegrationConnection>('/integrations/connections', data);
+  createConnection: async (
+    establishmentId: string,
+    data: IntegrationConnectionCreate
+  ): Promise<IntegrationConnectResponse> => {
+    return apiClient.post<IntegrationConnectResponse>(
+      `/establishments/${establishmentId}/integrations`,
+      data
+    );
   },
 
   /**
@@ -71,27 +86,23 @@ export const integrationsApi = {
     id: string,
     config: Record<string, unknown>
   ): Promise<IntegrationConnection> => {
-    return apiClient.patch<IntegrationConnection>(
-      `/integrations/connections/${id}`,
-      { config }
-    );
+    return apiClient.patch<IntegrationConnection>(`/integrations/${id}`, { config });
   },
 
   /**
    * Delete connection
    */
   deleteConnection: async (id: string): Promise<MessageResponse> => {
-    return apiClient.delete<MessageResponse>(`/integrations/connections/${id}`);
+    throw new Error('Integration disconnect is not available in the current backend contract');
   },
 
   /**
    * Toggle connection active state
    */
   toggleConnection: async (id: string, isActive: boolean): Promise<IntegrationConnection> => {
-    return apiClient.patch<IntegrationConnection>(
-      `/integrations/connections/${id}`,
-      { is_active: isActive }
-    );
+    return apiClient.patch<IntegrationConnection>(`/integrations/${id}`, {
+      is_enabled: isActive,
+    });
   },
 
   // ============ OAuth ============
@@ -100,9 +111,7 @@ export const integrationsApi = {
    * Start OAuth flow
    */
   startOAuth: async (integrationId: string): Promise<OAuthStartResponse> => {
-    return apiClient.post<OAuthStartResponse>(
-      `/integrations/${integrationId}/oauth/start`
-    );
+    throw new Error(`OAuth is not available for integration ${integrationId}`);
   },
 
   /**
@@ -113,10 +122,7 @@ export const integrationsApi = {
     code: string,
     state: string
   ): Promise<IntegrationConnection> => {
-    return apiClient.post<IntegrationConnection>(
-      `/integrations/${integrationId}/oauth/callback`,
-      { code, state }
-    );
+    throw new Error(`OAuth callback is not available for integration ${integrationId}`);
   },
 
   // ============ Sync ============
@@ -125,7 +131,7 @@ export const integrationsApi = {
    * Trigger sync for connection
    */
   syncConnection: async (id: string): Promise<MessageResponse> => {
-    return apiClient.post<MessageResponse>(`/integrations/connections/${id}/sync`);
+    throw new Error('Integration sync is not available in the current backend contract');
   },
 
   /**
@@ -136,7 +142,7 @@ export const integrationsApi = {
     last_sync_at?: string;
     error?: string;
   }> => {
-    return apiClient.get(`/integrations/connections/${id}/sync-status`);
+    throw new Error('Integration sync status is not available in the current backend contract');
   },
 
   // ============ Tool Proxy ============
@@ -148,9 +154,6 @@ export const integrationsApi = {
     connectionId: string,
     request: ToolProxyRequest
   ): Promise<ToolProxyResponse> => {
-    return apiClient.post<ToolProxyResponse>(
-      `/integrations/connections/${connectionId}/execute`,
-      request
-    );
+    throw new Error(`Integration tool execution is not available for connection ${connectionId}`);
   },
 };

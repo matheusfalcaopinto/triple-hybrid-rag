@@ -1,0 +1,5 @@
+# The upstream templates are vendored; actual credentials must live outside Git.
+.env
+*.dump
+*.pem
+__pycache__/

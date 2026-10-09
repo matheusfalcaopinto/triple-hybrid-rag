@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://voice-agent.local/contracts/call-engine/v1/events/call.answered.schema.json",
+  "title": "call.answered payload v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "answered_at"],
+  "properties": {
+    "status": {"const": "in_progress"},
+    "answered_at": {"type": "string", "format": "date-time"},
+    "metadata": {"type": "object", "additionalProperties": true}
+  }
+}

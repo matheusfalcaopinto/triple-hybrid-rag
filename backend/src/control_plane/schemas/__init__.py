@@ -10,6 +10,7 @@ from control_plane.schemas.agent import (
     AgentVersionResponse,
 )
 from control_plane.schemas.auth import (
+    ApiKeyResponse,
     ForgotPasswordRequest,
     LoginRequest,
     LoginResponse,
@@ -33,6 +34,7 @@ from control_plane.schemas.call import (
     TranscriptSegmentResponse,
 )
 from control_plane.schemas.campaign import (
+    CampaignAttemptResponse,
     CampaignCreate,
     CampaignResponse,
     CampaignUpdate,
@@ -45,6 +47,7 @@ from control_plane.schemas.common import (
 )
 from control_plane.schemas.establishment import (
     EstablishmentCreate,
+    EstablishmentCrmBindingResponse,
     EstablishmentResponse,
     EstablishmentUpdate,
     TelephonyPolicyResponse,
@@ -56,9 +59,9 @@ from control_plane.schemas.ingest import (
     IngestResponse,
 )
 from control_plane.schemas.integration import (
+    IntegrationConnectionResponse,
     IntegrationConnectRequest,
     IntegrationConnectResponse,
-    IntegrationConnectionResponse,
     IntegrationResponse,
 )
 from control_plane.schemas.lead import (
@@ -85,6 +88,7 @@ __all__ = [
     "SuccessResponse",
     # Auth
     "LoginRequest",
+    "ApiKeyResponse",
     "LoginResponse",
     "ForgotPasswordRequest",
     "ResetPasswordRequest",
@@ -100,6 +104,7 @@ __all__ = [
     "EstablishmentUpdate",
     "TelephonyPolicyResponse",
     "TelephonyPolicyUpdate",
+    "EstablishmentCrmBindingResponse",
     # Agent
     "AgentCreate",
     "AgentResponse",
@@ -129,6 +134,7 @@ __all__ = [
     "LeadImportResponse",
     # Campaign
     "CampaignCreate",
+    "CampaignAttemptResponse",
     "CampaignResponse",
     "CampaignUpdate",
     # Report

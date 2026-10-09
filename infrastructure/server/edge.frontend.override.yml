@@ -1,0 +1,6 @@
+# Layer onto the product stack, separately from edge.compose.yml.
+# Keeps the control plane trusting only frontend 172.30.20.10.
+services:
+  frontend:
+    volumes:
+      - ./EdgeNginx.conf:/etc/nginx/conf.d/default.conf:ro

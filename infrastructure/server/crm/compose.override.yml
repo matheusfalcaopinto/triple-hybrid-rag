@@ -1,0 +1,47 @@
+# Layer over vendor/docker-compose.yml. All vendor bind paths stay relative to vendor/.
+name: voice-agent-crm
+
+services:
+  api-gw:
+    ports: !reset []
+  supavisor:
+    ports: !reset []
+  db:
+    volumes:
+      - crm_postgres:/var/lib/postgresql/data
+  storage:
+    volumes:
+      - crm_storage:/var/lib/storage
+  imgproxy:
+    volumes:
+      - crm_storage:/var/lib/storage
+  studio:
+    volumes:
+      - crm_snippets:/app/snippets
+  crm-tls:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    ports:
+      - '${CRM_BIND_IP:?set CRM_BIND_IP}:8443:8443'
+    volumes:
+      - ../Caddyfile:/etc/caddy/Caddyfile:ro
+      - crm_caddy_data:/data
+      - crm_caddy_config:/config
+    depends_on:
+      api-gw:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1:8080/healthz']
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    networks:
+      default:
+        aliases: [crm.internal]
+
+volumes:
+  crm_postgres:
+  crm_storage:
+  crm_snippets:
+  crm_caddy_data:
+  crm_caddy_config:

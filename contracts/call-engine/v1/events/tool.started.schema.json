@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://voice-agent.local/contracts/call-engine/v1/events/tool.started.schema.json",
+  "title": "tool.started payload v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["invocation_id", "tool_name", "started_at"],
+  "properties": {
+    "invocation_id": {"type": "string", "format": "uuid"},
+    "tool_name": {"type": "string", "pattern": "^[a-zA-Z0-9_.:-]{1,128}$"},
+    "started_at": {"type": "string", "format": "date-time"},
+    "arguments": {"type": ["object", "null"], "additionalProperties": true},
+    "metadata": {"type": "object", "additionalProperties": true}
+  }
+}

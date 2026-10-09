@@ -1,34 +1,30 @@
 import { useState } from 'react';
-import { Plus, Filter, Search, Loader2 } from 'lucide-react';
+import { Plus, Search, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { establishments as mockEstablishments } from '../../data/mockData';
 import { useEstablishments } from '../../api/hooks/useEstablishments';
 import { config } from '../../config';
-import { usePreviewStore } from '../../stores/usePreviewStore';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 
 const EstablishmentsList = () => {
   const navigate = useNavigate();
-  const openPreview = usePreviewStore((state) => state.open);
   const [searchTerm, setSearchTerm] = useState('');
   
   // API hook
-  const { data: establishmentsData, isLoading } = useEstablishments();
+  const { data: establishmentsData, isLoading, isError } = useEstablishments();
   
-  // Use mock data if enabled or API data not available
   const useMock = config.enableMockData;
   const establishments = useMock 
     ? mockEstablishments 
     : (establishmentsData?.map(e => ({
         id: e.id,
         name: e.name,
-        cnpj: e.slug, // Using slug as placeholder for CNPJ
         status: e.is_active ? 'Active' : 'Inactive',
-        agents: e.agent_count,
-        cost: `$${e.monthly_cost.toLocaleString()}`,
-      })) || mockEstablishments);
+        timezone: e.timezone,
+        billing: e.billing_status || e.billing_plan || 'Not configured',
+      })) || []);
   
   // Filter by search term
   const filteredEstablishments = establishments.filter(e => 
@@ -44,9 +40,6 @@ const EstablishmentsList = () => {
             <Button onClick={() => navigate('/establishments/new')}>
               <Plus size={14} /> New
             </Button>
-            <Button variant="outline" onClick={() => openPreview('establishment-filters')}>
-              <Filter size={14} /> Filters
-            </Button>
           </div>
         </div>
         <div style={{ display: 'flex', gap: 12 }}>
@@ -58,13 +51,18 @@ const EstablishmentsList = () => {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </Label>
-          <Button variant="outline" onClick={() => openPreview('establishment-bulk')}>
-            Bulk actions
-          </Button>
         </div>
         {isLoading && !useMock ? (
           <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}>
             <Loader2 className="animate-spin" size={32} />
+          </div>
+        ) : isError && !useMock ? (
+          <div style={{ padding: 24, color: 'var(--error)' }}>
+            Unable to load establishments from the control-plane API.
+          </div>
+        ) : filteredEstablishments.length === 0 ? (
+          <div style={{ padding: 24, color: 'var(--muted)' }}>
+            No establishments match the current filter.
           </div>
         ) : (
           <div className="table-scroll">
@@ -72,10 +70,9 @@ const EstablishmentsList = () => {
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>CNPJ</th>
                   <th>Status</th>
-                  <th>Agents</th>
-                  <th>Cost</th>
+                  <th>{useMock ? 'CNPJ' : 'Timezone'}</th>
+                  <th>{useMock ? 'Agents' : 'Billing'}</th>
                   <th></th>
                 </tr>
               </thead>
@@ -83,15 +80,14 @@ const EstablishmentsList = () => {
                 {filteredEstablishments.map((establishment) => (
                   <tr key={establishment.name}>
                     <td>{establishment.name}</td>
-                    <td>{establishment.cnpj}</td>
                     <td>{establishment.status}</td>
-                    <td>{establishment.agents}</td>
-                    <td>{establishment.cost}</td>
+                    <td>{'timezone' in establishment ? establishment.timezone : establishment.cnpj}</td>
+                    <td>{'billing' in establishment ? establishment.billing : establishment.agents}</td>
                     <td>
                       <Button 
                         variant="ghost" 
                         size="sm" 
-                        onClick={() => navigate(`/establishments/${'id' in establishment ? establishment.id : establishment.name}`)}
+                        onClick={() => navigate(`/establishments/${establishment.id}`)}
                       >
                         Manage
                       </Button>

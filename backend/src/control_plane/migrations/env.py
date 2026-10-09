@@ -12,34 +12,14 @@ from control_plane.config import settings
 
 # Import all models to ensure they're registered with Base
 from control_plane.db.models.base import Base
-from control_plane.db.models import (
-    User,
-    Establishment,
-    EstablishmentMember,
-    PhoneNumber,
-    Agent,
-    AgentVersion,
-    AgentDeployment,
-    Runtime,
-    Call,
-    CallTranscriptSegment,
-    CallRecording,
-    CallEvent,
-    Lead,
-    Campaign,
-    CampaignRun,
-    CampaignEnrollment,
-    Integration,
-    IntegrationConnection,
-)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
-config = context.config
+config = context.config if hasattr(context, "config") else None
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
-if config.config_file_name is not None:
+if config is not None and config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # add your model's MetaData object here
@@ -48,7 +28,7 @@ target_metadata = Base.metadata
 
 def get_url() -> str:
     """Get database URL from settings."""
-    return settings.DATABASE_URL
+    return settings.database_url
 
 
 def run_migrations_offline() -> None:
@@ -69,7 +49,10 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
-        compare_server_default=True,
+        # Runtime models intentionally use Python-side defaults while some
+        # migrations keep bootstrap defaults for direct SQL compatibility.
+        # Comparing those two policies produces false-positive drift.
+        compare_server_default=False,
     )
 
     with context.begin_transaction():
@@ -82,7 +65,7 @@ def do_run_migrations(connection: Connection) -> None:
         connection=connection,
         target_metadata=target_metadata,
         compare_type=True,
-        compare_server_default=True,
+        compare_server_default=False,
     )
 
     with context.begin_transaction():
@@ -116,7 +99,9 @@ def run_migrations_online() -> None:
     asyncio.run(run_async_migrations())
 
 
-if context.is_offline_mode():
+if getattr(context, "_proxy", None) is None:
+    pass
+elif context.is_offline_mode():
     run_migrations_offline()
 else:
     run_migrations_online()

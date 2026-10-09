@@ -681,7 +681,7 @@ export const featurePreviewVisuals: Record<string, ReactNode> = {
           <Pill label="Technical" />
           <Pill label="Collections" />
         </div>
-        <p>Control fallback order and override collisions between datasets.</p>
+        <p>Plan fallback order and override rules for a future knowledge provider.</p>
       </section>
     </div>
   ),
@@ -693,15 +693,15 @@ export const featurePreviewVisuals: Record<string, ReactNode> = {
         <span>Supported: PDF, DOCX, HTML</span>
       </div>
       <div className="preview-upload__queue">
-        <header>Processing queue</header>
+        <header>Future import queue</header>
         <ul>
           <li>
             <span>Escalation SOP.pdf</span>
-            <span className="preview-badge preview-badge--success">Indexed</span>
+            <span className="preview-badge preview-badge--success">Mock ready</span>
           </li>
           <li>
             <span>New plans 2025.docx</span>
-            <span className="preview-badge preview-badge--warning">Parsing</span>
+            <span className="preview-badge preview-badge--warning">Needs mapping</span>
           </li>
         </ul>
       </div>

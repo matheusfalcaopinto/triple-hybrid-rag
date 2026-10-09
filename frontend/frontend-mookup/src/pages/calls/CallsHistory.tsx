@@ -1,17 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCalls } from '../../api/hooks/useCalls';
-import { usePreviewStore } from '../../stores/usePreviewStore';
 import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
-import { Search, ChevronLeft, ChevronRight, Loader2, AlertCircle, Phone } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, AlertCircle, Phone } from 'lucide-react';
 import type { CallStatus } from '../../api/types';
 
 const CallsHistory = () => {
   const navigate = useNavigate();
-  const openPreview = usePreviewStore((state) => state.open);
   const [page, setPage] = useState(1);
-  const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<CallStatus | ''>('');
 
   const { data, isLoading, error, refetch } = useCalls({
@@ -29,7 +25,8 @@ const CallsHistory = () => {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const formatDate = (dateStr: string) => {
+  const formatDate = (dateStr?: string) => {
+    if (!dateStr) return '-';
     return new Date(dateStr).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
@@ -68,15 +65,6 @@ const CallsHistory = () => {
         <div className="section-title">
           <h2>Call history</h2>
           <div style={{ display: 'flex', gap: 8 }}>
-            <div style={{ position: 'relative', width: 240 }}>
-              <Search size={16} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} />
-              <Input
-                placeholder="Search calls..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                style={{ paddingLeft: 32 }}
-              />
-            </div>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as CallStatus | '')}
@@ -95,9 +83,6 @@ const CallsHistory = () => {
               <option value="busy">Busy</option>
               <option value="no_answer">No Answer</option>
             </select>
-            <Button variant="secondary" size="sm" onClick={() => openPreview('calls-export')}>
-              Export CSV
-            </Button>
           </div>
         </div>
 
@@ -118,14 +103,13 @@ const CallsHistory = () => {
                     <th>Duration</th>
                     <th>Status</th>
                     <th>Sentiment</th>
-                    <th>Cost</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {calls.map((call) => (
                     <tr key={call.id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/calls/${call.id}`)}>
-                      <td>{formatDate(call.started_at || '')}</td>
+                      <td>{formatDate(call.started_at)}</td>
                       <td>
                         <span className={`tag ${call.direction === 'inbound' ? '' : 'tag-warning'}`}>
                           {call.direction}
@@ -143,17 +127,15 @@ const CallsHistory = () => {
                         </span>
                       </td>
                       <td>
-                        {call.sentiment_score !== undefined ? (
+                        {call.sentiment_label ? (
                           <span className={`tag ${
-                            call.sentiment_score > 0.3 ? 'tag-success' :
-                            call.sentiment_score < -0.3 ? 'tag-danger' : ''
+                            call.sentiment_label === 'positive' ? 'tag-success' :
+                            call.sentiment_label === 'negative' ? 'tag-danger' : ''
                           }`}>
-                            {call.sentiment_score > 0.3 ? 'Positive' :
-                             call.sentiment_score < -0.3 ? 'Negative' : 'Neutral'}
+                            {call.sentiment_label}
                           </span>
                         ) : '-'}
                       </td>
-                      <td>${call.cost ? call.cost.toFixed(2) : '0.00'}</td>
                       <td>
                         <Button
                           variant="ghost"

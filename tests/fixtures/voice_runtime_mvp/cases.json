@@ -1,0 +1,184 @@
+{
+  "protocol": "voice-runtime-mvp/1",
+  "seed": 20260923,
+  "contracts": {
+    "I01": ["preserve both split segments before commit", "premature commit must not lose the later segment"],
+    "I02": ["pause and correction remain one logical turn", "complete phrase may commit after text"],
+    "I03": ["final text without COMPLETE cannot trigger generation", "COMPLETE without text cannot trigger generation"],
+    "I04": ["current correlated ACK permits readiness only with text and COMPLETE", "missing, late, duplicate or stale ACK cannot grant readiness"],
+    "I05": ["identical text with distinct delivery identity is preserved", "duplicate delivery and late revision do not produce two generations"],
+    "I06": ["VAD noise without text causes no interruption", "transcribed command is not treated as noise"],
+    "I07": ["short stop, wait, repeat and yes/no retain context", "negation, similar words and quoted command do not stop output"],
+    "I08": ["standalone accompaniment preserves relevant speech", "answer or aham followed by request is retained"],
+    "I09": ["ambiguous text waits for stop before one clarification", "resolved command preempts clarification without a loop"],
+    "I10": ["safe checkpoint admits one adjacent uncertain unit", "stop, new topic or absent checkpoint forbids automatic resume"],
+    "I11": ["speech-only continuation never repeats tool effects", "late or uncertain tool result retains business state without stale speech"],
+    "I12": ["partial media tail covered by sent mark remains transport-only", "clear or failed send fences old mark ACK"],
+    "I13": ["post-trim span and monotonic timestamps prove coverage", "missing or regressive alignment remains unknown"],
+    "I14": ["eligible fixed audio uses matching text and voice digest", "stale, missing, corrupt or changed context uses one fallback"],
+    "I15": ["silent B, wait, 007#, idle and end preserve normal controls", "late input or termination never causes unauthorized speech"],
+    "I16": ["baseline stays default and candidate needs opt-in and allowed catalog", "rollback or tampered artifact cannot silently become accepted"]
+  },
+  "scenarios": [
+    {
+      "id": "I01-calibration", "family": "I01", "partition": "calibration", "stimulus": "synthetic-read-block-c-split-a", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["stt", "llm", "socket"],
+      "positive": [{"id":"start","at_ms":700,"kind":"vad_start","expected":"voice_started"},{"id":"part_a","at_ms":800,"after":["start"],"kind":"segment","text":"Leia o ","expected":"segment_accepted"},{"id":"stop","at_ms":1300,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"part_b","at_ms":1500,"after":["part_a","stop"],"kind":"segment","text":"bloco C","expected":"segment_accepted"},{"id":"commit","at_ms":1550,"after":["part_b"],"kind":"commit","expected":"turn_committed"},{"id":"end","at_ms":1600,"after":["start","commit"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":700,"kind":"vad_start","expected":"voice_started"},{"id":"part","at_ms":800,"after":["start"],"kind":"segment","text":"Leia o","expected":"segment_accepted"},{"id":"stop","at_ms":1300,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"commit","at_ms":1360,"after":["part"],"kind":"commit","expected":"turn_committed"},{"id":"end","at_ms":1600,"after":["start","commit","stop"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I01-holdout", "family": "I01", "partition": "holdout", "stimulus": "synthetic-read-block-c-split-b-independent", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["stt", "llm", "socket"],
+      "positive": [{"id":"start","at_ms":780,"kind":"vad_start","expected":"voice_started"},{"id":"part_a","at_ms":880,"after":["start"],"kind":"segment","text":"Leia ","expected":"segment_accepted"},{"id":"stop","at_ms":1380,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"part_b","at_ms":1580,"after":["part_a","stop"],"kind":"segment","text":"o bloco C","expected":"segment_accepted"},{"id":"commit","at_ms":1630,"after":["part_b"],"kind":"commit","expected":"turn_committed"},{"id":"end","at_ms":1680,"after":["start","commit"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":780,"kind":"vad_start","expected":"voice_started"},{"id":"part","at_ms":880,"after":["start"],"kind":"segment","text":"Leia","expected":"segment_accepted"},{"id":"stop","at_ms":1380,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"commit","at_ms":1440,"after":["part"],"kind":"commit","expected":"turn_committed"},{"id":"end","at_ms":1680,"after":["start","commit","stop"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I02-calibration", "family": "I02", "partition": "calibration", "stimulus": "synthetic-pause-correction-a", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["stt", "semantic-predictor"],
+      "positive": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"stop","at_ms":1300,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"resume","at_ms":2800,"after":["stop"],"kind":"vad_start","expected":"voice_started"},{"id":"correction","at_ms":3000,"after":["resume"],"kind":"segment","text":"sexta as quinze","expected":"segment_accepted"},{"id":"end","at_ms":3100,"after":["start","correction"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"complete","at_ms":1360,"after":["start"],"kind":"segment","text":"horario final","expected":"segment_accepted"},{"id":"commit","at_ms":1500,"after":["complete"],"kind":"commit","expected":"turn_committed"},{"id":"end","at_ms":1600,"after":["start","commit"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I02-holdout", "family": "I02", "partition": "holdout", "stimulus": "synthetic-pause-correction-b-independent", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["stt", "semantic-predictor"],
+      "positive": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"stop","at_ms":1380,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"resume","at_ms":2880,"after":["stop"],"kind":"vad_start","expected":"voice_started"},{"id":"correction","at_ms":3080,"after":["resume"],"kind":"segment","text":"sexta, corrigindo, quinze","expected":"segment_accepted"},{"id":"end","at_ms":3180,"after":["start","correction"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"complete","at_ms":1440,"after":["start"],"kind":"segment","text":"hora final?","expected":"segment_accepted"},{"id":"commit","at_ms":1580,"after":["complete"],"kind":"commit","expected":"turn_committed"},{"id":"end","at_ms":1680,"after":["start","commit"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I03-calibration", "family": "I03", "partition": "calibration", "stimulus": "synthetic-final-without-complete-a", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["stt", "semantic-predictor"],
+      "positive": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"stop","at_ms":1300,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"final","at_ms":1500,"after":["stop"],"kind":"segment","text":"fragmento","expected":"segment_accepted"},{"id":"end","at_ms":1600,"after":["start","final"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"stop","at_ms":1300,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"end","at_ms":1600,"after":["start","stop"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I03-holdout", "family": "I03", "partition": "holdout", "stimulus": "synthetic-complete-without-text-b-independent", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["stt", "semantic-predictor"],
+      "positive": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"stop","at_ms":1380,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"final","at_ms":1580,"after":["stop"],"kind":"segment","text":"fragmento novo","expected":"segment_accepted"},{"id":"end","at_ms":1680,"after":["start","final"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"stop","at_ms":1380,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"end","at_ms":1680,"after":["start","stop"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I04-calibration", "family": "I04", "partition": "calibration", "stimulus": "synthetic-ack-current-a", "origin": "composed-fake-boundaries", "clock": "virtual-monotonic-ms", "boundaries": ["stt", "socket"],
+      "positive": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"stop","at_ms":1300,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"final","at_ms":1500,"after":["stop"],"kind":"segment","text":"pedido","expected":"segment_accepted"},{"id":"ack","at_ms":1550,"after":["stop","final"],"kind":"ack","expected":"stt_ack_inert"},{"id":"end","at_ms":1600,"after":["start","ack"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"stop","at_ms":1300,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"late_ack","at_ms":3550,"after":["stop"],"kind":"ack","expected":"stt_ack_inert"},{"id":"end","at_ms":3600,"after":["start","late_ack"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I04-holdout", "family": "I04", "partition": "holdout", "stimulus": "synthetic-ack-reconnect-b-independent", "origin": "composed-fake-boundaries", "clock": "virtual-monotonic-ms", "boundaries": ["stt", "socket"],
+      "positive": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"stop","at_ms":1380,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"final","at_ms":1580,"after":["stop"],"kind":"segment","text":"pedido novo","expected":"segment_accepted"},{"id":"ack","at_ms":1630,"after":["stop","final"],"kind":"ack","expected":"stt_ack_inert"},{"id":"end","at_ms":1680,"after":["start","ack"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"stop","at_ms":1380,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"late_ack","at_ms":3630,"after":["stop"],"kind":"ack","expected":"stt_ack_inert"},{"id":"end","at_ms":3680,"after":["start","late_ack"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I05-calibration", "family": "I05", "partition": "calibration", "stimulus": "synthetic-repeated-final-a", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["stt"],
+      "positive": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"first","at_ms":1400,"after":["start"],"kind":"segment","text":"sim ","expected":"segment_accepted"},{"id":"second","at_ms":1500,"after":["first"],"kind":"segment","text":"sim","expected":"segment_accepted"},{"id":"end","at_ms":1600,"after":["start","second"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"first","at_ms":1400,"after":["start"],"kind":"segment","text":"sim","expected":"segment_accepted"},{"id":"commit","at_ms":1500,"after":["first"],"kind":"commit","expected":"turn_committed"},{"id":"duplicate","at_ms":1550,"after":["first","commit"],"kind":"commit","expected":"turn_closed"},{"id":"end","at_ms":1600,"after":["start","duplicate"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I05-holdout", "family": "I05", "partition": "holdout", "stimulus": "synthetic-repeated-final-b-independent", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["stt"],
+      "positive": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"first","at_ms":1480,"after":["start"],"kind":"segment","text":"claro ","expected":"segment_accepted"},{"id":"second","at_ms":1580,"after":["first"],"kind":"segment","text":"claro","expected":"segment_accepted"},{"id":"end","at_ms":1680,"after":["start","second"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"first","at_ms":1480,"after":["start"],"kind":"segment","text":"claro","expected":"segment_accepted"},{"id":"commit","at_ms":1580,"after":["first"],"kind":"commit","expected":"turn_committed"},{"id":"duplicate","at_ms":1630,"after":["first","commit"],"kind":"commit","expected":"turn_closed"},{"id":"end","at_ms":1680,"after":["start","duplicate"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I06-calibration", "family": "I06", "partition": "calibration", "stimulus": "synthetic-noise-only-a", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["vad", "stt"],
+      "positive": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"stop","at_ms":1300,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"end","at_ms":1600,"after":["start","stop"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"word","at_ms":1500,"after":["start"],"kind":"segment","text":"pare","expected":"segment_accepted"},{"id":"end","at_ms":1600,"after":["start","word"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I06-holdout", "family": "I06", "partition": "holdout", "stimulus": "synthetic-noise-only-b-independent", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["vad", "stt"],
+      "positive": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"stop","at_ms":1380,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"end","at_ms":1680,"after":["start","stop"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"word","at_ms":1580,"after":["start"],"kind":"segment","text":"espere","expected":"segment_accepted"},{"id":"end","at_ms":1680,"after":["start","word"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I07-calibration", "family": "I07", "partition": "calibration", "stimulus": "synthetic-stop-negation-a", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["stt", "llm"],
+      "positive": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"command","at_ms":1500,"after":["start"],"kind":"segment","text":"pare","expected":"segment_accepted"},{"id":"end","at_ms":1600,"after":["start","command"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"negation","at_ms":1500,"after":["start"],"kind":"segment","text":"nao pare; parece citado","expected":"segment_accepted"},{"id":"end","at_ms":1600,"after":["start","negation"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I07-holdout", "family": "I07", "partition": "holdout", "stimulus": "synthetic-short-answer-b-independent", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["stt", "llm"],
+      "positive": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"command","at_ms":1580,"after":["start"],"kind":"segment","text":"espere; repita; sim","expected":"segment_accepted"},{"id":"end","at_ms":1680,"after":["start","command"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"negation","at_ms":1580,"after":["start"],"kind":"segment","text":"compare; nao; comando citado","expected":"segment_accepted"},{"id":"end","at_ms":1680,"after":["start","negation"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I08-calibration", "family": "I08", "partition": "calibration", "stimulus": "synthetic-aham-explanation-a", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["stt", "llm"],
+      "positive": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"acknowledge","at_ms":1500,"after":["start"],"kind":"segment","text":"aham","expected":"segment_accepted"},{"id":"end","at_ms":1600,"after":["start","acknowledge"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"answer","at_ms":1500,"after":["start"],"kind":"segment","text":"aham, mas mude para musica","expected":"segment_accepted"},{"id":"end","at_ms":1600,"after":["start","answer"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I08-holdout", "family": "I08", "partition": "holdout", "stimulus": "synthetic-aham-question-b-independent", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["stt", "llm"],
+      "positive": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"acknowledge","at_ms":1580,"after":["start"],"kind":"segment","text":"aham","expected":"segment_accepted"},{"id":"end","at_ms":1680,"after":["start","acknowledge"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"answer","at_ms":1580,"after":["start"],"kind":"segment","text":"aham, mas explique melhor","expected":"segment_accepted"},{"id":"end","at_ms":1680,"after":["start","answer"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I09-calibration", "family": "I09", "partition": "calibration", "stimulus": "synthetic-ambiguity-window-a", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["stt", "llm", "clock"],
+      "positive": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"ambiguous","at_ms":1500,"after":["start"],"kind":"segment","text":"talvez","expected":"segment_accepted"},{"id":"stop","at_ms":1600,"after":["start","ambiguous"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"end","at_ms":1900,"after":["start","stop"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"command","at_ms":1500,"after":["start"],"kind":"segment","text":"pare","expected":"segment_accepted"},{"id":"end","at_ms":1600,"after":["start","command"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I09-holdout", "family": "I09", "partition": "holdout", "stimulus": "synthetic-ambiguity-window-b-independent", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["stt", "llm", "clock"],
+      "positive": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"ambiguous","at_ms":1580,"after":["start"],"kind":"segment","text":"quem sabe","expected":"segment_accepted"},{"id":"stop","at_ms":1680,"after":["start","ambiguous"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"end","at_ms":1980,"after":["start","stop"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"command","at_ms":1580,"after":["start"],"kind":"segment","text":"espere","expected":"segment_accepted"},{"id":"end","at_ms":1680,"after":["start","command"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I10-calibration", "family": "I10", "partition": "calibration", "stimulus": "synthetic-checkpoint-cut-a", "origin": "composed-fake-boundaries", "clock": "virtual-monotonic-ms", "boundaries": ["llm", "tts", "socket"],
+      "positive": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"media","at_ms":1400,"after":["start"],"kind":"media","expected":"media_sent"},{"id":"mark","at_ms":1500,"after":["media"],"kind":"mark","expected":"mark_sent"},{"id":"ack","at_ms":1550,"after":["mark"],"kind":"mark_ack","expected":"acknowledged"},{"id":"end","at_ms":1600,"after":["start","ack"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"media","at_ms":1400,"after":["start"],"kind":"media","expected":"media_sent"},{"id":"mark","at_ms":1500,"after":["media"],"kind":"mark","expected":"mark_sent"},{"id":"clear","at_ms":1520,"after":["mark"],"kind":"clear","expected":"cleared"},{"id":"ack","at_ms":1550,"after":["mark","clear"],"kind":"mark_ack","expected":"invalidated"},{"id":"end","at_ms":1600,"after":["start","ack"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I10-holdout", "family": "I10", "partition": "holdout", "stimulus": "synthetic-checkpoint-tail-b-independent", "origin": "composed-fake-boundaries", "clock": "virtual-monotonic-ms", "boundaries": ["llm", "tts", "socket"],
+      "positive": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"media","at_ms":1480,"after":["start"],"kind":"media","expected":"media_sent"},{"id":"mark","at_ms":1580,"after":["media"],"kind":"mark","expected":"mark_sent"},{"id":"ack","at_ms":1630,"after":["mark"],"kind":"mark_ack","expected":"acknowledged"},{"id":"end","at_ms":1680,"after":["start","ack"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"media","at_ms":1480,"after":["start"],"kind":"media","expected":"media_sent"},{"id":"mark","at_ms":1580,"after":["media"],"kind":"mark","expected":"mark_sent"},{"id":"clear","at_ms":1600,"after":["mark"],"kind":"clear","expected":"cleared"},{"id":"ack","at_ms":1630,"after":["mark","clear"],"kind":"mark_ack","expected":"invalidated"},{"id":"end","at_ms":1680,"after":["start","ack"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I11-calibration", "family": "I11", "partition": "calibration", "stimulus": "synthetic-tool-repeat-a", "origin": "composed-fake-boundaries", "clock": "virtual-monotonic-ms", "boundaries": ["tool", "llm"],
+      "positive": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"tool","at_ms":1400,"after":["start"],"kind":"tool_start","expected":"tool_started_inert"},{"id":"result","at_ms":1500,"after":["tool"],"kind":"tool_result","expected":"tool_result_inert"},{"id":"end","at_ms":1600,"after":["start","result"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"tool","at_ms":1400,"after":["start"],"kind":"tool_start","expected":"tool_started_inert"},{"id":"new_voice","at_ms":1450,"after":["start","tool"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"result","at_ms":1500,"after":["tool","new_voice"],"kind":"tool_result","expected":"tool_result_inert"},{"id":"end","at_ms":1600,"after":["start","result"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I11-holdout", "family": "I11", "partition": "holdout", "stimulus": "synthetic-tool-late-b-independent", "origin": "composed-fake-boundaries", "clock": "virtual-monotonic-ms", "boundaries": ["tool", "llm"],
+      "positive": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"tool","at_ms":1480,"after":["start"],"kind":"tool_start","expected":"tool_started_inert"},{"id":"result","at_ms":1580,"after":["tool"],"kind":"tool_result","expected":"tool_result_inert"},{"id":"end","at_ms":1680,"after":["start","result"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"tool","at_ms":1480,"after":["start"],"kind":"tool_start","expected":"tool_started_inert"},{"id":"stop","at_ms":1530,"after":["start","tool"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"result","at_ms":1580,"after":["tool","stop"],"kind":"tool_result","expected":"tool_result_inert"},{"id":"end","at_ms":1680,"after":["start","result"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I12-calibration", "family": "I12", "partition": "calibration", "stimulus": "synthetic-partial-tail-a", "origin": "composed-fake-boundaries", "clock": "virtual-monotonic-ms", "boundaries": ["tts", "socket"],
+      "positive": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"media","at_ms":1400,"after":["start"],"kind":"media","expected":"media_sent"},{"id":"mark","at_ms":1500,"after":["media"],"kind":"mark","expected":"mark_sent"},{"id":"ack","at_ms":1550,"after":["mark"],"kind":"mark_ack","expected":"acknowledged"},{"id":"end","at_ms":1600,"after":["start","ack"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"media","at_ms":1400,"after":["start"],"kind":"media","expected":"media_sent"},{"id":"mark","at_ms":1500,"after":["media"],"kind":"mark","expected":"mark_sent"},{"id":"clear","at_ms":1520,"after":["mark"],"kind":"clear","expected":"cleared"},{"id":"ack","at_ms":1550,"after":["mark","clear"],"kind":"mark_ack","expected":"invalidated"},{"id":"end","at_ms":1600,"after":["start","ack"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I12-holdout", "family": "I12", "partition": "holdout", "stimulus": "synthetic-clear-before-ack-b-independent", "origin": "composed-fake-boundaries", "clock": "virtual-monotonic-ms", "boundaries": ["tts", "socket"],
+      "positive": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"media","at_ms":1480,"after":["start"],"kind":"media","expected":"media_sent"},{"id":"mark","at_ms":1580,"after":["media"],"kind":"mark","expected":"mark_sent"},{"id":"ack","at_ms":1630,"after":["mark"],"kind":"mark_ack","expected":"acknowledged"},{"id":"end","at_ms":1680,"after":["start","ack"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"media","at_ms":1480,"after":["start"],"kind":"media","expected":"media_sent"},{"id":"mark","at_ms":1580,"after":["media"],"kind":"mark","expected":"mark_sent"},{"id":"clear","at_ms":1600,"after":["mark"],"kind":"clear","expected":"cleared"},{"id":"ack","at_ms":1630,"after":["mark","clear"],"kind":"mark_ack","expected":"invalidated"},{"id":"end","at_ms":1680,"after":["start","ack"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I13-calibration", "family": "I13", "partition": "calibration", "stimulus": "synthetic-trim-alignment-a", "origin": "composed-fake-boundaries", "clock": "virtual-monotonic-ms", "boundaries": ["tts", "socket"],
+      "positive": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"media","at_ms":1400,"after":["start"],"kind":"media","expected":"media_sent"},{"id":"mark","at_ms":1500,"after":["media"],"kind":"mark","expected":"mark_sent"},{"id":"ack","at_ms":1550,"after":["mark"],"kind":"mark_ack","expected":"acknowledged"},{"id":"end","at_ms":1600,"after":["start","ack"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"media","at_ms":1400,"after":["start"],"kind":"media","expected":"media_sent"},{"id":"mark","at_ms":1500,"after":["media"],"kind":"mark","expected":"mark_sent"},{"id":"ack","at_ms":4600,"after":["mark"],"kind":"mark_ack","expected":"expired_mark"},{"id":"end","at_ms":4700,"after":["start","ack"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I13-holdout", "family": "I13", "partition": "holdout", "stimulus": "synthetic-unknown-alignment-b-independent", "origin": "composed-fake-boundaries", "clock": "virtual-monotonic-ms", "boundaries": ["tts", "socket"],
+      "positive": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"media","at_ms":1480,"after":["start"],"kind":"media","expected":"media_sent"},{"id":"mark","at_ms":1580,"after":["media"],"kind":"mark","expected":"mark_sent"},{"id":"ack","at_ms":1630,"after":["mark"],"kind":"mark_ack","expected":"acknowledged"},{"id":"end","at_ms":1680,"after":["start","ack"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"media","at_ms":1480,"after":["start"],"kind":"media","expected":"media_sent"},{"id":"mark","at_ms":1580,"after":["media"],"kind":"mark","expected":"mark_sent"},{"id":"ack","at_ms":4680,"after":["mark"],"kind":"mark_ack","expected":"expired_mark"},{"id":"end","at_ms":4780,"after":["start","ack"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I14-calibration", "family": "I14", "partition": "calibration", "stimulus": "synthetic-fixed-audio-a", "origin": "composed-fake-boundaries", "clock": "virtual-monotonic-ms", "boundaries": ["asset", "tts", "socket"],
+      "positive": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"media","at_ms":1400,"after":["start"],"kind":"media","expected":"media_sent"},{"id":"mark","at_ms":1500,"after":["media"],"kind":"mark","expected":"mark_sent"},{"id":"end","at_ms":1600,"after":["start","mark"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"media","at_ms":1400,"after":["start"],"kind":"media","expected":"media_sent"},{"id":"mark","at_ms":1500,"after":["media"],"kind":"mark","expected":"mark_sent"},{"id":"clear","at_ms":1520,"after":["mark"],"kind":"clear","expected":"cleared"},{"id":"end","at_ms":1600,"after":["start","clear"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I14-holdout", "family": "I14", "partition": "holdout", "stimulus": "synthetic-fixed-audio-stale-b-independent", "origin": "composed-fake-boundaries", "clock": "virtual-monotonic-ms", "boundaries": ["asset", "tts", "socket"],
+      "positive": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"media","at_ms":1480,"after":["start"],"kind":"media","expected":"media_sent"},{"id":"mark","at_ms":1580,"after":["media"],"kind":"mark","expected":"mark_sent"},{"id":"end","at_ms":1680,"after":["start","mark"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"media","at_ms":1480,"after":["start"],"kind":"media","expected":"media_sent"},{"id":"mark","at_ms":1580,"after":["media"],"kind":"mark","expected":"mark_sent"},{"id":"clear","at_ms":1600,"after":["mark"],"kind":"clear","expected":"cleared"},{"id":"end","at_ms":1680,"after":["start","clear"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I15-calibration", "family": "I15", "partition": "calibration", "stimulus": "synthetic-wait-silent-dtmf-a", "origin": "composed-fake-boundaries", "clock": "virtual-monotonic-ms", "boundaries": ["dtmf", "tool", "idle", "socket"],
+      "positive": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"digits","at_ms":1500,"after":["start"],"kind":"segment","text":"007#","expected":"segment_accepted"},{"id":"end","at_ms":1600,"after":["start","digits"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"tool","at_ms":1400,"after":["start"],"kind":"tool_start","expected":"tool_started_inert"},{"id":"end","at_ms":1500,"after":["start","tool"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I15-holdout", "family": "I15", "partition": "holdout", "stimulus": "synthetic-idle-resume-b-independent", "origin": "composed-fake-boundaries", "clock": "virtual-monotonic-ms", "boundaries": ["dtmf", "tool", "idle", "socket"],
+      "positive": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"digits","at_ms":1580,"after":["start"],"kind":"segment","text":"007#","expected":"segment_accepted"},{"id":"end","at_ms":1680,"after":["start","digits"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"tool","at_ms":1480,"after":["start"],"kind":"tool_start","expected":"tool_started_inert"},{"id":"end","at_ms":1580,"after":["start","tool"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I16-calibration", "family": "I16", "partition": "calibration", "stimulus": "synthetic-baseline-default-a", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["profile", "store"],
+      "positive": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"stop","at_ms":1300,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"end","at_ms":1600,"after":["start","stop"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1000,"kind":"vad_start","expected":"voice_started"},{"id":"stop","at_ms":1300,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"duplicate","at_ms":1380,"after":["start","stop"],"kind":"vad_stop","expected":"stale_cycle"},{"id":"end","at_ms":1600,"after":["start","duplicate"],"kind":"end","expected":"terminated_inert"}]
+    },
+    {
+      "id": "I16-holdout", "family": "I16", "partition": "holdout", "stimulus": "synthetic-candidate-rollback-b-independent", "origin": "synthetic", "clock": "virtual-monotonic-ms", "boundaries": ["profile", "store"],
+      "positive": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"stop","at_ms":1380,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"end","at_ms":1680,"after":["start","stop"],"kind":"end","expected":"terminated_inert"}],
+      "contrast": [{"id":"start","at_ms":1080,"kind":"vad_start","expected":"voice_started"},{"id":"stop","at_ms":1380,"after":["start"],"kind":"vad_stop","expected":"finalize_issued"},{"id":"duplicate","at_ms":1460,"after":["start","stop"],"kind":"vad_stop","expected":"stale_cycle"},{"id":"end","at_ms":1680,"after":["start","duplicate"],"kind":"end","expected":"terminated_inert"}]
+    }
+  ]
+}

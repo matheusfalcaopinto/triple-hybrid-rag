@@ -39,10 +39,11 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: control_plane_api
+    command: ["sh", "-c", "alembic upgrade head && uvicorn control_plane.app:app --host 0.0.0.0 --port 8000"]
     environment:
       - DATABASE_URL=postgresql+asyncpg://control_plane:${POSTGRES_PASSWORD:-control_plane_dev}@postgres:5432/control_plane
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-dev-secret-change-in-production}
-      - ENVIRONMENT=development
+      - APP_ENV=development
       - DEBUG=true
       - CORS_ORIGINS=http://localhost:5173,http://localhost:3000
       - DOCKER_HOST=unix:///var/run/docker.sock
@@ -71,7 +72,7 @@ services:
     command: ["python", "-m", "control_plane.workers.worker"]
     environment:
       - DATABASE_URL=postgresql+asyncpg://control_plane:${POSTGRES_PASSWORD:-control_plane_dev}@postgres:5432/control_plane
-      - ENVIRONMENT=development
+      - APP_ENV=development
       - DOCKER_HOST=unix:///var/run/docker.sock
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro

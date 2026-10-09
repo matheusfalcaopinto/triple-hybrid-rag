@@ -1,0 +1,11 @@
+# Referência histórica substituída; não executar a rodada antiga de cinco chamadas.
+# Roteiro vigente das chamadas V1/V2/V3: manual-call-suite-v4.md; gaps no relatorio de 2026-09-22.
+schema_version: 1
+suite_id: live-call-validation-v1
+execution_status: superseded
+superseded_on: '2026-09-21'
+superseded_by: agent-validation-suite-v2.yaml
+plan: ../../.omx/plans/live-call-validation-20260921.md
+participant_card: ../guides/LIVE_CALL_TEST_CARD.md
+legacy_case_mapping: agent-validation-suite-v2.yaml#legacy_coverage
+note: 'Os 33 casos e nove extensões foram preservados na v2; automação primeiro, três chamadas ao final.'

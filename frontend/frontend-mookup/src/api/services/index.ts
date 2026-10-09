@@ -12,3 +12,4 @@ export { dashboardApi } from './dashboard';
 export { reportsApi } from './reports';
 export { integrationsApi } from './integrations';
 export { apiKeysApi } from './apiKeys';
+export { simulationsApi } from './simulations';

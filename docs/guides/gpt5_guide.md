@@ -1,206 +1,104 @@
-# GPT-5 Complete Guide
+# Guia do LLM no Runtime Local
 
-This guide consolidates all GPT-5 integration documentation for Voice Agent v4.
+Este documento descreve apenas o que o codigo local do voice-agent usa hoje no
+caminho Pipecat. Ele nao e uma recomendacao externa de modelos, precos ou APIs.
 
----
+## Variaveis canonicas
 
-## 1. Overview
-
-Voice Agent v4 supports both GPT-4 and GPT-5 model families:
-
-| Family | Models | Status |
-|--------|--------|--------|
-| **GPT-5** | `gpt-5-nano`, `gpt-5-mini`, `gpt-5`, `gpt-5-large` | Default |
-| **GPT-4** | `gpt-4o-mini`, `gpt-4o`, `gpt-4-turbo` | Fallback |
-
-### Check Model Availability
+Use estes nomes em novos perfis:
 
 ```bash
-python scripts/check_openai_models.py
-# Or: curl https://api.openai.com/v1/models -H "Authorization: Bearer $OPENAI_API_KEY" | grep gpt
+LLM_API_KEY=...
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_MODEL=gpt-4o-mini
+LLM_MAX_OUTPUT_TOKENS=256
+LLM_THINKING_ENABLED=false
 ```
 
----
+`LLM_THINKING_ENABLED` e o controle comum de raciocinio, aceito na configuracao
+independentemente do modelo selecionado. A traducao para a API depende do
+provedor: hoje o pipeline implementa essa traducao para DeepSeek. Nos demais
+provedores, registra um aviso de que o controle nao foi aplicado e conserva o
+comportamento da API. O log `thinking_requested` indica a preferencia configurada,
+nao uma confirmacao de raciocinio ativado ou desativado no provedor.
 
-## 2. API Differences
+Para chamadas de voz com ferramentas, a configuracao de demo continua rejeitando
+thinking habilitado em DeepSeek. O nome generico nao implica que toda API permita
+desligar raciocinio: os valores suportados variam conforme o modelo, como explica
+a [documentacao oficial da OpenAI](https://developers.openai.com/api/docs/guides/reasoning).
 
-| Feature | GPT-4 | GPT-5 |
-|---------|-------|-------|
-| **Primary API** | Chat Completions | Responses API |
-| **Max tokens param** | `max_tokens` | `max_completion_tokens` |
-| **Temperature** | Configurable | Fixed at 1.0 |
-| **Verbosity** | N/A | `low`, `medium`, `high` |
-| **Reasoning Effort** | N/A | `low`, `medium`, `high` |
-
-### GPT-5 Specific Parameters
-
-- **Verbosity**: Controls response detail (`low` for voice agents)
-- **Reasoning Effort**: Controls thinking depth (`low`/`medium` for real-time)
-
----
-
-## 3. Configuration
-
-### Recommended for Voice (GPT-5)
+Os nomes antigos continuam como aliases de compatibilidade, mas nao devem ser
+copiados para novos perfis:
 
 ```bash
-OPENAI_MODEL=gpt-5-nano
-OPENAI_VERBOSITY=low           # Concise responses
-OPENAI_REASONING_EFFORT=low    # Fast responses
-OPENAI_USE_RESPONSES=true      # Responses API with fallback
+# OPENAI_API_KEY=...
+# OPENAI_BASE_URL=...
+# OPENAI_MODEL=...
+# OPENAI_MAX_OUTPUT_TOKENS=...
+# LLM_DEEPSEEK_THINKING_ENABLED=false
+# DEEPSEEK_THINKING_ENABLED=false
 ```
 
-### Fallback (GPT-4)
+## O que o codigo faz
+
+O runtime cria um `OpenAILLMService` do Pipecat em `src/voice_agent/bot.py` com:
+
+- chave de API vinda de `LLM_API_KEY`;
+- endpoint vinda de `LLM_BASE_URL`;
+- modelo vindo de `LLM_MODEL`;
+- limite de saida vindo de `LLM_MAX_OUTPUT_TOKENS`;
+- chamadas de ferramenta registradas no mesmo servico LLM.
+
+Para endpoints DeepSeek, `_build_llm_settings()` usa `max_tokens` e inclui
+`extra_body={"thinking": {"type": "enabled"}}` ou `"disabled"`, conforme o valor
+selecionado. Para os demais
+modelos/endpoints, o mesmo helper usa `max_completion_tokens`.
+
+## O que nao existe como controle atual
+
+Estas variaveis apareciam em notas antigas, mas nao sao superficie de
+configuracao ativa do runtime local:
 
 ```bash
-OPENAI_MODEL=gpt-4o-mini
-OPENAI_USE_RESPONSES=false
+# OPENAI_VERBOSITY=low
+# OPENAI_REASONING_EFFORT=low
+# OPENAI_USE_RESPONSES=true
 ```
 
----
+Nao use essas chaves para tentar reduzir latencia ou trocar API. A estabilidade
+da chamada deve ser validada pelos logs, eventos de chamada, transcricao e audio
+gravado, nao por uma flag que o runtime nao le.
 
-## 4. Function Calling with GPT-5-Nano
+## Verificacao local
 
-### Key Concepts
+Para ver o que o perfil carregado selecionou, use o mesmo ambiente que iniciaria
+a chamada:
 
-1. Define tools as JSON schemas
-2. Send tool definitions in API call
-3. Model replies with `function_call` (name + args)
-4. Execute function, send result back
+```bash
+PYTHONPATH=src .venv/bin/python - <<'PY'
+from pathlib import Path
+from scripts.manual_call_config import load_project_env
 
-### Minimal Example
+load_project_env(Path.cwd())
+from voice_agent.config import Settings
+settings = Settings(_env_file=None)
 
-```python
-from openai import OpenAI
-
-functions = [{
-    "name": "get_customer_by_phone",
-    "description": "Look up customer by phone",
-    "parameters": {
-        "type": "object",
-        "properties": {
-            "phone": {"type": "string", "description": "Phone number"}
-        },
-        "required": ["phone"]
-    }
-}]
-
-resp = client.chat.completions.create(
-    model="gpt-5-nano",
-    messages=messages,
-    functions=functions,
-    function_call="auto",
-    temperature=0,
-)
-
-if resp.choices[0].message.function_call:
-    tool_name = resp.choices[0].message.function_call.name
-    tool_args = json.loads(resp.choices[0].message.function_call.arguments)
-    # Execute tool...
+print('LLM model:', settings.openai_model)
+print('Max output tokens:', settings.openai_max_output_tokens)
+print('LLM thinking solicitado:', settings.llm_thinking_enabled)
+PY
 ```
 
-### Streaming Function Calls
+Nos scripts manuais, o arquivo selecionado prevalece sobre variaveis herdadas do
+processo, mesmo quando usam outro alias. Dentro da mesma fonte, o nome canonico
+prevalece; um valor vazio explicito continua vazio. Quem instancia `Settings`
+diretamente conserva a prioridade: argumentos Python, ambiente, arquivo e padroes.
 
-```python
-tool_name = None
-tool_args_chunks = []
+Para o perfil isolado de chamada manual:
 
-for chunk in stream:
-    delta = chunk.choices[0].delta
-    if delta.function_call and delta.function_call.name:
-        tool_name = delta.function_call.name
-    if delta.function_call and delta.function_call.arguments:
-        tool_args_chunks.append(delta.function_call.arguments)
-
-# After stream ends
-if tool_name:
-    args = json.loads("".join(tool_args_chunks))
+```bash
+.venv/bin/python scripts/run_local.py --manual-twilio --demo-env demo.env.local --check-config
 ```
 
-### System Prompt Template
-
-```
-You are a voice assistant with access to tools.
-RULES:
-1. If you need real-time data, CALL A TOOL.
-2. Do NOT invent data that a tool can provide.
-3. Respond with function call ONLY when tool is needed.
-4. Use exact JSON schema for arguments.
-```
-
----
-
-## 5. Troubleshooting
-
-### "Responses API failed" (400 Bad Request)
-
-**Symptom**: Logs show fallback to Chat Completions
-
-**Cause**: GPT-5 not available for your account
-
-**Solution**: Expected behavior - system falls back automatically. Or set `OPENAI_USE_RESPONSES=false`.
-
-### Silent Responses (No Audio)
-
-**Symptom**: `llm_done` but no TTS events
-
-**Fixed in**: `openai_adapter.py:99-109` - fallback now uses standard parameters
-
-### Model Not Found
-
-**Solution**:
-
-1. Verify model name spelling
-2. Run `python scripts/check_openai_models.py`
-3. Use `gpt-4o-mini` as fallback
-
-### Higher Latency Than Expected
-
-Check:
-
-- `OPENAI_VERBOSITY=low`
-- `OPENAI_REASONING_EFFORT=low`
-- Enable `LOG_TIMING=true`
-
----
-
-## 6. Migration from GPT-4
-
-### Key Changes
-
-| GPT-4 | GPT-5 |
-|-------|-------|
-| `temperature`, `top_p` | `verbosity`, `reasoning.effort` |
-| `frequency_penalty` | Remove (use instructions) |
-| `system` message | Developer preamble in `instructions` |
-| JSON function schemas | Plaintext tools with grammar |
-
-### Migration Steps
-
-1. Inventory Chat Completions usage
-2. Build Responses API adapter
-3. Map prompts to verbosity/reasoning defaults
-4. Test with feature flags
-5. Monitor latency and quality metrics
-
----
-
-## 7. Pricing Reference
-
-| Model | Input $/1M | Output $/1M | Reasoning $/1M |
-|-------|------------|-------------|----------------|
-| GPT-5 | 1.25 | 5.00 | 15.00 |
-| GPT-5-mini | 0.25 | 1.00 | 3.00 |
-| GPT-5-nano | 0.05 | 0.20 | 0.60 |
-
-Use `reasoning_effort=low` for latency-critical voice apps.
-
----
-
-## 8. Code References
-
-- **Model detection**: `providers/openai_adapter.py:191-202`
-- **Parameter handling**: `providers/openai_adapter.py:97-113`
-- **Responses API**: `providers/openai_adapter.py:204-253`
-- **Configuration**: `config.py`
-- **Model checker**: `scripts/check_openai_models.py`
+Esse checker valida a configuracao offline. Ele nao confirma acesso ao provedor,
+permissao do modelo, qualidade de resposta ou latencia em chamada real.

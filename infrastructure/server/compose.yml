@@ -1,0 +1,204 @@
+name: voice-agent-server
+
+x-control-plane: &control-plane
+  image: ${CONTROL_PLANE_IMAGE:-voice-agent-server-control-plane:local}
+  build:
+    context: ../../backend
+    dockerfile: Dockerfile
+  env_file:
+    - ${CONTROL_PLANE_ENV_FILE:?set the absolute path to the private backend env file}
+  environment: &control-plane-environment
+    DATABASE_URL: postgresql+asyncpg://control_plane:${CONTROL_PLANE_DB_PASSWORD:?set the database password}@control-db:5432/control_plane
+    REDIS_URL: redis://redis:6379/0
+    CALL_ENGINE_MODE: http
+    CALL_ENGINE_BASE_URL: http://call-engine:8000
+    # Only the frontend proxy may provide the browser's source IP.
+    FORWARDED_ALLOW_IPS: ${FRONTEND_PROXY_IP:-172.30.20.10}
+
+x-call-engine: &call-engine
+  image: ${CALL_ENGINE_IMAGE:-voice-agent-server-call-engine:local}
+  build:
+    context: ${OPENCALL_BUILD_CONTEXT:-../../../hermes-call-engine}
+    # Dockerfile paths are relative to the engine build context, not this file.
+    dockerfile: ${OPENCALL_DOCKERFILE:-../voice-agent-v5/infrastructure/server/engine.Dockerfile}
+  env_file:
+    - ${CALL_ENGINE_ENV_FILE:?set the absolute path to the private engine env file}
+  environment: &call-engine-environment
+    HTTP_HOST: 0.0.0.0
+    HTTP_PORT: 8000
+    DATABASE_URL: postgresql+asyncpg://hermes:${CALL_ENGINE_DB_PASSWORD:?set the database password}@engine-db:5432/hermes_call_engine
+    CONTROL_PLANE_INGEST_URL: http://control-plane:8000/api/v1/ingest/call-events
+    CONTROL_PLANE_TOOL_GATEWAY_BASE_URL: http://control-plane:8000
+    RECORDINGS_PATH: /app/data/recordings
+
+services:
+  control-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: control_plane
+      POSTGRES_USER: control_plane
+      POSTGRES_PASSWORD: ${CONTROL_PLANE_DB_PASSWORD:?set the database password}
+    volumes:
+      - control_plane_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U control_plane -d control_plane']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  engine-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: hermes_call_engine
+      POSTGRES_USER: hermes
+      POSTGRES_PASSWORD: ${CALL_ENGINE_DB_PASSWORD:?set the database password}
+    volumes:
+      - call_engine_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U hermes -d hermes_call_engine']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, 'yes']
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  control-plane-migrate:
+    <<: *control-plane
+    profiles: [maintenance]
+    command: [alembic, upgrade, head]
+    depends_on:
+      control-db:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    restart: 'no'
+
+  call-engine-migrate:
+    <<: *call-engine
+    profiles: [maintenance]
+    command: [alembic, upgrade, head]
+    depends_on:
+      engine-db:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    restart: 'no'
+
+  call-engine:
+    <<: *call-engine
+    command: [uvicorn, --app-dir, /app/src, 'opencall_engine.app:app', --host, 0.0.0.0, --port, '8000', --workers, '1']
+    volumes:
+      - call_engine_recordings:/app/data/recordings
+    depends_on:
+      engine-db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, curl, -fsS, 'http://127.0.0.1:8000/readyz']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  control-plane:
+    <<: *control-plane
+    # Ticket stores are in memory: do not increase workers or replicas.
+    command: [uvicorn, 'control_plane.app:app', --host, 0.0.0.0, --port, '8000', --workers, '1']
+    networks:
+      default:
+      control-plane-edge:
+    depends_on:
+      control-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      call-engine:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  control-plane-worker:
+    <<: *control-plane
+    command: [python, -m, control_plane.workers.worker]
+    depends_on:
+      control-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      control-plane:
+        condition: service_healthy
+    # The worker has no HTTP listener; the image API probe is inapplicable.
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-voice-agent-server-frontend:local}
+    build:
+      context: ../../frontend/frontend-mookup
+      dockerfile: Dockerfile
+    ports:
+      - '${SERVER_BIND_IP:-192.168.20.124}:${FRONTEND_PORT:-80}:80'
+    networks:
+      control-plane-edge:
+        ipv4_address: ${FRONTEND_PROXY_IP:-172.30.20.10}
+    depends_on:
+      control-plane:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1/healthz']
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  call-engine-mcp:
+    <<: *call-engine
+    profiles: [mcp]
+    environment:
+      <<: *call-engine-environment
+      MCP_ENGINE_BASE_URL: http://call-engine:8000
+    command:
+      - /bin/sh
+      - -ec
+      - 'export MCP_ENGINE_TOKEN="$${API_BEARER_TOKEN}"; exec uvicorn --app-dir /app/src opencall_engine.mcp.server:app --host 0.0.0.0 --port 8090'
+    ports:
+      - '127.0.0.1:${MCP_PORT:-18090}:8090'
+    depends_on:
+      call-engine:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, curl, -fsS, 'http://127.0.0.1:8090/healthz']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  control_plane_postgres:
+  call_engine_postgres:
+  call_engine_recordings:
+  redis_data:
+
+networks:
+  control-plane-edge:
+    ipam:
+      config:
+        - subnet: ${FRONTEND_EDGE_SUBNET:-172.30.20.0/24}

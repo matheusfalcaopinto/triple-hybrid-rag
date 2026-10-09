@@ -1,4 +1,8 @@
-.PHONY: dev lint type test watch logs help
+PYTHON ?= .venv/bin/python
+UVICORN ?= .venv/bin/uvicorn
+RUFF ?= .venv/bin/ruff
+
+.PHONY: dev lint type test verify watch logs help
 
 help:
 	@echo "Available targets:"
@@ -8,28 +12,32 @@ help:
 	@echo "  make test    - Run test suite"
 	@echo "  make lint    - Run linter (ruff)"
 	@echo "  make type    - Run type checker (mypy)"
+	@echo "  make verify  - Run the P0/P1 cross-project verification fence"
 
 dev:
-	python -m pip install -U pip
-	pip install -r requirements.txt || true
+	$(PYTHON) -m pip install -U pip
+	$(PYTHON) -m pip install -e .
 
 watch:
 	@echo "Starting development server with auto-reload..."
 	@echo "Access at http://localhost:5050"
 	@echo "Press Ctrl+C to stop"
-	PYTHONPATH=.. venv/bin/uvicorn voice_agent_v4.app:app --host 0.0.0.0 --port 5050 --reload --log-level info
+	PYTHONPATH=src $(UVICORN) voice_agent.app:app --host 0.0.0.0 --port 5050 --reload --log-level info
 
 logs:
 	@mkdir -p logs
 	@echo "Tailing logs with trace viewer (Ctrl+C to exit)..."
 	@echo "Filters: --call SID --event EVENT_NAME --since 5m"
-	venv/bin/python scripts/tail_traces.py
+	$(PYTHON) scripts/tail_traces.py
 
 lint:
-	venv/bin/ruff check .
+	$(RUFF) check .
 
 type:
-	venv/bin/mypy app.py actor.py config.py events.py transport_twilio.py core/ vad_modular/ providers/ observability/ mcp_tools/ tests/
+	$(PYTHON) -m mypy src scripts tool_tests
 
 test:
-	PYTHONPATH=..:. venv/bin/pytest tests/ --ignore=tests/scripts/ -q
+	PYTHONPATH=src $(PYTHON) -m pytest tests/ -q
+
+verify:
+	bash scripts/verify_p0_p1.sh all

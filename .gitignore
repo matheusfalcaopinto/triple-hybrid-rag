@@ -9,6 +9,12 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.tmp/
+.omx/logs/
+.omx/state/
+.omx/cache/
+.omx/sessions/
+node_modules/
 
 # Data & Credentials
 data/
@@ -16,6 +22,11 @@ data/
 *.sqlite
 *.json
 !database/schema.sql
+!frontend/frontend-mookup/package.json
+!frontend/frontend-mookup/package-lock.json
+!frontend/frontend-mookup/tsconfig.json
+!contracts/
+!contracts/**/*.json
 
 # IDE
 .vscode/
@@ -31,3 +42,30 @@ logs/
 dist/
 build/
 *.egg-info/
+.opencode/
+
+# Local agent sessions and disposable test databases
+/.omo/
+/.omx/
+/.sisyphus/
+/backend/pytest-of-*/
+
+# Source, fixtures and pinned inputs covered by broad data/JSON/log rules above
+!/frontend/frontend-mookup/src/data/
+!/frontend/frontend-mookup/src/data/featurePreviews.ts
+!/frontend/frontend-mookup/src/data/mockData.ts
+!/frontend/frontend-mookup-backup/package.json
+!/frontend/frontend-mookup-backup/package-lock.json
+!/frontend/frontend-mookup-backup/tsconfig.json
+!/frontend/frontend-mookup-backup/src/data/
+!/frontend/frontend-mookup-backup/src/data/featurePreviews.ts
+!/frontend/frontend-mookup-backup/src/data/mockData.ts
+!/src/voice_agent/data/
+!/src/voice_agent/data/templates.json
+!/profiles/voice-runtime/mvp-core.json
+!/tests/fixtures/voice_runtime_mvp/cases.json
+!/tests/fixtures/voice_runtime_mvp/latency_cases.json
+!/infrastructure/server/crm/upstream-lock.json
+!/infrastructure/server/crm/vendor/volumes/logs/
+!/infrastructure/server/crm/vendor/volumes/logs/vector.yml
+!/docs/reports/openai-gpt-6-luna-fast-access-2026-09-28.json

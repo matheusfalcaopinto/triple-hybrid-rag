@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://voice-agent.local/contracts/call-engine/v1/events/call.created.schema.json",
+  "title": "call.created payload v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["direction", "status", "from_e164", "to_e164", "agent_id"],
+  "properties": {
+    "direction": {"enum": ["inbound", "outbound"]},
+    "status": {"enum": ["created", "dialing"]},
+    "provider_status": {"type": ["string", "null"], "maxLength": 64},
+    "from_e164": {"type": "string", "minLength": 1, "maxLength": 32},
+    "to_e164": {"type": "string", "minLength": 1, "maxLength": 32},
+    "agent_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "agent_version_id": {"type": ["string", "null"], "maxLength": 128},
+    "runtime_id": {"type": ["string", "null"], "maxLength": 128},
+    "metadata": {"type": "object", "additionalProperties": true}
+  }
+}

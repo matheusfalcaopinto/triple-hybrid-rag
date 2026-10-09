@@ -633,18 +633,15 @@ Response (200):
 
 #### `POST /establishments/{id}/runtime`
 
-Provision a dedicated runtime instance.
+Provision a dedicated runtime instance. Platform superusers only; tenant admin
+membership does not grant Docker provisioning. Image and environment come from
+the server-owned `RUNTIME_IMAGE` and `RUNTIME_ENVIRONMENT` settings. Public image,
+environment, and unknown fields are rejected. Runtime identity, port and control
+credentials cannot be overridden by the server environment profile either.
 
 Request:
 ```json
-{
-   "image": "voice-agent-runtime:latest",
-   "env": {
-      "APP_PUBLIC_DOMAIN": "agent-heliose-hq.example.com",
-      "SUPABASE_URL": "...",
-      "SUPABASE_SERVICE_ROLE_KEY": "..."
-   }
-}
+{}
 ```
 
 Response (201):
@@ -1183,6 +1180,5 @@ To minimize UI/runtime churn, treat these as stable contracts from the start:
 - Typecheck: mypy (recommended)
 - Tests: pytest
 - Add contract tests for Appendix A/B JSON shapes (snapshot tests are fine)
-
 
 

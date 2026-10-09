@@ -1,11 +1,11 @@
 """Establishment (tenant) models."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Boolean, Enum, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Enum, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from control_plane.db.models.base import Base, JSONB, StringArray, TimestampMixin
+from control_plane.db.models.base import JSONB, Base, StringArray, TimestampMixin
 
 if TYPE_CHECKING:
     from control_plane.db.models.agent import Agent
@@ -73,7 +73,7 @@ class EstablishmentTelephonyPolicy(Base, TimestampMixin):
     max_call_duration_seconds: Mapped[int] = mapped_column(Integer, default=900, nullable=False)
 
     # Business hours (JSON array)
-    business_hours: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    business_hours: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
 
     # Blacklist (array of E.164 numbers)
     blacklist_e164: Mapped[list[str] | None] = mapped_column(StringArray(), nullable=True)
@@ -95,10 +95,11 @@ class PhoneNumber(Base, TimestampMixin):
     )
     e164: Mapped[str] = mapped_column(String(20), unique=True, nullable=False, index=True)
     provider: Mapped[str] = mapped_column(
-        Enum("twilio", "whatsapp", name="phone_provider"),
+        Enum("twilio", "meta", "fake", name="phone_provider"),
         nullable=False,
         default="twilio",
     )
+    channel: Mapped[str] = mapped_column(String(32), nullable=False, default="pstn")
     routing_agent_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("agents.id", ondelete="SET NULL"), nullable=True
     )

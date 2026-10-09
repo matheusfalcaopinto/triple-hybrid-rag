@@ -1,6 +1,6 @@
 """Agent routes."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import uuid4
 
@@ -32,6 +32,28 @@ require_operator = RoleChecker(["admin", "operator"])
 require_viewer = RoleChecker(["admin", "operator", "viewer"])
 
 
+async def _authorized_agent(
+    session: AsyncSession,
+    user: User,
+    agent_id: str,
+    *,
+    admin: bool = False,
+    lock: bool = False,
+) -> Agent:
+    """Authorize against the stored owner, never a caller-supplied tenant ID."""
+    statement = select(Agent).where(Agent.id == agent_id)
+    if lock:
+        statement = statement.execution_options(populate_existing=True)
+        if session.get_bind().dialect.name == "postgresql":
+            statement = statement.with_for_update()
+    agent = await session.scalar(statement)
+    if agent is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent not found")
+    checker = require_admin if admin else require_viewer
+    await checker(user, session, agent.establishment_id)
+    return agent
+
+
 @router.get(
     "/establishments/{establishment_id}/agents",
     response_model=AgentsListResponse,
@@ -40,7 +62,7 @@ async def list_agents(
     establishment_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(require_viewer)],
-):
+) -> AgentsListResponse:
     """List agents for an establishment."""
     result = await session.execute(
         select(Agent)
@@ -75,7 +97,7 @@ async def create_agent(
     request: AgentCreate,
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(require_admin)],
-):
+) -> AgentResponse:
     """Create a new agent."""
     agent = Agent(
         id=f"agt_{uuid4().hex[:12]}",
@@ -102,30 +124,9 @@ async def get_agent(
     agent_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> AgentResponse:
     """Get agent details."""
-    result = await session.execute(
-        select(Agent).where(Agent.id == agent_id)
-    )
-    agent = result.scalar_one_or_none()
-
-    if not agent:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Agent not found",
-        )
-
-    # Check access
-    if not user.is_superuser:
-        membership = next(
-            (m for m in user.memberships if m.establishment_id == agent.establishment_id),
-            None,
-        )
-        if not membership:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="No access to this agent",
-            )
+    agent = await _authorized_agent(session, user, agent_id)
 
     return AgentResponse(
         id=agent.id,
@@ -144,30 +145,9 @@ async def update_agent(
     request: AgentUpdate,
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> AgentResponse:
     """Update agent details."""
-    result = await session.execute(
-        select(Agent).where(Agent.id == agent_id)
-    )
-    agent = result.scalar_one_or_none()
-
-    if not agent:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Agent not found",
-        )
-
-    # Check admin access
-    if not user.is_superuser:
-        membership = next(
-            (m for m in user.memberships if m.establishment_id == agent.establishment_id),
-            None,
-        )
-        if not membership or membership.role != "admin":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Admin access required",
-            )
+    agent = await _authorized_agent(session, user, agent_id, admin=True)
 
     if request.name is not None:
         agent.name = request.name
@@ -194,8 +174,9 @@ async def list_agent_versions(
     agent_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> list[AgentVersionResponse]:
     """List all versions of an agent."""
+    await _authorized_agent(session, user, agent_id)
     result = await session.execute(
         select(AgentVersion)
         .where(AgentVersion.agent_id == agent_id)
@@ -210,7 +191,7 @@ async def list_agent_versions(
             name=v.name,
             status=v.status,
             prompt=v.prompt,
-            model_config=ModelConfig(**v.model_config),
+            llm_config=ModelConfig(**v.model_config),
             tools_config=ToolsConfig(**v.tools_config),
             published_at=v.published_at,
             created_at=v.created_at,
@@ -229,19 +210,9 @@ async def create_agent_version(
     request: AgentVersionCreate,
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> AgentVersionResponse:
     """Create a new agent version (draft)."""
-    # Verify agent exists
-    result = await session.execute(
-        select(Agent).where(Agent.id == agent_id)
-    )
-    agent = result.scalar_one_or_none()
-
-    if not agent:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Agent not found",
-        )
+    await _authorized_agent(session, user, agent_id, admin=True)
 
     version = AgentVersion(
         id=f"agv_{uuid4().hex[:12]}",
@@ -249,7 +220,7 @@ async def create_agent_version(
         name=request.name,
         status="draft",
         prompt=request.prompt,
-        model_config=request.model.model_dump(),
+        model_config=request.model.model_dump(exclude_none=True),
         tools_config=request.tools.model_dump(),
     )
     session.add(version)
@@ -261,7 +232,7 @@ async def create_agent_version(
         name=version.name,
         status=version.status,
         prompt=version.prompt,
-        model_config=ModelConfig(**version.model_config),
+        llm_config=ModelConfig(**version.model_config),
         tools_config=ToolsConfig(**version.tools_config),
         published_at=version.published_at,
         created_at=version.created_at,
@@ -277,27 +248,17 @@ async def publish_agent_version(
     version_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> AgentVersionPublish:
     """Publish an agent version."""
-    # Get agent and version
-    result = await session.execute(
-        select(Agent).where(Agent.id == agent_id)
-    )
-    agent = result.scalar_one_or_none()
+    agent = await _authorized_agent(session, user, agent_id, admin=True, lock=True)
 
-    if not agent:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Agent not found",
-        )
-
-    result = await session.execute(
+    version_result = await session.execute(
         select(AgentVersion).where(
             AgentVersion.id == version_id,
             AgentVersion.agent_id == agent_id,
         )
     )
-    version = result.scalar_one_or_none()
+    version = version_result.scalar_one_or_none()
 
     if not version:
         raise HTTPException(
@@ -314,16 +275,19 @@ async def publish_agent_version(
     # Archive current active version
     previous_version_id = agent.active_version_id
     if previous_version_id:
-        result = await session.execute(
-            select(AgentVersion).where(AgentVersion.id == previous_version_id)
+        previous_result = await session.execute(
+            select(AgentVersion).where(
+                AgentVersion.id == previous_version_id,
+                AgentVersion.agent_id == agent.id,
+            )
         )
-        prev_version = result.scalar_one_or_none()
+        prev_version = previous_result.scalar_one_or_none()
         if prev_version:
             prev_version.status = "archived"
 
     # Publish new version
     version.status = "published"
-    version.published_at = datetime.now(timezone.utc)
+    version.published_at = datetime.now(UTC)
     version.published_by_user_id = user.id
     agent.active_version_id = version.id
 
@@ -345,27 +309,17 @@ async def rollback_agent_version(
     version_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> AgentVersionPublish:
     """Rollback to a previous agent version."""
-    # Get agent and version
-    result = await session.execute(
-        select(Agent).where(Agent.id == agent_id)
-    )
-    agent = result.scalar_one_or_none()
+    agent = await _authorized_agent(session, user, agent_id, admin=True, lock=True)
 
-    if not agent:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Agent not found",
-        )
-
-    result = await session.execute(
+    version_result = await session.execute(
         select(AgentVersion).where(
             AgentVersion.id == version_id,
             AgentVersion.agent_id == agent_id,
         )
     )
-    version = result.scalar_one_or_none()
+    version = version_result.scalar_one_or_none()
 
     if not version:
         raise HTTPException(
@@ -381,6 +335,15 @@ async def rollback_agent_version(
 
     # Archive current active version
     previous_version_id = agent.active_version_id
+    if previous_version_id and previous_version_id != version.id:
+        previous_version = await session.scalar(
+            select(AgentVersion).where(
+                AgentVersion.id == previous_version_id,
+                AgentVersion.agent_id == agent.id,
+            )
+        )
+        if previous_version is not None:
+            previous_version.status = "archived"
 
     # Restore selected version
     version.status = "published"

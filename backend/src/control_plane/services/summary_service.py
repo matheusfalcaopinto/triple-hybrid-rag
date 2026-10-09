@@ -1,23 +1,31 @@
 """Summary service - generates call summaries using LLM."""
 
 import logging
-from datetime import datetime, timezone
+from typing import Any, cast
 
 from openai import AsyncOpenAI
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from control_plane.config import settings
-from control_plane.db.models.call import Call, CallSummary, CallTranscriptSegment
+from control_plane.db.models.call import CallSummary, CallTranscriptSegment
 from control_plane.services.call_service import call_service
 
 logger = logging.getLogger(__name__)
 
 
+class SummaryNotReadyError(RuntimeError):
+    """Raised when a call cannot be summarized yet."""
+
+
+class SummaryGenerationError(RuntimeError):
+    """Raised when the configured summary provider fails."""
+
+
 class SummaryService:
     """Service for generating call summaries."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._client: AsyncOpenAI | None = None
 
     @property
@@ -35,18 +43,18 @@ class SummaryService:
         self,
         session: AsyncSession,
         call_id: str,
+        *,
+        mode: str = "openai",
     ) -> CallSummary | None:
         """Generate a summary for a completed call."""
         # Get the call
         call = await call_service.get_call(session, call_id)
         if not call:
-            logger.warning(f"Call {call_id} not found")
-            return None
+            raise SummaryNotReadyError("call_not_found")
 
         # Check if summary already exists
         existing = await call_service.get_summary(session, call_id)
         if existing:
-            logger.info(f"Summary already exists for call {call_id}")
             return existing
 
         # Get transcript
@@ -55,21 +63,30 @@ class SummaryService:
             .where(CallTranscriptSegment.call_id == call_id)
             .order_by(CallTranscriptSegment.started_at)
         )
-        segments = result.scalars().all()
+        segments = list(result.scalars().all())
 
         if not segments:
-            logger.warning(f"No transcript segments for call {call_id}")
-            return None
+            raise SummaryNotReadyError("transcript_unavailable")
 
         # Format transcript
         transcript_text = self._format_transcript(segments)
 
-        # Generate summary using LLM
-        try:
-            summary_data = await self._call_llm(transcript_text)
-        except Exception as e:
-            logger.error(f"Failed to generate summary for call {call_id}: {e}")
-            return None
+        if mode == "fake":
+            summary_data = self._fake_summary(segments)
+            model_used = "fake-post-call-v1"
+        elif mode == "openai":
+            try:
+                summary_data = await self._call_llm(transcript_text)
+            except Exception as exc:
+                logger.error(
+                    "Summary provider failed for call %s: %s",
+                    call_id,
+                    type(exc).__name__,
+                )
+                raise SummaryGenerationError(type(exc).__name__) from exc
+            model_used = settings.openai_model
+        else:
+            raise SummaryGenerationError("unsupported_summary_mode")
 
         # Store summary
         summary = await call_service.add_summary(
@@ -80,10 +97,14 @@ class SummaryService:
             action_items=summary_data.get("action_items"),
             customer_intent=summary_data.get("customer_intent"),
             resolution_status=summary_data.get("resolution_status"),
-            model_used=settings.openai_model,
+            model_used=model_used,
         )
 
         return summary
+
+    async def summary_exists(self, session: AsyncSession, call_id: str) -> bool:
+        """Return whether a durable summary already exists."""
+        return await call_service.get_summary(session, call_id) is not None
 
     def _format_transcript(self, segments: list[CallTranscriptSegment]) -> str:
         """Format transcript segments into text."""
@@ -93,7 +114,26 @@ class SummaryService:
             lines.append(f"{speaker}: {seg.text}")
         return "\n".join(lines)
 
-    async def _call_llm(self, transcript: str) -> dict:
+    def _fake_summary(self, segments: list[CallTranscriptSegment]) -> dict[str, Any]:
+        """Produce deterministic local post-call output for E2E tests."""
+        customer_segments = [seg for seg in segments if seg.speaker == "customer"]
+        agent_segments = [seg for seg in segments if seg.speaker == "agent"]
+        first_customer = customer_segments[0].text.strip() if customer_segments else "No customer text"
+        return {
+            "summary": (
+                f"Deterministic fake summary for {len(segments)} transcript segments. "
+                f"First customer utterance: {first_customer[:120]}"
+            ),
+            "key_points": [
+                f"customer_segments={len(customer_segments)}",
+                f"agent_segments={len(agent_segments)}",
+            ],
+            "action_items": [],
+            "customer_intent": "fake",
+            "resolution_status": "pending",
+        }
+
+    async def _call_llm(self, transcript: str) -> dict[str, Any]:
         """Call LLM to generate summary."""
         prompt = f"""Analyze the following call transcript and provide a structured summary.
 
@@ -126,8 +166,8 @@ JSON response:"""
         import json
 
         content = response.choices[0].message.content or "{}"
-        return json.loads(content)
+        return cast(dict[str, Any], json.loads(content))
 
 
 # Singleton instance
-summary_service = SummaryService()
+summary_service: SummaryService = SummaryService()

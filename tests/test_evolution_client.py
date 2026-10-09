@@ -67,7 +67,10 @@ class TestEvolutionClient:
 
     def test_client_headers_without_instance_token(self, monkeypatch):
         """Test headers without instance token"""
-        monkeypatch.setattr("voice_agent.services.evolution_client.SETTINGS.evolution_instance_token", "")
+        monkeypatch.setattr(
+            "voice_agent.services.evolution_client.SETTINGS.evolution_instance_token",
+            "",
+        )
         client = EvolutionClient(
             base_url="http://test",
             api_key="test-key",

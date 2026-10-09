@@ -1,12 +1,12 @@
 # Monitoring Setup Guide
 
-This guide covers how to run Prometheus and Grafana locally to monitor the Voice Agent v4 service.
+This guide covers how to run Prometheus and Grafana locally to monitor the voice-agent runtime.
 
 ---
 
 ## Quick Start
 
-### 1. Start Voice Agent v4
+### 1. Start the voice-agent runtime
 ```bash
 # In terminal 1
 python scripts/run_local.py
@@ -30,7 +30,7 @@ This starts:
 2. Login with:
    - **Username**: `admin`
    - **Password**: `admin`
-3. Navigate to **Dashboards** → **Voice Agent v4 - Performance & Health**
+3. Navigate to the voice-agent performance/health dashboard.
 
 ---
 
@@ -40,30 +40,14 @@ This starts:
 
 The Grafana dashboard includes:
 
-#### **Error Monitoring**
-- Cartesia TTS errors, rate limits, timeouts
-- OpenAI stream errors and timeouts
-
-#### **Latency Metrics**
-- Time to first audio (p50, p90, p95, p99)
-- Turn latency percentiles
-
 #### **Application Health**
-- Late event drops
-- Duplicate final drops
+- Active calls
+- Total calls handled
+- Drain mode status
 
 ### Prometheus Alerts
 
-The following alerts are pre-configured in `monitoring/prometheus/alerts.yml`:
-
-| Alert | Threshold | Severity |
-|-------|-----------|----------|
-| CartesiaTTSRateLimitHigh | >5/min for 2m | warning |
-| CartesiaTTSRateLimitCritical | >20/min for 1m | critical |
-| CartesiaTTSErrorRateHigh | >10/min for 3m | warning |
-| OpenAIStreamErrorRateHigh | >5/min for 3m | warning |
-| OpenAIStreamTimeoutHigh | >3/min for 3m | critical |
-| TimeToFirstAudioSlow | p95 >2000ms for 5m | warning |
+The current runtime exports only the core metrics listed above. Review `monitoring/prometheus/alerts.yml` before enabling it in a fresh environment, because older provider-latency alert rules may require additional instrumentation that is not emitted by the current `/metrics` endpoint.
 
 ---
 
@@ -81,7 +65,7 @@ monitoring/
     │   └── dashboards/
     │       └── default.yml       # Auto-load dashboards
     └── dashboards/
-        └── voice-agent-v4.json   # Pre-built dashboard
+        └── voice-agent*.json     # Pre-built dashboard, if present
 ```
 
 ---
@@ -107,7 +91,7 @@ curl -X POST http://localhost:9090/-/reload
 Edit `monitoring/prometheus/prometheus.yml`:
 ```yaml
 scrape_configs:
-  - job_name: 'voice_agent_v4'
+  - job_name: 'voice_agent'
     scrape_interval: 5s  # Change this
 ```
 
@@ -117,7 +101,7 @@ Then restart: `docker-compose restart prometheus`
 
 ## Troubleshooting
 
-### Prometheus shows "DOWN" for voice_agent_v4 target
+### Prometheus shows "DOWN" for the voice-agent target
 
 **Cause**: Voice agent isn't running or not accessible from Docker.
 
@@ -129,9 +113,10 @@ Then restart: `docker-compose restart prometheus`
 
 **Cause**: No calls have been made yet, so metrics are empty.
 
-**Fix**: Place a test call to generate metrics:
+**Fix**: Place a test call through your configured Twilio/WhatsApp surface to generate metrics. Helper scripts may require environment-specific credentials.
+
 ```bash
-python scripts/make_call_v4.py
+curl http://localhost:5050/metrics
 ```
 
 ### Grafana shows "No data"
@@ -140,7 +125,7 @@ python scripts/make_call_v4.py
 
 **Fix**:
 1. Check Prometheus targets: http://localhost:9090/targets
-2. Verify metrics exist: http://localhost:9090/graph (query: `cartesia_tts_error_total`)
+2. Verify metrics exist: http://localhost:9090/graph (query: `voice_agent_active_calls`)
 3. Adjust Grafana time range to "Last 15 minutes"
 
 ---

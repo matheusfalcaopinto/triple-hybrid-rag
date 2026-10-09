@@ -1,0 +1,107 @@
+name: Verify candidate (no publish)
+
+# Manual dispatch executes reviewed code; a SHA establishes identity, not trust.
+"on":
+  workflow_dispatch:
+    inputs:
+      engine_repository:
+        description: Reviewed public OpenCall repository (owner/repo)
+        required: true
+        type: string
+      engine_commit:
+        description: Reviewed full lowercase 40-character engine commit SHA
+        required: true
+        type: string
+      playwright_version:
+        description: Reviewed exact Playwright version (N.N.N)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      CI_ENGINE_REPOSITORY: ${{ inputs.engine_repository }}
+      CI_ENGINE_SHA: ${{ inputs.engine_commit }}
+      CI_PLAYWRIGHT_VERSION: ${{ inputs.playwright_version }}
+      CI_PRODUCT_SHA: ${{ github.sha }}
+      OPENCALL_ROOT: ${{ github.workspace }}/engine
+      VOICE_AGENT_PYTHON: ${{ github.workspace }}/product/.venv/bin/python
+      BACKEND_PYTHON: ${{ github.workspace }}/product/backend/.venv/bin/python
+      OPENCALL_PYTHON: ${{ github.workspace }}/engine/.venv/bin/python
+      UV_PYTHON_DOWNLOADS: never
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Check out immutable product candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: product
+          persist-credentials: false
+      - name: Set up Python 3.12
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Set up Python 3.13
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - name: Validate manual inputs before engine checkout
+        run: python product/scripts/ci_candidate.py inputs
+      - name: Check out reviewed immutable engine
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.engine_repository }}
+          ref: ${{ inputs.engine_commit }}
+          path: engine
+          persist-credentials: false
+      - name: Require complete clean snapshots before installing code
+        run: python product/scripts/ci_candidate.py snapshot
+      - name: Set up existing Node generation
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22.23.2"
+          package-manager-cache: false
+      - name: Set up existing uv version
+        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+        with:
+          version: "0.8.3"
+          enable-cache: false
+      - name: Install locked project environments
+        run: |
+          uv sync --project product --python 3.13 --locked --group dev
+          uv sync --project product/backend --python 3.12 --locked --extra dev
+          uv sync --project engine --python 3.12 --locked --extra dev
+          npm ci --prefix product/frontend/frontend-mookup
+      - name: Provision explicitly selected browser outside the source tree
+        run: |
+          npm install --prefix "$RUNNER_TEMP/candidate-browser" --no-audit --no-fund --save-exact "playwright@$CI_PLAYWRIGHT_VERSION"
+          browser_module="$RUNNER_TEMP/candidate-browser/node_modules/playwright"
+          node "$browser_module/cli.js" install --with-deps chromium
+          chrome_path="$(node -e 'process.stdout.write(require(process.argv[1]).chromium.executablePath())' "$browser_module")"
+          test -x "$chrome_path"
+          mkdir -p "$RUNNER_TEMP/candidate-tests"
+          printf 'PLAYWRIGHT_MODULE_PATH=%s\nCHROME_EXECUTABLE_PATH=%s\nTMPDIR=%s\n' \
+            "$browser_module" "$chrome_path" "$RUNNER_TEMP/candidate-tests" >> "$GITHUB_ENV"
+      - name: Provision test images and pinned release bases
+        run: |
+          docker info > /dev/null
+          for test_image in postgres:16-alpine redis:7-alpine python:3.12-slim nginx:alpine postgrest/postgrest:v13.0.7 testcontainers/ryuk:0.8.1; do
+            docker pull "$test_image"
+            docker image inspect --format '{{json .RepoDigests}}' "$test_image"
+          done
+          awk 'toupper($1) == "FROM" { print $2 } $1 == "COPY" && $2 ~ /^--from=.*@sha256:/ { sub(/^--from=/, "", $2); print $2 }' \
+            product/Dockerfile product/backend/Dockerfile product/frontend/frontend-mookup/Dockerfile \
+            | sort -u | while IFS= read -r release_base; do
+              docker pull "$release_base"
+              docker image inspect --format '{{json .RepoDigests}}' "$release_base"
+            done
+      - name: Revalidate snapshots and run every existing candidate gate
+        run: python product/scripts/ci_candidate.py run

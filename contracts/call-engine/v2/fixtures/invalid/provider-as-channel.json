@@ -1,0 +1,15 @@
+{
+  "event_id": "10000000-0000-4000-8000-000000000002",
+  "schema_version": 2,
+  "event_type": "call.created",
+  "occurred_at": "2026-08-24T23:20:00Z",
+  "sequence": 1,
+  "product_call_id": "20000000-0000-4000-8000-000000000002",
+  "engine_call_id": "30000000-0000-4000-8000-000000000002",
+  "provider": "whatsapp",
+  "channel": "whatsapp",
+  "provider_call_sid": null,
+  "tenant_id": "est_1",
+  "trace_id": "trace_1",
+  "payload": {}
+}

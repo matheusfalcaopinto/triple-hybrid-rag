@@ -1,50 +1,39 @@
 import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useImportLeads } from '../../api/hooks/useLeads';
-import { usePreviewStore } from '../../stores/usePreviewStore';
 import { Button } from '../../components/ui/button';
 import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { parseCsv, serializeCsv } from '../../utils/csv';
 
-const steps = ['Upload', 'Map fields', 'Configure rules', 'Confirm'];
+const steps = ['Upload', 'Map fields', 'Review', 'Confirm'];
 
 interface FieldMapping {
   sourceField: string;
   targetField: string;
 }
 
-interface ImportConfig {
-  deduplicateByPhone: boolean;
-  deduplicateByEmail: boolean;
-  assignToAgent?: string;
-}
-
 const LeadsImport = () => {
   const navigate = useNavigate();
-  const openPreview = usePreviewStore((state) => state.open);
   const importLeads = useImportLeads();
 
   const [currentStep, setCurrentStep] = useState(0);
   const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [csvData, setCsvData] = useState<string[][]>([]);
   const [headers, setHeaders] = useState<string[]>([]);
   const [fieldMappings, setFieldMappings] = useState<FieldMapping[]>([]);
-  const [config, setConfig] = useState<ImportConfig>({
-    deduplicateByPhone: true,
-    deduplicateByEmail: true,
-  });
   const [validationResult, setValidationResult] = useState<{
     total: number;
-    duplicates: number;
     invalid: number;
     valid: number;
   } | null>(null);
 
   const targetFields = [
     { value: 'name', label: 'Name' },
-    { value: 'phone_number', label: 'Phone Number' },
+    { value: 'phone_e164', label: 'Phone Number' },
     { value: 'email', label: 'Email' },
-    { value: 'company', label: 'Company' },
     { value: 'source', label: 'Source' },
+    { value: 'notes', label: 'Notes' },
     { value: 'skip', label: '-- Skip --' },
   ];
 
@@ -52,58 +41,97 @@ const LeadsImport = () => {
     const uploadedFile = e.target.files?.[0];
     if (!uploadedFile) return;
 
+    setFileError(null);
+    setValidationResult(null);
     setFile(uploadedFile);
 
     const reader = new FileReader();
     reader.onload = (event) => {
-      const text = event.target?.result as string;
-      const lines = text.split('\n').filter((line) => line.trim());
-      const parsed = lines.map((line) => line.split(',').map((cell) => cell.trim().replace(/^"|"$/g, '')));
-      
-      if (parsed.length > 0) {
-        setHeaders(parsed[0]);
+      try {
+        const parsed = parseCsv(String(event.target?.result ?? ''));
+        if (parsed.length < 2) throw new Error('CSV must contain headers and at least one data row.');
+        const parsedHeaders = parsed[0].map((header) => header.trim());
+        if (parsedHeaders.some((header) => !header)
+          || new Set(parsedHeaders).size !== parsedHeaders.length) {
+          throw new Error('CSV column headers must be non-empty and unique.');
+        }
+        if (parsed.slice(1).some((row) => row.length !== parsedHeaders.length)) {
+          throw new Error('Every CSV row must have the same number of columns as the header.');
+        }
+        setHeaders(parsedHeaders);
         setCsvData(parsed.slice(1));
         
         // Auto-map common field names
-        const autoMappings: FieldMapping[] = parsed[0].map((header) => {
+        const autoMappings: FieldMapping[] = parsedHeaders.map((header) => {
           const lowerHeader = header.toLowerCase();
           let targetField = 'skip';
           if (lowerHeader.includes('name')) targetField = 'name';
-          else if (lowerHeader.includes('phone') || lowerHeader.includes('mobile')) targetField = 'phone_number';
+          else if (lowerHeader.includes('phone') || lowerHeader.includes('mobile')) targetField = 'phone_e164';
           else if (lowerHeader.includes('email')) targetField = 'email';
-          else if (lowerHeader.includes('company') || lowerHeader.includes('organization')) targetField = 'company';
           else if (lowerHeader.includes('source') || lowerHeader.includes('origin')) targetField = 'source';
+          else if (lowerHeader.includes('note')) targetField = 'notes';
           
           return { sourceField: header, targetField };
         });
         setFieldMappings(autoMappings);
         setCurrentStep(1);
+      } catch (error) {
+        setFileError(error instanceof Error ? error.message : 'Unable to parse CSV.');
+        setFile(null);
       }
     };
+    reader.onerror = () => setFileError('Unable to read the selected file.');
     reader.readAsText(uploadedFile);
   }, []);
 
+  const mappedTargets = fieldMappings.map((mapping) => mapping.targetField)
+    .filter((target) => target !== 'skip');
+  const mappingError = !mappedTargets.includes('phone_e164')
+    ? 'Map one column to Phone Number before continuing.'
+    : new Set(mappedTargets).size !== mappedTargets.length
+      ? 'Each target field can be mapped only once.'
+      : null;
+
+  const getMappedRows = useCallback(() => {
+    const mappedHeaders = fieldMappings.map((mapping) => mapping.targetField);
+    return csvData.map((row) => {
+      const mapped: Record<string, string> = {};
+      row.forEach((value, index) => {
+        const targetField = mappedHeaders[index];
+        if (!targetField || targetField === 'skip') return;
+        mapped[targetField] = value;
+      });
+      return mapped;
+    });
+  }, [csvData, fieldMappings]);
+
   const handleValidate = useCallback(() => {
-    // Simulate validation
+    const mappedRows = getMappedRows();
     const total = csvData.length;
-    const duplicates = Math.floor(total * 0.03);
-    const invalid = Math.floor(total * 0.01);
-    const valid = total - duplicates - invalid;
+    const invalid = mappedRows.filter((row) => !row.phone_e164?.trim()).length;
+    const valid = total - invalid;
     
-    setValidationResult({ total, duplicates, invalid, valid });
+    setValidationResult({ total, invalid, valid });
     setCurrentStep(3);
-  }, [csvData]);
+  }, [csvData, getMappedRows]);
 
   const handleImport = useCallback(async () => {
     if (!file) return;
-    
-    // The API expects a File for CSV import
-    importLeads.mutate(file, {
+
+    const mappedRows = getMappedRows().filter((row) => row.phone_e164?.trim());
+    const outputHeaders = ['phone_e164', 'name', 'email', 'source', 'notes'];
+    const csv = serializeCsv([
+      outputHeaders,
+      ...mappedRows.map((row) => outputHeaders.map((header) => row[header] ?? '')),
+    ]);
+    const normalizedFile = new File([csv], file.name, { type: 'text/csv' });
+
+    importLeads.mutate(normalizedFile, {
       onSuccess: () => {
-        navigate('/leads/queue');
+        navigate('/leads');
       },
     });
-  }, [file, importLeads, navigate]);
+  }, [file, getMappedRows, importLeads, navigate]);
 
   return (
     <div className="section">
@@ -112,6 +140,12 @@ const LeadsImport = () => {
           <h2>Import leads</h2>
           <span className="tag">4-step wizard</span>
         </div>
+        {(fileError || importLeads.isError) && (
+          <p role="alert" style={{ color: 'var(--danger)' }}>
+            {fileError || (importLeads.error instanceof Error
+              ? importLeads.error.message : 'Lead import failed. Please retry.')}
+          </p>
+        )}
         
         {/* Progress steps */}
         <div className="wizard-steps" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}>
@@ -148,10 +182,10 @@ const LeadsImport = () => {
                 <h4 style={{ margin: 0 }}>{step}</h4>
               </div>
               <p style={{ color: 'var(--muted)', fontSize: 13, margin: 0 }}>
-                {index === 0 && 'Upload CSV or connect CRM'}
+                {index === 0 && 'Upload a CSV file'}
                 {index === 1 && 'Match source columns to platform fields'}
-                {index === 2 && 'Deduplicate, assign agents, schedule windows'}
-                {index === 3 && 'Validate sample data then import'}
+                {index === 2 && 'Review records with phone numbers'}
+                {index === 3 && 'Import the normalized CSV'}
               </p>
             </div>
           ))}
@@ -169,12 +203,11 @@ const LeadsImport = () => {
               style={{ display: 'none' }}
               id="csv-upload"
             />
-            <label htmlFor="csv-upload">
-              <Button variant="default" style={{ cursor: 'pointer' }}>
+              <Button variant="default" style={{ cursor: 'pointer' }}
+                onClick={() => document.getElementById('csv-upload')?.click()}>
                 <Upload size={16} style={{ marginRight: 8 }} />
                 Choose File
               </Button>
-            </label>
           </div>
         )}
 
@@ -219,32 +252,20 @@ const LeadsImport = () => {
                 ))}
               </tbody>
             </table>
+            {mappingError && <p role="alert" style={{ color: 'var(--danger)' }}>{mappingError}</p>}
             <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end' }}>
-              <Button onClick={() => setCurrentStep(2)}>Continue</Button>
+              <Button onClick={() => setCurrentStep(2)} disabled={!!mappingError}>Continue</Button>
             </div>
           </div>
         )}
 
         {currentStep === 2 && (
           <div>
-            <h3 style={{ marginBottom: 16 }}>Configure import rules</h3>
+            <h3 style={{ marginBottom: 16 }}>Review import readiness</h3>
             <div style={{ display: 'grid', gap: 16 }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <input
-                  type="checkbox"
-                  checked={config.deduplicateByPhone}
-                  onChange={(e) => setConfig({ ...config, deduplicateByPhone: e.target.checked })}
-                />
-                <span>Deduplicate by phone number</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <input
-                  type="checkbox"
-                  checked={config.deduplicateByEmail}
-                  onChange={(e) => setConfig({ ...config, deduplicateByEmail: e.target.checked })}
-                />
-                <span>Deduplicate by email</span>
-              </label>
+              <p style={{ color: 'var(--muted)', margin: 0 }}>
+                Rows without a mapped phone number will be skipped before sending the CSV to the API.
+              </p>
             </div>
             <div style={{ marginTop: 24, display: 'flex', justifyContent: 'space-between' }}>
               <Button variant="secondary" onClick={() => setCurrentStep(1)}>Back</Button>
@@ -264,11 +285,7 @@ const LeadsImport = () => {
                 </li>
                 <li style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <AlertCircle size={16} style={{ color: 'var(--warning)' }} />
-                  <span><strong>{validationResult.duplicates}</strong> duplicates flagged</span>
-                </li>
-                <li style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <AlertCircle size={16} style={{ color: 'var(--danger)' }} />
-                  <span><strong>{validationResult.invalid}</strong> invalid entries</span>
+                  <span><strong>{validationResult.invalid}</strong> rows without phone numbers skipped</span>
                 </li>
                 <li style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <CheckCircle size={16} style={{ color: 'var(--success)' }} />
@@ -277,12 +294,9 @@ const LeadsImport = () => {
               </ul>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <Button variant="secondary" onClick={() => setCurrentStep(2)}>Back</Button>
+              <Button variant="secondary" onClick={() => setCurrentStep(2)} disabled={importLeads.isPending}>Back</Button>
               <div style={{ display: 'flex', gap: 8 }}>
-                <Button variant="secondary" onClick={() => openPreview('leads-download-report')}>
-                  Download report
-                </Button>
-                <Button onClick={handleImport} disabled={importLeads.isPending}>
+                <Button onClick={handleImport} disabled={importLeads.isPending || validationResult.valid === 0}>
                   {importLeads.isPending ? (
                     <>
                       <Loader2 className="animate-spin" size={16} style={{ marginRight: 8 }} />

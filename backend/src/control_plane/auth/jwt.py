@@ -1,7 +1,9 @@
 """JWT token handling."""
 
-from datetime import datetime, timedelta, timezone
-from typing import Any
+import asyncio
+from datetime import UTC, datetime, timedelta
+from typing import Any, cast
+from weakref import WeakKeyDictionary
 
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -10,16 +12,52 @@ from control_plane.config import settings
 
 # Password hashing
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+DUMMY_PASSWORD_HASH = "$2b$12$4ag4xKMLh11SQAT73AO9RODHxJEwWRCm8CK.kluls1j8QPjYP4ob6"
+_password_verify_semaphores: WeakKeyDictionary[
+    asyncio.AbstractEventLoop,
+    tuple[int, asyncio.Semaphore],
+] = WeakKeyDictionary()
+
+
+class PasswordVerificationUnavailableError(RuntimeError):
+    """Password verification could not start before the overload timeout."""
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a password against a hash."""
-    return pwd_context.verify(plain_password, hashed_password)
+    return bool(pwd_context.verify(plain_password, hashed_password))
+
+
+async def verify_password_async(plain_password: str, hashed_password: str) -> bool:
+    """Verify a password off the event loop behind a bounded concurrency gate."""
+    semaphore = _password_verify_semaphore()
+    try:
+        await asyncio.wait_for(
+            semaphore.acquire(),
+            timeout=settings.login_password_verify_timeout_seconds,
+        )
+    except TimeoutError as exc:
+        raise PasswordVerificationUnavailableError("Password verifier is overloaded") from exc
+
+    worker = asyncio.create_task(asyncio.to_thread(verify_password, plain_password, hashed_password))
+    worker.add_done_callback(lambda _task: semaphore.release())
+    return await asyncio.shield(worker)
+
+
+def _password_verify_semaphore() -> asyncio.Semaphore:
+    loop = asyncio.get_running_loop()
+    limit = settings.login_password_verify_concurrency
+    existing = _password_verify_semaphores.get(loop)
+    if existing is None or existing[0] != limit:
+        semaphore = asyncio.Semaphore(limit)
+        _password_verify_semaphores[loop] = (limit, semaphore)
+        return semaphore
+    return existing[1]
 
 
 def get_password_hash(password: str) -> str:
     """Hash a password."""
-    return pwd_context.hash(password)
+    return str(pwd_context.hash(password))
 
 
 def create_access_token(
@@ -28,20 +66,20 @@ def create_access_token(
 ) -> str:
     """Create a JWT access token."""
     to_encode = data.copy()
-    
+
     if expires_delta:
-        expire = datetime.now(timezone.utc) + expires_delta
+        expire = datetime.now(UTC) + expires_delta
     else:
-        expire = datetime.now(timezone.utc) + timedelta(
+        expire = datetime.now(UTC) + timedelta(
             minutes=settings.jwt_access_token_expire_minutes
         )
-    
+
     to_encode.update({"exp": expire, "type": "access"})
-    encoded_jwt = jwt.encode(
+    encoded_jwt = cast(str, jwt.encode(
         to_encode,
         settings.jwt_secret_key.get_secret_value(),
         algorithm=settings.jwt_algorithm,
-    )
+    ))
     return encoded_jwt
 
 
@@ -51,30 +89,32 @@ def create_refresh_token(
 ) -> str:
     """Create a JWT refresh token."""
     to_encode = data.copy()
-    
+
     if expires_delta:
-        expire = datetime.now(timezone.utc) + expires_delta
+        expire = datetime.now(UTC) + expires_delta
     else:
         # Refresh tokens last 7 days by default
-        expire = datetime.now(timezone.utc) + timedelta(days=7)
-    
+        expire = datetime.now(UTC) + timedelta(days=7)
+
     to_encode.update({"exp": expire, "type": "refresh"})
-    encoded_jwt = jwt.encode(
+    encoded_jwt = cast(str, jwt.encode(
         to_encode,
         settings.jwt_secret_key.get_secret_value(),
         algorithm=settings.jwt_algorithm,
-    )
+    ))
     return encoded_jwt
 
 
 def decode_access_token(token: str) -> dict[str, Any] | None:
     """Decode and verify a JWT access token."""
     try:
-        payload = jwt.decode(
+        payload = cast(dict[str, Any], jwt.decode(
             token,
             settings.jwt_secret_key.get_secret_value(),
             algorithms=[settings.jwt_algorithm],
-        )
+        ))
+        if payload.get("type") != "access":
+            return None
         return payload
     except JWTError:
         return None
@@ -93,7 +133,7 @@ class TokenData:
         email: str,
         is_superuser: bool = False,
         memberships: list[dict[str, str]] | None = None,
-    ):
+    ) -> None:
         self.user_id = user_id
         self.email = email
         self.is_superuser = is_superuser

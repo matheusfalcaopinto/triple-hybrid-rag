@@ -2,18 +2,23 @@
  * Authentication Context and Provider
  */
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { authApi } from '../api/services/auth';
+import { authKeys } from '../api/hooks/useAuth';
 import { tokenStorage } from '../api/client';
-import type { User, UserWithEstablishments, EstablishmentMembership } from '../api/types';
+import { clearAllSimulationRecovery } from '../api/simulationRecovery';
+import type { UserWithEstablishments, EstablishmentMembership } from '../api/types';
 
 interface AuthContextType {
   user: UserWithEstablishments | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   currentEstablishment: EstablishmentMembership | null;
-  setCurrentEstablishment: (establishment: EstablishmentMembership) => void;
+  setCurrentEstablishment: (establishment: EstablishmentMembership) => boolean;
+  workspaceRevision: number;
+  isRefreshingAccess: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -27,83 +32,152 @@ interface AuthProviderProps {
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const queryClient = useQueryClient();
-  const [user, setUser] = useState<UserWithEstablishments | null>(null);
+  const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
+  const [session, setSession] = useState<{
+    user: UserWithEstablishments | null;
+    establishmentId: string | null;
+  }>({ user: null, establishmentId: null });
+  const sessionRef = useRef(session);
   const [isLoading, setIsLoading] = useState(true);
-  const [currentEstablishment, setCurrentEstablishment] = useState<EstablishmentMembership | null>(null);
+  const [isRefreshingAccess, setIsRefreshingAccess] = useState(false);
+  const [workspaceRevision, setWorkspaceRevision] = useState(0);
+  const authEpoch = useRef(0);
+  const refreshRequest = useRef(0);
+  const mounted = useRef(false);
+
+  // Selection stores only an ID. Names and permissions always come from /auth/me.
+  const commitUser = useCallback((user: UserWithEstablishments | null, preferredId: string | null) => {
+    const previous = sessionRef.current;
+    if (previous.user?.id && previous.user.id !== user?.id) {
+      clearAllSimulationRecovery();
+    }
+    const previousMembership = previous.user?.establishments.find(
+      (entry) => entry.establishment_id === previous.establishmentId
+    );
+    const selected = user?.establishments.find((entry) => entry.establishment_id === preferredId)
+      ?? user?.establishments.find((entry) => entry.establishment_id === user.default_establishment_id)
+      ?? user?.establishments[0]
+      ?? null;
+    const next = { user, establishmentId: selected?.establishment_id ?? null };
+    const workspaceChanged = previous.establishmentId !== next.establishmentId
+      || previousMembership?.role !== selected?.role
+      || previous.user?.id !== user?.id;
+    sessionRef.current = next;
+    setSession(next);
+    if (next.establishmentId) {
+      localStorage.setItem('current_establishment_id', next.establishmentId);
+    } else {
+      localStorage.removeItem('current_establishment_id');
+    }
+    if (workspaceChanged) {
+      queryClient.clear();
+      setWorkspaceRevision((revision) => revision + 1);
+      if (previous.user && user) navigateRef.current('/dashboard', { replace: true });
+    }
+    if (user) queryClient.setQueryData(authKeys.me(), user);
+  }, [queryClient]);
+
+  const clearSession = useCallback(() => {
+    authEpoch.current += 1;
+    refreshRequest.current += 1;
+    clearAllSimulationRecovery();
+    tokenStorage.clearTokens();
+    commitUser(null, null);
+    queryClient.clear();
+    setIsLoading(false);
+    setIsRefreshingAccess(false);
+  }, [commitUser, queryClient]);
 
   // Load user on mount
   useEffect(() => {
+    mounted.current = true;
+    const epoch = ++authEpoch.current;
     const loadUser = async () => {
-      if (!tokenStorage.getAccessToken()) {
+      const token = tokenStorage.getAccessToken();
+      if (!token) {
+        commitUser(null, null);
         setIsLoading(false);
         return;
       }
-
       try {
         const userData = await authApi.getMe();
-        setUser(userData);
-        
-        // Set default establishment
-        if (userData.establishments.length > 0) {
-          const savedEstId = localStorage.getItem('current_establishment_id');
-          const savedEst = userData.establishments.find(e => e.establishment_id === savedEstId);
-          setCurrentEstablishment(savedEst || userData.establishments[0]);
+        if (mounted.current && epoch === authEpoch.current && token === tokenStorage.getAccessToken()) {
+          commitUser(userData, localStorage.getItem('current_establishment_id'));
         }
       } catch (error) {
-        console.error('Failed to load user:', error);
-        tokenStorage.clearTokens();
+        if (mounted.current && epoch === authEpoch.current) {
+          console.error('Failed to load user:', error);
+          clearSession();
+        }
       } finally {
-        setIsLoading(false);
+        if (mounted.current && epoch === authEpoch.current) setIsLoading(false);
       }
     };
-
-    loadUser();
-
-    // Listen for logout events from API client
-    const handleLogout = () => {
-      setUser(null);
-      setCurrentEstablishment(null);
-      queryClient.clear();
+    window.addEventListener('auth:logout', clearSession);
+    void loadUser();
+    return () => {
+      mounted.current = false;
+      authEpoch.current += 1;
+      window.removeEventListener('auth:logout', clearSession);
     };
-
-    window.addEventListener('auth:logout', handleLogout);
-    return () => window.removeEventListener('auth:logout', handleLogout);
-  }, [queryClient]);
-
-  // Save establishment selection
-  useEffect(() => {
-    if (currentEstablishment) {
-      localStorage.setItem('current_establishment_id', currentEstablishment.establishment_id);
-    }
-  }, [currentEstablishment]);
+  }, [clearSession, commitUser]);
 
   const login = useCallback(async (email: string, password: string) => {
-    await authApi.login({ email, password });
-    const userData = await authApi.getMe();
-    setUser(userData);
-    
-    if (userData.establishments.length > 0) {
-      setCurrentEstablishment(userData.establishments[0]);
+    const epoch = ++authEpoch.current;
+    const response = await authApi.login({ email, password });
+    const isCurrent = () => mounted.current && epoch === authEpoch.current;
+    try {
+      if (!isCurrent()) throw new Error('Sign-in was cancelled.');
+      const userData = await authApi.getMe();
+      if (!isCurrent()) throw new Error('Sign-in was cancelled.');
+      commitUser(userData, userData.default_establishment_id ?? null);
+    } catch (error) {
+      if (tokenStorage.getAccessToken() === response.access_token) tokenStorage.clearTokens();
+      throw error;
     }
-  }, []);
+  }, [commitUser]);
 
   const logout = useCallback(() => {
     authApi.logout();
-    setUser(null);
-    setCurrentEstablishment(null);
-    queryClient.clear();
-  }, [queryClient]);
+  }, []);
+
+  const setCurrentEstablishment = useCallback((requested: EstablishmentMembership) => {
+    if (queryClient.isMutating() > 0) return false;
+    const user = sessionRef.current.user;
+    if (!user?.establishments.some((entry) => entry.establishment_id === requested.establishment_id)) {
+      return false;
+    }
+    commitUser(user, requested.establishment_id);
+    return true;
+  }, [commitUser, queryClient]);
 
   const refreshUser = useCallback(async () => {
-    if (!tokenStorage.getAccessToken()) return;
-    
+    const token = tokenStorage.getAccessToken();
+    if (!token) return;
+    if (queryClient.isMutating() > 0) throw new Error('Wait for the current operation to finish.');
+    const epoch = authEpoch.current;
+    const requestId = ++refreshRequest.current;
+    setIsRefreshingAccess(true);
     try {
       const userData = await authApi.getMe();
-      setUser(userData);
-    } catch (error) {
-      console.error('Failed to refresh user:', error);
+      if (mounted.current && epoch === authEpoch.current && requestId === refreshRequest.current
+        && token === tokenStorage.getAccessToken()) {
+        // A write may have started while /auth/me was in flight. Do not clear
+        // its mutation ownership or reset the page until it has settled.
+        if (queryClient.isMutating() > 0) throw new Error('Wait for the current operation to finish.');
+        commitUser(userData, sessionRef.current.establishmentId);
+      }
+    } finally {
+      if (mounted.current && requestId === refreshRequest.current) setIsRefreshingAccess(false);
     }
-  }, []);
+  }, [commitUser, queryClient]);
+
+  const user = session.user;
+  const currentEstablishment = user?.establishments.find(
+    (entry) => entry.establishment_id === session.establishmentId
+  ) ?? null;
 
   const value: AuthContextType = {
     user,
@@ -111,6 +185,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     isAuthenticated: !!user,
     currentEstablishment,
     setCurrentEstablishment,
+    workspaceRevision,
+    isRefreshingAccess,
     login,
     logout,
     refreshUser,

@@ -40,8 +40,8 @@ const HelpDocs = () => {
             <p>
               Agents represent specialized AI personas tuned for your establishment
               needs. Start with a clear objective, select the appropriate voice
-              tier, and map the knowledge base assets required for accurate
-              responses.
+              tier, and identify future knowledge assets without assuming a
+              connected knowledge provider is already available.
             </p>
             <p>
               Use the onboarding wizard to configure call routing, schedule, and

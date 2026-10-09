@@ -1,8 +1,11 @@
 """Auth schemas."""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+UserRole = Literal["admin", "operator", "viewer"]
 
 
 class LoginRequest(BaseModel):
@@ -51,7 +54,7 @@ class UserMembership(BaseModel):
 
     establishment_id: str
     establishment_name: str | None = None
-    role: str
+    role: UserRole
 
 
 class UserResponse(BaseModel):
@@ -67,10 +70,23 @@ class UserResponse(BaseModel):
     created_at: datetime | None = None
 
 
+class EstablishmentUserResponse(UserResponse):
+    """User response with tenant-scoped membership identity."""
+
+    establishment_id: str
+    role: UserRole
+
+
+class CurrentUserResponse(UserResponse):
+    """Authenticated current-user response with global account flags."""
+
+    is_superuser: bool = False
+
+
 class MeResponse(BaseModel):
     """Current user info response."""
 
-    user: UserResponse
+    user: CurrentUserResponse
     memberships: list[UserMembership]
 
 
@@ -78,21 +94,47 @@ class UserInviteRequest(BaseModel):
     """User invitation request."""
 
     email: EmailStr
-    role: str = Field(..., pattern="^(admin|operator|viewer)$")
+    role: UserRole
 
 
 class UserInviteResponse(BaseModel):
     """User invitation response."""
 
     invitation_id: str
-    status: str
+    status: Literal["added", "pending"]
 
 
 class UserUpdate(BaseModel):
     """User update request."""
 
+    model_config = ConfigDict(extra="forbid")
+
     display_name: str | None = None
-    role: str | None = Field(None, pattern="^(admin|operator|viewer)$")
+
+
+class UserMembershipUpdate(BaseModel):
+    """Tenant-scoped user membership update request."""
+
+    role: UserRole
+
+
+class ApiKeyResponse(BaseModel):
+    """Hashed API key metadata response; the raw secret is never returned here."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    establishment_id: str
+    name: str
+    key_prefix: str
+    status: str
+    rate_limit_per_minute: int = 60
+    scopes: list[str] | None = None
+    created_by_user_id: str | None = None
+    created_at: datetime | None = None
+    last_used_at: datetime | None = None
+    expires_at: datetime | None = None
+    revoked_at: datetime | None = None
 
 
 # Required for forward reference

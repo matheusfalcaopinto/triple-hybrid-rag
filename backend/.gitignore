@@ -155,7 +155,7 @@ cython_debug/
 
 # uv
 .uv/
-uv.lock
+# uv.lock is a required, reviewable release/build input.
 
 # Local development
 *.local.py

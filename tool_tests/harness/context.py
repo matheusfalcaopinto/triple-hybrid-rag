@@ -8,13 +8,14 @@ test harness. It mirrors the original tool_tests/harness/context.py.
 from __future__ import annotations
 
 import asyncio
+import inspect
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Any, Awaitable, Callable, Dict, List, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Awaitable, Callable, Dict, Optional
 
 if TYPE_CHECKING:
-    from voice_agent.tools import PipecatToolsAdapter
+    pass
 
 
 class OutcomeStatus(Enum):
@@ -96,7 +97,14 @@ class HarnessContext:
         
         handler = self.handlers[name]
         try:
-            result = await handler(**arguments)
+            if _accepts_function_call_params(handler):
+                params = _HarnessFunctionCallParams(arguments)
+                await handler(params)
+                result = params.result
+            else:
+                result = handler(**arguments)
+                if asyncio.iscoroutine(result):
+                    result = await result
             return {"success": True, "result": result}
         except Exception as e:
             return {"success": False, "error": str(e)}
@@ -143,6 +151,29 @@ class SampleData:
             existing_call_type="outbound_sales",
             objection_key="price_too_high",
         )
+
+
+class _HarnessFunctionCallParams:
+    def __init__(self, arguments: Dict[str, Any]) -> None:
+        self.arguments = arguments
+        self.result: Any = None
+
+    async def result_callback(self, result: Any) -> None:
+        self.result = result
+
+
+def _accepts_function_call_params(handler: Callable[..., Any]) -> bool:
+    try:
+        signature = inspect.signature(handler)
+    except (TypeError, ValueError):
+        return False
+    parameters = list(signature.parameters.values())
+    if len(parameters) != 1:
+        return False
+    return parameters[0].kind in {
+        inspect.Parameter.POSITIONAL_ONLY,
+        inspect.Parameter.POSITIONAL_OR_KEYWORD,
+    }
 
 
 __all__ = [

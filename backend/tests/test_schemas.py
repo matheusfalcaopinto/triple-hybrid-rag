@@ -1,11 +1,11 @@
 """Unit tests for Pydantic schemas."""
 
-import pytest
-from uuid import uuid4
 
+import pytest
+
+from control_plane.schemas.agent import AgentCreate
 from control_plane.schemas.auth import UserCreate, UserLogin
 from control_plane.schemas.establishment import EstablishmentCreate
-from control_plane.schemas.agent import AgentCreate
 
 
 class TestAuthSchemas:
@@ -18,7 +18,7 @@ class TestAuthSchemas:
             password="secure_password_123",
             full_name="Test User",
         )
-        
+
         assert user.email == "test@example.com"
         assert user.password == "secure_password_123"
         assert user.full_name == "Test User"
@@ -45,7 +45,7 @@ class TestAuthSchemas:
             email="test@example.com",
             password="password123",
         )
-        
+
         assert login.email == "test@example.com"
         assert login.password == "password123"
 
@@ -58,7 +58,7 @@ class TestEstablishmentSchemas:
         establishment = EstablishmentCreate(
             name="Test Clinic",
         )
-        
+
         assert establishment.name == "Test Clinic"
 
     def test_establishment_create_full(self):
@@ -68,7 +68,7 @@ class TestEstablishmentSchemas:
             timezone="America/New_York",
             locale="en-US",
         )
-        
+
         assert establishment.name == "Test Clinic"
         assert establishment.timezone == "America/New_York"
         assert establishment.locale == "en-US"
@@ -82,7 +82,7 @@ class TestAgentSchemas:
         agent = AgentCreate(
             name="Test Agent",
         )
-        
+
         assert agent.name == "Test Agent"
 
     def test_agent_create_with_type(self):
@@ -91,6 +91,6 @@ class TestAgentSchemas:
             name="Test Agent",
             description="A test agent",
         )
-        
+
         assert agent.name == "Test Agent"
         assert agent.description == "A test agent"

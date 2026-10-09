@@ -9,8 +9,9 @@ import type { IntegrationConnectionCreate } from '../types';
 export const integrationKeys = {
   all: ['integrations'] as const,
   available: () => [...integrationKeys.all, 'available'] as const,
-  connections: () => [...integrationKeys.all, 'connections'] as const,
-  connection: (id: string) => [...integrationKeys.connections(), id] as const,
+  connections: (establishmentId?: string | null) =>
+    [...integrationKeys.all, 'connections', establishmentId ?? 'none'] as const,
+  connection: (id: string) => [...integrationKeys.all, 'connection', id] as const,
 };
 
 /**
@@ -26,10 +27,11 @@ export function useAvailableIntegrations() {
 /**
  * Hook to list connected integrations
  */
-export function useIntegrationConnections() {
+export function useIntegrationConnections(establishmentId?: string | null) {
   return useQuery({
-    queryKey: integrationKeys.connections(),
-    queryFn: () => integrationsApi.listConnections(),
+    queryKey: integrationKeys.connections(establishmentId),
+    queryFn: () => integrationsApi.listConnections(establishmentId as string),
+    enabled: Boolean(establishmentId),
   });
 }
 
@@ -47,14 +49,14 @@ export function useIntegrationConnection(id: string) {
 /**
  * Hook to create connection
  */
-export function useCreateConnection() {
+export function useCreateConnection(establishmentId?: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (data: IntegrationConnectionCreate) =>
-      integrationsApi.createConnection(data),
+      integrationsApi.createConnection(establishmentId as string, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: integrationKeys.connections() });
+      queryClient.invalidateQueries({ queryKey: integrationKeys.connections(establishmentId) });
     },
   });
 }

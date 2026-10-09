@@ -14,8 +14,10 @@ dependencies = [
     "asyncpg>=0.29.0",
     "pydantic>=2.5.0",
     "pydantic-settings>=2.1.0",
+    "email-validator>=2.1.0",
     "python-jose[cryptography]>=3.3.0",
     "passlib[bcrypt]>=1.7.4",
+    "bcrypt>=4.0.1,<4.1",
     "python-multipart>=0.0.6",
     "httpx>=0.26.0",
     "docker>=7.0.0",
@@ -34,27 +36,24 @@ dev = [
     "ruff>=0.1.0",
     "mypy>=1.8.0",
     "httpx>=0.26.0",
-]
-
-rag = [
-    # Document processing
-    "PyMuPDF>=1.24.0",       # PDF loading (fitz)
-    "pypdf>=4.0.0",          # PDF fallback
-    "python-docx>=1.1.0",    # DOCX loading
-    "openpyxl>=3.1.0",       # XLSX loading
-    # ML models
-    "sentence-transformers>=3.0.0",  # Cross-encoder reranking
-    "sentencepiece>=0.2.0",  # Required for SigLIP tokenizer
-    "torch>=2.0.0",          # PyTorch for embeddings
-    "transformers>=4.40.0",  # SigLIP image embeddings
-    # Utilities
-    "numpy>=1.26.0",         # Vector operations
-    "Pillow>=10.0.0",        # Image processing
+    "aiosqlite>=0.19.0",
+    "jsonschema>=4.23.0",
 ]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling==1.32.0"]
 build-backend = "hatchling.build"
+
+[tool.uv]
+# Captured existing local builder versions; separate from runtime lock resolution.
+build-constraint-dependencies = [
+    "hatchling==1.32.0",
+    "packaging==26.3",
+    "pathspec==1.1.1",
+    "pluggy==1.6.0",
+    "tomlkit==0.15.1",
+    "trove-classifiers==2026.6.1.19",
+]
 
 [tool.ruff]
 line-length = 100
@@ -67,10 +66,16 @@ known-first-party = ["control_plane"]
 
 [tool.mypy]
 python_version = "3.11"
+plugins = ["pydantic.mypy"]
 strict = true
 warn_return_any = true
 warn_unused_configs = true
 ignore_missing_imports = true
+mypy_path = "src"
+explicit_package_bases = true
+
+[tool.pydantic-mypy]
+init_typed = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

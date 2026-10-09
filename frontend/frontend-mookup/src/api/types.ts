@@ -32,29 +32,38 @@ export interface UserCreate {
 
 export interface TokenResponse {
   access_token: string;
-  refresh_token: string;
   token_type: string;
   expires_in: number;
+  user?: User;
 }
 
 export interface User {
   id: string;
   email: string;
+  display_name?: string;
   full_name?: string;
   is_active: boolean;
-  is_superuser: boolean;
+  is_superuser?: boolean;
+  default_establishment_id?: string | null;
   created_at: string;
-  updated_at: string;
+  updated_at?: string;
 }
 
 export interface UserWithEstablishments extends User {
   establishments: EstablishmentMembership[];
 }
 
+export type MemberRole = 'admin' | 'operator' | 'viewer';
+
 export interface EstablishmentMembership {
   establishment_id: string;
   establishment_name: string;
-  role: 'owner' | 'admin' | 'member' | 'viewer';
+  role: MemberRole;
+}
+
+export interface MeResponse {
+  user: User;
+  memberships: EstablishmentMembership[];
 }
 
 // ============ Establishments ============
@@ -62,14 +71,17 @@ export interface EstablishmentMembership {
 export interface Establishment {
   id: string;
   name: string;
-  slug: string;
+  slug?: string;
   timezone: string;
-  settings: Record<string, unknown>;
+  locale?: string;
+  settings?: Record<string, unknown>;
   is_active: boolean;
-  subscription_tier: string;
-  subscription_status: string;
+  subscription_tier?: string;
+  subscription_status?: string;
+  billing_plan?: string | null;
+  billing_status?: string | null;
   created_at: string;
-  updated_at: string;
+  updated_at?: string;
 }
 
 export interface EstablishmentCreate {
@@ -86,9 +98,9 @@ export interface EstablishmentUpdate {
 }
 
 export interface EstablishmentWithStats extends Establishment {
-  member_count: number;
-  agent_count: number;
-  monthly_cost: number;
+  member_count?: number;
+  agent_count?: number;
+  monthly_cost?: number;
 }
 
 export interface PhoneNumber {
@@ -107,38 +119,41 @@ export type AgentStatus = 'draft' | 'active' | 'paused' | 'archived';
 
 export interface Agent {
   id: string;
+  establishment_id?: string;
   name: string;
   description?: string;
-  agent_type: AgentType;
-  status: AgentStatus;
+  agent_type?: AgentType;
+  status?: AgentStatus;
+  is_active?: boolean;
   active_version_id?: string;
   created_at: string;
-  updated_at: string;
+  updated_at?: string;
 }
 
 export interface AgentCreate {
   name: string;
   description?: string;
   agent_type?: AgentType;
+  establishment_id?: string;
 }
 
 export interface AgentUpdate {
   name?: string;
   description?: string;
-  status?: AgentStatus;
+  is_active?: boolean;
 }
 
 export interface AgentVersion {
   id: string;
   agent_id: string;
-  version_number: number;
-  system_prompt: string;
-  voice_id: string;
-  llm_model: string;
-  tools: AgentTool[];
-  config: Record<string, unknown>;
-  created_at: string;
-  created_by_id: string;
+  name: string;
+  status: 'draft' | 'published' | 'archived' | string;
+  prompt: string;
+  llm_config?: ModelConfig;
+  model_config?: ModelConfig;
+  tools_config: ToolsConfig;
+  published_at?: string | null;
+  created_at?: string | null;
 }
 
 export interface AgentTool {
@@ -148,16 +163,52 @@ export interface AgentTool {
   parameters: Record<string, unknown>;
 }
 
-export interface AgentVersionCreate {
-  system_prompt: string;
-  voice_id: string;
-  llm_model: string;
-  tools?: AgentTool[];
-  config?: Record<string, unknown>;
+export interface ModelConfig {
+  provider: string;
+  model: string;
+  temperature: number;
+  max_tokens: number;
 }
 
-export interface AgentWithVersion extends Agent {
-  active_version?: AgentVersion;
+export interface ToolConfig {
+  enabled: boolean;
+  config?: Record<string, unknown> | null;
+  [key: string]: unknown;
+}
+
+export interface RuntimeToolsConfig {
+  enabled?: boolean;
+  allowlist?: string[] | null;
+  writes_enabled: boolean;
+  schema_hashes: Record<string, string>;
+}
+
+export interface ToolsConfig {
+  email: ToolConfig;
+  calendar: ToolConfig;
+  whatsapp_messaging: ToolConfig;
+  crm_lookup?: ToolConfig;
+  crm_write?: ToolConfig;
+  handoff?: ToolConfig;
+  whatsapp_calling?: ToolConfig;
+  runtime_tools: RuntimeToolsConfig;
+}
+
+export interface AgentVersionCreate {
+  name: string;
+  prompt: string;
+  model?: Partial<ModelConfig>;
+  tools?: Partial<ToolsConfig>;
+}
+
+export interface AgentVersionPublishResult {
+  agent_id: string;
+  active_version_id: string;
+  previous_version_id?: string | null;
+}
+
+export interface AgentsListResponse {
+  items: Agent[];
 }
 
 // ============ Runtimes ============
@@ -183,10 +234,8 @@ export interface Runtime {
   updated_at: string;
 }
 
-export interface RuntimeCreate {
-  name: string;
-  max_concurrent_calls?: number;
-}
+/** Platform-only provisioning selects the server profile; callers supply no overrides. */
+export type RuntimeCreate = Record<string, never>;
 
 export interface RuntimeUpdate {
   name?: string;
@@ -196,18 +245,37 @@ export interface RuntimeUpdate {
 // ============ Calls ============
 
 export type CallDirection = 'inbound' | 'outbound';
-export type CallStatus = 'queued' | 'ringing' | 'in_progress' | 'completed' | 'failed' | 'busy' | 'no_answer';
+export type CallProvider = 'twilio' | 'meta' | 'fake';
+export type CallChannel = 'pstn' | 'whatsapp' | 'browser';
+export type CallStatus =
+  | 'queued'
+  | 'ringing'
+  | 'in_progress'
+  | 'completed'
+  | 'failed'
+  | 'busy'
+  | 'no_answer'
+  | 'cancelled';
 
 export interface Call {
   id: string;
+  call_id?: string;
+  product_call_id?: string;
+  engine_call_id?: string;
+  provider?: CallProvider | string;
+  channel?: CallChannel | string;
+  provider_call_sid?: string;
   establishment_id: string;
   agent_id?: string;
+  agent_version_id?: string;
   runtime_id?: string;
   external_id?: string;
   direction: CallDirection;
   status: CallStatus;
   from_number: string;
   to_number: string;
+  from_e164?: string;
+  to_e164?: string;
   started_at?: string;
   answered_at?: string;
   ended_at?: string;
@@ -217,9 +285,16 @@ export interface Call {
   sentiment_label?: 'positive' | 'neutral' | 'negative';
   summary?: string;
   outcome?: string;
+  hangup_by?: string;
+  final_status?: string;
+  artifacts?: {
+    transcript: 'available' | 'disabled' | 'failed' | 'pending' | string;
+    recording: 'available' | 'disabled' | 'failed' | 'pending' | string;
+    post_call: 'available' | 'disabled' | 'failed' | 'pending' | string;
+  };
   metadata: Record<string, unknown>;
-  created_at: string;
-  updated_at: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface CallWithDetails extends Call {
@@ -230,26 +305,33 @@ export interface CallWithDetails extends Call {
 
 export interface CallTranscriptSegment {
   id: string;
+  segment_id?: string;
   call_id: string;
-  speaker: 'agent' | 'caller';
+  speaker: 'agent' | 'caller' | 'customer' | 'system';
   text: string;
   start_time: number;
   end_time: number;
+  started_at?: string;
+  ended_at?: string;
   confidence?: number;
-  created_at: string;
+  created_at?: string;
 }
 
 export interface CallRecording {
   id: string;
   call_id: string;
-  url: string;
-  duration_seconds: number;
-  format: string;
-  size_bytes: number;
-  created_at: string;
+  status?: 'available' | 'disabled' | 'failed' | 'pending' | string;
+  url?: string;
+  recording_url?: string;
+  content_type?: string;
+  duration_seconds?: number;
+  format?: string;
+  size_bytes?: number;
+  created_at?: string;
 }
 
 export interface CallFilters {
+  establishment_id?: string;
   status?: CallStatus;
   direction?: CallDirection;
   agent_id?: string;
@@ -260,49 +342,56 @@ export interface CallFilters {
 
 // ============ Leads ============
 
-export type LeadStatus = 'new' | 'trying' | 'connected' | 'qualified' | 'converted' | 'discarded';
+export type LeadStatus =
+  | 'new'
+  | 'contacted'
+  | 'qualified'
+  | 'converted'
+  | 'not_interested'
+  | 'invalid'
+  | 'do_not_call';
 
 export interface Lead {
   id: string;
   establishment_id: string;
-  phone_number: string;
+  phone_e164: string;
   name?: string;
   email?: string;
-  company?: string;
   status: LeadStatus;
   source?: string;
-  tags: string[];
-  custom_fields: Record<string, unknown>;
-  last_contacted_at?: string;
-  contact_attempts: number;
-  created_at: string;
-  updated_at: string;
+  custom_fields?: Record<string, unknown> | null;
+  notes?: string | null;
+  last_contacted_at?: string | null;
+  total_calls: number;
+  created_at?: string | null;
 }
 
 export interface LeadCreate {
-  phone_number: string;
+  phone_e164: string;
   name?: string;
   email?: string;
-  company?: string;
   source?: string;
-  tags?: string[];
-  custom_fields?: Record<string, unknown>;
+  custom_fields?: Record<string, unknown> | null;
+  notes?: string | null;
 }
 
 export interface LeadUpdate {
   name?: string;
   email?: string;
-  company?: string;
   status?: LeadStatus;
-  tags?: string[];
-  custom_fields?: Record<string, unknown>;
+  custom_fields?: Record<string, unknown> | null;
+  notes?: string | null;
 }
 
 export interface LeadImportResult {
-  total: number;
-  imported: number;
-  skipped: number;
-  errors: string[];
+  job_id: string;
+  status: string;
+}
+
+export interface LeadsListResponse {
+  items: Lead[];
+  total?: number | null;
+  cursor?: string | null;
 }
 
 // ============ Campaigns ============
@@ -313,57 +402,65 @@ export interface Campaign {
   id: string;
   establishment_id: string;
   name: string;
-  description?: string;
   agent_id: string;
+  agent_version_id?: string | null;
+  provider: CallProvider;
+  channel: CallChannel;
+  profile_id?: string | null;
+  from_e164?: string | null;
   status: CampaignStatus;
   schedule: CampaignSchedule;
-  pacing: CampaignPacing;
+  pace_config: CampaignPace;
+  lead_filter?: Record<string, unknown> | null;
   total_leads: number;
-  leads_called: number;
-  leads_connected: number;
-  leads_qualified: number;
-  created_at: string;
-  updated_at: string;
+  leads_contacted: number;
+  leads_completed: number;
+  started_at?: string | null;
+  completed_at?: string | null;
+  created_at?: string | null;
 }
 
 export interface CampaignSchedule {
-  start_date?: string;
-  end_date?: string;
-  days_of_week: number[];
-  start_time: string;
-  end_time: string;
+  days: string[];
+  start: string;
+  end: string;
   timezone: string;
 }
 
-export interface CampaignPacing {
+export interface CampaignPace {
   calls_per_minute: number;
-  max_concurrent_calls: number;
-  retry_attempts: number;
-  retry_delay_minutes: number;
+  max_concurrent: number;
 }
 
 export interface CampaignCreate {
   name: string;
-  description?: string;
   agent_id: string;
+  agent_version_id?: string;
+  provider?: CallProvider;
+  channel?: CallChannel;
+  profile_id?: string;
+  from_e164?: string;
+  lead_filter?: Record<string, unknown>;
+  pace?: Partial<CampaignPace>;
   schedule?: Partial<CampaignSchedule>;
-  pacing?: Partial<CampaignPacing>;
+  establishment_id?: string;
 }
 
 export interface CampaignUpdate {
   name?: string;
-  description?: string;
-  status?: CampaignStatus;
+  provider?: CallProvider;
+  channel?: CallChannel;
+  profile_id?: string;
+  from_e164?: string;
+  lead_filter?: Record<string, unknown>;
+  pace?: Partial<CampaignPace>;
   schedule?: Partial<CampaignSchedule>;
-  pacing?: Partial<CampaignPacing>;
 }
 
 export interface CampaignStats {
   total_leads: number;
-  leads_called: number;
-  leads_connected: number;
-  leads_qualified: number;
-  average_call_duration: number;
+  leads_contacted: number;
+  leads_completed: number;
   success_rate: number;
 }
 
@@ -375,6 +472,23 @@ export interface DashboardKPI {
   trend?: string;
   trend_label?: string;
   trend_direction?: 'up' | 'down' | 'neutral';
+}
+
+export interface DashboardKPIValue {
+  value: number;
+  change?: number | null;
+  trend?: 'up' | 'down' | 'stable' | string | null;
+}
+
+export interface DashboardKPIsResponse {
+  total_calls: DashboardKPIValue;
+  active_calls: DashboardKPIValue;
+  avg_call_duration: DashboardKPIValue;
+  calls_per_day: DashboardKPIValue;
+  conversion_rate?: DashboardKPIValue | null;
+  sentiment_score?: DashboardKPIValue | null;
+  period_start: string;
+  period_end: string;
 }
 
 export interface DashboardMetrics {
@@ -418,10 +532,27 @@ export interface Alert {
 // ============ Reports ============
 
 export interface ReportFilters {
-  date_from: string;
-  date_to: string;
+  establishment_id?: string;
+  date_from?: string;
+  date_to?: string;
+  days?: number;
+  limit?: number;
   agent_ids?: string[];
   granularity?: 'hour' | 'day' | 'week' | 'month';
+}
+
+export interface OperationalReport {
+  period_start: string;
+  period_end: string;
+  total_calls: number;
+  completed_calls: number;
+  failed_calls: number;
+  by_status: Record<string, number>;
+  handoffs: Record<string, number>;
+  tools: Array<{ tool_name: string; total: number; failed: number; avg_duration_ms: number }>;
+  by_channel: Record<string, number>;
+  by_provider: Record<string, number>;
+  by_campaign: Record<string, number>;
 }
 
 export interface CallVolumeReport {
@@ -452,30 +583,31 @@ export type IntegrationType = 'calendar' | 'crm' | 'voice' | 'llm' | 'sms' | 'em
 export interface Integration {
   id: string;
   name: string;
-  slug: string;
-  type: IntegrationType;
-  description: string;
-  logo_url?: string;
-  is_available: boolean;
-  requires_oauth: boolean;
-  config_schema: Record<string, unknown>;
+  type: IntegrationType | string;
+  description?: string | null;
+  icon_url?: string | null;
+  category: string;
+  auth_type: 'oauth2' | 'api_key' | 'basic' | string;
+  is_active: boolean;
 }
 
 export interface IntegrationConnection {
   id: string;
+  establishment_id: string;
   integration_id: string;
-  integration_name: string;
-  is_active: boolean;
-  config: Record<string, unknown>;
-  last_sync_at?: string;
-  sync_status?: 'syncing' | 'synced' | 'error';
-  created_at: string;
-  updated_at: string;
+  integration_type?: string | null;
+  display_name: string;
+  status: string;
+  is_enabled: boolean;
+  last_used_at?: string | null;
+  last_error?: string | null;
+  created_at?: string | null;
 }
 
 export interface IntegrationConnectionCreate {
-  integration_id: string;
-  config?: Record<string, unknown>;
+  type: string;
+  display_name: string;
+  auth?: Record<string, unknown>;
 }
 
 // ============ SSE Events ============
@@ -517,14 +649,18 @@ export type APIKeyScope = 'calls' | 'agents' | 'leads' | 'campaigns' | 'reports'
 
 export interface APIKey {
   id: string;
+  establishment_id?: string;
   name: string;
-  prefix: string;  // First 8 characters of the key for identification
+  prefix?: string;  // First characters of the key for identification
+  key_prefix?: string;
+  status?: string;
   scopes: APIKeyScope[];
-  rate_limit: number;  // Requests per minute
+  rate_limit?: number;  // Requests per minute
+  rate_limit_per_minute?: number;
   last_used_at?: string;
   expires_at?: string;
-  created_at: string;
-  is_active: boolean;
+  created_at?: string;
+  is_active?: boolean;
 }
 
 export interface APIKeyCreate {
@@ -537,4 +673,3 @@ export interface APIKeyCreate {
 export interface APIKeyCreated extends APIKey {
   key: string;  // Full key, only shown once at creation
 }
-

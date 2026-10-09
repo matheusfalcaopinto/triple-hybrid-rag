@@ -4,25 +4,42 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { agentsApi } from '../services/agents';
-import type { AgentCreate, AgentUpdate, AgentVersionCreate } from '../types';
+import type { Agent, AgentCreate, AgentUpdate, AgentVersionCreate } from '../types';
+import { useEstablishmentId } from '../../contexts/AuthContext';
 
 export const agentKeys = {
   all: ['agents'] as const,
   lists: () => [...agentKeys.all, 'list'] as const,
-  list: (filters?: Record<string, unknown>) => [...agentKeys.lists(), filters] as const,
+  list: (establishmentId?: string | null) =>
+    [...agentKeys.lists(), establishmentId] as const,
   details: () => [...agentKeys.all, 'detail'] as const,
-  detail: (id: string) => [...agentKeys.details(), id] as const,
-  versions: (id: string) => [...agentKeys.detail(id), 'versions'] as const,
-  deployments: (id: string) => [...agentKeys.detail(id), 'deployments'] as const,
+  detail: (id: string, establishmentId?: string | null) =>
+    establishmentId === undefined
+      ? [...agentKeys.details(), id] as const
+      : [...agentKeys.details(), id, establishmentId] as const,
+  versions: (id: string, establishmentId?: string | null) =>
+    establishmentId === undefined
+      ? [...agentKeys.detail(id), 'versions'] as const
+      : [...agentKeys.detail(id), 'versions', establishmentId] as const,
 };
+
+function assertSelectedEstablishmentAgent(agent: Agent, establishmentId: string): Agent {
+  if (agent.establishment_id !== establishmentId) {
+    throw new Error('Agent does not belong to the selected establishment.');
+  }
+  return agent;
+}
 
 /**
  * Hook to list agents
  */
-export function useAgents(filters?: { status?: string; type?: string }) {
+export function useAgents() {
+  const establishmentId = useEstablishmentId();
+
   return useQuery({
-    queryKey: agentKeys.list(filters),
-    queryFn: () => agentsApi.list(filters),
+    queryKey: agentKeys.list(establishmentId),
+    queryFn: () => agentsApi.list(establishmentId as string),
+    enabled: !!establishmentId,
   });
 }
 
@@ -30,10 +47,15 @@ export function useAgents(filters?: { status?: string; type?: string }) {
  * Hook to get agent by ID
  */
 export function useAgent(id: string) {
+  const establishmentId = useEstablishmentId();
+
   return useQuery({
-    queryKey: agentKeys.detail(id),
-    queryFn: () => agentsApi.get(id),
-    enabled: !!id,
+    queryKey: agentKeys.detail(id, establishmentId),
+    queryFn: async () => {
+      const agent = await agentsApi.get(id);
+      return assertSelectedEstablishmentAgent(agent, establishmentId as string);
+    },
+    enabled: !!id && !!establishmentId,
   });
 }
 
@@ -68,27 +90,19 @@ export function useUpdateAgent() {
 }
 
 /**
- * Hook to delete agent
- */
-export function useDeleteAgent() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (id: string) => agentsApi.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: agentKeys.lists() });
-    },
-  });
-}
-
-/**
  * Hook to list agent versions
  */
 export function useAgentVersions(agentId: string) {
+  const establishmentId = useEstablishmentId();
+
   return useQuery({
-    queryKey: agentKeys.versions(agentId),
-    queryFn: () => agentsApi.listVersions(agentId),
-    enabled: !!agentId,
+    queryKey: agentKeys.versions(agentId, establishmentId),
+    queryFn: async () => {
+      const agent = await agentsApi.get(agentId);
+      assertSelectedEstablishmentAgent(agent, establishmentId as string);
+      return agentsApi.listVersions(agentId);
+    },
+    enabled: !!agentId && !!establishmentId,
   });
 }
 
@@ -109,55 +123,33 @@ export function useCreateAgentVersion() {
 }
 
 /**
- * Hook to set active version
+ * Hook to publish a draft version and make it active
  */
-export function useSetActiveVersion() {
+export function usePublishAgentVersion() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: ({ agentId, versionId }: { agentId: string; versionId: string }) =>
-      agentsApi.setActiveVersion(agentId, versionId),
+      agentsApi.publishVersion(agentId, versionId),
     onSuccess: (_, { agentId }) => {
       queryClient.invalidateQueries({ queryKey: agentKeys.detail(agentId) });
+      queryClient.invalidateQueries({ queryKey: agentKeys.versions(agentId) });
     },
   });
 }
 
 /**
- * Hook to deploy agent
+ * Hook to roll back to a previously published or archived version
  */
-export function useDeployAgent() {
+export function useRollbackAgentVersion() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      agentId,
-      runtimeId,
-      versionId,
-    }: {
-      agentId: string;
-      runtimeId: string;
-      versionId?: string;
-    }) => agentsApi.deploy(agentId, runtimeId, versionId),
+    mutationFn: ({ agentId, versionId }: { agentId: string; versionId: string }) =>
+      agentsApi.rollbackVersion(agentId, versionId),
     onSuccess: (_, { agentId }) => {
-      queryClient.invalidateQueries({ queryKey: agentKeys.deployments(agentId) });
+      queryClient.invalidateQueries({ queryKey: agentKeys.detail(agentId) });
+      queryClient.invalidateQueries({ queryKey: agentKeys.versions(agentId) });
     },
-  });
-}
-
-/**
- * Hook to test agent
- */
-export function useTestAgent() {
-  return useMutation({
-    mutationFn: ({
-      agentId,
-      input,
-      versionId,
-    }: {
-      agentId: string;
-      input: string;
-      versionId?: string;
-    }) => agentsApi.test(agentId, input, versionId),
   });
 }

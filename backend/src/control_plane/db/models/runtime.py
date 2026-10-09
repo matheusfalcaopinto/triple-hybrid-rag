@@ -1,12 +1,12 @@
 """Runtime (Docker container) model."""
 
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from control_plane.db.models.base import Base, JSONB, TimestampMixin
+from control_plane.db.models.base import JSONB, Base, TimestampMixin
 
 if TYPE_CHECKING:
     from control_plane.db.models.establishment import Establishment
@@ -51,16 +51,16 @@ class Runtime(Base, TimestampMixin):
         default="created",
     )
     is_ready: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    ready_issues: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    ready_issues: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     last_health_check_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
 
     # Runtime info from agent
-    agent_info: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    agent_info: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
-    # Environment variables (encrypted in production)
-    env_config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    # Legacy caller environment only; plaintext JSON, never store platform secrets here.
+    env_config: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
     # Relationships
     establishment: Mapped["Establishment"] = relationship(

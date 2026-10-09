@@ -1,5 +1,12 @@
-import { useState } from 'react';
-import { useAPIKeys, useCreateAPIKey, useRevokeAPIKey, useToggleAPIKey } from '../../api/hooks';
+import { useEffect, useRef, useState } from 'react';
+import {
+  useAPIKeys,
+  useCreateAPIKey,
+  useRevokeAPIKey,
+  useRotateAPIKey,
+  useToggleAPIKey,
+} from '../../api/hooks';
+import { useEstablishmentId } from '../../contexts/AuthContext';
 import type { APIKeyScope, APIKeyCreated } from '../../api/types';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -15,7 +22,8 @@ import {
   Key, 
   Clock, 
   Shield,
-  AlertTriangle
+  AlertTriangle,
+  RotateCw
 } from 'lucide-react';
 
 const AVAILABLE_SCOPES: { value: APIKeyScope; label: string }[] = [
@@ -27,11 +35,22 @@ const AVAILABLE_SCOPES: { value: APIKeyScope; label: string }[] = [
   { value: 'admin', label: 'Admin' },
 ];
 
+function actionErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return 'API key operation failed. Please retry.';
+}
+
+const CLIPBOARD_RESET_MS = 2000;
+const CLIPBOARD_ERROR_MESSAGE =
+  'Clipboard copy failed. Select and copy the key manually, or retry.';
+
 const SettingsApiKeys = () => {
-  const { data: keys, isLoading, error } = useAPIKeys();
-  const createKey = useCreateAPIKey();
-  const revokeKey = useRevokeAPIKey();
-  const toggleKey = useToggleAPIKey();
+  const establishmentId = useEstablishmentId();
+  const { data: keys, isLoading, error } = useAPIKeys(establishmentId);
+  const createKey = useCreateAPIKey(establishmentId);
+  const revokeKey = useRevokeAPIKey(establishmentId);
+  const toggleKey = useToggleAPIKey(establishmentId);
+  const rotateKey = useRotateAPIKey(establishmentId);
 
   const [isCreating, setIsCreating] = useState(false);
   const [newKeyData, setNewKeyData] = useState({
@@ -42,29 +61,157 @@ const SettingsApiKeys = () => {
   });
   const [createdKey, setCreatedKey] = useState<APIKeyCreated | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const [keyToDelete, setKeyToDelete] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingActionId, setPendingActionId] = useState<string | null>(null);
+  const mounted = useRef(false);
+  const mutationEpoch = useRef(0);
+  const clipboardEpoch = useRef(0);
+  const clipboardResetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const establishmentIdRef = useRef(establishmentId);
+  const createdKeyValueRef = useRef<string | null>(null);
 
-  const handleCreateKey = async () => {
-    try {
-      const result = await createKey.mutateAsync(newKeyData);
-      setCreatedKey(result);
-      setNewKeyData({ name: '', scopes: [], rate_limit: 120, expires_in_days: 90 });
-    } catch (err) {
-      console.error('Failed to create key:', err);
+  const clearClipboardResetTimer = () => {
+    if (clipboardResetTimer.current) {
+      clearTimeout(clipboardResetTimer.current);
+      clipboardResetTimer.current = null;
     }
   };
 
-  const handleCopyKey = () => {
-    if (createdKey?.key) {
-      navigator.clipboard.writeText(createdKey.key);
+  const resetClipboardState = () => {
+    clipboardEpoch.current += 1;
+    clearClipboardResetTimer();
+    setCopied(false);
+    setCopyError(null);
+  };
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      mutationEpoch.current += 1;
+      clipboardEpoch.current += 1;
+      clearClipboardResetTimer();
+    };
+  }, []);
+
+  useEffect(() => {
+    createdKeyValueRef.current = createdKey?.key ?? null;
+  }, [createdKey]);
+
+  useEffect(() => {
+    establishmentIdRef.current = establishmentId;
+    mutationEpoch.current += 1;
+    resetClipboardState();
+    setActionError(null);
+    setCreatedKey(null);
+    setKeyToDelete(null);
+    setPendingActionId(null);
+  }, [establishmentId]);
+
+  const isCurrentMutation = (epoch: number, tenantId: string) =>
+    mounted.current && epoch === mutationEpoch.current && establishmentIdRef.current === tenantId;
+
+  const isCurrentClipboard = (epoch: number, tenantId: string, key: string) =>
+    mounted.current &&
+    epoch === clipboardEpoch.current &&
+    establishmentIdRef.current === tenantId &&
+    createdKeyValueRef.current === key;
+
+  const handleCreateKey = async () => {
+    const tenantId = establishmentId;
+    if (!tenantId) return;
+    const epoch = ++mutationEpoch.current;
+    setActionError(null);
+    try {
+      const result = await createKey.mutateAsync(newKeyData);
+      if (!isCurrentMutation(epoch, tenantId)) return;
+      resetClipboardState();
+      setCreatedKey(result);
+      setNewKeyData({ name: '', scopes: [], rate_limit: 120, expires_in_days: 90 });
+    } catch (err) {
+      if (isCurrentMutation(epoch, tenantId)) setActionError(actionErrorMessage(err));
+    }
+  };
+
+  const handleCopyKey = async () => {
+    const key = createdKey?.key;
+    const tenantId = establishmentId;
+    if (!key || !tenantId) return;
+    createdKeyValueRef.current = key;
+    const epoch = ++clipboardEpoch.current;
+    clearClipboardResetTimer();
+    setCopied(false);
+    setCopyError(null);
+
+    if (!navigator.clipboard?.writeText) {
+      if (isCurrentClipboard(epoch, tenantId, key)) setCopyError(CLIPBOARD_ERROR_MESSAGE);
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(key);
+      if (!isCurrentClipboard(epoch, tenantId, key)) return;
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      clipboardResetTimer.current = setTimeout(() => {
+        if (!isCurrentClipboard(epoch, tenantId, key)) return;
+        setCopied(false);
+        clipboardResetTimer.current = null;
+      }, CLIPBOARD_RESET_MS);
+    } catch {
+      if (isCurrentClipboard(epoch, tenantId, key)) setCopyError(CLIPBOARD_ERROR_MESSAGE);
     }
   };
 
   const handleRevokeKey = async (id: string) => {
-    await revokeKey.mutateAsync(id);
-    setKeyToDelete(null);
+    const tenantId = establishmentId;
+    if (!tenantId) return;
+    const epoch = ++mutationEpoch.current;
+    setActionError(null);
+    setPendingActionId(id);
+    try {
+      await revokeKey.mutateAsync(id);
+      if (!isCurrentMutation(epoch, tenantId)) return;
+      setKeyToDelete(null);
+    } catch (err) {
+      if (isCurrentMutation(epoch, tenantId)) setActionError(actionErrorMessage(err));
+    } finally {
+      if (isCurrentMutation(epoch, tenantId)) setPendingActionId(null);
+    }
+  };
+
+  const handleRotateKey = async (id: string) => {
+    const tenantId = establishmentId;
+    if (!tenantId) return;
+    const epoch = ++mutationEpoch.current;
+    setActionError(null);
+    setPendingActionId(id);
+    try {
+      const result = await rotateKey.mutateAsync(id);
+      if (!isCurrentMutation(epoch, tenantId)) return;
+      resetClipboardState();
+      setCreatedKey(result);
+    } catch (err) {
+      if (isCurrentMutation(epoch, tenantId)) setActionError(actionErrorMessage(err));
+    } finally {
+      if (isCurrentMutation(epoch, tenantId)) setPendingActionId(null);
+    }
+  };
+
+  const handleToggleKey = async (id: string, checked: boolean) => {
+    const tenantId = establishmentId;
+    if (!tenantId) return;
+    const epoch = ++mutationEpoch.current;
+    setActionError(null);
+    setPendingActionId(id);
+    try {
+      await toggleKey.mutateAsync({ id, isActive: checked });
+    } catch (err) {
+      if (isCurrentMutation(epoch, tenantId)) setActionError(actionErrorMessage(err));
+    } finally {
+      if (isCurrentMutation(epoch, tenantId)) setPendingActionId(null);
+    }
   };
 
   const handleToggleScope = (scope: APIKeyScope) => {
@@ -85,6 +232,16 @@ const SettingsApiKeys = () => {
       minute: '2-digit',
     });
   };
+
+  if (!establishmentId) {
+    return (
+      <div className="section">
+        <div className="card" style={{ color: 'var(--muted)', padding: 20 }}>
+          Select an establishment to manage API keys.
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -145,7 +302,12 @@ const SettingsApiKeys = () => {
                 }}>
                   {createdKey.key}
                 </code>
-                <Button variant="secondary" size="sm" onClick={handleCopyKey}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleCopyKey}
+                  aria-label={copied ? 'API key copied' : 'Copy API key'}
+                >
                   {copied ? <Check size={16} /> : <Copy size={16} />}
                 </Button>
               </div>
@@ -155,8 +317,17 @@ const SettingsApiKeys = () => {
                 <Badge key={scope} variant="secondary">{scope}</Badge>
               ))}
             </div>
+            {copyError && (
+              <p role="alert" style={{ color: 'var(--danger)', marginBottom: 16 }}>
+                {copyError}
+              </p>
+            )}
             <Button 
-              onClick={() => { setCreatedKey(null); setIsCreating(false); }}
+              onClick={() => {
+                resetClipboardState();
+                setCreatedKey(null);
+                setIsCreating(false);
+              }}
               style={{ width: '100%' }}
             >
               Done
@@ -186,8 +357,21 @@ const SettingsApiKeys = () => {
             <p style={{ color: 'var(--muted)', marginBottom: 16 }}>
               This action cannot be undone. Any applications using this key will lose access.
             </p>
+            {actionError && (
+              <p role="alert" style={{ color: 'var(--danger)', marginBottom: 16 }}>
+                {actionError}
+              </p>
+            )}
             <div style={{ display: 'flex', gap: 8 }}>
-              <Button variant="secondary" onClick={() => setKeyToDelete(null)} style={{ flex: 1 }}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setActionError(null);
+                  setKeyToDelete(null);
+                }}
+                disabled={revokeKey.isPending}
+                style={{ flex: 1 }}
+              >
                 Cancel
               </Button>
               <Button 
@@ -207,11 +391,26 @@ const SettingsApiKeys = () => {
       <div className="card">
         <div className="section-title">
           <h2>API Keys</h2>
-          <Button onClick={() => setIsCreating(!isCreating)}>
+          <Button
+            onClick={() => {
+              setActionError(null);
+              setIsCreating(!isCreating);
+            }}
+          >
             <Plus size={16} style={{ marginRight: 8 }} />
             Generate Key
           </Button>
         </div>
+
+        {actionError && (
+          <div
+            role="alert"
+            className="card"
+            style={{ color: 'var(--danger)', borderRadius: 12, marginBottom: 16 }}
+          >
+            {actionError}
+          </div>
+        )}
 
         {/* Create Key Form */}
         {isCreating && (
@@ -263,12 +462,24 @@ const SettingsApiKeys = () => {
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
-                <Button variant="secondary" onClick={() => setIsCreating(false)}>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setActionError(null);
+                    setIsCreating(false);
+                  }}
+                  disabled={createKey.isPending}
+                >
                   Cancel
                 </Button>
                 <Button 
                   onClick={handleCreateKey}
-                  disabled={!newKeyData.name || newKeyData.scopes.length === 0 || createKey.isPending}
+                  disabled={
+                    !establishmentId ||
+                    !newKeyData.name ||
+                    newKeyData.scopes.length === 0 ||
+                    createKey.isPending
+                  }
                 >
                   {createKey.isPending && <Loader2 className="animate-spin" size={16} style={{ marginRight: 8 }} />}
                   Generate Key
@@ -310,7 +521,7 @@ const SettingsApiKeys = () => {
                     </div>
                   </td>
                   <td>
-                    <code style={{ fontSize: '0.875rem' }}>{key.prefix}...</code>
+                    <code style={{ fontSize: '0.875rem' }}>{key.prefix || key.key_prefix}...</code>
                   </td>
                   <td>
                     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -327,7 +538,9 @@ const SettingsApiKeys = () => {
                     </div>
                   </td>
                   <td>
-                    <span style={{ color: 'var(--muted)' }}>{key.rate_limit} rpm</span>
+                    <span style={{ color: 'var(--muted)' }}>
+                      {key.rate_limit ?? key.rate_limit_per_minute ?? 60} rpm
+                    </span>
                   </td>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--muted)' }}>
@@ -337,20 +550,38 @@ const SettingsApiKeys = () => {
                   </td>
                   <td>
                     <Switch
-                      checked={key.is_active}
-                      onCheckedChange={(checked) => 
-                        toggleKey.mutate({ id: key.id, isActive: checked })
-                      }
+                      checked={key.is_active ?? key.status !== 'revoked'}
+                      onCheckedChange={(checked) => handleToggleKey(key.id, checked)}
+                      disabled={pendingActionId === key.id || toggleKey.isPending}
                     />
                   </td>
                   <td>
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      onClick={() => setKeyToDelete(key.id)}
-                    >
-                      <Trash2 size={16} style={{ color: 'var(--danger)' }} />
-                    </Button>
+                    <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleRotateKey(key.id)}
+                        disabled={pendingActionId === key.id || rotateKey.isPending}
+                        title="Rotate key"
+                      >
+                        {pendingActionId === key.id && rotateKey.isPending ? (
+                          <Loader2 className="animate-spin" size={16} />
+                        ) : (
+                          <RotateCw size={16} />
+                        )}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setActionError(null);
+                          setKeyToDelete(key.id);
+                        }}
+                        disabled={pendingActionId === key.id || revokeKey.isPending}
+                      >
+                        <Trash2 size={16} style={{ color: 'var(--danger)' }} />
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))}

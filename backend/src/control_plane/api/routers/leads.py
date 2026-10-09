@@ -2,6 +2,7 @@
 
 import csv
 import io
+from collections.abc import Mapping
 from typing import Annotated
 from uuid import uuid4
 
@@ -23,9 +24,20 @@ from control_plane.schemas.lead import (
 
 router = APIRouter()
 
+MAX_LEAD_IMPORT_BYTES = 5 * 1024 * 1024
+MAX_LEAD_IMPORT_ROWS = 10_000
+
 # Role checkers
 require_operator = RoleChecker(["admin", "operator"])
 require_viewer = RoleChecker(["admin", "operator", "viewer"])
+
+
+def _csv_value(row: Mapping[str, str | None], *keys: str) -> str | None:
+    for key in keys:
+        value = row.get(key)
+        if value:
+            return value
+    return None
 
 
 @router.get("", response_model=LeadsListResponse)
@@ -37,7 +49,7 @@ async def list_leads(
     source: Annotated[str | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
-):
+) -> LeadsListResponse:
     """List leads with filters."""
     # Check access
     if not user.is_superuser:
@@ -52,7 +64,7 @@ async def list_leads(
             )
 
     query = select(Lead).where(Lead.establishment_id == establishment_id)
-    
+
     if lead_status:
         query = query.where(Lead.status == lead_status)
     if source:
@@ -95,7 +107,7 @@ async def create_lead(
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
     establishment_id: Annotated[str, Query()],
-):
+) -> LeadResponse:
     """Create a new lead."""
     # Check operator access
     if not user.is_superuser:
@@ -145,7 +157,7 @@ async def import_leads(
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
     establishment_id: Annotated[str, Query()],
-):
+) -> LeadImportResponse:
     """Import leads from CSV file."""
     # Check operator access
     if not user.is_superuser:
@@ -166,40 +178,78 @@ async def import_leads(
             detail="File must be a CSV",
         )
 
-    # Read and parse CSV
-    content = await file.read()
-    decoded = content.decode("utf-8")
-    reader = csv.DictReader(io.StringIO(decoded))
-
-    job_id = f"job_{uuid4().hex[:12]}"
-    imported_count = 0
-
-    for row in reader:
-        phone = row.get("phone") or row.get("phone_e164") or row.get("Phone")
-        if not phone:
-            continue
-
-        # Normalize phone number
-        if not phone.startswith("+"):
-            phone = f"+{phone}"
-
-        lead = Lead(
-            id=f"lead_{uuid4().hex[:12]}",
-            establishment_id=establishment_id,
-            phone_e164=phone,
-            name=row.get("name") or row.get("Name"),
-            email=row.get("email") or row.get("Email"),
-            source="csv_import",
-            import_job_id=job_id,
-            status="new",
-            custom_fields={
-                k: v for k, v in row.items()
-                if k.lower() not in ["phone", "phone_e164", "name", "email"]
-            },
+    # Bound untrusted imports before decoding/parsing or allocating rows.
+    content = await file.read(MAX_LEAD_IMPORT_BYTES + 1)
+    if len(content) > MAX_LEAD_IMPORT_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail=f"CSV file must be {MAX_LEAD_IMPORT_BYTES} bytes or smaller",
         )
-        session.add(lead)
-        imported_count += 1
 
+    leads: list[Lead] = []
+    previous_field_limit = csv.field_size_limit()
+    try:
+        if previous_field_limit < MAX_LEAD_IMPORT_BYTES:
+            csv.field_size_limit(MAX_LEAD_IMPORT_BYTES)
+        decoded = content.decode("utf-8-sig")
+        rows = csv.DictReader(io.StringIO(decoded), strict=True)
+        job_id = f"job_{uuid4().hex[:12]}"
+
+        for row_number, row in enumerate(rows, start=1):
+            if row_number > MAX_LEAD_IMPORT_ROWS:
+                raise HTTPException(
+                    status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                    detail=f"CSV file must contain {MAX_LEAD_IMPORT_ROWS} rows or fewer",
+                )
+            if None in row:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Malformed CSV file: unexpected extra columns",
+                )
+
+            phone = _csv_value(row, "phone", "phone_e164", "Phone")
+            if not phone:
+                continue
+
+            # Normalize phone number
+            if not phone.startswith("+"):
+                phone = f"+{phone}"
+
+            source = _csv_value(row, "source", "Source") or "csv_import"
+            notes = _csv_value(row, "notes", "Notes")
+            custom_fields = {
+                k: v
+                for k, v in row.items()
+                if k.lower() not in ["phone", "phone_e164", "name", "email", "source", "notes"]
+            }
+            leads.append(
+                Lead(
+                    id=f"lead_{uuid4().hex[:12]}",
+                    establishment_id=establishment_id,
+                    phone_e164=phone,
+                    name=_csv_value(row, "name", "Name"),
+                    email=_csv_value(row, "email", "Email"),
+                    source=source,
+                    import_job_id=job_id,
+                    status="new",
+                    custom_fields=custom_fields,
+                    notes=notes,
+                )
+            )
+    except UnicodeDecodeError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="CSV file must be UTF-8 encoded",
+        )
+    except csv.Error as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Malformed CSV file: {exc}",
+        )
+    finally:
+        csv.field_size_limit(previous_field_limit)
+
+    session.add_all(leads)
     await session.flush()
 
     return LeadImportResponse(
@@ -214,7 +264,7 @@ async def update_lead(
     request: LeadUpdate,
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> LeadResponse:
     """Update a lead."""
     result = await session.execute(
         select(Lead).where(Lead.id == lead_id)

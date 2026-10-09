@@ -1,7 +1,7 @@
-import { Filter, Bot, Crown, DollarSign, Loader2 } from 'lucide-react';
+import { Bot, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { usePreviewStore } from '../../stores/usePreviewStore';
 import { useAgents } from '../../api/hooks/useAgents';
+import { useAuth } from '../../contexts/AuthContext';
 import { config } from '../../config';
 import { Button } from '../../components/ui/button';
 
@@ -32,23 +32,21 @@ const mockAgents = [
 
 const AgentsList = () => {
   const navigate = useNavigate();
-  const openPreview = usePreviewStore((state) => state.open);
+  const { currentEstablishment } = useAuth();
   
   // API hook
-  const { data: agentsData, isLoading } = useAgents();
+  const { data: agentsData, isLoading, isError } = useAgents();
   
-  // Use mock data if enabled or API data not available
   const useMock = config.enableMockData;
   const agents = useMock 
     ? mockAgents 
     : (agentsData?.items.map(a => ({
         id: a.id,
         name: a.name,
-        establishment: 'Current', // Would need lookup
-        status: a.status === 'active' ? 'Online' : a.status,
-        tier: 'Standard',
-        metrics: `${a.agent_type} agent`,
-      })) || mockAgents);
+        establishment: currentEstablishment?.establishment_name || a.establishment_id || 'Current establishment',
+        status: a.is_active === false ? 'Inactive' : 'Active',
+        details: a.description || 'No description',
+      })) || []);
 
   return (
     <div className="section">
@@ -57,20 +55,22 @@ const AgentsList = () => {
         <Button onClick={() => navigate('/agents/new')}>New agent</Button>
       </div>
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div style={{ display: 'flex', gap: 12 }}>
-          <Button variant="outline" onClick={() => openPreview('agents-filters')}>
-            <Filter size={14} /> Filters
-          </Button>
-          <span className="tag" style={{ background: 'rgba(99,102,241,0.15)' }}>Voice tiers</span>
-        </div>
         {isLoading && !useMock ? (
           <div style={{ display: 'flex', justifyContent: 'center', padding: 40 }}>
             <Loader2 className="animate-spin" size={32} />
           </div>
+        ) : isError && !useMock ? (
+          <div style={{ padding: 24, color: 'var(--error)' }}>
+            Unable to load agents from the control-plane API.
+          </div>
+        ) : agents.length === 0 ? (
+          <div style={{ padding: 24, color: 'var(--muted)' }}>
+            No agents found for the selected establishment.
+          </div>
         ) : (
           <div className="card-grid">
             {agents.map((agent) => (
-              <div className="card" key={agent.name} style={{ borderRadius: 16 }}>
+              <div className="card" key={'id' in agent ? agent.id : agent.name} style={{ borderRadius: 16 }}>
                 <div style={{ display: 'flex', gap: 12 }}>
                   <div style={{ width: 48, height: 48, borderRadius: 16, background: 'rgba(99,102,241,0.2)', display: 'grid', placeItems: 'center' }}>
                     <Bot size={20} />
@@ -82,12 +82,7 @@ const AgentsList = () => {
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <span className="tag">{agent.status}</span>
-                  <span className="tag" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <Crown size={12} /> {agent.tier}
-                  </span>
-                  <span className="tag" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <DollarSign size={12} /> {agent.metrics}
-                  </span>
+                  <span className="tag">{'details' in agent ? agent.details : agent.metrics}</span>
                 </div>
                 <Button
                   variant="outline"

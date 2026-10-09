@@ -1,0 +1,24 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000101",
+  "schema_version": 1,
+  "event_type": "call.created",
+  "occurred_at": "2026-08-24T12:00:01Z",
+  "sequence": 1,
+  "product_call_id": "11111111-1111-4111-8111-111111111111",
+  "engine_call_id": "22222222-2222-4222-8222-222222222222",
+  "provider": "twilio",
+  "provider_call_sid": "CA00000000000000000000000000000001",
+  "tenant_id": "tenant-demo",
+  "trace_id": "trace-contract-v1",
+  "payload": {
+    "direction": "outbound",
+    "status": "dialing",
+    "provider_status": "initiated",
+    "from_e164": "+15550000001",
+    "to_e164": "+15550000002",
+    "agent_id": "agent-demo",
+    "agent_version_id": "agent-version-demo",
+    "runtime_id": "runtime-demo",
+    "metadata": {"fixture": true}
+  }
+}

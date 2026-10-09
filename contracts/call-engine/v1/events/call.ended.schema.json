@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://voice-agent.local/contracts/call-engine/v1/events/call.ended.schema.json",
+  "title": "call.ended payload v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "ended_at", "duration_seconds"],
+  "properties": {
+    "status": {"enum": ["completed", "canceled"]},
+    "provider_status": {"type": ["string", "null"], "maxLength": 64},
+    "ended_at": {"type": "string", "format": "date-time"},
+    "duration_seconds": {"type": "integer", "minimum": 0},
+    "hangup_by": {"type": ["string", "null"], "maxLength": 64},
+    "outcome_classification": {
+      "type": ["string", "null"],
+      "enum": ["answered", "voicemail", "fax", "failed", "unknown", null]
+    },
+    "metadata": {"type": "object", "additionalProperties": true}
+  }
+}

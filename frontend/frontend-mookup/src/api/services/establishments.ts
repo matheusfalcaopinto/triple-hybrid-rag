@@ -11,15 +11,30 @@ import type {
   PhoneNumber,
   PaginatedResponse,
   MessageResponse,
+  MemberRole,
 } from '../types';
+
+export type { MemberRole } from '../types';
 
 export interface EstablishmentMember {
   id: string;
-  user_id: string;
-  user_email: string;
-  user_name?: string;
-  role: 'owner' | 'admin' | 'member' | 'viewer';
-  joined_at: string;
+  establishment_id: string;
+  email: string;
+  display_name: string;
+  is_active: boolean;
+  role: MemberRole;
+  created_at?: string | null;
+}
+
+export interface MemberInviteResponse {
+  invitation_id: string;
+  status: 'added' | 'pending';
+}
+
+export interface MemberRoleResponse {
+  establishment_id: string;
+  establishment_name: string | null;
+  role: MemberRole;
 }
 
 export const establishmentsApi = {
@@ -27,7 +42,8 @@ export const establishmentsApi = {
    * List all establishments for current user
    */
   list: async (): Promise<EstablishmentWithStats[]> => {
-    return apiClient.get<EstablishmentWithStats[]>('/establishments');
+    const response = await apiClient.get<PaginatedResponse<EstablishmentWithStats>>('/establishments');
+    return response.items;
   },
 
   /**
@@ -65,7 +81,7 @@ export const establishmentsApi = {
    */
   listMembers: async (establishmentId: string): Promise<EstablishmentMember[]> => {
     return apiClient.get<EstablishmentMember[]>(
-      `/establishments/${establishmentId}/members`
+      `/establishments/${establishmentId}/users`
     );
   },
 
@@ -75,10 +91,10 @@ export const establishmentsApi = {
   inviteMember: async (
     establishmentId: string,
     email: string,
-    role: 'admin' | 'member' | 'viewer'
-  ): Promise<MessageResponse> => {
-    return apiClient.post<MessageResponse>(
-      `/establishments/${establishmentId}/members/invite`,
+    role: MemberRole
+  ): Promise<MemberInviteResponse> => {
+    return apiClient.post<MemberInviteResponse>(
+      `/establishments/${establishmentId}/users`,
       { email, role }
     );
   },
@@ -88,11 +104,11 @@ export const establishmentsApi = {
    */
   updateMemberRole: async (
     establishmentId: string,
-    memberId: string,
-    role: 'admin' | 'member' | 'viewer'
-  ): Promise<EstablishmentMember> => {
-    return apiClient.patch<EstablishmentMember>(
-      `/establishments/${establishmentId}/members/${memberId}`,
+    userId: string,
+    role: MemberRole
+  ): Promise<MemberRoleResponse> => {
+    return apiClient.patch<MemberRoleResponse>(
+      `/establishments/${establishmentId}/users/${userId}`,
       { role }
     );
   },
@@ -102,10 +118,10 @@ export const establishmentsApi = {
    */
   removeMember: async (
     establishmentId: string,
-    memberId: string
+    userId: string
   ): Promise<MessageResponse> => {
     return apiClient.delete<MessageResponse>(
-      `/establishments/${establishmentId}/members/${memberId}`
+      `/establishments/${establishmentId}/users/${userId}`
     );
   },
 

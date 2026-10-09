@@ -10,32 +10,128 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
-from typing import Optional
+from typing import TYPE_CHECKING, Any, Literal, Optional
 
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import AliasChoices, Field, field_validator, model_validator
+from pydantic.fields import FieldInfo
+from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
+
+from .config_env import canonical_env_values, env_names
+
+if TYPE_CHECKING:
+    from .runtime_profiles import RuntimeProfile
 
 logger = logging.getLogger("voice_agent.config")
+
+
+class _CanonicalSettingsSource(PydanticBaseSettingsSource):
+    """Preserve source priority when a variable has old and new spellings."""
+
+    def __init__(self, source: PydanticBaseSettingsSource) -> None:
+        super().__init__(source.settings_cls)
+        self.source = source
+
+    def get_field_value(self, field: FieldInfo, field_name: str) -> tuple[Any, str, bool]:
+        return self.source.get_field_value(field, field_name)
+
+    def __call__(self) -> dict[str, Any]:
+        self.source._set_current_state(self.current_state)
+        self.source._set_settings_sources_data(self.settings_sources_data)
+        return canonical_env_values(self.source())
+
+
+def _settings_env_file() -> str | None:
+    configured = os.getenv("VOICE_AGENT_SETTINGS_ENV_FILE")
+    if configured == "__voice_agent_no_implicit_env_file__":
+        return None
+    return configured or ".env"
 
 
 class Settings(BaseSettings):
     """Settings for Pipecat-based voice agent."""
     
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=_settings_env_file(),
         env_file_encoding="utf-8",
         extra="ignore",
         populate_by_name=True,
         case_sensitive=False,
     )
-    
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        return tuple(_CanonicalSettingsSource(source) for source in (
+            init_settings, env_settings, dotenv_settings, file_secret_settings,
+        ))
+
+    @model_validator(mode="before")
+    @classmethod
+    def _report_unused_voice_settings(cls, values: Any) -> Any:
+        if isinstance(values, dict):
+            known = {name.upper() for name in cls.model_fields}
+            for field in cls.model_fields.values():
+                if field.alias:
+                    known.update(env_names(field.alias))
+            # The OpenAI SDK reads this directly; it is not an unused setting.
+            known.add("OPENAI_ORG_ID")
+            suspicious_prefixes = (
+                "LLM_", "OPENAI_", "LMSTUDIO_", "CARTESIA_", "VAD_", "RAG_", "RAG2_",
+                "MUTE_", "INTERRUPT_", "DIRECT_GREETING_",
+            )
+            unused = sorted({str(key).upper() for key in values
+                             if str(key).upper().startswith(suspicious_prefixes)
+                             and str(key).upper() not in known})
+            unused.extend(sorted({str(key).upper() for key in values} & {
+                "VOICEMAIL_MESSAGE_FILE", "WHATSAPP_MEDIA_ROOT", "WHATSAPP_BUSINESS_ACCOUNT_ID",
+                "WEBRTC_STUN_SERVER", "WEBRTC_AUDIO_CODEC",
+            }))
+            if unused:
+                logger.warning("Configuração de voz sem uso: %s", ", ".join(unused))
+        return values
+
     # ──────────────────────────────────────────────────────────────────────────
-    # OpenAI LLM Configuration
+    # LLM using the OpenAI-compatible protocol. Keep Python attribute names
+    # stable for existing consumers; environment configuration uses LLM_*.
     # ──────────────────────────────────────────────────────────────────────────
-    openai_api_key: str = Field("", alias="OPENAI_API_KEY")
-    openai_model: str = Field("gpt-5-nano", alias="OPENAI_MODEL")
-    openai_base_url: str = Field("https://api.openai.com/v1", alias="OPENAI_BASE_URL")
-    openai_max_output_tokens: int = Field(150, alias="OPENAI_MAX_OUTPUT_TOKENS")
+    openai_api_key: str = Field(
+        "", alias="LLM_API_KEY", validation_alias=AliasChoices(*env_names("LLM_API_KEY")),
+        repr=False,
+    )
+    openai_model: str = Field(
+        "gpt-5-nano", alias="LLM_MODEL", validation_alias=AliasChoices(*env_names("LLM_MODEL")),
+    )
+    openai_base_url: str = Field(
+        "https://api.openai.com/v1", alias="LLM_BASE_URL",
+        validation_alias=AliasChoices(*env_names("LLM_BASE_URL")),
+    )
+    openai_max_output_tokens: int = Field(
+        150, alias="LLM_MAX_OUTPUT_TOKENS",
+        validation_alias=AliasChoices(*env_names("LLM_MAX_OUTPUT_TOKENS")),
+    )
+    llm_thinking_enabled: bool = Field(
+        False, alias="LLM_THINKING_ENABLED",
+        validation_alias=AliasChoices(*env_names("LLM_THINKING_ENABLED")),
+    )
+    llm_service_tier: Literal["auto", "default", "fast"] = Field(
+        "auto", alias="LLM_SERVICE_TIER",
+        description="OpenAI processing tier; auto preserves the provider/project default.",
+    )
+
+    @property
+    def deepseek_thinking_enabled(self) -> bool:
+        """Compatibility access for older Python consumers; one shared value."""
+        return self.llm_thinking_enabled
+
+    @deepseek_thinking_enabled.setter
+    def deepseek_thinking_enabled(self, value: bool) -> None:
+        self.llm_thinking_enabled = value
     
     # ──────────────────────────────────────────────────────────────────────────
     # Cartesia TTS/STT Configuration
@@ -45,29 +141,64 @@ class Settings(BaseSettings):
     cartesia_tts_model: str = Field("sonic-2", alias="CARTESIA_TTS_MODEL")
     cartesia_stt_model: str = Field("ink-whisper", alias="CARTESIA_STT_MODEL")
     cartesia_stt_language: str = Field("pt", alias="CARTESIA_STT_LANGUAGE")
-    cartesia_sample_rate: int = Field(8000, alias="CARTESIA_SAMPLE_RATE")
+    stt_diagnostic_capture_dir: str = Field("", alias="STT_DIAGNOSTIC_CAPTURE_DIR")
+    stt_ambiguous_ack_guard: bool = Field(False, alias="STT_AMBIGUOUS_ACK_GUARD")
+    cartesia_stt_ttfs_p99_latency: float = Field(
+        1.5, alias="CARTESIA_STT_TTFS_P99_LATENCY", gt=0, le=5, allow_inf_nan=False,
+    )
+    latency_correlated_turns: bool = Field(False, alias="LATENCY_CORRELATED_TURNS")
+    latency_parallel_startup: bool = Field(False, alias="LATENCY_PARALLEL_STARTUP")
+    latency_playback_telemetry: bool = Field(False, alias="LATENCY_PLAYBACK_TELEMETRY")
+    cartesia_sample_rate: int = Field(
+        8000, alias="CARTESIA_TTS_SAMPLE_RATE",
+        validation_alias=AliasChoices(*env_names("CARTESIA_TTS_SAMPLE_RATE")),
+    )
+    cartesia_text_aggregation_mode: Literal["token", "sentence"] = Field(
+        "token", alias="CARTESIA_TEXT_AGGREGATION_MODE",
+    )
+    cartesia_max_buffer_delay_ms: int = Field(
+        100, alias="CARTESIA_MAX_BUFFER_DELAY_MS", ge=0, le=5000,
+    )
+
+    # TTS selection is independent of STT. Existing installations keep Cartesia.
+    tts_provider: Literal["cartesia", "ai-local"] = Field("cartesia", alias="TTS_PROVIDER")
+    tts_trim_leading_silence: bool = Field(True, alias="TTS_TRIM_LEADING_SILENCE")
+    local_tts_base_url: str = Field("http://127.0.0.1:8000/v1", alias="LOCAL_TTS_BASE_URL")
+    local_tts_model: str = Field("", alias="LOCAL_TTS_MODEL")
+    local_tts_api_key: str = Field("", alias="LOCAL_TTS_API_KEY", repr=False)
+    local_tts_voice_mode: str = Field("auto", alias="LOCAL_TTS_VOICE_MODE")
+    local_tts_language: str = Field("pt", alias="LOCAL_TTS_LANGUAGE")
+    local_tts_reference_audio: str = Field("", alias="LOCAL_TTS_REFERENCE_AUDIO", repr=False)
+    local_tts_reference_text: str = Field("", alias="LOCAL_TTS_REFERENCE_TEXT", repr=False)
+    local_tts_instruct: str = Field("", alias="LOCAL_TTS_INSTRUCT", repr=False)
+    local_tts_timeout_seconds: float = Field(
+        120.0, alias="LOCAL_TTS_TIMEOUT_SECONDS", gt=0, le=600, allow_inf_nan=False,
+    )
     
     # ──────────────────────────────────────────────────────────────────────────
     # VAD (Silero) Configuration
     # ──────────────────────────────────────────────────────────────────────────
     vad_threshold: float = Field(0.4, alias="VAD_SILERO_THRESHOLD")
-    vad_min_silence_ms: int = Field(120, alias="VAD_SILERO_MIN_SILENCE_MS")
+    vad_min_silence_ms: int = Field(300, alias="VAD_SILERO_MIN_SILENCE_MS")
+    vad_min_volume: float = Field(0.005, alias="VAD_SILERO_MIN_VOLUME")
     
     # ──────────────────────────────────────────────────────────────────────────
     # Turn Detection Configuration
     # ──────────────────────────────────────────────────────────────────────────
+    # Legacy compatibility knob: the active idle policy uses warning_seconds
+    # windows and max_warnings; this field remains loadable but is not consumed.
     user_idle_timeout_seconds: float = Field(15.0, alias="USER_IDLE_TIMEOUT_SECONDS")
     user_idle_warning_seconds: float = Field(8.0, alias="USER_IDLE_WARNING_SECONDS")
     user_idle_max_warnings: int = Field(2, alias="USER_IDLE_MAX_WARNINGS")
-    mute_during_function_call: bool = Field(True, alias="MUTE_DURING_FUNCTION_CALL")
-    mute_function_call_duration: float = Field(3.0, alias="MUTE_FUNCTION_CALL_DURATION")
-    mute_until_first_bot_speech: bool = Field(False, alias="MUTE_UNTIL_FIRST_BOT_SPEECH")
     
     # ──────────────────────────────────────────────────────────────────────────
     # Twilio Configuration
     # ──────────────────────────────────────────────────────────────────────────
     twilio_ws_path: str = Field("/media-stream", alias="TWILIO_WS_PATH")
-    twilio_sample_rate: int = Field(8000, alias="TWILIO_MEDIA_SAMPLE_RATE_HZ")
+    twilio_sample_rate: int = Field(
+        8000, alias="TWILIO_MEDIA_SAMPLE_RATE_HZ", ge=8000, le=8000,
+        validation_alias=AliasChoices(*env_names("TWILIO_MEDIA_SAMPLE_RATE_HZ")),
+    )
     twilio_account_sid: str = Field("", alias="TWILIO_ACCOUNT_SID")
     twilio_auth_token: str = Field("", alias="TWILIO_AUTH_TOKEN")
     twilio_phone_number: str = Field("", alias="TWILIO_PHONE_NUMBER")
@@ -78,6 +209,7 @@ class Settings(BaseSettings):
     voicemail_detection_enabled: bool = Field(False, alias="VOICEMAIL_DETECTION_ENABLED")
     voicemail_detection_timeout: int = Field(5, alias="VOICEMAIL_DETECTION_TIMEOUT")
     voicemail_speech_threshold: int = Field(2500, alias="VOICEMAIL_SPEECH_THRESHOLD")
+    # Reserved values below stay loadable for compatibility; no runtime consumer.
     voicemail_message_file: str = Field("VOICEMAIL_PROMPT.md", alias="VOICEMAIL_MESSAGE_FILE")
     
     # ──────────────────────────────────────────────────────────────────────────
@@ -97,8 +229,14 @@ class Settings(BaseSettings):
     # ──────────────────────────────────────────────────────────────────────────
     enable_metrics: bool = Field(True, alias="PIPECAT_ENABLE_METRICS")
     enable_usage_metrics: bool = Field(True, alias="PIPECAT_ENABLE_USAGE_METRICS")
+    enable_latency_viz: bool = Field(True, alias="ENABLE_LATENCY_VIZ")
+    latency_metrics_jsonl: Optional[str] = Field(
+        "logs/pipecat_latency.jsonl",
+        alias="LATENCY_METRICS_JSONL",
+    )
     log_level: str = Field("INFO", alias="LOG_LEVEL")
-    log_json_file: Optional[str] = Field(None, alias="LOG_JSON_FILE")
+    log_json_file: Optional[str] = Field("logs/voice_agent.log", alias="LOG_JSON_FILE")
+    call_events_dir: str = Field("logs/calls", alias="CALL_EVENTS_DIR")
     log_color: str = Field("auto", alias="LOG_COLOR")
     
     # ──────────────────────────────────────────────────────────────────────────
@@ -106,17 +244,23 @@ class Settings(BaseSettings):
     # ──────────────────────────────────────────────────────────────────────────
     supabase_url: str = Field("", alias="SUPABASE_URL")
     supabase_service_role_key: str = Field("", alias="SERVICE_ROLE_KEY")
+    crm_default_org_id: Optional[str] = Field(None, alias="CRM_DEFAULT_ORG_ID")
+    establishment_id: Optional[str] = Field(None, alias="ESTABLISHMENT_ID")
     
     # ──────────────────────────────────────────────────────────────────────────
     # System Prompt
     # ──────────────────────────────────────────────────────────────────────────
     custom_prompt_file: str = Field("PROMPT.md", alias="CUSTOM_PROMPT_FILE")
+
+    runtime_profile_id: str = Field("baseline", alias="VOICE_AGENT_RUNTIME_PROFILE")
+    runtime_profile_file: Path | None = Field(None, alias="VOICE_AGENT_RUNTIME_PROFILE_FILE")
+    runtime_evidence_dir: Path | None = Field(None, alias="VOICE_AGENT_RUNTIME_EVIDENCE_DIR")
     
     @property
     def prompts_dir(self) -> Path:
         """Get the prompts directory (relative to package or project root)."""
         # Try package-relative first
-        pkg_prompts = Path(__file__).parent.parent.parent.parent / "prompts"
+        pkg_prompts = Path(__file__).resolve().parents[2] / "prompts"
         if pkg_prompts.exists():
             return pkg_prompts
         # Fallback to cwd
@@ -136,19 +280,29 @@ class Settings(BaseSettings):
     # ──────────────────────────────────────────────────────────────────────────
     whatsapp_backend: str = Field("evolution", alias="WHATSAPP_BACKEND")
     whatsapp_media_base_url: str = Field("", alias="WHATSAPP_MEDIA_BASE_URL")
+    # Reserved: the current media service does not read this path.
     whatsapp_media_root: str = Field("data/media/whatsapp", alias="WHATSAPP_MEDIA_ROOT")
     communication_webhook_base: str = Field("", alias="COMMUNICATION_WEBHOOK_BASE")
-    twilio_media_sample_rate_hz: int = Field(8000, alias="TWILIO_MEDIA_SAMPLE_RATE_HZ")
+
+    @property
+    def twilio_media_sample_rate_hz(self) -> int:
+        """Compatibility accessor; the Twilio format has one settings field."""
+        return self.twilio_sample_rate
     
     # ──────────────────────────────────────────────────────────────────────────
     # WhatsApp Calling (Meta Business API with WebRTC)
     # ──────────────────────────────────────────────────────────────────────────
     whatsapp_calling_enabled: bool = Field(False, alias="WHATSAPP_CALLING_ENABLED")
     whatsapp_phone_number_id: str = Field("", alias="WHATSAPP_PHONE_NUMBER_ID")
+    # Reserved compatibility field; Meta calling uses whatsapp_phone_number_id.
     whatsapp_business_account_id: str = Field("", alias="WHATSAPP_BUSINESS_ACCOUNT_ID")
     meta_access_token: str = Field("", alias="META_ACCESS_TOKEN")
     meta_app_secret: str = Field("", alias="META_APP_SECRET")
-    whatsapp_calling_webhook_verify_token: str = Field("", alias="WHATSAPP_CALLING_WEBHOOK_VERIFY_TOKEN")
+    whatsapp_calling_webhook_verify_token: str = Field(
+        "",
+        alias="WHATSAPP_CALLING_WEBHOOK_VERIFY_TOKEN",
+    )
+    # Reserved: the transport currently negotiates/configures these independently.
     webrtc_stun_server: str = Field("stun:stun.l.google.com:19302", alias="WEBRTC_STUN_SERVER")
     webrtc_audio_codec: str = Field("opus", alias="WEBRTC_AUDIO_CODEC")
     
@@ -163,7 +317,10 @@ class Settings(BaseSettings):
     google_calendar_auth_mode: str = Field("service_account", alias="GOOGLE_CALENDAR_AUTH_MODE")
     google_calendar_delegation_email: str = Field("", alias="GOOGLE_CALENDAR_DELEGATION_EMAIL")
     google_calendar_enable_meet: bool = Field(False, alias="GOOGLE_CALENDAR_ENABLE_MEET")
-    google_calendar_enable_attendee_invites: bool = Field(False, alias="GOOGLE_CALENDAR_ENABLE_ATTENDEE_INVITES")
+    google_calendar_enable_attendee_invites: bool = Field(
+        False,
+        alias="GOOGLE_CALENDAR_ENABLE_ATTENDEE_INVITES",
+    )
     
     # ──────────────────────────────────────────────────────────────────────────
     # Timezone
@@ -181,14 +338,18 @@ class Settings(BaseSettings):
     # Startup Optimization Flags
     # ──────────────────────────────────────────────────────────────────────────
     eager_tool_loading: bool = Field(True, alias="EAGER_TOOL_LOADING")
-    direct_greeting_injection: bool = Field(True, alias="DIRECT_GREETING_INJECTION")
     parallel_context_prefetch: bool = Field(True, alias="PARALLEL_CONTEXT_PREFETCH")
     
     # ──────────────────────────────────────────────────────────────────────────
     # Infrastructure / Networking
     # ──────────────────────────────────────────────────────────────────────────
+    app_env: str = Field("production", alias="APP_ENV")
     app_public_domain: Optional[str] = Field(None, alias="APP_PUBLIC_DOMAIN")
     app_scheme_override: Optional[str] = Field(None, alias="APP_SCHEME_OVERRIDE")
+    service_api_bearer_token: str = Field("", alias="SERVICE_API_BEARER_TOKEN")
+    legacy_twilio_runtime_enabled: bool = Field(False, alias="LEGACY_TWILIO_RUNTIME_ENABLED")
+    twilio_validate_signature: bool = Field(True, alias="TWILIO_VALIDATE_SIGNATURE")
+    twilio_signature_bypass: bool = Field(False, alias="TWILIO_SIGNATURE_BYPASS")
     
     # ──────────────────────────────────────────────────────────────────────────
     # Recording Configuration
@@ -207,154 +368,40 @@ class Settings(BaseSettings):
     use_ai_summary_generation: bool = Field(True, alias="USE_AI_SUMMARY_GENERATION")
     
     # ──────────────────────────────────────────────────────────────────────────
-    # RAG Configuration - Embeddings (Local Qwen3-VL)
-    # ──────────────────────────────────────────────────────────────────────────
-    # Uses text-embedding-qwen3-vl-embedding-8b for text embeddings
-    # Model outputs 4096d but we truncate to 4000d for pgvector halfvec HNSW indexing
-    # Stored as halfvec(4000) for 50% storage savings with negligible quality loss
-    rag_embed_model: str = Field("text-embedding-qwen3-vl-embedding-8b", alias="RAG_EMBED_MODEL")
-    rag_vector_dim: int = Field(4000, alias="RAG_VECTOR_DIM")  # Truncated from 4096 for pgvector halfvec limit
-    rag_model_output_dim: int = Field(4096, alias="RAG_MODEL_OUTPUT_DIM")  # Actual model output
-    rag_embed_batch_size: int = Field(20, alias="RAG_EMBED_BATCH_SIZE")
-    rag_embed_api_base: str = Field("http://127.0.0.1:1234/v1", alias="RAG_EMBED_API_BASE")
-    rag_embed_use_local: bool = Field(True, alias="RAG_EMBED_USE_LOCAL")
-    rag_enable_image_embeddings: bool = Field(False, alias="RAG_ENABLE_IMAGE_EMBEDDINGS")
-    
-    # Legacy aliases for backward compatibility
-    @property
-    def rag_embed_model_text(self) -> str:
-        """Backward compatibility: text model is now unified."""
-        return self.rag_embed_model
-    
-    @property
-    def rag_embed_model_image(self) -> str:
-        """Backward compatibility: image model is now unified."""
-        return self.rag_embed_model
-    
-    @property
-    def rag_vector_dim_text(self) -> int:
-        """Backward compatibility: text dimension is now unified."""
-        return self.rag_vector_dim
-    
-    @property
-    def rag_vector_dim_image(self) -> int:
-        """Backward compatibility: image dimension is now unified."""
-        return self.rag_vector_dim
-    
-    # ──────────────────────────────────────────────────────────────────────────
-    # RAG Configuration - Chunking
-    # ──────────────────────────────────────────────────────────────────────────
-    rag_chunk_size: int = Field(1000, alias="RAG_CHUNK_SIZE")
-    rag_chunk_overlap: int = Field(200, alias="RAG_CHUNK_OVERLAP")
-    rag_preserve_tables: bool = Field(True, alias="RAG_PRESERVE_TABLES")
-    
-    # ──────────────────────────────────────────────────────────────────────────
-    # RAG Configuration - Hybrid Search & Retrieval
-    # ──────────────────────────────────────────────────────────────────────────
-    rag_use_hybrid_bm25: bool = Field(True, alias="RAG_USE_HYBRID_BM25")
-    rag_top_k_retrieve: int = Field(50, alias="RAG_TOP_K_RETRIEVE")
-    rag_top_k_image: int = Field(3, alias="RAG_TOP_K_IMAGE")
-    rag_top_k_rerank: int = Field(5, alias="RAG_TOP_K_RERANK")
-    rag_reranking_enabled: bool = Field(True, alias="RAG_RERANKING_ENABLED")
-    rag_rerank_model: str = Field("qwen3-vl-reranker-8b", alias="RAG_RERANK_MODEL")
-    rag_rerank_api_base: str = Field("http://127.0.0.1:1234/v1", alias="RAG_RERANK_API_BASE")
-    rag_rerank_use_local: bool = Field(True, alias="RAG_RERANK_USE_LOCAL")
-    
-    # ──────────────────────────────────────────────────────────────────────────
-    # RAG Configuration - OCR
-    # ──────────────────────────────────────────────────────────────────────────
-    rag_ocr_mode: str = Field("base", alias="RAG_OCR_MODE")
-    rag_ocr_confidence_threshold: float = Field(0.6, alias="RAG_OCR_CONFIDENCE_THRESHOLD")
-    rag_ocr_retry_limit: int = Field(2, alias="RAG_OCR_RETRY_LIMIT")
-    rag_ocr_endpoint: str = Field("http://127.0.0.1:1234/v1", alias="RAG_OCR_ENDPOINT")
-    rag_ocr_model: str = Field("qwen/qwen3-vl-8b", alias="RAG_OCR_MODEL")
-    
-    # ──────────────────────────────────────────────────────────────────────────
-    # RAG Configuration - Deduplication & Processing
-    # ──────────────────────────────────────────────────────────────────────────
-    rag_dedup_enabled: bool = Field(True, alias="RAG_DEDUP_ENABLED")
-    rag_max_workers: int = Field(4, alias="RAG_MAX_WORKERS")
-    rag_fts_language: str = Field("portuguese", alias="RAG_FTS_LANGUAGE")
-    
-    # ──────────────────────────────────────────────────────────────────────────
-    # RAG 2.0 Configuration - Feature Flags
-    # ──────────────────────────────────────────────────────────────────────────
-    rag2_enabled: bool = Field(False, alias="RAG2_ENABLED")
-    rag2_graph_enabled: bool = Field(False, alias="RAG2_GRAPH_ENABLED")
-    rag2_rerank_enabled: bool = Field(True, alias="RAG2_RERANK_ENABLED")
-    rag2_denoise_enabled: bool = Field(True, alias="RAG2_DENOISE_ENABLED")
-    rag2_entity_extraction_enabled: bool = Field(True, alias="RAG2_ENTITY_EXTRACTION_ENABLED")
-    
-    # ──────────────────────────────────────────────────────────────────────────
-    # RAG 2.0 Configuration - Matryoshka Embeddings
-    # ──────────────────────────────────────────────────────────────────────────
-    # Model outputs 4096d, we truncate to 1024d (prefix) for storage/search
-    rag2_embed_dim_store: int = Field(1024, alias="RAG2_EMBED_DIM_STORE")
-    rag2_embed_dim_model: int = Field(4096, alias="RAG2_EMBED_DIM_MODEL")
-    
-    # ──────────────────────────────────────────────────────────────────────────
-    # RAG 2.0 Configuration - Parent/Child Chunking
-    # ──────────────────────────────────────────────────────────────────────────
-    rag2_parent_chunk_tokens: int = Field(800, alias="RAG2_PARENT_CHUNK_TOKENS")
-    rag2_child_chunk_tokens: int = Field(200, alias="RAG2_CHILD_CHUNK_TOKENS")
-    rag2_parent_chunk_max_tokens: int = Field(1000, alias="RAG2_PARENT_CHUNK_MAX_TOKENS")
-    
-    # ──────────────────────────────────────────────────────────────────────────
-    # RAG 2.0 Configuration - Retrieval
-    # ──────────────────────────────────────────────────────────────────────────
-    rag2_safety_threshold: float = Field(0.6, alias="RAG2_SAFETY_THRESHOLD")
-    rag2_denoise_alpha: float = Field(0.6, alias="RAG2_DENOISE_ALPHA")
-    rag2_lexical_weight: float = Field(0.7, alias="RAG2_LEXICAL_WEIGHT")
-    rag2_semantic_weight: float = Field(0.8, alias="RAG2_SEMANTIC_WEIGHT")
-    rag2_graph_weight: float = Field(1.0, alias="RAG2_GRAPH_WEIGHT")
-    rag2_lexical_top_k: int = Field(50, alias="RAG2_LEXICAL_TOP_K")
-    rag2_semantic_top_k: int = Field(100, alias="RAG2_SEMANTIC_TOP_K")
-    rag2_graph_top_k: int = Field(50, alias="RAG2_GRAPH_TOP_K")
-    rag2_rerank_top_k: int = Field(20, alias="RAG2_RERANK_TOP_K")
-    rag2_final_top_k: int = Field(5, alias="RAG2_FINAL_TOP_K")
-    
-    # ──────────────────────────────────────────────────────────────────────────
-    # RAG 2.0 Configuration - Query Planner (GPT-5)
-    # ──────────────────────────────────────────────────────────────────────────
-    rag2_query_planner_model: str = Field("gpt-5-nano", alias="RAG2_QUERY_PLANNER_MODEL")
-    rag2_query_planner_temperature: float = Field(0.0, alias="RAG2_QUERY_PLANNER_TEMPERATURE")
-    
-    # ──────────────────────────────────────────────────────────────────────────
-    # RAG 2.0 Configuration - Knowledge Graph (PuppyGraph)
-    # ──────────────────────────────────────────────────────────────────────────
-    rag2_puppygraph_url: str = Field("http://localhost:8182", alias="RAG2_PUPPYGRAPH_URL")
-    rag2_puppygraph_timeout: float = Field(30.0, alias="RAG2_PUPPYGRAPH_TIMEOUT")
-    rag2_kg_ner_model: str = Field("gpt-5-nano", alias="RAG2_KG_NER_MODEL")
-    rag2_entity_types: str = Field(
-        "PERSON,ORGANIZATION,PRODUCT,CLAUSE,DATE,MONEY,LOCATION",
-        alias="RAG2_ENTITY_TYPES"
-    )
-    
-    # ──────────────────────────────────────────────────────────────────────────
-    # RAG 2.0 Configuration - Gundam Tiling (OCR Enhancement)
-    # ──────────────────────────────────────────────────────────────────────────
-    rag2_gundam_tiling_enabled: bool = Field(True, alias="RAG2_GUNDAM_TILING_ENABLED")
-    rag2_gundam_min_image_size: int = Field(1500, alias="RAG2_GUNDAM_MIN_IMAGE_SIZE")
-    rag2_gundam_tile_size: int = Field(1024, alias="RAG2_GUNDAM_TILE_SIZE")
-    rag2_gundam_overlap: int = Field(128, alias="RAG2_GUNDAM_OVERLAP")
-    rag2_gundam_merge_strategy: str = Field("fuzzy", alias="RAG2_GUNDAM_MERGE_STRATEGY")
-    
-    # ──────────────────────────────────────────────────────────────────────────
     # Derived Properties
     # ──────────────────────────────────────────────────────────────────────────
     @property
     def system_prompt_path(self) -> Path:
         """Get the full path to the system prompt file."""
-        return self.prompts_dir / self.custom_prompt_file
+        return self.prompts_dir / Path(self.custom_prompt_file).expanduser()
     
     def get_system_prompt(self) -> str:
         """Load and return the system prompt content."""
         prompt_path = self.system_prompt_path
-        if prompt_path.exists():
-            return prompt_path.read_text(encoding="utf-8")
-        logger.warning("System prompt file not found: %s", prompt_path)
-        return "You are a helpful AI assistant."
+        if not prompt_path.is_file():
+            raise FileNotFoundError(f"System prompt file not found: {prompt_path}")
+        prompt = prompt_path.read_text(encoding="utf-8")
+        if not prompt.strip():
+            raise ValueError(f"System prompt file is empty: {prompt_path}")
+        return prompt
+
+    @field_validator("tts_provider")
+    @classmethod
+    def _validate_tts_provider(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized not in {"cartesia", "ai-local"}:
+            raise ValueError("TTS_PROVIDER must be cartesia or ai-local")
+        return normalized
+
+    @field_validator("local_tts_voice_mode")
+    @classmethod
+    def _validate_local_tts_voice_mode(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized not in {"auto", "clone", "design"}:
+            raise ValueError("LOCAL_TTS_VOICE_MODE must be auto, clone, or design")
+        return normalized
 
 
 # Global settings instance
 SETTINGS = Settings()
+RUNTIME_PROFILE: RuntimeProfile | None = None

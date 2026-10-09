@@ -1,15 +1,14 @@
 """Integration service - manages integration connections and tool proxy."""
 
 import logging
-from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
-import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from control_plane.db.models.integration import Integration, IntegrationConnection
+from control_plane.services.capabilities import get_capability
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +21,7 @@ class IntegrationService:
     ) -> list[Integration]:
         """Get all available integration types."""
         result = await session.execute(
-            select(Integration).where(Integration.is_active == True)
+            select(Integration).where(Integration.is_active.is_(True))
         )
         return list(result.scalars().all())
 
@@ -149,6 +148,20 @@ class IntegrationService:
         if not integration_type:
             return {"error": f"Unknown tool: {tool_name}"}
 
+        capability_key = {
+            "email": "integrations.email",
+            "google_calendar": "integrations.calendar",
+            "whatsapp": "integrations.whatsapp_messaging",
+        }[integration_type]
+        capability = get_capability(capability_key)
+        if capability.state != "production":
+            return {
+                "ok": False,
+                "code": "capability_unavailable",
+                "capability": capability.key,
+                "reason": capability.reason,
+            }
+
         # Get active connection for this integration
         result = await session.execute(
             select(IntegrationConnection)
@@ -157,7 +170,7 @@ class IntegrationService:
                 IntegrationConnection.establishment_id == establishment_id,
                 Integration.type == integration_type,
                 IntegrationConnection.status == "active",
-                IntegrationConnection.is_enabled == True,
+                IntegrationConnection.is_enabled.is_(True),
             )
         )
         connection = result.scalar_one_or_none()
@@ -185,12 +198,12 @@ class IntegrationService:
         arguments: dict[str, Any],
     ) -> dict[str, Any]:
         """Send an email via integration."""
-        # This would integrate with the email provider
-        # For now, return a stub response
+        capability = get_capability("integrations.email")
         return {
-            "ok": True,
-            "message_id": f"msg_{uuid4().hex[:8]}",
-            "to": arguments.get("to"),
+            "ok": False,
+            "code": "capability_unavailable",
+            "capability": capability.key,
+            "reason": capability.reason,
         }
 
     async def _create_calendar_event(
@@ -199,11 +212,12 @@ class IntegrationService:
         arguments: dict[str, Any],
     ) -> dict[str, Any]:
         """Create a calendar event via integration."""
-        # This would integrate with Google Calendar API
+        capability = get_capability("integrations.calendar")
         return {
-            "ok": True,
-            "event_id": f"evt_{uuid4().hex[:8]}",
-            "title": arguments.get("title"),
+            "ok": False,
+            "code": "capability_unavailable",
+            "capability": capability.key,
+            "reason": capability.reason,
         }
 
     async def _send_whatsapp(
@@ -212,11 +226,12 @@ class IntegrationService:
         arguments: dict[str, Any],
     ) -> dict[str, Any]:
         """Send a WhatsApp message via integration."""
-        # This would integrate with WhatsApp Business API
+        capability = get_capability("integrations.whatsapp_messaging")
         return {
-            "ok": True,
-            "message_id": f"wa_{uuid4().hex[:8]}",
-            "to": arguments.get("to"),
+            "ok": False,
+            "code": "capability_unavailable",
+            "capability": capability.key,
+            "reason": capability.reason,
         }
 
 

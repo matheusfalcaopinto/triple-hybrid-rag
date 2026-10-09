@@ -1,7 +1,10 @@
 """Sentiment service - computes sentiment from transcripts."""
 
+import json
 import logging
-from datetime import datetime, timezone
+import math
+from datetime import UTC, datetime
+from typing import Any
 
 from openai import AsyncOpenAI
 from sqlalchemy import select, update
@@ -13,10 +16,18 @@ from control_plane.db.models.call import Call, CallTranscriptSegment
 logger = logging.getLogger(__name__)
 
 
+class SentimentComputationError(Exception):
+    """Configured sentiment provider failed before producing a usable result."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
 class SentimentService:
     """Service for computing call sentiment."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._client: AsyncOpenAI | None = None
 
     @property
@@ -34,7 +45,7 @@ class SentimentService:
         self,
         session: AsyncSession,
         call_id: str,
-    ) -> dict | None:
+    ) -> dict[str, str | float] | None:
         """Compute sentiment for a call based on transcript."""
         # Get transcript segments
         result = await session.execute(
@@ -59,8 +70,12 @@ class SentimentService:
         try:
             sentiment = await self._analyze_sentiment(customer_text)
         except Exception as e:
-            logger.error(f"Failed to compute sentiment for call {call_id}: {e}")
-            return None
+            logger.error(
+                "Failed to compute sentiment for call %s: %s",
+                call_id,
+                type(e).__name__,
+            )
+            raise SentimentComputationError(type(e).__name__) from e
 
         # Update call with sentiment
         await session.execute(
@@ -69,13 +84,13 @@ class SentimentService:
             .values(
                 sentiment_label=sentiment["label"],
                 sentiment_score=sentiment["score"],
-                sentiment_computed_at=datetime.now(timezone.utc),
+                sentiment_computed_at=datetime.now(UTC),
             )
         )
 
         return sentiment
 
-    async def _analyze_sentiment(self, text: str) -> dict:
+    async def _analyze_sentiment(self, text: str) -> dict[str, str | float]:
         """Analyze sentiment using LLM."""
         prompt = f"""Analyze the sentiment of the following customer text from a phone call.
 
@@ -101,15 +116,27 @@ JSON response:"""
             response_format={"type": "json_object"},
         )
 
-        import json
+        content = response.choices[0].message.content
+        if not content:
+            raise ValueError("malformed_sentiment_response")
 
-        content = response.choices[0].message.content or '{"label": "neutral", "score": 0.5}'
-        result = json.loads(content)
+        result: Any = json.loads(content)
+        if not isinstance(result, dict):
+            raise ValueError("malformed_sentiment_response")
 
-        return {
-            "label": result.get("label", "neutral"),
-            "score": float(result.get("score", 0.5)),
-        }
+        label = result.get("label")
+        if label not in {"positive", "negative", "neutral"}:
+            raise ValueError("malformed_sentiment_response")
+
+        raw_score = result.get("score")
+        if isinstance(raw_score, bool) or not isinstance(raw_score, int | float):
+            raise ValueError("malformed_sentiment_response")
+
+        score = float(raw_score)
+        if not math.isfinite(score) or score < 0 or score > 1:
+            raise ValueError("malformed_sentiment_response")
+
+        return {"label": label, "score": score}
 
 
 # Singleton instance

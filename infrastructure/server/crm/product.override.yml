@@ -1,0 +1,19 @@
+# Layer after infrastructure/server/compose.yml on Ubuntu Server .124.
+# Generate/export this public CA bundle on .125 and copy it to .124 first.
+services:
+  control-plane:
+    environment:
+      SUPABASE_URL: https://crm.internal:8443
+      SSL_CERT_FILE: /etc/voice-agent-crm/ca-bundle.pem
+    extra_hosts:
+      crm.internal: '${CRM_HOST_IP:-192.168.20.125}'
+    volumes:
+      - '${CRM_CA_BUNDLE_FILE:?set CRM_CA_BUNDLE_FILE}:/etc/voice-agent-crm/ca-bundle.pem:ro'
+  control-plane-worker:
+    environment:
+      SUPABASE_URL: https://crm.internal:8443
+      SSL_CERT_FILE: /etc/voice-agent-crm/ca-bundle.pem
+    extra_hosts:
+      crm.internal: '${CRM_HOST_IP:-192.168.20.125}'
+    volumes:
+      - '${CRM_CA_BUNDLE_FILE:?set CRM_CA_BUNDLE_FILE}:/etc/voice-agent-crm/ca-bundle.pem:ro'

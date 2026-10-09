@@ -1,0 +1,16 @@
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+	# IP-literal HTTPS clients commonly omit SNI; select the managed IP certificate.
+	default_sni {$EDGE_HOST_IP:192.168.20.124}
+}
+
+http://127.0.0.1:8080 {
+	respond /healthz "ok" 200
+}
+
+https://{$EDGE_HOST_IP:192.168.20.124} {
+	tls internal
+	reverse_proxy frontend:80
+}

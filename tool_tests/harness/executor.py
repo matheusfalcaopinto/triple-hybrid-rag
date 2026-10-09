@@ -6,13 +6,14 @@ Coordinates tool execution against the Pipecat tools adapter with safety patches
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import tempfile
 import time
 import uuid
 from pathlib import Path
+from types import TracebackType
 from typing import Callable, Iterable, List
-import contextlib
 from unittest.mock import patch
 
 from .context import (
@@ -43,7 +44,12 @@ class PipecatToolTestHarness:
         await self.start()
         return self
 
-    async def __aexit__(self, exc_type, exc, tb) -> None:
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
         await self.shutdown()
 
     async def start(self) -> None:
@@ -51,36 +57,50 @@ class PipecatToolTestHarness:
         if self._initialized:
             return
 
-        # Import Pipecat tools
-        from voice_agent.tools import get_tool_handlers
+        import os
+        original_tool_env = os.environ.get("VOICE_AGENT_TOOL_ENV")
+        os.environ["VOICE_AGENT_TOOL_ENV"] = "testing"
 
-        self.handlers = get_tool_handlers()
-        logger.info("Loaded %d tool handlers", len(self.handlers))
+        def _restore_tool_env() -> None:
+            if original_tool_env is None:
+                os.environ.pop("VOICE_AGENT_TOOL_ENV", None)
+            else:
+                os.environ["VOICE_AGENT_TOOL_ENV"] = original_tool_env
 
-        # Create temp directory
-        self._temp_dir = Path(tempfile.mkdtemp(prefix="pipecat_harness_"))
+        self._restore_callbacks.append(_restore_tool_env)
 
-        # Load sample data
-        self.sample_data = SampleData.load_defaults()
+        try:
+            # Import Pipecat tools
+            from voice_agent.config import SETTINGS
+            from voice_agent.tools import get_tool_handlers
+            from voice_agent.tools._crm_scope import CrmScopeError, resolve_standalone_crm_scope
 
-        # Create context
-        self.context = HarnessContext(
-            handlers=self.handlers,
-            temp_root=self._temp_dir,
-            resources={"sample_data": self.sample_data},
-        )
+            try:
+                crm_scope = resolve_standalone_crm_scope(SETTINGS)
+            except CrmScopeError:
+                crm_scope = None
 
-        # Apply safety patches
-        self._apply_safety_patches()
+            self.handlers = get_tool_handlers(crm_scope=crm_scope)
+            logger.info("Loaded %d tool handlers", len(self.handlers))
 
-        self._initialized = True
+            self._temp_dir = Path(tempfile.mkdtemp(prefix="pipecat_harness_"))
+            self.sample_data = SampleData.load_defaults()
+            self.context = HarnessContext(
+                handlers=self.handlers,
+                temp_root=self._temp_dir,
+                resources={"sample_data": self.sample_data},
+            )
+            self._apply_safety_patches()
+            self._initialized = True
+        except BaseException:
+            # Startup can own environment, patches and a temp directory before
+            # becoming initialized. Roll back those resources even on cancellation.
+            await self.shutdown()
+            raise
         logger.info("Pipecat test harness ready")
 
     async def shutdown(self) -> None:
         """Clean up harness resources."""
-        if not self._initialized:
-            return
-
         # Cleanup temp directory
         if self._temp_dir and self._temp_dir.exists():
             import shutil
@@ -99,6 +119,8 @@ class PipecatToolTestHarness:
         self._restore_callbacks.clear()
         self.context = None
         self.handlers = {}
+        self.sample_data = None
+        self._temp_dir = None
         self._initialized = False
 
     def _monkey_patch(self, module: object, attribute: str, value: object) -> None:
@@ -118,7 +140,7 @@ class PipecatToolTestHarness:
         original_backend = os.environ.get("WHATSAPP_BACKEND")
         os.environ["WHATSAPP_BACKEND"] = "twilio"
         
-        def _restore_env():
+        def _restore_env() -> None:
             if original_backend is None:
                 os.environ.pop("WHATSAPP_BACKEND", None)
             else:
@@ -165,7 +187,7 @@ class PipecatToolTestHarness:
                     self.status = "queued"
 
             class _StubTwilioMessages:
-                def create(self, **kwargs) -> _StubTwilioMessage:
+                def create(self, **kwargs: object) -> _StubTwilioMessage:
                     return _StubTwilioMessage()
 
             class _StubTwilioClient:
@@ -206,7 +228,7 @@ class PipecatToolTestHarness:
                     self._storage.append(event)
                     return _StubOperation(event)
 
-                def list(self, **kwargs) -> _StubOperation:
+                def list(self, **kwargs: object) -> _StubOperation:
                     return _StubOperation({"items": list(self._storage)})
 
                 def delete(self, calendarId: str, eventId: str) -> _StubOperation:
@@ -286,7 +308,12 @@ class PipecatToolTestHarness:
         if success:
             if expect_success:
                 return True, OutcomeStatus.SUCCESS, "Tool execution succeeded", None
-            return False, OutcomeStatus.UNEXPECTED_FAILURE, "Expected failure but tool succeeded", None
+            return (
+                False,
+                OutcomeStatus.UNEXPECTED_FAILURE,
+                "Expected failure but tool succeeded",
+                None,
+            )
 
         error_text = derived_error or ""
         if not expect_success:
@@ -302,11 +329,19 @@ class PipecatToolTestHarness:
                 if token.lower() in error_text.lower():
                     return False, OutcomeStatus.EXPECTED_FAILURE, error_text, error_text
 
-        return False, OutcomeStatus.UNEXPECTED_FAILURE, error_text or "Unknown failure", error_text or None
+        return (
+            False,
+            OutcomeStatus.UNEXPECTED_FAILURE,
+            error_text or "Unknown failure",
+            error_text or None,
+        )
 
     async def _run_single_case(self, case: ToolTestCase) -> ToolExecutionResult:
         """Run a single test case with context-aware backend patching."""
         assert self.context is not None
+        context = self.context
+        handlers = self.handlers
+        context_handlers = context.handlers
 
         # Prepare backend switching context
         backend_patches = contextlib.ExitStack()
@@ -348,21 +383,29 @@ class PipecatToolTestHarness:
                 # 1. Patch module level functions
                 for original, fallback in tools_to_patch:
                     if hasattr(whatsapp, fallback):
-                        backend_patches.enter_context(patch.object(whatsapp, original, getattr(whatsapp, fallback)))
+                        backend_patches.enter_context(
+                            patch.object(whatsapp, original, getattr(whatsapp, fallback))
+                        )
                 
                 # 2. Manually patch the handlers dictionary to bypass wrapper/mock issues
                 original_handlers = {}
+                original_context_handlers = {}
                 for tool_name, func_name in tool_map.items():
-                    if hasattr(whatsapp, func_name) and tool_name in self.handlers:
-                        original_handlers[tool_name] = self.handlers[tool_name]
-                        self.handlers[tool_name] = getattr(whatsapp, func_name)
+                    if hasattr(whatsapp, func_name) and tool_name in handlers:
+                        original_handlers[tool_name] = handlers[tool_name]
+                        if tool_name in context_handlers:
+                            original_context_handlers[tool_name] = context_handlers[tool_name]
+                        handlers[tool_name] = getattr(whatsapp, func_name)
                         # Ensure context sees it 
-                        self.context.handlers[tool_name] = getattr(whatsapp, func_name)
+                        context_handlers[tool_name] = getattr(whatsapp, func_name)
                 
-                def restore_handlers():
+                def restore_handlers() -> None:
                     for name, handler in original_handlers.items():
-                        self.handlers[name] = handler
-                        self.context.handlers[name] = handler
+                        handlers[name] = handler
+                        if name in original_context_handlers:
+                            context_handlers[name] = original_context_handlers[name]
+                        else:
+                            context_handlers.pop(name, None)
                         
                 backend_patches.callback(restore_handlers)
 
@@ -381,7 +424,7 @@ class PipecatToolTestHarness:
             # Run setup
             try:
                 if case.setup:
-                    await self.context.maybe_await(case.setup(self.context))
+                    await context.maybe_await(case.setup(context))
             except Exception as exc:
                 duration = time.perf_counter() - start_time
                 message = f"Setup failed: {exc}"
@@ -401,8 +444,8 @@ class PipecatToolTestHarness:
             arguments = case.arguments
             try:
                 if case.arguments_factory is not None:
-                    arguments = await self.context.maybe_await(case.arguments_factory(self.context))
-                raw_result = await self.context.call_tool(case.tool_name, arguments)
+                    arguments = await context.maybe_await(case.arguments_factory(context))
+                raw_result = await context.call_tool(case.tool_name, arguments)
                 duration = time.perf_counter() - start_time
             except Exception as exc:
                 duration = time.perf_counter() - start_time
@@ -420,7 +463,7 @@ class PipecatToolTestHarness:
                 )
                 if case.teardown:
                     try:
-                        await self.context.maybe_await(case.teardown(self.context, result))
+                        await context.maybe_await(case.teardown(context, result))
                     except Exception:
                         logger.exception("Teardown failed for %s", case.tool_name)
                 return result
@@ -446,7 +489,7 @@ class PipecatToolTestHarness:
             # Run validator
             if case.validator and status != OutcomeStatus.UNEXPECTED_FAILURE:
                 try:
-                    await self.context.maybe_await(case.validator(self.context, result))
+                    await context.maybe_await(case.validator(context, result))
                 except AssertionError as assertion_error:
                     result.success = False
                     result.status = OutcomeStatus.UNEXPECTED_FAILURE
@@ -461,7 +504,7 @@ class PipecatToolTestHarness:
             # Run teardown
             if case.teardown:
                 try:
-                    await self.context.maybe_await(case.teardown(self.context, result))
+                    await context.maybe_await(case.teardown(context, result))
                 except Exception as exc:
                     logger.exception("Teardown raised for %s: %s", case.tool_name, exc)
                     if result.status == OutcomeStatus.SUCCESS:
@@ -480,10 +523,21 @@ class PipecatToolTestHarness:
 
             log_fn = (
                 logger.info
-                if result.status in {OutcomeStatus.SUCCESS, OutcomeStatus.EXPECTED_FAILURE, OutcomeStatus.SKIPPED}
+                if result.status
+                in {
+                    OutcomeStatus.SUCCESS,
+                    OutcomeStatus.EXPECTED_FAILURE,
+                    OutcomeStatus.SKIPPED,
+                }
                 else logger.error
             )
-            log_fn("%s %s [%s] (%.3fs)", icon, case.tool_name, result.status.value.upper(), result.duration_s)
+            log_fn(
+                "%s %s [%s] (%.3fs)",
+                icon,
+                case.tool_name,
+                result.status.value.upper(),
+                result.duration_s,
+            )
 
             return result
             

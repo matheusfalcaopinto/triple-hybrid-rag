@@ -5,11 +5,9 @@
 import { apiClient, tokenStorage } from '../client';
 import type {
   UserLogin,
-  UserCreate,
   TokenResponse,
-  User,
   UserWithEstablishments,
-  MessageResponse,
+  MeResponse,
 } from '../types';
 
 export const authApi = {
@@ -24,51 +22,7 @@ export const authApi = {
     );
     
     // Store tokens
-    tokenStorage.setTokens(response.access_token, response.refresh_token);
-    
-    return response;
-  },
-
-  /**
-   * Register a new user
-   */
-  register: async (data: UserCreate): Promise<User> => {
-    return apiClient.post<User>('/auth/register', data, { skipAuth: true });
-  },
-
-  /**
-   * Request password reset
-   */
-  forgotPassword: async (email: string): Promise<MessageResponse> => {
-    return apiClient.post<MessageResponse>(
-      '/auth/forgot-password',
-      { email },
-      { skipAuth: true }
-    );
-  },
-
-  /**
-   * Reset password with token
-   */
-  resetPassword: async (token: string, newPassword: string): Promise<MessageResponse> => {
-    return apiClient.post<MessageResponse>(
-      '/auth/reset-password',
-      { token, new_password: newPassword },
-      { skipAuth: true }
-    );
-  },
-
-  /**
-   * Refresh access token
-   */
-  refreshToken: async (refreshToken: string): Promise<TokenResponse> => {
-    const response = await apiClient.post<TokenResponse>(
-      '/auth/refresh',
-      { refresh_token: refreshToken },
-      { skipAuth: true }
-    );
-    
-    tokenStorage.setTokens(response.access_token, response.refresh_token);
+    tokenStorage.setTokens(response.access_token);
     
     return response;
   },
@@ -85,24 +39,11 @@ export const authApi = {
    * Get current user profile
    */
   getMe: async (): Promise<UserWithEstablishments> => {
-    return apiClient.get<UserWithEstablishments>('/users/me');
-  },
-
-  /**
-   * Update current user profile
-   */
-  updateMe: async (data: Partial<User>): Promise<User> => {
-    return apiClient.patch<User>('/users/me', data);
-  },
-
-  /**
-   * Change password
-   */
-  changePassword: async (currentPassword: string, newPassword: string): Promise<MessageResponse> => {
-    return apiClient.post<MessageResponse>('/users/me/password', {
-      current_password: currentPassword,
-      new_password: newPassword,
-    });
+    const response = await apiClient.get<MeResponse>('/auth/me');
+    return {
+      ...response.user,
+      establishments: response.memberships,
+    };
   },
 
   /**

@@ -1,0 +1,568 @@
+openapi: 3.1.0
+info:
+  title: Voice Agent Call Engine Contract
+  version: 2.0.0
+  description: Service contract for the executable v1 outbound/PSTN fallback and v2
+    warm-browser commands, plus the strict v2 product event consumer. The v1 ingest
+    path continues accepting supported v1/v2 envelopes; /api/v2/ingest/call-events
+    requires schema_version=2. Provider/channel identify the original call, not an
+    operator browser leg. Typed call.handoff ingestion is consumer-ready; engine publication/version
+    pinning remains a separate required rollout step. Historical events must not be
+    re-encoded.
+servers:
+- url: http://call-engine:8081
+  description: Integrated development network
+tags:
+- name: engine-commands
+- name: engine-queries
+- name: control-plane-ingest
+security:
+- serviceBearer: []
+paths:
+  /v1/calls/outbound:
+    post:
+      tags:
+      - engine-commands
+      operationId: startOutboundCall
+      summary: Start one outbound call
+      x-v1-compatible: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartOutboundCallCommand'
+      responses:
+        '200':
+          description: Idempotent replay of the same command
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallCommandResult'
+        '201':
+          description: Provider accepted the call or fake mode created an explicit
+            fake call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallCommandResult'
+        '202':
+          description: Durable command reservation accepted while provider placement
+            is reconciled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallCommandResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      description: Uses schema_version=1. Provider/channel selection is carried in
+        metadata.provider and metadata.channel by the governed product dispatcher,
+        not unsupported top-level fields.
+  /v2/handoffs/warm:
+    post:
+      tags:
+      - engine-commands
+      operationId: startWarmHandoffV2
+      summary: Request an engine-owned warm browser bridge
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarmHandoffCommand'
+      responses:
+        '202':
+          description: Bridge request accepted or idempotently replayed; not proof
+            of takeover
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarmHandoffResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/calls/{engine_call_id}/handoff:
+    post:
+      tags:
+      - engine-commands
+      operationId: fallbackHandoffCall
+      summary: Request a Twilio PSTN fallback transfer
+      description: Requires a live Twilio PSTN call. A handoff response acknowledges
+        the transfer request; it does not complete the call.
+      parameters:
+      - $ref: '#/components/parameters/EngineCallId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandoffCallCommand'
+      responses:
+        '200':
+          description: Transfer request accepted or idempotently replayed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandoffCommandResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '502':
+          description: Provider transfer failed
+  /v1/calls/{engine_call_id}:
+    get:
+      tags:
+      - engine-queries
+      operationId: getEngineCall
+      summary: Read the engine-owned call state
+      parameters:
+      - $ref: '#/components/parameters/EngineCallId'
+      responses:
+        '200':
+          description: Current engine call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallResource'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v2/ingest/call-events:
+    post:
+      tags:
+      - control-plane-ingest
+      operationId: ingestCallEngineEventV2
+      summary: Persist an engine event and advance the product projection atomically
+      x-service-owner: control-plane
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./events/envelope.schema.json
+      responses:
+        '202':
+          description: Event accepted, stored pending a sequence gap, or recognized
+            as an identical duplicate
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    servers:
+    - url: http://control-plane:8000
+      description: Product control-plane, not the call engine
+components:
+  securitySchemes:
+    serviceBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque-service-token
+  parameters:
+    EngineCallId:
+      name: engine_call_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    Channel:
+      type: string
+      enum:
+      - pstn
+      - whatsapp
+      - browser
+      default: pstn
+    Provider:
+      type: string
+      enum:
+      - twilio
+      - meta
+      - fake
+    EngineCallStatus:
+      type: string
+      enum:
+      - created
+      - dialing
+      - ringing
+      - in_progress
+      - completed
+      - failed
+      - canceled
+    StartOutboundCallCommand:
+      $ref: ../v1/openapi.yaml#/components/schemas/StartOutboundCallCommand
+    HandoffCallCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - schema_version
+      - product_call_id
+      - engine_call_id
+      - tenant_id
+      - handoff_e164
+      - trace_id
+      properties:
+        schema_version:
+          const: 1
+        product_call_id:
+          type: string
+          format: uuid
+        engine_call_id:
+          type: string
+          format: uuid
+        tenant_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        handoff_e164:
+          type: string
+          pattern: ^\+[1-9]\d{7,14}$
+          maxLength: 32
+        reason:
+          type:
+          - string
+          - 'null'
+          maxLength: 255
+        trace_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+    CallCommandResult:
+      type: object
+      additionalProperties: false
+      required:
+      - schema_version
+      - product_call_id
+      - engine_call_id
+      - provider
+      - direction
+      - status
+      - trace_id
+      - created_at
+      properties:
+        schema_version:
+          const: 1
+        product_call_id:
+          type: string
+          format: uuid
+        engine_call_id:
+          type: string
+          format: uuid
+        provider:
+          $ref: '#/components/schemas/Provider'
+        provider_call_sid:
+          type:
+          - string
+          - 'null'
+          maxLength: 128
+        direction:
+          type: string
+          enum:
+          - inbound
+          - outbound
+        status:
+          $ref: '#/components/schemas/EngineCallStatus'
+        trace_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        created_at:
+          type: string
+          format: date-time
+    HandoffCommandResult:
+      type: object
+      additionalProperties: false
+      required:
+      - schema_version
+      - product_call_id
+      - engine_call_id
+      - status
+      - handoff_e164
+      - trace_id
+      properties:
+        schema_version:
+          const: 1
+        product_call_id:
+          type: string
+          format: uuid
+        engine_call_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        handoff_e164:
+          type: string
+        trace_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+    CallResource:
+      type: object
+      additionalProperties: false
+      required:
+      - schema_version
+      - product_call_id
+      - engine_call_id
+      - provider
+      - direction
+      - status
+      - trace_id
+      - created_at
+      properties:
+        schema_version:
+          const: 1
+        product_call_id:
+          type: string
+          format: uuid
+        engine_call_id:
+          type: string
+          format: uuid
+        provider:
+          $ref: '#/components/schemas/Provider'
+        provider_call_sid:
+          type:
+          - string
+          - 'null'
+          maxLength: 128
+        direction:
+          type: string
+          enum:
+          - inbound
+          - outbound
+        status:
+          $ref: '#/components/schemas/EngineCallStatus'
+        trace_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        created_at:
+          type: string
+          format: date-time
+        started_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        answered_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        ended_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        duration_seconds:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        failure_class:
+          type:
+          - string
+          - 'null'
+        amd_classification:
+          type:
+          - string
+          - 'null'
+        outcome_classification:
+          type:
+          - string
+          - 'null'
+        metadata:
+          type: object
+          additionalProperties: true
+    IngestResult:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      - event_id
+      - engine_call_id
+      - projected_sequence
+      - projected_events
+      properties:
+        status:
+          enum:
+          - accepted
+          - stored
+          - duplicate
+        event_id:
+          type:
+          - string
+          - 'null'
+        engine_call_id:
+          type:
+          - string
+          - 'null'
+        projected_sequence:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+        projected_events:
+          type: integer
+          minimum: 0
+    Error:
+      type: object
+      required:
+      - code
+      - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    WarmHandoffCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - schema_version
+      - product_call_id
+      - engine_call_id
+      - handoff_id
+      - tenant_id
+      - operator_user_id
+      - trace_id
+      properties:
+        schema_version:
+          const: 2
+        product_call_id:
+          type: string
+          format: uuid
+        engine_call_id:
+          type: string
+          format: uuid
+        handoff_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        tenant_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        operator_user_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        trace_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        intro_text:
+          type:
+          - string
+          - 'null'
+          maxLength: 2048
+        fallback_mode:
+          type: string
+          maxLength: 64
+          default: browser_offline
+        handoff_e164:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+        metadata:
+          type: object
+          additionalProperties: true
+    WarmHandoffResult:
+      type: object
+      additionalProperties: false
+      required:
+      - schema_version
+      - handoff_id
+      - engine_handoff_id
+      - media_session_id
+      - signaling_url
+      - status
+      - trace_id
+      - expires_at
+      - state
+      properties:
+        schema_version:
+          const: 2
+        handoff_id:
+          type: string
+        engine_handoff_id:
+          type: string
+        media_session_id:
+          type: string
+        signaling_url:
+          type: string
+          description: Engine-internal endpoint; product replaces it with its ticket
+            proxy for browser responses
+        status:
+          type: string
+        trace_id:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        state:
+          type: string
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Unauthorized
+    NotFound:
+      description: Not found
+    Conflict:
+      description: Conflict
+    Unprocessable:
+      description: Unprocessable entity
+    RateLimited:
+      description: Rate limited
+    Unavailable:
+      description: Service unavailable

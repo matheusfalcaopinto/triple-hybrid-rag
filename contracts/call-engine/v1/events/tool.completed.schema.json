@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://voice-agent.local/contracts/call-engine/v1/events/tool.completed.schema.json",
+  "title": "tool.completed payload v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["invocation_id", "tool_name", "status", "completed_at", "duration_ms"],
+  "properties": {
+    "invocation_id": {"type": "string", "format": "uuid"},
+    "tool_name": {"type": "string", "pattern": "^[a-zA-Z0-9_.:-]{1,128}$"},
+    "status": {"enum": ["succeeded", "failed", "timed_out"]},
+    "completed_at": {"type": "string", "format": "date-time"},
+    "duration_ms": {"type": "integer", "minimum": 0},
+    "result": {"type": ["object", "null"], "additionalProperties": true},
+    "error": {"type": ["string", "null"], "maxLength": 2048},
+    "metadata": {"type": "object", "additionalProperties": true}
+  }
+}

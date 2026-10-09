@@ -1,11 +1,12 @@
 """Lead model."""
 
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import DateTime, Enum, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from control_plane.db.models.base import Base, JSONB, TimestampMixin
+from control_plane.db.models.base import JSONB, Base, TimestampMixin
 
 
 class Lead(Base, TimestampMixin):
@@ -44,7 +45,7 @@ class Lead(Base, TimestampMixin):
     import_job_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
     # Custom fields
-    custom_fields: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    custom_fields: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
     # Notes
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -54,6 +55,6 @@ class Lead(Base, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
     last_call_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("calls.id", ondelete="SET NULL"), nullable=True
+        String(36), ForeignKey("calls.id", ondelete="SET NULL", use_alter=True), nullable=True
     )
     total_calls: Mapped[int] = mapped_column(default=0, nullable=False)

@@ -29,20 +29,12 @@ const tokenStorage = {
     return localStorage.getItem(config.accessTokenKey);
   },
   
-  getRefreshToken: (): string | null => {
-    return localStorage.getItem(config.refreshTokenKey);
-  },
-  
-  setTokens: (accessToken: string, refreshToken?: string): void => {
+  setTokens: (accessToken: string): void => {
     localStorage.setItem(config.accessTokenKey, accessToken);
-    if (refreshToken) {
-      localStorage.setItem(config.refreshTokenKey, refreshToken);
-    }
   },
   
   clearTokens: (): void => {
     localStorage.removeItem(config.accessTokenKey);
-    localStorage.removeItem(config.refreshTokenKey);
   },
 };
 
@@ -67,41 +59,11 @@ function buildUrl(endpoint: string, params?: Record<string, string | number | bo
   return url.toString();
 }
 
-// Refresh token logic
-let refreshPromise: Promise<boolean> | null = null;
-
-async function refreshAccessToken(): Promise<boolean> {
-  const refreshToken = tokenStorage.getRefreshToken();
-  
-  if (!refreshToken) {
-    return false;
-  }
-  
-  try {
-    const response = await fetch(`${API_URL}/auth/refresh`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-    });
-    
-    if (!response.ok) {
-      return false;
-    }
-    
-    const data = await response.json();
-    tokenStorage.setTokens(data.access_token, data.refresh_token);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 // Main fetch function
 async function apiFetch<T>(
   endpoint: string,
-  options: RequestOptions = {}
+  options: RequestOptions = {},
+  responseType: 'json' | 'blob' = 'json'
 ): Promise<T> {
   const { params, skipAuth = false, ...fetchOptions } = options;
   
@@ -110,15 +72,17 @@ async function apiFetch<T>(
   // Setup headers
   const headers = new Headers(fetchOptions.headers);
   
-  if (!headers.has('Content-Type') && fetchOptions.body) {
+  if (!headers.has('Content-Type') && fetchOptions.body && !(fetchOptions.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
   }
   
+  let requestToken: string | null = null;
+
   // Add auth header if not skipped
   if (!skipAuth) {
-    const token = tokenStorage.getAccessToken();
-    if (token) {
-      headers.set('Authorization', `${config.tokenType} ${token}`);
+    requestToken = tokenStorage.getAccessToken();
+    if (requestToken) {
+      headers.set('Authorization', `${config.tokenType} ${requestToken}`);
     }
   }
   
@@ -128,39 +92,20 @@ async function apiFetch<T>(
     headers,
   });
   
-  // Handle 401 - try refresh
+  // Handle 401. The control-plane currently issues access tokens only.
   if (response.status === 401 && !skipAuth) {
-    // Deduplicate refresh requests
-    if (!refreshPromise) {
-      refreshPromise = refreshAccessToken().finally(() => {
-        refreshPromise = null;
-      });
-    }
-    
-    const refreshed = await refreshPromise;
-    
-    if (refreshed) {
-      // Retry with new token
-      const newToken = tokenStorage.getAccessToken();
-      headers.set('Authorization', `${config.tokenType} ${newToken}`);
-      
-      response = await fetch(url, {
-        ...fetchOptions,
-        headers,
-      });
-    } else {
-      // Clear tokens and redirect to login
+    if (tokenStorage.getAccessToken() === requestToken) {
       tokenStorage.clearTokens();
       window.dispatchEvent(new CustomEvent('auth:logout'));
-      throw new AuthError();
     }
+    throw new AuthError();
   }
   
   // Handle errors
   if (!response.ok) {
     let errorData: unknown;
     try {
-      errorData = await response.json();
+      errorData = await response.clone().json();
     } catch {
       errorData = await response.text();
     }
@@ -168,6 +113,8 @@ async function apiFetch<T>(
   }
   
   // Handle empty responses
+  if (responseType === 'blob') return response.blob() as Promise<T>;
+
   if (response.status === 204) {
     return undefined as T;
   }
@@ -180,6 +127,9 @@ async function apiFetch<T>(
 export const apiClient = {
   get: <T>(endpoint: string, options?: RequestOptions) =>
     apiFetch<T>(endpoint, { ...options, method: 'GET' }),
+
+  getBlob: (endpoint: string, options?: RequestOptions) =>
+    apiFetch<Blob>(endpoint, { ...options, method: 'GET' }, 'blob'),
     
   post: <T>(endpoint: string, data?: unknown, options?: RequestOptions) =>
     apiFetch<T>(endpoint, {

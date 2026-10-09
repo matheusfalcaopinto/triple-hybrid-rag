@@ -1,0 +1,17 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000207",
+  "schema_version": 2,
+  "event_type": "amd.classified",
+  "occurred_at": "2026-08-24T12:00:07Z",
+  "sequence": 7,
+  "product_call_id": "11111111-1111-4111-8111-111111111111",
+  "engine_call_id": "22222222-2222-4222-8222-222222222222",
+  "provider": "meta",
+  "provider_call_sid": "CA00000000000000000000000000000001",
+  "tenant_id": "tenant-demo",
+  "trace_id": "trace-contract-invalid-v1",
+  "payload": {
+    "classification": "voicemail"
+  },
+  "channel": "whatsapp"
+}

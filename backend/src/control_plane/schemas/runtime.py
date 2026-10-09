@@ -1,16 +1,14 @@
 """Runtime schemas."""
 
 from datetime import datetime
-from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 
 class RuntimeCreateRequest(BaseModel):
-    """Create runtime request."""
+    """Request the platform-owned profile; no caller-supplied Docker configuration."""
 
-    image: str = Field(default="voice-agent-runtime:latest")
-    env: dict[str, str] | None = None
+    model_config = ConfigDict(extra="forbid")
 
 
 class RuntimeAgentInfo(BaseModel):

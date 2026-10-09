@@ -1,42 +1,29 @@
 # Build stage
-FROM python:3.12-slim AS builder
+FROM python:3.12-slim@sha256:a7f36d5d08e435e7be1f29af824a8863912ffffef0e89b2523404f8e50515be7 AS builder
+COPY --from=ghcr.io/astral-sh/uv:0.8.3@sha256:ef11ed817e6a5385c02cd49fdcc99c23d02426088252a8eace6b6e6a2a511f36 /uv /usr/local/bin/uv
 
+ENV UV_PYTHON_DOWNLOADS=never \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1
 WORKDIR /app
 
-# Install build dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
-
-# Install uv for fast package management
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh
-ENV PATH="/root/.cargo/bin:$PATH"
-
-# Copy project files
-COPY pyproject.toml ./
+# Lock validation is mandatory; stale locks must fail rather than re-resolve.
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --locked --no-default-groups --no-editable --no-install-project
 COPY src/ ./src/
-
-# Install dependencies
-RUN uv pip install --system --no-cache .
+RUN uv sync --locked --no-default-groups --no-editable
 
 # Runtime stage
-FROM python:3.12-slim AS runtime
+FROM python:3.12-slim@sha256:a7f36d5d08e435e7be1f29af824a8863912ffffef0e89b2523404f8e50515be7 AS runtime
 
 WORKDIR /app
-
-# Install runtime dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpq5 \
-    && rm -rf /var/lib/apt/lists/* \
-    && rm -rf /var/cache/apt
 
 # Create non-root user
 RUN useradd --create-home --shell /bin/bash appuser
 
 # Copy installed packages from builder
-COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
-COPY --from=builder /usr/local/bin /usr/local/bin
+COPY --from=builder /opt/venv /opt/venv
 
 # Copy application code
 COPY --chown=appuser:appuser src/ ./src/
@@ -48,6 +35,7 @@ USER appuser
 # Set Python path
 ENV PYTHONPATH=/app/src
 ENV PYTHONUNBUFFERED=1
+ENV PATH="/opt/venv/bin:$PATH"
 
 # Expose port
 EXPOSE 8000

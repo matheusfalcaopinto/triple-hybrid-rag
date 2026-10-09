@@ -8,17 +8,18 @@ import type { APIKeyCreate } from '../types';
 
 export const apiKeyKeys = {
   all: ['api-keys'] as const,
-  list: () => [...apiKeyKeys.all, 'list'] as const,
+  list: (establishmentId?: string | null) => [...apiKeyKeys.all, 'list', establishmentId] as const,
   detail: (id: string) => [...apiKeyKeys.all, 'detail', id] as const,
 };
 
 /**
  * Hook to list all API keys
  */
-export function useAPIKeys() {
+export function useAPIKeys(establishmentId?: string | null) {
   return useQuery({
-    queryKey: apiKeyKeys.list(),
-    queryFn: () => apiKeysApi.list(),
+    queryKey: apiKeyKeys.list(establishmentId),
+    queryFn: () => apiKeysApi.list(establishmentId as string),
+    enabled: Boolean(establishmentId),
   });
 }
 
@@ -36,13 +37,14 @@ export function useAPIKey(id: string) {
 /**
  * Hook to create API key
  */
-export function useCreateAPIKey() {
+export function useCreateAPIKey(establishmentId?: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: APIKeyCreate) => apiKeysApi.create(data),
+    mutationFn: (data: APIKeyCreate) =>
+      apiKeysApi.create({ ...data, establishment_id: establishmentId as string }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: apiKeyKeys.all });
+      return queryClient.invalidateQueries({ queryKey: apiKeyKeys.all });
     },
   });
 }
@@ -50,13 +52,13 @@ export function useCreateAPIKey() {
 /**
  * Hook to revoke API key
  */
-export function useRevokeAPIKey() {
+export function useRevokeAPIKey(establishmentId?: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => apiKeysApi.revoke(id),
+    mutationFn: (id: string) => apiKeysApi.revoke(id, establishmentId as string),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: apiKeyKeys.all });
+      return queryClient.invalidateQueries({ queryKey: apiKeyKeys.all });
     },
   });
 }
@@ -64,14 +66,14 @@ export function useRevokeAPIKey() {
 /**
  * Hook to toggle API key status
  */
-export function useToggleAPIKey() {
+export function useToggleAPIKey(establishmentId?: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
-      apiKeysApi.toggle(id, isActive),
+      apiKeysApi.toggle(id, isActive, establishmentId as string),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: apiKeyKeys.all });
+      return queryClient.invalidateQueries({ queryKey: apiKeyKeys.all });
     },
   });
 }
@@ -79,13 +81,13 @@ export function useToggleAPIKey() {
 /**
  * Hook to rotate API key
  */
-export function useRotateAPIKey() {
+export function useRotateAPIKey(establishmentId?: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => apiKeysApi.rotate(id),
+    mutationFn: (id: string) => apiKeysApi.rotate(id, establishmentId as string),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: apiKeyKeys.all });
+      return queryClient.invalidateQueries({ queryKey: apiKeyKeys.all });
     },
   });
 }

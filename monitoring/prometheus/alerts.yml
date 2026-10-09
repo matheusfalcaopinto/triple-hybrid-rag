@@ -1,67 +1,55 @@
 groups:
-  - name: voice_agent_v4_alerts
+  - name: control_plane_p1_alerts
     interval: 30s
     rules:
-      # Provider rate limit alerts
-      - alert: CartesiaTTSRateLimitHigh
-        expr: rate(cartesia_tts_rate_limit_total[5m]) * 60 > 5
-        for: 2m
-        labels:
-          severity: warning
-          component: tts
-        annotations:
-          summary: "High Cartesia TTS rate limit hits"
-          description: "Cartesia TTS rate limit hits: {{ $value | humanize }} per minute"
-
-      - alert: CartesiaTTSRateLimitCritical
-        expr: rate(cartesia_tts_rate_limit_total[5m]) * 60 > 20
-        for: 1m
-        labels:
-          severity: critical
-          component: tts
-        annotations:
-          summary: "Critical Cartesia TTS rate limit hits"
-          description: "Cartesia TTS rate limit hits: {{ $value | humanize }} per minute. Consider scaling."
-
-      # Provider error alerts
-      - alert: CartesiaTTSErrorRateHigh
-        expr: rate(cartesia_tts_error_total[5m]) * 60 > 10
-        for: 3m
-        labels:
-          severity: warning
-          component: tts
-        annotations:
-          summary: "High Cartesia TTS error rate"
-          description: "Cartesia TTS errors: {{ $value | humanize }} per minute"
-
-      - alert: OpenAIStreamErrorRateHigh
-        expr: rate(openai_stream_error_total[5m]) * 60 > 5
-        for: 3m
-        labels:
-          severity: warning
-          component: llm
-        annotations:
-          summary: "High OpenAI stream error rate"
-          description: "OpenAI errors: {{ $value | humanize }} per minute"
-
-      # Timeout alerts
-      - alert: OpenAIStreamTimeoutHigh
-        expr: rate(openai_stream_timeout_total[5m]) * 60 > 3
-        for: 3m
-        labels:
-          severity: critical
-          component: llm
-        annotations:
-          summary: "High OpenAI stream timeout rate"
-          description: "OpenAI timeouts: {{ $value | humanize }} per minute. Check OpenAI API status."
-
-      # Latency alerts
-      - alert: TimeToFirstAudioSlow
-        expr: histogram_quantile(0.95, sum(rate(time_to_first_audio_ms_bucket[5m])) by (le)) > 2000
+      - alert: ControlPlaneCallEngineCommandErrorsHigh
+        expr: |
+          sum(rate(control_plane_call_engine_command_requests_total{outcome="error"}[5m]))
+          /
+          clamp_min(sum(rate(control_plane_call_engine_command_requests_total[5m])), 1)
+          > 0.05
         for: 5m
         labels:
           severity: warning
-          component: performance
+          component: control-plane
         annotations:
-          summary: "Slow time to first audio (p95)"
-          description: "95th percentile time to first audio: {{ $value | humanize }}ms (threshold: 2000ms)"
+          summary: "Control-plane call-engine command errors are high"
+          description: "More than 5% of call-engine commands are failing over 5 minutes."
+
+      - alert: ControlPlaneIngestConflictsHigh
+        expr: |
+          sum(rate(control_plane_ingest_events_total{status="conflict"}[5m]))
+          /
+          clamp_min(sum(rate(control_plane_ingest_events_total[5m])), 1)
+          > 0.01
+        for: 5m
+        labels:
+          severity: warning
+          component: ingest
+        annotations:
+          summary: "Control-plane ingest conflicts are elevated"
+          description: "Call-engine event conflicts exceed the provisional P1 threshold."
+
+      - alert: ControlPlaneIngestLagP95High
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(control_plane_ingest_lag_seconds_bucket[10m])) by (le)
+          ) > 15
+        for: 10m
+        labels:
+          severity: warning
+          component: ingest
+        annotations:
+          summary: "Control-plane ingest lag p95 is high"
+          description: "95th percentile ingest lag exceeds the provisional 15 second threshold."
+
+      - alert: ControlPlaneSSEDropsDetected
+        expr: sum(increase(control_plane_sse_dropped_events_total[5m])) > 0
+        for: 1m
+        labels:
+          severity: warning
+          component: realtime
+        annotations:
+          summary: "Control-plane SSE events are being dropped"
+          description: "At least one SSE event was dropped for a slow consumer in the last 5 minutes."

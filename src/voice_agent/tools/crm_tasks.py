@@ -10,30 +10,76 @@ import uuid
 from datetime import datetime
 from typing import Any, Dict, Optional
 
+from voice_agent.tools._crm_scope import (
+    CrmScopeError,
+    ResolvedCrmScope,
+    crm_scope_error_result,
+    require_crm_scope,
+)
 from voice_agent.utils.db import get_supabase_client
 
 logger = logging.getLogger(__name__)
 
 
+def _scoped_customer_exists(supabase: Any, customer_id: str, org_id: str) -> bool:
+    response = (
+        supabase.table("customers")
+        .select("id")
+        .eq("id", customer_id)
+        .eq("org_id", org_id)
+        .execute()
+    )
+    return bool(response.data)
+
+
+def _scoped_call_exists(supabase: Any, call_id: str, org_id: str) -> bool:
+    response = (
+        supabase.table("calls")
+        .select("id")
+        .eq("id", call_id)
+        .eq("org_id", org_id)
+        .execute()
+    )
+    return bool(response.data)
+
+
 # Tool implementations
 
-def get_pending_tasks(customer_id: str) -> Dict[str, Any]:
+def get_pending_tasks(
+    customer_id: str,
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
+) -> Dict[str, Any]:
     """
     Get all pending action items for a customer.
-    
+
     Args:
         customer_id: Customer UUID
-        
+
     Returns:
         List of pending tasks
     """
     try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
+    try:
         supabase = get_supabase_client()
-        
+        org_id = str(scope.org_id)
+        if not _scoped_customer_exists(supabase, customer_id, org_id):
+            return {"error": f"Customer not found: {customer_id}", "customer_id": customer_id}
+
+        task_fields = (
+            "id, customer_id, created_in_call, task_type, description, due_date, "
+            "status, priority, assigned_to, completed_at"
+        )
         response = supabase.table("action_items").select(
-            "id, customer_id, created_in_call, task_type, description, due_date, status, priority, assigned_to, completed_at"
-        ).eq("customer_id", customer_id).eq("status", "pending").order("due_date").order("priority", desc=True).execute()
-        
+            task_fields
+        ).eq("customer_id", customer_id).eq("org_id", org_id).eq("status", "pending").order(
+            "due_date"
+        ).order("priority", desc=True).execute()
+
         tasks = []
         for row in response.data:
             tasks.append({
@@ -48,14 +94,14 @@ def get_pending_tasks(customer_id: str) -> Dict[str, Any]:
                 "assigned_to": row["assigned_to"],
                 "completed_at": row["completed_at"],
             })
-        
+
         return {
             "success": True,
             "customer_id": customer_id,
             "task_count": len(tasks),
             "tasks": tasks,
         }
-        
+
     except Exception as e:
         logger.error(f"Error fetching pending tasks: {e}")
         return {
@@ -64,32 +110,52 @@ def get_pending_tasks(customer_id: str) -> Dict[str, Any]:
         }
 
 
-def get_all_pending_tasks(assigned_to: Optional[str] = None) -> Dict[str, Any]:
+def get_all_pending_tasks(
+    assigned_to: Optional[str] = None,
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
+) -> Dict[str, Any]:
     """
     Get all pending action items across all customers.
-    
+
     Args:
         assigned_to: Filter by assignee (optional)
-        
+
     Returns:
         List of all pending tasks
     """
     try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
+    try:
         supabase = get_supabase_client()
-        
+        org_id = str(scope.org_id)
+
+        task_fields = (
+            "id, customer_id, created_in_call, task_type, description, due_date, "
+            "status, priority, assigned_to, completed_at, org_id, "
+            "customers!inner(org_id, name, company, phone)"
+        )
         query = supabase.table("action_items").select(
-            "id, customer_id, created_in_call, task_type, description, due_date, status, priority, assigned_to, completed_at, customers(name, company, phone)"
-        ).eq("status", "pending")
-        
+            task_fields
+        ).eq("org_id", org_id).eq("status", "pending")
+
         if assigned_to:
             query = query.eq("assigned_to", assigned_to)
-            
+        query = query.eq("customers.org_id", org_id)
+
         response = query.order("due_date").order("priority", desc=True).execute()
-        
+
         tasks = []
         for row in response.data:
+            if row.get("org_id") != org_id:
+                continue
             customer = row.get("customers") or {}
-            
+            if customer.get("org_id") != org_id:
+                continue
+
             tasks.append({
                 "task_id": row["id"],
                 "customer_id": row["customer_id"],
@@ -105,14 +171,14 @@ def get_all_pending_tasks(assigned_to: Optional[str] = None) -> Dict[str, Any]:
                 "assigned_to": row["assigned_to"],
                 "completed_at": row["completed_at"],
             })
-        
+
         return {
             "success": True,
             "assigned_to": assigned_to,
             "task_count": len(tasks),
             "tasks": tasks,
         }
-        
+
     except Exception as e:
         logger.error(f"Error fetching all pending tasks: {e}")
         return {
@@ -129,10 +195,12 @@ def create_task(
     priority: str = "medium",
     assigned_to: Optional[str] = None,
     created_in_call: Optional[str] = None,
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
 ) -> Dict[str, Any]:
     """
     Create a new action item for a customer.
-    
+
     Args:
         customer_id: Customer UUID
         description: What needs to be done
@@ -141,21 +209,34 @@ def create_task(
         priority: Task priority (low, medium, high)
         assigned_to: Who should handle this
         created_in_call: Call ID if created during a call
-        
+
     Returns:
         Created task details
     """
     try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
+    try:
         supabase = get_supabase_client()
-        
+        org_id = str(scope.org_id)
+
         # Need org_id
-        cust_check = supabase.table("customers").select("org_id").eq("id", customer_id).execute()
+        cust_check = (
+            supabase.table("customers")
+            .select("id")
+            .eq("id", customer_id)
+            .eq("org_id", org_id)
+            .execute()
+        )
         if not cust_check.data:
              return {"error": f"Customer not found: {customer_id}"}
-        org_id = cust_check.data[0]["org_id"]
-        
+        if created_in_call and not _scoped_call_exists(supabase, created_in_call, org_id):
+            return {"error": f"Call not found: {created_in_call}"}
+
         task_id = str(uuid.uuid4())
-        
+
         data = {
             "id": task_id,
             "org_id": org_id,
@@ -169,12 +250,12 @@ def create_task(
             "assigned_to": assigned_to,
             "created_at": datetime.now().isoformat(),
         }
-        
+
         # Remove None
         data = {k: v for k, v in data.items() if v is not None}
-        
+
         supabase.table("action_items").insert(data).execute()
-        
+
         return {
             "success": True,
             "task_id": task_id,
@@ -187,7 +268,7 @@ def create_task(
             "status": "pending",
             "message": "Task created successfully",
         }
-        
+
     except Exception as e:
         logger.error(f"Error creating task: {e}")
         return {
@@ -196,41 +277,57 @@ def create_task(
         }
 
 
-def complete_task(task_id: str) -> Dict[str, Any]:
+def complete_task(
+    task_id: str,
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
+) -> Dict[str, Any]:
     """
     Mark an action item as completed.
-    
+
     Args:
         task_id: Task UUID to complete
-        
+
     Returns:
         Success confirmation
     """
     try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
+    try:
         supabase = get_supabase_client()
-        
+        org_id = str(scope.org_id)
+
         # Verify exists
-        check = supabase.table("action_items").select("id").eq("id", task_id).execute()
+        check = (
+            supabase.table("action_items")
+            .select("id")
+            .eq("id", task_id)
+            .eq("org_id", org_id)
+            .execute()
+        )
         if not check.data:
              return {
                 "success": False,
                 "message": f"No task found with task_id: {task_id}",
                 "task_id": task_id,
             }
-        
+
         data = {
             "status": "completed",
             "completed_at": datetime.now().isoformat()
         }
-        
-        supabase.table("action_items").update(data).eq("id", task_id).execute()
-        
+
+        supabase.table("action_items").update(data).eq("id", task_id).eq("org_id", org_id).execute()
+
         return {
             "success": True,
             "task_id": task_id,
             "message": "Task marked as completed",
         }
-        
+
     except Exception as e:
         logger.error(f"Error completing task: {e}")
         return {
@@ -246,10 +343,12 @@ def update_task(
     priority: Optional[str] = None,
     assigned_to: Optional[str] = None,
     status: Optional[str] = None,
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
 ) -> Dict[str, Any]:
     """
     Update an existing action item.
-    
+
     Args:
         task_id: Task UUID to update
         description: New description (optional)
@@ -257,32 +356,47 @@ def update_task(
         priority: New priority (optional)
         assigned_to: New assignee (optional)
         status: New status (pending, in_progress, completed, cancelled) (optional)
-        
+
     Returns:
         Success confirmation
     """
     try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
+    try:
         supabase = get_supabase_client()
-        
+
         updates = {}
-        if description is not None: updates["description"] = description
-        if due_date is not None: updates["due_date"] = due_date
-        if priority is not None: updates["priority"] = priority
-        if assigned_to is not None: updates["assigned_to"] = assigned_to
+        if description is not None:
+            updates["description"] = description
+        if due_date is not None:
+            updates["due_date"] = due_date
+        if priority is not None:
+            updates["priority"] = priority
+        if assigned_to is not None:
+            updates["assigned_to"] = assigned_to
         if status is not None:
             updates["status"] = status
             if status == "completed":
                 updates["completed_at"] = datetime.now().isoformat()
-        
+
         if not updates:
             return {
                 "success": False,
                 "message": "No fields to update",
                 "task_id": task_id,
             }
-        
-        response = supabase.table("action_items").update(updates).eq("id", task_id).execute()
-        
+
+        response = (
+            supabase.table("action_items")
+            .update(updates)
+            .eq("id", task_id)
+            .eq("org_id", str(scope.org_id))
+            .execute()
+        )
+
         if response.data:
             return {
                 "success": True,
@@ -295,7 +409,7 @@ def update_task(
                 "message": f"No task found with task_id: {task_id}",
                 "task_id": task_id,
             }
-        
+
     except Exception as e:
         logger.error(f"Error updating task: {e}")
         return {
@@ -304,34 +418,54 @@ def update_task(
         }
 
 
-def get_overdue_tasks(assigned_to: Optional[str] = None) -> Dict[str, Any]:
+def get_overdue_tasks(
+    assigned_to: Optional[str] = None,
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
+) -> Dict[str, Any]:
     """
     Get all overdue action items.
-    
+
     Args:
         assigned_to: Filter by assignee (optional)
-        
+
     Returns:
         List of overdue tasks
     """
     try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
+    try:
         supabase = get_supabase_client()
-        
+        org_id = str(scope.org_id)
+
         now = datetime.now().isoformat()
-        
+
+        task_fields = (
+            "id, customer_id, created_in_call, task_type, description, due_date, "
+            "status, priority, assigned_to, completed_at, org_id, "
+            "customers!inner(org_id, name, company, phone)"
+        )
         query = supabase.table("action_items").select(
-            "id, customer_id, created_in_call, task_type, description, due_date, status, priority, assigned_to, completed_at, customers(name, company, phone)"
-        ).eq("status", "pending").lt("due_date", now)
-        
+            task_fields
+        ).eq("org_id", org_id).eq("status", "pending").lt("due_date", now)
+
         if assigned_to:
             query = query.eq("assigned_to", assigned_to)
-            
+        query = query.eq("customers.org_id", org_id)
+
         response = query.order("due_date").execute()
-        
+
         tasks = []
         for row in response.data:
+            if row.get("org_id") != org_id:
+                continue
             customer = row.get("customers") or {}
-            
+            if customer.get("org_id") != org_id:
+                continue
+
             tasks.append({
                 "task_id": row["id"],
                 "customer_id": row["customer_id"],
@@ -347,14 +481,14 @@ def get_overdue_tasks(assigned_to: Optional[str] = None) -> Dict[str, Any]:
                 "assigned_to": row["assigned_to"],
                 "completed_at": row["completed_at"],
             })
-        
+
         return {
             "success": True,
             "assigned_to": assigned_to,
             "overdue_count": len(tasks),
             "tasks": tasks,
         }
-        
+
     except Exception as e:
         logger.error(f"Error fetching overdue tasks: {e}")
         return {
@@ -363,36 +497,52 @@ def get_overdue_tasks(assigned_to: Optional[str] = None) -> Dict[str, Any]:
         }
 
 
-def delete_task(task_id: str) -> Dict[str, Any]:
+def delete_task(
+    task_id: str,
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
+) -> Dict[str, Any]:
     """
     Delete an action item.
-    
+
     Args:
         task_id: Task UUID to delete
-        
+
     Returns:
         Success confirmation
     """
     try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
+    try:
         supabase = get_supabase_client()
-        
+        org_id = str(scope.org_id)
+
         # Verify exists
-        check = supabase.table("action_items").select("id").eq("id", task_id).execute()
+        check = (
+            supabase.table("action_items")
+            .select("id")
+            .eq("id", task_id)
+            .eq("org_id", org_id)
+            .execute()
+        )
         if not check.data:
             return {
                 "success": False,
                 "message": f"No task found with task_id: {task_id}",
                 "task_id": task_id,
             }
-        
-        supabase.table("action_items").delete().eq("id", task_id).execute()
-        
+
+        supabase.table("action_items").delete().eq("id", task_id).eq("org_id", org_id).execute()
+
         return {
             "success": True,
             "task_id": task_id,
             "message": "Task deleted",
         }
-        
+
     except Exception as e:
         logger.error(f"Error deleting task: {e}")
         return {

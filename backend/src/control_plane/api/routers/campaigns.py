@@ -1,13 +1,12 @@
 """Campaign routes."""
 
 from typing import Annotated
-from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from control_plane.auth.deps import RoleChecker, get_current_user
+from control_plane.config import settings
 from control_plane.db.models.campaign import Campaign
 from control_plane.db.models.user import User
 from control_plane.db.session import get_session
@@ -15,9 +14,8 @@ from control_plane.schemas.campaign import (
     CampaignCreate,
     CampaignPace,
     CampaignResponse,
-    CampaignsListResponse,
     CampaignSchedule,
-    CampaignUpdate,
+    CampaignsListResponse,
 )
 from control_plane.services.campaign_service import campaign_service
 
@@ -36,6 +34,10 @@ def _campaign_to_response(campaign: Campaign) -> CampaignResponse:
         name=campaign.name,
         agent_id=campaign.agent_id,
         agent_version_id=campaign.agent_version_id,
+        provider=campaign.provider,
+        channel=campaign.channel,
+        profile_id=campaign.profile_id,
+        from_e164=campaign.from_e164,
         status=campaign.status,
         lead_filter=campaign.lead_filter,
         pace_config=CampaignPace(**campaign.pace_config),
@@ -49,13 +51,27 @@ def _campaign_to_response(campaign: Campaign) -> CampaignResponse:
     )
 
 
+def _require_campaign_dialer_enabled() -> None:
+    """Guard live campaign mutations behind the launch kill switch."""
+    if not getattr(settings, "campaign_dialer_enabled", False):
+        raise HTTPException(
+            status_code=status.HTTP_501_NOT_IMPLEMENTED,
+            detail={
+                "code": "capability_unavailable",
+                "capability": "campaigns.dialer",
+                "state": "unavailable",
+                "reason": "Campaign dialer kill switch is disabled.",
+            },
+        )
+
+
 @router.get("", response_model=CampaignsListResponse)
 async def list_campaigns(
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
     establishment_id: Annotated[str, Query()],
     campaign_status: Annotated[str | None, Query(alias="status")] = None,
-):
+) -> CampaignsListResponse:
     """List campaigns for an establishment."""
     # Check access
     if not user.is_superuser:
@@ -84,7 +100,7 @@ async def create_campaign(
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
     establishment_id: Annotated[str, Query()],
-):
+) -> CampaignResponse:
     """Create a new campaign."""
     # Check admin access
     if not user.is_superuser:
@@ -104,6 +120,10 @@ async def create_campaign(
         name=request.name,
         agent_id=request.agent_id,
         agent_version_id=request.agent_version_id,
+        provider=request.provider,
+        channel=request.channel,
+        profile_id=request.profile_id,
+        from_e164=request.from_e164,
         lead_filter=request.lead_filter,
         pace_config=request.pace.model_dump(),
         schedule=request.schedule.model_dump(),
@@ -117,7 +137,7 @@ async def get_campaign(
     campaign_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> CampaignResponse:
     """Get campaign details."""
     campaign = await campaign_service.get_campaign(session, campaign_id)
 
@@ -147,7 +167,7 @@ async def start_campaign(
     campaign_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> CampaignResponse:
     """Start a campaign."""
     campaign = await campaign_service.get_campaign(session, campaign_id)
 
@@ -169,12 +189,19 @@ async def start_campaign(
                 detail="Operator access required",
             )
 
+    _require_campaign_dialer_enabled()
+
     try:
         campaign = await campaign_service.start_campaign(session, campaign_id)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e),
+        )
+    if campaign is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Campaign not found",
         )
 
     return _campaign_to_response(campaign)
@@ -185,7 +212,7 @@ async def pause_campaign(
     campaign_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> CampaignResponse:
     """Pause a running campaign."""
     campaign = await campaign_service.get_campaign(session, campaign_id)
 
@@ -207,12 +234,73 @@ async def pause_campaign(
                 detail="Operator access required",
             )
 
+    _require_campaign_dialer_enabled()
+
     try:
         campaign = await campaign_service.pause_campaign(session, campaign_id)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e),
+        )
+    if campaign is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Campaign not found",
+        )
+
+    return _campaign_to_response(campaign)
+
+
+@router.post("/{campaign_id}/resume", response_model=CampaignResponse)
+async def resume_campaign(
+    campaign_id: Annotated[str, Path()],
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(get_current_user)],
+) -> CampaignResponse:
+    """Resume a paused campaign."""
+    return await start_campaign(campaign_id, session, user)
+
+
+@router.post("/{campaign_id}/cancel", response_model=CampaignResponse)
+async def cancel_campaign(
+    campaign_id: Annotated[str, Path()],
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(get_current_user)],
+) -> CampaignResponse:
+    """Cancel a campaign and skip future attempts."""
+    campaign = await campaign_service.get_campaign(session, campaign_id)
+
+    if not campaign:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Campaign not found",
+        )
+
+    if not user.is_superuser:
+        membership = next(
+            (m for m in user.memberships if m.establishment_id == campaign.establishment_id),
+            None,
+        )
+        if not membership or membership.role not in ["admin", "operator"]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Operator access required",
+            )
+
+    _require_campaign_dialer_enabled()
+
+    try:
+        campaign = await campaign_service.cancel_campaign(session, campaign_id)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
+    if campaign is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Campaign not found",
         )
 
     return _campaign_to_response(campaign)

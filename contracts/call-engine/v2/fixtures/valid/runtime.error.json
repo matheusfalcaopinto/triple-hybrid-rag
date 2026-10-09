@@ -1,0 +1,22 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000110",
+  "schema_version": 2,
+  "event_type": "runtime.error",
+  "occurred_at": "2026-08-24T12:00:10Z",
+  "sequence": 10,
+  "product_call_id": "11111111-1111-4111-8111-111111111111",
+  "engine_call_id": "22222222-2222-4222-8222-222222222222",
+  "provider": "meta",
+  "provider_call_sid": "CA00000000000000000000000000000001",
+  "tenant_id": "tenant-demo",
+  "trace_id": "trace-contract-v1",
+  "payload": {
+    "component": "stt",
+    "severity": "warning",
+    "code": "stt_retry",
+    "message": "temporary speech recognition retry",
+    "fatal": false,
+    "metadata": {}
+  },
+  "channel": "whatsapp"
+}

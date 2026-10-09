@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>voice-agent-v5 — Diagrama de Progresso (2026-09-11, atualizado)</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --bg2: #0f1528;
+    --card: #141b31;
+    --card2: #1a2340;
+    --border: #26304f;
+    --text: #e6ebf5;
+    --muted: #93a0bd;
+    --green: #34d399;
+    --green-bg: rgba(52, 211, 153, .12);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251, 191, 36, .12);
+    --red: #f87171;
+    --red-bg: rgba(248, 113, 113, .12);
+    --blue: #60a5fa;
+    --blue-bg: rgba(96, 165, 250, .12);
+    --purple: #a78bfa;
+    --purple-bg: rgba(167, 139, 250, .12);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 80% -10%, #1b2a52 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.55;
+    padding: 28px 18px 60px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header { margin-bottom: 26px; }
+  h1 { font-size: 1.7rem; letter-spacing: -.02em; }
+  h1 .badge { font-size: .8rem; vertical-align: middle; margin-left: 10px; }
+  .subtitle { color: var(--muted); margin-top: 6px; font-size: .95rem; }
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); font-size: .72rem; font-weight: 600; color: var(--muted);
+  }
+  .badge.green { color: var(--green); border-color: rgba(52,211,153,.35); background: var(--green-bg); }
+  .badge.amber { color: var(--amber); border-color: rgba(251,191,36,.35); background: var(--amber-bg); }
+  .badge.red { color: var(--red); border-color: rgba(248,113,113,.35); background: var(--red-bg); }
+  .badge.blue { color: var(--blue); border-color: rgba(96,165,250,.35); background: var(--blue-bg); }
+  .badge.purple { color: var(--purple); border-color: rgba(167,139,250,.35); background: var(--purple-bg); }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 20px;
+  }
+  .stat {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px;
+  }
+  .stat .k { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+  .stat .v { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+  .stat .d { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .num-ok { color: var(--green); }
+  .num-warn { color: var(--amber); }
+  .num-bad { color: var(--red); }
+
+  section { margin-top: 34px; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .sec-head h2 { font-size: 1.15rem; letter-spacing: -.01em; }
+  .sec-head .hint { color: var(--muted); font-size: .82rem; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px;
+  }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+
+  .overview { display: grid; grid-template-columns: 260px 1fr; gap: 22px; align-items: center; }
+  @media (max-width: 760px) { .overview { grid-template-columns: 1fr; } }
+  .ring-box { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .ring-num { font-size: 2rem; font-weight: 800; }
+  .ring-cap { color: var(--muted); font-size: .8rem; text-align: center; }
+  .layers { display: flex; flex-direction: column; gap: 13px; }
+  .layer { display: grid; grid-template-columns: 210px 1fr 52px; gap: 12px; align-items: center; }
+  @media (max-width: 640px) { .layer { grid-template-columns: 130px 1fr 46px; } }
+  .layer .name { font-size: .86rem; color: var(--text); }
+  .layer .pct { text-align: right; font-variant-numeric: tabular-nums; font-size: .84rem; color: var(--muted); }
+
+  .bar { height: 12px; border-radius: 999px; background: #232c4a; overflow: hidden; }
+  .bar > i {
+    display: block; height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #3b82f6, #60a5fa);
+    width: 0; transition: width .8s cubic-bezier(.2,.8,.2,1);
+  }
+  .bar.green > i { background: linear-gradient(90deg, #10b981, #34d399); }
+  .bar.amber > i { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .bar.red > i { background: linear-gradient(90deg, #ef4444, #f87171); }
+  .bar.purple > i { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chip {
+    background: var(--card); color: var(--muted); border: 1px solid var(--border);
+    padding: 5px 12px; border-radius: 999px; cursor: pointer; font-size: .8rem; user-select: none;
+  }
+  .chip.active { color: var(--text); border-color: var(--blue); background: var(--blue-bg); }
+  .ledger { display: flex; flex-direction: column; gap: 8px; }
+  .ledger details { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; }
+  .ledger summary {
+    cursor: pointer; list-style: none; display: grid;
+    grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; padding: 10px 14px;
+  }
+  .ledger summary::-webkit-details-marker { display: none; }
+  .ledger summary .cid { font-weight: 800; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .ledger summary .req { font-size: .86rem; }
+  .ledger summary .st { font-size: .74rem; font-weight: 700; }
+  .ledger .mini { grid-column: 2 / 3; padding: 0 14px 10px; }
+  .ledger .body { padding: 2px 14px 14px; grid-column: 1 / 4; color: var(--muted); font-size: .82rem; }
+  .ledger .body strong { color: var(--text); }
+  .ledger details[hidden] { display: none; }
+  .ledger summary:hover { background: rgba(255,255,255,.03); }
+
+  .finding { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
+  .finding .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .finding .id { font-weight: 800; }
+  .finding .title { font-size: .92rem; }
+  .finding .desc { color: var(--muted); font-size: .82rem; }
+  .sev-high { color: var(--red); } .sev-med { color: var(--amber); } .sev-low { color: var(--muted); }
+  .status-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .dot-ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .dot-open { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .dot-part { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+  .c09b-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; }
+  @media (max-width: 860px) { .c09b-grid { grid-template-columns: 1fr; } }
+  .closure-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 9px 0; border-bottom: 1px dashed var(--border); }
+  .closure-row:last-child { border-bottom: none; }
+  .closure-row .nm { font-weight: 700; font-size: .9rem; }
+  .closure-row .ds { color: var(--muted); font-size: .8rem; }
+  .pill { border-radius: 10px; padding: 6px 12px; font-size: .85rem; border: 1px solid var(--border); background: var(--card2); }
+  .pill b { font-size: 1.05rem; }
+  code {
+    background: #0d1326; border: 1px solid var(--border); border-radius: 6px;
+    padding: 1px 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8em; color: #cbd5e6;
+  }
+  .codeblock {
+    background: #0d1326; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .78rem; color: #b7c3dd;
+    overflow-x: auto; white-space: pre; margin-top: 10px;
+  }
+  .steps { counter-reset: step; display: flex; flex-direction: column; gap: 10px; }
+  .step { display: flex; gap: 12px; align-items: flex-start; }
+  .step::before {
+    counter-increment: step; content: counter(step);
+    flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--blue-bg); color: var(--blue);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .8rem; border: 1px solid rgba(96,165,250,.35);
+  }
+  .step.done::before { background: var(--green-bg); color: var(--green); border-color: rgba(52,211,153,.4); }
+  .step.wip::before { background: var(--amber-bg); color: var(--amber); border-color: rgba(251,191,36,.4); }
+  .step .txt { font-size: .86rem; }
+  .step .txt small { color: var(--muted); display: block; }
+
+  .timeline { position: relative; padding-left: 26px; display: flex; flex-direction: column; gap: 16px; }
+  .timeline::before { content: ""; position: absolute; left: 8px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
+  .tl { position: relative; }
+  .tl::before {
+    content: ""; position: absolute; left: -24px; top: 5px; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--blue); box-shadow: 0 0 0 4px rgba(96,165,250,.15);
+  }
+  .tl.green::before { background: var(--green); box-shadow: 0 0 0 4px rgba(52,211,153,.15); }
+  .tl.amber::before { background: var(--amber); box-shadow: 0 0 0 4px rgba(251,191,36,.15); }
+  .tl.red::before { background: var(--red); box-shadow: 0 0 0 4px rgba(248,113,113,.15); }
+  .tl .date { color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+  .tl .what { font-size: .88rem; }
+  .tl .what small { color: var(--muted); }
+
+  table.gates { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  table.gates th, table.gates td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  table.gates th { color: var(--muted); font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; }
+  table.gates tr:last-child td { border-bottom: none; }
+  .ok { color: var(--green); font-weight: 700; }
+  .bad { color: var(--red); font-weight: 700; }
+  .warn { color: var(--amber); font-weight: 700; }
+
+  footer { margin-top: 40px; color: var(--muted); font-size: .78rem; border-top: 1px solid var(--border); padding-top: 16px; }
+  footer code { font-size: .74rem; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .78rem; color: var(--muted); margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>voice-agent-v5 <span class="badge blue">diagrama de progresso</span></h1>
+  <div class="subtitle">
+    Atualizado em 2026-09-11 (tarde) · HEAD <code>2961acb</code> (branch <code>vector-rag</code>)
+    · hoje foram fechados <b>C09B, C09C e S1</b> — S2 está com plano aprovado e implementação não iniciada
+    · todo o trabalho recente ainda está <b>não commitado</b> no working tree
+  </div>
+  <div class="stats">
+    <div class="stat">
+      <div class="k">Root pytest</div>
+      <div class="v"><span class="num-ok">1032</span> pass · <span class="num-warn">8</span> skip · <span class="num-bad">1 fail</span></div>
+      <div class="d">falha = fence drift (suíte PG nova do S1, ver abaixo)</div>
+    </div>
+    <div class="stat">
+      <div class="k">Backend pytest</div>
+      <div class="v num-ok">1146 pass · 215 skip</div>
+      <div class="d">bate com o gate final do S1 · skips = Docker opt-in</div>
+    </div>
+    <div class="stat">
+      <div class="k">Frontend</div>
+      <div class="v num-ok">73/73 + tsc + build</div>
+      <div class="d">inclui smoke real-API no browser</div>
+    </div>
+    <div class="stat">
+      <div class="k">Static & contratos</div>
+      <div class="v num-ok">Ruff ✓ · manifests ✓ · diff ✓</div>
+      <div class="d">mypy wider: 12/14 erros (era 25/27 de manhã)</div>
+    </div>
+  </div>
+</header>
+
+<section id="visao-geral">
+  <div class="sec-head">
+    <h2>Visão geral por camada</h2>
+    <span class="hint">estimativas visuais derivadas do relatório raio-x — não são métricas oficiais de release</span>
+  </div>
+  <div class="card">
+    <div class="overview">
+      <div class="ring-box">
+        <svg width="190" height="190" viewBox="0 0 190 190">
+          <defs>
+            <linearGradient id="gradRing" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#34d399"/>
+            </linearGradient>
+          </defs>
+          <circle cx="95" cy="95" r="80" fill="none" stroke="#232c4a" stroke-width="16"/>
+          <circle cx="95" cy="95" r="80" fill="none" stroke="url(#gradRing)" stroke-width="16"
+                  stroke-linecap="round" stroke-dasharray="502.65" stroke-dashoffset="226.2"
+                  transform="rotate(-90 95 95)"/>
+          <text x="95" y="92" text-anchor="middle" fill="#e6ebf5" font-size="34" font-weight="800">~55%</text>
+          <text x="95" y="114" text-anchor="middle" fill="#93a0bd" font-size="11">candidato local</text>
+        </svg>
+        <div class="ring-cap">Produto implementado e testável localmente.<br>Falta: integração/release/live.</div>
+      </div>
+      <div class="layers">
+        <div class="layer">
+          <span class="name">Contratos call-engine (v1/v2)</span>
+          <div class="bar green"><i data-w="80"></i></div><span class="pct">80%</span>
+        </div>
+        <div class="layer">
+          <span class="name">Frontend operacional</span>
+          <div class="bar green"><i data-w="80"></i></div><span class="pct">80%</span>
+        </div>
+        <div class="layer">
+          <span class="name">Backend control-plane (P0 + S1)</span>
+          <div class="bar green"><i data-w="80"></i></div><span class="pct">80%</span>
+        </div>
+        <div class="layer">
+          <span class="name">Banco + migrations</span>
+          <div class="bar green"><i data-w="70"></i></div><span class="pct">70%</span>
+        </div>
+        <div class="layer">
+          <span class="name">Runtime raiz (legado compat)</span>
+          <div class="bar green"><i data-w="65"></i></div><span class="pct">65%</span>
+        </div>
+        <div class="layer">
+          <span class="name">Infra/staging + observabilidade</span>
+          <div class="bar amber"><i data-w="60"></i></div><span class="pct">60%</span>
+        </div>
+        <div class="layer">
+          <span class="name">CI + release reprodutível</span>
+          <div class="bar red"><i data-w="10"></i></div><span class="pct">10%</span>
+        </div>
+        <div class="layer">
+          <span class="name">Certificação live (Twilio/Meta/WebRTC/CRM)</span>
+          <div class="bar red"><i data-w="0"></i></div><span class="pct">0%</span>
+        </div>
+      </div>
+    </div>
+    <div class="legend">
+      <span><span class="status-dot dot-ok"></span>verificado verde localmente</span>
+      <span><span class="status-dot dot-part"></span>parcial / condicionado</span>
+      <span><span class="status-dot dot-open"></span>aberto / não iniciado</span>
+    </div>
+  </div>
+</section>
+
+<section id="ledger">
+  <div class="sec-head">
+    <h2>Ledger C01–C15</h2>
+    <span class="hint">requisitos de conclusão que o agente usa como kanban — nenhum está 100% fechado; clique numa linha para ver a pendência</span>
+  </div>
+  <div class="filters">
+    <button class="chip active" data-f="all">Todos</button>
+    <button class="chip" data-f="aberto">Aberto</button>
+    <button class="chip" data-f="parcial">Parcial</button>
+    <button class="chip" data-f="andamento">Em andamento</button>
+  </div>
+  <div class="ledger">
+
+    <details data-s="andamento"><summary>
+      <span class="cid">C01</span><span class="req">Auth/profile/tenant selection</span>
+      <span class="st badge amber">em andamento ~60%</span>
+    </summary>
+    <div class="mini"><div class="bar amber"><i data-w="60"></i></div></div>
+    <div class="body"><strong>Estado:</strong> workflows de membro implementados e testados (role-list/add/change/remove, last-admin, zero-membership global-admin).
+      <strong>Pendente:</strong> convites de novos usuários ficam só como registros <code>pending</code> (sem entrega/aceite) e release gates.</div>
+    </details>
+
+    <details data-s="andamento"><summary>
+      <span class="cid">C02</span><span class="req">UI realtime tenant-safe</span>
+      <span class="st badge amber">em andamento ~60%</span>
+    </summary>
+    <div class="mini"><div class="bar amber"><i data-w="60"></i></div></div>
+    <div class="body"><strong>Estado:</strong> corrida de initial-fetch e readiness do dashboard reparadas; SSE com reconciliação/reconnect; 73 testes frontend passando.
+      <strong>Pendente:</strong> tickets SSE/media continuam <b>process-local</b> (R03) e certificação de topologia mais ampla.</div>
+    </details>
+
+    <details data-s="andamento"><summary>
+      <span class="cid">C03</span><span class="req">Ações do frontend ↔ contratos API</span>
+      <span class="st badge amber">em andamento ~60%</span>
+    </summary>
+    <div class="mini"><div class="bar amber"><i data-w="60"></i></div></div>
+    <div class="body"><strong>Estado:</strong> fila/campanha, métricas, URLs de proxy, renovação/retry de media ticket e cleanup implementados com regressões.
+      <strong>Pendente:</strong> cobertura live/erro mais ampla. <strong>Novo (SEP11-U1, LOW):</strong> botão de copiar API key marca sucesso antes do clipboard assíncrono terminar.</div>
+    </details>
+
+    <details data-s="parcial"><summary>
+      <span class="cid">C04</span><span class="req">Browser signaling via proxy</span>
+      <span class="st badge amber">parcial ~40%</span>
+    </summary>
+    <div class="mini"><div class="bar amber"><i data-w="40"></i></div></div>
+    <div class="body"><strong>Estado:</strong> HTTP e WebSocket 101/echo pelo nginx de produção verificados.
+      <strong>Pendente:</strong> WebRTC/Coturn reais (mídia) nunca certificados.</div>
+    </details>
+
+    <details data-s="andamento"><summary>
+      <span class="cid">C05</span><span class="req">Comandos: idempotência, autorização, feature switches</span>
+      <span class="st badge amber">em andamento ~70% · S1 fechado hoje</span>
+    </summary>
+    <div class="mini"><div class="bar amber"><i data-w="70"></i></div></div>
+    <div class="body"><strong>Estado:</strong> autorização, reconciliação de accepted-response e limites duráveis de campanha/CRM verificados (R07 fechado). <b>Hoje:</b> S1 fechou a validação da cadeia tenant→agente→versão na ingestão de eventos e na autorização de ferramentas (HIGH SEP11-S1 reparado; backend 1146/215). S2 (idempotência de handoff cross-call) está em planejamento aprovado.
+      <strong>Pendente:</strong> implementação do S2; falhas externas live e fronteiras de crash/histórico do fallback.</div>
+    </details>
+
+    <details data-s="parcial"><summary>
+      <span class="cid">C06</span><span class="req">Deploy de banco reprodutível</span>
+      <span class="st badge amber">parcial ~45%</span>
+    </summary>
+    <div class="mini"><div class="bar amber"><i data-w="45"></i></div></div>
+    <div class="body"><strong>Estado:</strong> cadeia migration/seed local e correção do índice de conflito do CRM testadas em PostgreSQL real (upgrade + fresh).
+      <strong>Pendente:</strong> snapshot/rollback de produção; migration forward ainda não aplicada em ambiente real.</div>
+    </details>
+
+    <details data-s="andamento"><summary>
+      <span class="cid">C07</span><span class="req">Superfícies legadas seguras e honestas</span>
+      <span class="st badge amber">em andamento ~50%</span>
+    </summary>
+    <div class="mini"><div class="bar amber"><i data-w="50"></i></div></div>
+    <div class="body"><strong>Estado:</strong> R02 (isolamento de CRM standalone) fechado com revisão independente COMMENT/CLEAR — 36 operações cobertas com readback real.
+      <strong>Pendente:</strong> <b>managed CRM delivery autenticado</b> e R05B (recuperação durável) — a negação atual é contenção, não entrega.</div>
+    </details>
+
+    <details data-s="parcial"><summary>
+      <span class="cid">C08</span><span class="req">Dependências reprodutíveis</span>
+      <span class="st badge amber">parcial ~40%</span>
+    </summary>
+    <div class="mini"><div class="bar amber"><i data-w="40"></i></div></div>
+    <div class="body"><strong>Estado:</strong> <code>uv lock --check</code> passa; Pipecat fixado em <code>&gt;=1.7,&lt;2</code>; sem dependências novas.
+      <strong>Pendente:</strong> release snapshot capturado e trackeado no git (locks ainda untracked).</div>
+    </details>
+
+    <details data-s="andamento"><summary>
+      <span class="cid">C09</span><span class="req">Static checks + testes como gates de release</span>
+      <span class="st badge amber">em andamento ~80% · C09B+C09C fechados hoje</span>
+    </summary>
+    <div class="mini"><div class="bar amber"><i data-w="80"></i></div></div>
+    <div class="body"><strong>Estado:</strong> R05A, C09A, <b>C09B</b> (CLI bridge) e <b>C09C</b> (validador de ferramentas) com APPROVE/CLEAR independente. Dívida wider de typing caiu de 25/27 para <b>12/14 erros</b>.
+      <strong>Pendente:</strong> harness governado + scripts operacionais, CI obrigatória e release imutável. <strong>Novo (fence):</strong> o teste-fence do root precisa incluir a suíte PG nova do S1.</div>
+    </details>
+
+    <details data-s="parcial"><summary>
+      <span class="cid">C10</span><span class="req">Engine real (OpenCall) integra com o produto</span>
+      <span class="st badge amber">parcial ~45%</span>
+    </summary>
+    <div class="mini"><div class="bar amber"><i data-w="45"></i></div></div>
+    <div class="body"><strong>Estado:</strong> consumer v2 e outbound distribuído verificados (49 testes v2 + 3 P0); S1 endureceu a validação de ownership no ingest.
+      <strong>Pendente:</strong> <b>R01 (HIGH)</b> — continuidade de eventos de handoff do produtor; <b>SEP11-S3 (MEDIUM)</b> — expiry de warm handoff ancorado na criação da chamada, não do handoff (lado engine); integração live.</div>
+    </details>
+
+    <details data-s="aberto"><summary>
+      <span class="cid">C11</span><span class="req">Twilio PSTN + WhatsApp Calling certificados</span>
+      <span class="st badge red">aberto ~0%</span>
+    </summary>
+    <div class="mini"><div class="bar red"><i data-w="0"></i></div></div>
+    <div class="body"><strong>Estado:</strong> 100% aberto. Exige credenciais/approval reais, evidência de mídia/callback/artefato/retry e rollback. Sem credenciais Twilio, nada sobe para production.</div>
+    </details>
+
+    <details data-s="andamento"><summary>
+      <span class="cid">C12</span><span class="req">Handoff/simulador/CRM ponta a ponta</span>
+      <span class="st badge amber">em andamento ~50% · S2 em planejamento</span>
+    </summary>
+    <div class="mini"><div class="bar amber"><i data-w="50"></i></div></div>
+    <div class="body"><strong>Estado:</strong> durabilidade do simulador de texto fechada com revisão APPROVE/CLEAR (91 focados + 33 PG + 392 PG + 73 frontend).
+      <strong>Pendente:</strong> <b>S2</b> (replay de handoff rotula handoff de outra chamada ao reusar a chave — MEDIUM, plano rev2 aprovado); áudio negociado; recovery de contexto do engine; live/Supabase.</div>
+    </details>
+
+    <details data-s="andamento"><summary>
+      <span class="cid">C13</span><span class="req">Campanhas, API keys e relatórios operacionais</span>
+      <span class="st badge amber">em andamento ~60%</span>
+    </summary>
+    <div class="mini"><div class="bar amber"><i data-w="60"></i></div></div>
+    <div class="body"><strong>Estado:</strong> limites duráveis de campanha, relatórios/imports e fluxos de API key verificados localmente (13 regressões após 5 RED, revisão APPROVE).
+      <strong>Pendente:</strong> pacing/soak deployados e cotas Redis multi-instância em produção. <strong>SEP11-U1 (LOW):</strong> copy-to-clipboard da API key sem await.</div>
+    </details>
+
+    <details data-s="parcial"><summary>
+      <span class="cid">C14</span><span class="req">Operação e deploy</span>
+      <span class="st badge amber">parcial ~30%</span>
+    </summary>
+    <div class="mini"><div class="bar amber"><i data-w="30"></i></div></div>
+    <div class="body"><strong>Estado:</strong> preflight de staging (env/Compose) corrigido e testado.
+      <strong>Pendente:</strong> <b>SEP11-S4 (LOW)</b> — readiness checks não exigem o token do tool gateway quando a capability está habilitada; health/readiness deployados, métricas/alertas, soak e topologia suportada.</div>
+    </details>
+
+    <details data-s="parcial"><summary>
+      <span class="cid">C15</span><span class="req">Repo/docs descrevem o produto entregue</span>
+      <span class="st badge amber">parcial ~35%</span>
+    </summary>
+    <div class="mini"><div class="bar amber"><i data-w="35"></i></div></div>
+    <div class="body"><strong>Estado:</strong> evidências de CRM/simulador/S1/C09 registradas; 3 AGENTS.md corrigidos com checagem factual (PASS).
+      <strong>Pendente:</strong> <b>destino do git</b> (origin aponta para <code>triple-hybrid-rag</code>), release tracked reprodutível, CI e docs de produto restantes.</div>
+    </details>
+
+  </div>
+</section>
+
+<section id="findings">
+  <div class="sec-head">
+    <h2>Findings em aberto / fechados</h2>
+    <span class="hint">R01–R07 (closeout de 07/09) + novos SEP11-S1..S4/U1 (follow-up de hoje)</span>
+  </div>
+  <div class="grid2">
+    <div class="card finding">
+      <div class="top"><span class="id">R01 <span class="sev-high">HIGH</span></span><span class="badge red">aberto</span></div>
+      <div class="title">Eventos de handoff do produtor podem deixar gap permanente de projeção</div>
+      <div class="desc">O engine persiste <code>handoff.requested</code> fora do conjunto publicável → eventos posteriores ficam armazenados mas não projetados no produto. PRD/test-spec aprovados (<code>producer-handoff-continuity-*</code>).</div>
+    </div>
+    <div class="card finding">
+      <div class="top"><span class="id">R02 <span class="sev-high">HIGH</span></span><span class="badge green">fechado (bounded)</span></div>
+      <div class="title">CRM legado não isolava tenant</div>
+      <div class="desc">Reparado com escopo standalone (<code>_crm_scope.py</code>) — 36 operações com cobertura own/foreign/missing/invalid e readback real em PostgREST. Revisão: COMMENT/CLEAR. Resta a entrega managed autenticada (R05B).</div>
+    </div>
+    <div class="card finding">
+      <div class="top"><span class="id">R03 <span class="sev-med">MEDIUM</span></span><span class="badge red">aberto</span></div>
+      <div class="title">Tickets (SSE/handoff/simulação) são process-local</div>
+      <div class="desc">Condicionado a deploy multi-replica. Ticket emitido por A é rejeitado por B. Fechamento: topologia single-process qualificada OU tickets compartilhados atômicos.</div>
+    </div>
+    <div class="card finding">
+      <div class="top"><span class="id">R04 <span class="sev-med">MEDIUM</span></span><span class="badge red">aberto</span></div>
+      <div class="title">TwiML legado do backend não admite chamada no runtime raiz</div>
+      <div class="desc">XML inválido (query-string) e URL loopback <code>ws://127.0.0.1</code> para rota que não existe. Fechamento: aposentar ou conter esse caminho legado.</div>
+    </div>
+    <div class="card finding">
+      <div class="top"><span class="id">R05 <span class="sev-med">MEDIUM</span></span><span class="badge amber">parcial</span></div>
+      <div class="title">Timeout ≠ cancelamento em ferramentas legadas</div>
+      <div class="desc"><b>R05A fechado</b> (sessão/fences de incerteza — APPROVE/CLEAR). <b>R05B aberto</b>: recuperação durável pós-restart e idempotência de destino.</div>
+    </div>
+    <div class="card finding">
+      <div class="top"><span class="id">R06 <span class="sev-med">MEDIUM</span></span><span class="badge green">fechado</span></div>
+      <div class="title">Replay explícito sobrescrevia projeção mais nova</div>
+      <div class="desc">Lock agora é adquirido antes da leitura autoritativa do histórico. Evidência: <code>replay-consistency-closure-2026-09-07.md</code>.</div>
+    </div>
+    <div class="card finding">
+      <div class="top"><span class="id">R07 <span class="sev-med">MEDIUM</span></span><span class="badge green">fechado</span></div>
+      <div class="title">Writes CRM canônicos sem incerteza explícita de timeout</div>
+      <div class="desc">Reproduzido e corrigido em PostgreSQL real. Evidência: <code>crm-write-uncertainty-closure-2026-09-07.md</code>.</div>
+    </div>
+    <div class="card finding">
+      <div class="top"><span class="id">SEP11-S1 <span class="sev-high">HIGH</span></span><span class="badge green">fechado hoje (S1)</span></div>
+      <div class="title">Projeção de call.created aceitava agente/versão sem validação de ownership</div>
+      <div class="desc">Reparado: um resolver compartilhado valida tenant→agente→versão na ingestão e na autorização de ferramentas. Backend 1146/215, 5 PG reais, APPROVE/CLEAR (manifest <code>0d21d71b…</code>).</div>
+    </div>
+    <div class="card finding">
+      <div class="top"><span class="id">SEP11-S2 <span class="sev-med">MEDIUM</span></span><span class="badge amber">em execução (S2)</span></div>
+      <div class="title">Replay de handoff pode rotular handoff de outra chamada</div>
+      <div class="desc">Lookup por tenant+caller-key retorna handoff existente com o call_id do request atual. Plano rev2 <b>aprovado</b> (Architect+Critic); implementação não iniciada — esperando RED do pai em <code>calls.py</code>.</div>
+    </div>
+    <div class="card finding">
+      <div class="top"><span class="id">SEP11-S3 <span class="sev-med">MEDIUM</span></span><span class="badge red">aberto</span></div>
+      <div class="title">Expiry de warm handoff ancorado na criação da chamada (lado engine)</div>
+      <div class="desc"><code>hermes-call-engine/.../calls.py:120,1446-1449</code> — expira em call-creation+10min, não handoff-creation. Chamadas antigas elegíveis recebem handoff inutilizável. Exige mudança no repo irmão (fronteira de escrita separada).</div>
+    </div>
+    <div class="card finding">
+      <div class="top"><span class="id">SEP11-S4 <span class="sev-low">LOW</span></span><span class="badge red">aberto</span></div>
+      <div class="title">Readiness de produção não exige token do tool gateway</div>
+      <div class="desc"><code>app.py:75-84</code> omite o requisito que <code>auth/deps.py:146-156</code> impõe quando a capability está habilitada.</div>
+    </div>
+    <div class="card finding">
+      <div class="top"><span class="id">SEP11-U1 <span class="sev-low">LOW</span></span><span class="badge red">aberto</span></div>
+      <div class="title">Copy de API key marca sucesso antes do clipboard concluir</div>
+      <div class="desc"><code>SettingsApiKeys.tsx:102-106</code> — await do clipboard + tratamento de rejeição.</div>
+    </div>
+  </div>
+</section>
+
+<section id="hoje">
+  <div class="sec-head">
+    <h2>Hoje (2026-09-11): fechamentos e o novo ponto em voo</h2>
+    <span class="hint">a sessão continuou após o raio-x da manhã — três reparos fechados e um novo planejamento aprovado</span>
+  </div>
+  <div class="c09b-grid">
+    <div class="card">
+      <b style="font-size:.9rem;">Fechados hoje (com revisão independente)</b>
+      <div style="margin-top:8px;">
+        <div class="closure-row">
+          <span class="nm">C09B — strict CLI execution bridge</span>
+          <span class="badge green">APPROVE / CLEAR</span>
+        </div>
+        <div class="ds" style="color:var(--muted); font-size:.78rem; margin-top:-6px;">callback estrito, sessão owned, histórico tipado, exit honestos · root 973/8 no gate final</div>
+        <div class="closure-row">
+          <span class="nm">C09C — validador de ferramentas (Responses streams)</span>
+          <span class="badge green">APPROVE / CLEAR</span>
+        </div>
+        <div class="ds" style="color:var(--muted); font-size:.78rem; margin-top:-6px;">catalog não-vazio, conclusão explícita, sem execução de ferramenta · 62 focados, root 1033/8</div>
+        <div class="closure-row">
+          <span class="nm">S1 — call-policy ownership (SEP11-S1 HIGH)</span>
+          <span class="badge green">APPROVE / CLEAR</span>
+        </div>
+        <div class="ds" style="color:var(--muted); font-size:.78rem; margin-top:-6px;">tenant→agente→versão validado na ingestão e no tool gateway · backend 1146/215, 5 PG reais</div>
+      </div>
+      <div class="test-count" style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
+        <span class="pill">mypy wider: <b class="num-ok">25/27 → 12/14</b></span>
+        <span class="pill">13+2 diagnósticos removidos</span>
+      </div>
+    </div>
+    <div class="card">
+      <b style="font-size:.9rem;">Ponto em voo: S2 — handoff idempotency</b>
+      <p style="font-size:.84rem; color:var(--muted); margin-top:6px;">
+        PRD + test-spec <b>revisão 2 aprovada</b> (Architect → Critic, hashes <code>8b658955…</code>/<code>b0491ac2…</code>).
+        Implementação <b>não iniciada</b>: próximo passo é revalidar os inputs congelados, criar regressões
+        <code>backend/tests/test_handoff_idempotency.py</code> (+ <code>_postgres.py</code>), capturar o RED do pai e
+        então editar somente <code>backend/src/control_plane/api/routers/calls.py</code>. Gates H01–H19 + PG real +
+        revisões finais obrigatórias.
+      </p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px;">
+    <b style="font-size:.9rem;">A única falha vermelha atual no root (drift de fence do S1)</b>
+    <div class="codeblock">tests/test_verification_fence.py
+::test_integration_fence_opts_into_all_docker_checks
+
+causa: o S1 criou backend/tests/test_call_policy_ownership_postgres.py
+       mas o fence do root enumera as suítes *_postgres.py esperadas
+       no comando de integração — a nova suíte não foi incluída.
+
+fix:   adicionar tests/test_call_policy_ownership_postgres.py
+       à lista esperada no fence (tests/test_verification_fence.py)</div>
+    <p style="font-size:.78rem; color:var(--muted); margin-top:8px;">
+      Ou seja: 1032 pass / 8 skip / 1 fail no root — o código em si está verde; é o gate de auto-vigilância
+      detectando que a suíte PG nova do S1 não entrou no comando de integração.
+    </p>
+  </div>
+  <div class="card" style="margin-top:14px;">
+    <b style="font-size:.9rem;">O que resta do S2 (ordem do plano aprovado)</b>
+    <div class="steps" style="margin-top:12px;">
+      <div class="step wip"><span class="txt">Revalidar inputs congelados + escrever regressões limitadas (2 arquivos novos de teste + reuso estreito de 1 existente).<small>só testes primeiro</small></span></div>
+      <div class="step"><span class="txt">Pai captura RED comportamental no código inalterado antes de qualquer edição de produção.</span></div>
+      <div class="step"><span class="txt">Reparar somente <code>backend/src/control_plane/api/routers/calls.py</code> (identidade imutável call/request, rejeitar conflitos).</span></div>
+      <div class="step"><span class="txt">Provar H01–H19 + PostgreSQL real descartável (races, rollback, histórico adversarial, chave de 255, commit incerto).</span></div>
+      <div class="step"><span class="txt">Backend completo guardado + Ruff + mypy strict + manifests protegidos + cleanup exato dos fixtures.</span></div>
+      <div class="step"><span class="txt">Revisão final independente: code-reviewer APPROVE + architect CLEAR sobre bytes congelados; atualizar ledger.</span></div>
+      <div class="step"><span class="txt">Incluir a correção do fence do root (suíte PG nova do S1) nos gates do fechamento.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="timeline">
+  <div class="sec-head">
+    <h2>Ordem de trabalho (timeline)</h2>
+    <span class="hint">commits + sessões agênticas reconstruídas dos artefatos em .omx/.omo/.sisyphus</span>
+  </div>
+  <div class="card">
+    <div class="timeline">
+      <div class="tl green"><div class="date">Jan–Mai 2026 (commits)</div><div class="what">Base Pipecat standalone → frontend/backend → VAD → correção de silêncio/TTS português → latency + fire-and-forget + pós-chamada.</div></div>
+      <div class="tl"><div class="date">Jun–Ago 2026 (commits)</div><div class="what">Implementações RAG em-repo: halfvec(4000) → RAG2 → Triple Hybrid (<code>2961acb</code>, último commit).</div></div>
+      <div class="tl amber"><div class="date">Mai–Jun 2026 (.sisyphus/.omo)</div><div class="what"><b>Remoção do RAG</b> (10/10 tasks + F1–F4 aprovadas) e planos hermes-* (phone calls tool, conversation agent). Tudo ficou no working tree.</div></div>
+      <div class="tl"><div class="date">24 Ago 2026</div><div class="what">Ultragoal P0/P1 criado: 16 histórias duráveis (P0.0–P0.6, P1.1–P1.6) + contrato de arquitetura com OpenCall.</div></div>
+      <div class="tl green"><div class="date">05 Set 2026</div><div class="what">Ledger C01–C15 aberto; product-gap closure; primeiro <code>verify_p0_p1.sh all</code> verde (root 292 / backend 353 / frontend 30 / engine 862).</div></div>
+      <div class="tl amber"><div class="date">07 Set 2026</div><div class="what">Closeout review independente: <b>REQUEST CHANGES</b> — 7 findings (R01–R07). Fechados no mesmo dia: R06 (replay) e R07 (CRM write uncertainty).</div></div>
+      <div class="tl green"><div class="date">08 Set 2026 (madrugada)</div><div class="what">Fechados: R02 (CRM isolation, COMMENT/CLEAR) e R05A (tool timeout, APPROVE/CLEAR).</div></div>
+      <div class="tl green"><div class="date">08 Set 2026 (manhã)</div><div class="what">C09A (script annotations) fechado: 7 diagnósticos removidos, zero novos; root 853 / backend 1075 verdes.</div></div>
+      <div class="tl red"><div class="date">08 Set 2026 ~07:44</div><div class="what"><b>Créditos esgotados</b> durante a implementação do C09B (95/96 testes novos). Estado preservado intacto no working tree.</div></div>
+      <div class="tl green"><div class="date">11 Set 2026 ~14:00–15:17</div><div class="what">Sessão retomada: <b>C09B fechado</b> (APPROVE/CLEAR) e <b>C09C fechado</b> (validador de ferramentas, APPROVE/CLEAR). Wider typing cai para 12/14.</div></div>
+      <div class="tl green"><div class="date">11 Set 2026 ~15:30–16:44</div><div class="what"><b>S1 fechado</b> (call-policy ownership; HIGH SEP11-S1 reparado). Backend sobe para 1146/215.</div></div>
+      <div class="tl amber"><div class="date">11 Set 2026 ~17:19</div><div class="what"><b>S2 (handoff idempotency)</b>: PRD/test-spec rev2 aprovados por Architect+Critic — implementação não iniciada (ponto atual).</div></div>
+      <div class="tl"><div class="date">11 Set 2026 (agora)</div><div class="what">Re-medição dos gates: root 1032/8/1 (fence drift do S1), backend 1146/215, frontend 73/73. Dashboard atualizado.</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="gates">
+  <div class="sec-head">
+    <h2>Gates medidos agora</h2>
+    <span class="hint">executados em 2026-09-11 (tarde) neste working tree · <code>TMPDIR=/tmp</code></span>
+  </div>
+  <div class="card">
+    <table class="gates">
+      <tr><th>Gate</th><th>Resultado</th><th>Último registro do agente</th></tr>
+      <tr><td>Root pytest</td><td><span class="bad">1032 pass · 8 skip · 1 FAIL</span> (fence drift S1)</td><td>1033/8/0 (C09C final)</td></tr>
+      <tr><td>Backend pytest</td><td><span class="ok">1146 pass · 215 skip</span></td><td>1146/215 (S1 final)</td></tr>
+      <tr><td>Frontend <code>npm test</code></td><td><span class="ok">73 pass · 0 skip</span></td><td>37 focados + tsc (follow-up; browser completo não re-rodado pelo agente)</td></tr>
+      <tr><td>Frontend tsc + build</td><td><span class="ok">OK</span></td><td>OK</td></tr>
+      <tr><td>Ruff root + backend</td><td><span class="ok">OK</span></td><td>OK</td></tr>
+      <tr><td>mypy wider (scripts / completo)</td><td><span class="warn">12 / 14 erros</span> (era 25/27 pela manhã)</td><td>12/14 (C09C final)</td></tr>
+      <tr><td>Contract manifests v1/v2 + <code>git diff --check</code></td><td><span class="ok">OK</span></td><td>OK</td></tr>
+      <tr><td><code>tool_tests.tool_validator</code></td><td><span class="ok">schema OK</span></td><td>62 focados (C09C final)</td></tr>
+    </table>
+    <p style="margin-top:10px; font-size:.8rem; color:var(--muted);">
+      O único vermelho é o fence drift: o S1 criou <code>test_call_policy_ownership_postgres.py</code> sem atualizar a lista
+      esperada no teste-fence do root — o código está verde, o gate de auto-vigilância é que detectou a suíte nova de fora do comando de integração.
+    </p>
+  </div>
+</section>
+
+<section id="proximos">
+  <div class="sec-head">
+    <h2>Próximos passos (ordem recomendada)</h2>
+    <span class="hint">mesma sequência do follow-up de hoje (<code>current-state-follow-up-2026-09-11.md</code>)</span>
+  </div>
+  <div class="card">
+    <div class="steps">
+      <div class="step"><span class="txt"><b>Não commitar/push ainda.</b> Resolver o destino do git (origin atual = <code>triple-hybrid-rag</code>) e considerar um commit de segurança do estado atual.<small>centenas de arquivos dirty no working tree — risco real de perda</small></span></div>
+      <div class="step wip"><span class="txt"><b>Executar S2</b> (handoff idempotency): regressões → RED do pai → reparar <code>calls.py</code> → H01–H19 + PG real → gates → revisões independentes. <b>Incluir a correção do fence do root</b> (suíte PG do S1) nesse fechamento.<small>único item vermelho agora + próximo reparo aprovado</small></span></div>
+      <div class="step"><span class="txt"><b>Fechar juntos producer/consumer handoff continuity (R01) e expiry (SEP11-S3)</b> — o expiry mora no repo irmão OpenCall (fronteira de escrita separada).</span></div>
+      <div class="step"><span class="txt"><b>Harness governado + scripts operacionais + checks de config</b> (SEP11-S4/U1, STT key redaction, Twilio response boundary) — manter separação entre smoke de schema e execução real de handlers.</span></div>
+      <div class="step"><span class="txt"><b>Release inputs trackeados + CI completa</b> (root+backend+frontend+OpenCall) + resolver o destino do repositório; qualificar o candidato imutável exato, não a árvore suja.</span></div>
+      <div class="step"><span class="txt"><b>Qualificação live/deployada por capability</b>: provider/media/CRM, restore/rollback, load — e decidir explicitamente topologia single-process vs replicada (R03).</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Fontes: <code>docs/RAIO-X-ESTADO-2026-09-11.md</code> · <code>docs/certification/current-state-follow-up-2026-09-11.md</code> ·
+  <code>docs/certification/verification-boundary-review-2026-09-11.md</code> · <code>docs/certification/repository-closeout-review-2026-09-07.md</code> ·
+  <code>.omx/plans/finish-project-20260905.md</code> · <code>.omx/plans/s2-handoff-idempotency-handoff-20260911.json</code> ·
+  <code>.omx/plans/prd-s2-handoff-idempotency-20260911.md</code> · <code>.omx/plans/voice-agent-v5-p0-p1-p2-plan.md</code> ·
+  <code>docs/development/PROJECT_VERIFICATION.md</code> · <code>docs/remaining-backlog.md</code>.
+  <br>Percentuais são estimativas visuais de localização — o único "percentual oficial" são os gates executáveis de
+  <code>scripts/verify_p0_p1.sh</code> e os critérios C01–C15.
+</footer>
+</div>
+
+<script>
+  const bars = document.querySelectorAll('.bar > i');
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) { e.target.style.width = e.target.dataset.w + '%'; io.unobserve(e.target); }
+    }
+  }, { threshold: .2 });
+  bars.forEach(b => { b.style.width = '0'; io.observe(b); });
+
+  const chips = document.querySelectorAll('.filters .chip');
+  const rows = document.querySelectorAll('.ledger details');
+  chips.forEach(chip => chip.addEventListener('click', () => {
+    chips.forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    const f = chip.dataset.f;
+    rows.forEach(r => { r.hidden = (f !== 'all' && r.dataset.s !== f); });
+  }));
+</script>
+</body>
+</html>

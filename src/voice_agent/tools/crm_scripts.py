@@ -8,48 +8,67 @@ These help the agent follow best practices during calls.
 import logging
 from typing import Any, Dict, Optional
 
+from voice_agent.tools._crm_scope import (
+    CrmScopeError,
+    ResolvedCrmScope,
+    crm_scope_error_result,
+    require_crm_scope,
+)
 from voice_agent.utils.db import get_supabase_client
-
 
 logger = logging.getLogger(__name__)
 
 
 # Tool implementations
 
-def get_call_script(call_type: str, industry: Optional[str] = None) -> Dict[str, Any]:
+def get_call_script(
+    call_type: str,
+    industry: Optional[str] = None,
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
+) -> Dict[str, Any]:
     """
     Get the call script for a specific call type and optionally industry.
-    
+
     Provides greeting, qualification questions, objection handlers, and call goals.
-    
+
     Args:
         call_type: Type of call (outbound_cold_call, inbound_support, follow_up, demo, etc.)
         industry: Industry vertical to filter by (optional)
-        
+
     Returns:
         Call script details
     """
     try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
+    try:
         supabase = get_supabase_client()
-        
+
+        script_fields = (
+            "id, name, call_type, industry, greeting, qualification_questions, "
+            "objection_handlers, call_goals, closing_statements, active, created_at"
+        )
         query = supabase.table("call_scripts").select(
-            "id, name, call_type, industry, greeting, qualification_questions, objection_handlers, call_goals, closing_statements, active, created_at"
-        ).eq("call_type", call_type).eq("active", True)
-        
+            script_fields
+        ).eq("org_id", str(scope.org_id)).eq("call_type", call_type).eq("active", True)
+
         if industry:
             query = query.eq("industry", industry)
-            
+
         # Order by created_at desc
         response = query.order("created_at", desc=True).limit(1).execute()
-        
+
         if response.data:
             row = response.data[0]
-            
+
             # Supabase returns JSONB columns as python objects (list/dict) or None
             qualification_questions = row.get("qualification_questions") or []
             objection_handlers = row.get("objection_handlers") or {}
             call_goals = row.get("call_goals") or []
-            
+
             return {
                 "found": True,
                 "script_id": row["id"],
@@ -73,7 +92,7 @@ def get_call_script(call_type: str, industry: Optional[str] = None) -> Dict[str,
                 "call_type": call_type,
                 "industry": industry,
             }
-        
+
     except Exception as e:
         logger.error(f"Error fetching call script: {e}")
         return {
@@ -83,34 +102,47 @@ def get_call_script(call_type: str, industry: Optional[str] = None) -> Dict[str,
         }
 
 
-def get_all_call_scripts(active_only: bool = True) -> Dict[str, Any]:
+def get_all_call_scripts(
+    active_only: bool = True,
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
+) -> Dict[str, Any]:
     """
     Get all available call scripts.
-    
+
     Args:
         active_only: Only return active scripts (default True)
-        
+
     Returns:
         List of all call scripts
     """
     try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
+    try:
         supabase = get_supabase_client()
-        
-        query = supabase.table("call_scripts").select(
-            "id, name, call_type, industry, greeting, qualification_questions, objection_handlers, call_goals, closing_statements, active, created_at"
+
+        script_fields = (
+            "id, name, call_type, industry, greeting, qualification_questions, "
+            "objection_handlers, call_goals, closing_statements, active, created_at"
         )
-        
+        query = supabase.table("call_scripts").select(
+            script_fields
+        ).eq("org_id", str(scope.org_id))
+
         if active_only:
             query = query.eq("active", True)
-            
+
         response = query.order("call_type").order("created_at", desc=True).execute()
-        
+
         scripts = []
         for row in response.data:
             qualification_questions = row.get("qualification_questions") or []
             objection_handlers = row.get("objection_handlers") or {}
             call_goals = row.get("call_goals") or []
-            
+
             scripts.append({
                 "script_id": row["id"],
                 "name": row["name"],
@@ -124,13 +156,13 @@ def get_all_call_scripts(active_only: bool = True) -> Dict[str, Any]:
                 "active": row["active"],
                 "created_at": row["created_at"],
             })
-        
+
         return {
             "success": True,
             "script_count": len(scripts),
             "scripts": scripts,
         }
-        
+
     except Exception as e:
         logger.error(f"Error fetching all call scripts: {e}")
         return {
@@ -138,28 +170,40 @@ def get_all_call_scripts(active_only: bool = True) -> Dict[str, Any]:
         }
 
 
-def get_objection_handler(call_type: str, objection_key: str) -> Dict[str, Any]:
+def get_objection_handler(
+    call_type: str,
+    objection_key: str,
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
+) -> Dict[str, Any]:
     """
     Get a specific objection handler response.
-    
+
     Args:
         call_type: Type of call to get script for
         objection_key: Key identifying the objection (e.g., "muito_caro", "nao_interessado")
-        
+
     Returns:
         Suggested response to the objection
     """
     try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
+    try:
         supabase = get_supabase_client()
-        
+
         response = supabase.table("call_scripts").select(
             "id, name, objection_handlers"
-        ).eq("call_type", call_type).eq("active", True).order("created_at", desc=True).limit(1).execute()
-        
+        ).eq("org_id", str(scope.org_id)).eq("call_type", call_type).eq("active", True).order(
+            "created_at", desc=True
+        ).limit(1).execute()
+
         if response.data:
             row = response.data[0]
             objection_handlers = row.get("objection_handlers") or {}
-            
+
             if objection_key in objection_handlers:
                 return {
                     "found": True,
@@ -184,7 +228,7 @@ def get_objection_handler(call_type: str, objection_key: str) -> Dict[str, Any]:
                 "call_type": call_type,
                 "objection_key": objection_key,
             }
-        
+
     except Exception as e:
         logger.error(f"Error fetching objection handler: {e}")
         return {
@@ -194,27 +238,38 @@ def get_objection_handler(call_type: str, objection_key: str) -> Dict[str, Any]:
         }
 
 
-def list_objections(call_type: str) -> Dict[str, Any]:
+def list_objections(
+    call_type: str,
+    *,
+    _crm_scope: ResolvedCrmScope | None = None,
+) -> Dict[str, Any]:
     """
     List all available objection handlers for a call type.
-    
+
     Args:
         call_type: Type of call to get objections for
-        
+
     Returns:
         Dictionary of objection keys and responses
     """
     try:
+        scope = require_crm_scope(_crm_scope)
+    except CrmScopeError as exc:
+        return crm_scope_error_result(exc)
+
+    try:
         supabase = get_supabase_client()
-        
+
         response = supabase.table("call_scripts").select(
             "id, name, objection_handlers"
-        ).eq("call_type", call_type).eq("active", True).order("created_at", desc=True).limit(1).execute()
-        
+        ).eq("org_id", str(scope.org_id)).eq("call_type", call_type).eq("active", True).order(
+            "created_at", desc=True
+        ).limit(1).execute()
+
         if response.data:
             row = response.data[0]
             objection_handlers = row.get("objection_handlers") or {}
-            
+
             return {
                 "found": True,
                 "script_id": row["id"],
@@ -229,7 +284,7 @@ def list_objections(call_type: str) -> Dict[str, Any]:
                 "message": f"No active script found for call_type: {call_type}",
                 "call_type": call_type,
             }
-        
+
     except Exception as e:
         logger.error(f"Error listing objections: {e}")
         return {

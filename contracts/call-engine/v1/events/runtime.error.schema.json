@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://voice-agent.local/contracts/call-engine/v1/events/runtime.error.schema.json",
+  "title": "runtime.error payload v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["component", "severity", "message", "fatal"],
+  "properties": {
+    "component": {"enum": ["provider", "media", "stt", "tts", "llm", "tool", "recording", "post_call", "engine"]},
+    "severity": {"enum": ["warning", "error", "critical"]},
+    "code": {"type": ["string", "null"], "maxLength": 128},
+    "message": {"type": "string", "minLength": 1, "maxLength": 2048},
+    "fatal": {"type": "boolean"},
+    "metadata": {"type": "object", "additionalProperties": true}
+  }
+}

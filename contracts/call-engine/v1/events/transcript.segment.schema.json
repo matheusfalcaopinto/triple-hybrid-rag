@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://voice-agent.local/contracts/call-engine/v1/events/transcript.segment.schema.json",
+  "title": "transcript.segment payload v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["segment_id", "speaker", "text", "started_at", "ended_at", "is_final"],
+  "properties": {
+    "segment_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "speaker": {"enum": ["customer", "agent", "system"]},
+    "text": {"type": "string", "maxLength": 65536},
+    "started_at": {"type": "string", "format": "date-time"},
+    "ended_at": {"type": "string", "format": "date-time"},
+    "confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+    "is_final": {"type": "boolean"},
+    "metadata": {"type": "object", "additionalProperties": true}
+  }
+}

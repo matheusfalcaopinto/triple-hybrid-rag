@@ -1,0 +1,15 @@
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+# HTTP health listener is container-local and is never published on the host.
+http://127.0.0.1:8080 {
+	respond /healthz "ok" 200
+}
+
+https://crm.internal:8443 {
+	tls internal
+	reverse_proxy api-gw:8000
+}

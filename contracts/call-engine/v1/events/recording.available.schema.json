@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://voice-agent.local/contracts/call-engine/v1/events/recording.available.schema.json",
+  "title": "recording.available payload v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["recording_id", "artifact_uri", "content_type"],
+  "properties": {
+    "recording_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "provider_recording_sid": {"type": ["string", "null"], "maxLength": 128},
+    "artifact_uri": {"type": "string", "minLength": 1, "maxLength": 2048},
+    "source_url": {"type": ["string", "null"], "maxLength": 2048},
+    "content_type": {"type": "string", "pattern": "^audio/[a-zA-Z0-9.+-]+$"},
+    "duration_seconds": {"type": ["integer", "null"], "minimum": 0},
+    "size_bytes": {"type": ["integer", "null"], "minimum": 0},
+    "retention_until": {"type": ["string", "null"], "format": "date-time"},
+    "metadata": {"type": "object", "additionalProperties": true}
+  }
+}

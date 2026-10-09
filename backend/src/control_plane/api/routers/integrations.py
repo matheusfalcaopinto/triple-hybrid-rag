@@ -2,21 +2,20 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from control_plane.auth.deps import RoleChecker, get_current_user
-from control_plane.db.models.integration import Integration
 from control_plane.db.models.user import User
 from control_plane.db.session import get_session
 from control_plane.schemas.integration import (
     IntegrationConnectionResponse,
+    IntegrationConnectionUpdate,
     IntegrationConnectRequest,
     IntegrationConnectResponse,
-    IntegrationConnectionUpdate,
     IntegrationResponse,
 )
+from control_plane.services.capabilities import capability_unavailable
 from control_plane.services.integration_service import integration_service
 
 router = APIRouter()
@@ -30,10 +29,10 @@ require_viewer = RoleChecker(["admin", "operator", "viewer"])
 async def list_integration_types(
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> list[IntegrationResponse]:
     """List available integration types."""
     integrations = await integration_service.get_integration_types(session)
-    
+
     return [
         IntegrationResponse(
             id=i.id,
@@ -57,10 +56,10 @@ async def list_integration_connections(
     establishment_id: Annotated[str, Path()],
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(require_viewer)],
-):
+) -> list[IntegrationConnectionResponse]:
     """List integration connections for an establishment."""
     connections = await integration_service.get_connections(session, establishment_id)
-    
+
     return [
         IntegrationConnectionResponse(
             id=c.id,
@@ -87,28 +86,16 @@ async def connect_integration(
     request: IntegrationConnectRequest,
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(require_admin)],
-):
+) -> IntegrationConnectResponse:
     """Connect an integration to an establishment."""
-    try:
-        connection, auth_url = await integration_service.create_connection(
-            session,
-            establishment_id=establishment_id,
-            integration_type=request.type,
-            display_name=request.display_name,
-            auth_data=request.auth,
-        )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
-        )
-
-    return IntegrationConnectResponse(
-        integration_id=connection.id,
-        type=request.type,
-        status=connection.status,
-        auth_url=auth_url,
-    )
+    integration_capabilities = {
+        "email": "integrations.email",
+        "google_calendar": "integrations.calendar",
+        "calendar": "integrations.calendar",
+        "whatsapp": "integrations.whatsapp_messaging",
+    }
+    capability_key = integration_capabilities.get(request.type, "mcp.external")
+    raise capability_unavailable(capability_key)
 
 
 @router.patch(
@@ -120,10 +107,10 @@ async def update_integration_connection(
     request: IntegrationConnectionUpdate,
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
-):
+) -> IntegrationConnectionResponse:
     """Update an integration connection."""
     connection = await integration_service.get_connection(session, integration_id)
-    
+
     if not connection:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -148,6 +135,11 @@ async def update_integration_connection(
         is_enabled=request.is_enabled,
         display_name=request.display_name,
     )
+    if connection is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Integration connection not found",
+        )
 
     return IntegrationConnectionResponse(
         id=connection.id,

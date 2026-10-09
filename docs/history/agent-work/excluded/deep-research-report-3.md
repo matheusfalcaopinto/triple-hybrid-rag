@@ -1,0 +1,5 @@
+# Research Brief Confirmed
+
+I’ll use this as the default framework for future deep-research requests. Until you specify a topic, I will assume an analytical, rigorous report in English, with an executive summary at the start; background and context; methodology and sources searched; detailed findings with data, comparisons, and trade-offs; practical recommendations or next steps; and limitations plus open questions. I will treat the research question, scope, audience, purpose, geographic focus, and timeline as unspecified unless you later define them, and I will state those assumptions explicitly in the report. fileciteturn0file0
+
+For sourcing, I will prioritize primary and official materials, original academic papers, and recent high-quality publications from roughly the last five to ten years when relevant. I will include inline citations throughout, use tables where they help compare alternatives or summarize evidence, and add charts or mermaid diagrams when they materially improve clarity. Once you provide the topic, I’ll refine the scope, audience, and practical implications accordingly. fileciteturn0file0

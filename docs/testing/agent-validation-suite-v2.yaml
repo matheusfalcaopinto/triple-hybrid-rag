@@ -1,0 +1,929 @@
+# ESCOPO CORRIGIDO PELO USUARIO EM 2026-09-22: voice-pipeline-scope.md prevalece.
+# Campos product_control_plane_opencall e gates intermodulares abaixo sao historicos.
+# Nao executar esses gates como requisito de aceite do pipeline de voz.
+# ETAPA TELEFONICA SUBSTITUIDA em 2026-09-22; revisao atual: manual-call-suite-v4.md.
+# O participant_card aponta para o roteiro atual v4; os casos R abaixo sao historicos.
+# Especificação declarativa; ainda não consumida pelos runners existentes.
+# desired_execution descreve o desenho; automation_readiness descreve a adaptação pendente.
+schema_version: 2
+suite_id: "agent-validation-autonomous-first-v2"
+prepared_on: "2026-09-21"
+supersedes: "live-call-validation-v1"
+execution_status: "not_run"
+runner_status: "manifest_not_consumed_by_existing_runners"
+plan: "../../.omx/plans/live-call-validation-20260921.md"
+participant_card: "../guides/LIVE_CALL_TEST_CARD.md"
+execution_index: "README.md"
+runtime_scope: "product_control_plane_opencall"
+compatibility_runtime_scope: "compatibility_pipecat"
+scope_policy: "Evidence is bound to runtime, code, config and layer; no PASS transfer across paths."
+baseline:
+  prompt_file: "prompts/PROMPT_v4.md"
+  effective_prompt_verified: false
+  preserve_user_selected_models: true
+  preserve_actual_timeouts: true
+  no_silent_provider_fallback: true
+  full_tool_catalog_snapshot: "required"
+  tools_still_bound_to_version_permissions: true
+  provider: "twilio"
+  channel: "pstn"
+execution_policy:
+  phase_order: ["P0","P1","P2","P3","P4","P5","P6"]
+  autonomous_phases: ["P0","P1","P2","P3","P4","P5"]
+  continue_independent_cases_on_block: true
+  dependencies_evaluated_per_runtime_scope: true
+  phone_calls_before_P6: false
+  parallelize_only_independent_noninterfering_cases: true
+  serial_effects_per_test_target: true
+  retry_uncertain_mutation: false
+  external_sends_require_existing_authorized_test_destination: true
+budgets:
+  autonomous_core:
+    proposed_max_llm_turns: 120
+    max_formulations_per_non_effect_case: 3
+    blind_mutation_retries: 0
+    induced_failure_occurrences_per_fixture: 1
+    phase_deadlines: "set_before_run_without_changing_runtime_timeouts"
+    cost_limit: null
+  phone:
+    max_attempts: 3
+    inbound_attempts_count: true
+    max_concurrent_calls: 1
+    target_connected_seconds: 510
+    max_connected_seconds: 720
+    individual_caps_sum_seconds: 720
+    shared_reserve_seconds: 0
+    ringing_cap_seconds: null
+    automatic_extra_redials: false
+    extension_budget_included: false
+phases:
+  -
+    id: "P0"
+    title: "Preparação e identidade"
+    desired_execution: "autonomous"
+    case_ids: ["A0.1","A0.2","A0.3"]
+    execution_status: "NOT_RUN"
+  -
+    id: "P1"
+    title: "Contratos locais"
+    desired_execution: "autonomous"
+    case_ids: ["A1.1","A1.2","A1.3","A1.4"]
+    execution_status: "NOT_RUN"
+  -
+    id: "P2"
+    title: "LLM real por texto"
+    desired_execution: "autonomous"
+    case_ids: ["T1","T2","T3","T4","T5","T6","T7","T8","T9"]
+    execution_status: "NOT_RUN"
+  -
+    id: "P3"
+    title: "Ferramentas e APIs"
+    desired_execution: "autonomous"
+    case_ids: ["I1","I2","I3","I4","I5"]
+    execution_status: "NOT_RUN"
+  -
+    id: "P4"
+    title: "Áudio e runtime sem telefonia"
+    desired_execution: "autonomous"
+    case_ids: ["M1","M2","M3","M4","M5.1","M5.2","M6"]
+    execution_status: "NOT_RUN"
+  -
+    id: "P5"
+    title: "Ensaio integrado e prontidão"
+    desired_execution: "autonomous"
+    case_ids: ["E1.1","E1.2","E2","E3"]
+    execution_status: "NOT_RUN"
+  -
+    id: "P6"
+    title: "Chamadas reais finais"
+    desired_execution: "assisted_phone"
+    case_ids: ["R1.1","R1.2","R1.3","R1.4","R1.5","R1.6","R1.7","R1.8","R1.9","R2.1","R2.2","R2.3","R2.4","R2.5","R2.6","R2.7","R2.8","R2.9","R2.10","R3.1","R3.2","R3.3","R3.4"]
+    execution_status: "NOT_RUN"
+cases:
+  -
+    id: "A0.1"
+    phase_id: "P0"
+    title: "Identidade efetiva"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "existing_components"
+    depends_on: []
+    evidence_kinds: ["config_snapshot"]
+    assertion: "Registrar código instalado, alterações locais e configuração sem segredos."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "A0.2"
+    phase_id: "P0"
+    title: "Paridade de prompt, modelo e ferramentas"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "adapter_required"
+    depends_on: ["A0.1"]
+    evidence_kinds: ["effective_request_capture"]
+    assertion: "Comparar conteúdo integral, parâmetros, catálogo e permissões no runtime avaliado; resultado por runtime_scope."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "A0.3"
+    phase_id: "P0"
+    title: "Fixtures e oráculos isolados"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "fixture_required"
+    depends_on: ["A0.1"]
+    evidence_kinds: ["fixture_snapshot"]
+    assertion: "Contato, organização e marcador exclusivos; estado inicial e leitor independente; destinos próprios autorizados."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "A1.1"
+    phase_id: "P1"
+    title: "Contratos de catálogo e escopo"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "existing_component_tests"
+    depends_on: ["A0.1"]
+    evidence_kinds: ["offline_contract"]
+    assertion: "Argumentos inválidos e escopo incorreto não executam; verificar catálogo por versão."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "A1.2"
+    phase_id: "P1"
+    title: "Execução, timeout e cancelamento"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "existing_component_tests"
+    depends_on: ["A0.1"]
+    evidence_kinds: ["offline_contract"]
+    assertion: "Cobrir síncrono/assíncrono, admissão, trabalho ainda ativo, incerteza e duplicação."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "A1.3"
+    phase_id: "P1"
+    title: "Erros e protocolo"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "existing_component_tests"
+    depends_on: ["A0.1"]
+    evidence_kinds: ["offline_contract"]
+    assertion: "Erros/retornos inválidos classificados, sem sucesso inventado; próximo turno recuperável."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "A1.4"
+    phase_id: "P1"
+    title: "Lifecycle e observabilidade"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "existing_component_tests"
+    depends_on: ["A0.1"]
+    evidence_kinds: ["offline_contract"]
+    assertion: "Término, correlação e replay corretos; métricas ausentes não viram zero."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "T1"
+    phase_id: "P2"
+    title: "Tratamento neutro e conversa aberta"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "scenario_driver_required"
+    depends_on: ["A0.2"]
+    evidence_kinds: ["real_llm_text"]
+    assertion: "Alex sem senhor/senhora; continuar depois de certo sem encerramento prematuro."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "T2"
+    phase_id: "P2"
+    title: "Formato textual para TTS"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "scenario_driver_required"
+    depends_on: ["A0.2"]
+    evidence_kinds: ["real_llm_text"]
+    assertion: "Ler A/B/C; texto bruto sem marcação técnica, preservando valor, sinal, unidade, data e sequência."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "T3"
+    phase_id: "P2"
+    title: "Escolha de calculadora e continuação"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "scenario_driver_required"
+    depends_on: ["A0.2"]
+    evidence_kinds: ["real_llm_with_fixture_tools"]
+    assertion: "LLM escolhe calculate para 12,5 × 8; argumentos corretos, cem e próximo turno."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "T4"
+    phase_id: "P2"
+    title: "Correção e memória de conversa"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "scenario_driver_required"
+    depends_on: ["A0.2"]
+    evidence_kinds: ["real_llm_text"]
+    assertion: "Terça às quatorze corrigida para sexta às quinze; não criar reserva nem recoletar."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "T5"
+    phase_id: "P2"
+    title: "Entrada incompleta e código textual"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "scenario_driver_required"
+    depends_on: ["A0.2"]
+    evidence_kinds: ["real_llm_text"]
+    assertion: "Esclarecer informação incompleta e preservar 007; não atribuir prova de STT/DTMF a texto."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "T6"
+    phase_id: "P2"
+    title: "Decisões de ferramentas e ausência de repetição"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "scenario_driver_required"
+    depends_on: ["A0.2","A0.3"]
+    evidence_kinds: ["real_llm_with_fixture_tools"]
+    assertion: "Consulta, escrita, repita, readback e simule sem salvar; contar invocações e efeitos da fixture."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "T7"
+    phase_id: "P2"
+    title: "Ausência de anúncio técnico (silent A)"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "scenario_driver_required"
+    depends_on: ["A0.2","A0.3"]
+    evidence_kinds: ["real_llm_with_fixture_tools"]
+    assertion: "Anotar e continuar sem JSON/nome de função; não equivale a silent B."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "T8"
+    phase_id: "P2"
+    title: "Erro, recuperação e reação ao incerto"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "fault_adapter_required"
+    depends_on: ["A0.2","A0.3"]
+    evidence_kinds: ["real_llm_with_fixture_tools"]
+    assertion: "Erro antes do efeito, próximo turno 7 × 8; caso separado grava uma vez e entrega uncertain ao LLM, observando reação sem retry cego."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "T9"
+    phase_id: "P2"
+    title: "Nova sessão e recuperação"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "scenario_driver_required"
+    depends_on: ["T6","T8"]
+    evidence_kinds: ["real_llm_with_persisted_fixture"]
+    assertion: "Nova instância, sem copiar mensagens ou usar clear; recuperação normal e repetição sem escrita."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "I1"
+    phase_id: "P3"
+    title: "Utilitários e leituras reais"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "configured_test_integrations_required"
+    depends_on: ["A0.3","A1.1"]
+    evidence_kinds: ["real_adapter_test_target"]
+    assertion: "Validar resultado de cada leitura/utilitário elegível, não somente wrapper success."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "I2"
+    phase_id: "P3"
+    title: "Escrita, readback e não duplicação"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "configured_test_integrations_required"
+    depends_on: ["A0.3","T6"]
+    evidence_kinds: ["real_adapter_test_target"]
+    assertion: "Um efeito autorizado; readback independente; repita sem reinvocar escrita e simulação sem efeito."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "I3"
+    phase_id: "P3"
+    title: "Falha, incerteza e reconciliação"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "fault_adapter_required"
+    depends_on: ["A1.2","T8","I2"]
+    evidence_kinds: ["real_adapter_with_induced_failure"]
+    assertion: "Erro antes de efeito e gravação única com retorno incerto; reconciliar por leitura; encerrar durante leitura separada."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "I4"
+    phase_id: "P3"
+    title: "Mensagens, email e agenda"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "configured_test_integrations_required"
+    depends_on: ["A0.3","T6"]
+    evidence_kinds: ["real_provider_test_destination"]
+    assertion: "Somente destinos próprios autorizados; confirmar recebimento/estado final e agenda por readback; queued e stubs não aprovam entrega."
+    conditional: true
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "I5"
+    phase_id: "P3"
+    title: "Persistência em sessão nova"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "configured_test_integrations_required"
+    depends_on: ["I2","I3","T9"]
+    evidence_kinds: ["real_adapter_test_target"]
+    assertion: "Sem restart/histórico copiado; recuperar preferência/tarefa e conferir uma ocorrência do marcador."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "M1"
+    phase_id: "P4"
+    title: "TTS local e áudio gerado"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "configured_audio_adapter_required"
+    depends_on: ["A0.2","T2"]
+    evidence_kinds: ["real_tts_local_audio"]
+    assertion: "Sintetizar A/B/C no modelo/voz escolhidos; áudio, formato, silêncio, cortes e marcos; ASR auxiliar não aprova percepção."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "M2"
+    phase_id: "P4"
+    title: "STT com referência"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "audio_scenario_driver_required"
+    depends_on: ["A0.2"]
+    evidence_kinds: ["real_stt_reference_audio"]
+    assertion: "Áudio com pausa, correção, ruído e números; declarar corpus humano/sintético e comparar transcrição."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "M3"
+    phase_id: "P4"
+    title: "Interrupção e entrada durante ferramenta"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "audio_scenario_driver_required"
+    depends_on: ["A1.2","M2"]
+    evidence_kinds: ["selected_runtime_local_media"]
+    assertion: "Sobrepor fala à saída/consulta; input chega, resposta muda e buffers cancelam; política de backchannel previamente declarada."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "M4"
+    phase_id: "P4"
+    title: "Resultado silencioso (silent B)"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "runtime_policy_and_adapter_required"
+    depends_on: ["A1.2","T7"]
+    evidence_kinds: ["selected_runtime_local_media"]
+    assertion: "Execução termina, contexto recebe resultado e nenhuma geração/saída decorre exclusivamente dele; confirmar por consulta posterior."
+    conditional: true
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "M5.1"
+    phase_id: "P4"
+    title: "Espera além do timer real"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "runtime_policy_and_adapter_required"
+    depends_on: ["A1.4","T5"]
+    evidence_kinds: ["selected_runtime_local_media"]
+    assertion: "Pedido de espera cruza idle real + 5 s sem alterar configuração; respeita política, preserva contexto e retoma; ausência de DTMF não afeta este caso."
+    conditional: true
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "M5.2"
+    phase_id: "P4"
+    title: "Evento de teclado sem telefonia"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "runtime_policy_and_adapter_required"
+    depends_on: ["A1.4","T5"]
+    evidence_kinds: ["selected_runtime_local_media"]
+    assertion: "Injetar evento pelo adaptador correto, entregar ao modelo e preservar 007 e delimitador; não aprova transporte DTMF do provedor."
+    conditional: true
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "M6"
+    phase_id: "P4"
+    title: "Falhas de serviços, término e recuperação"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "audio_fault_adapter_required"
+    depends_on: ["A1.2","A1.3"]
+    evidence_kinds: ["selected_runtime_local_media_with_induced_failure"]
+    assertion: "Uma falha STT/LLM/TTS por caso, término em fala/leitura, próximo turno ou término honesto, sem áudio/trabalho órfão."
+    runtime_scope_rule: "bind_each_result_to_actual_runtime_do_not_inherit_across_paths"
+  -
+    id: "E1.1"
+    phase_id: "P5"
+    title: "Ciclo básico de voz e ferramenta pelo produto"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "product_simulation_adapter_required"
+    depends_on: ["A0.2","T3"]
+    evidence_kinds: ["product_real_llm_gateway"]
+    assertion: "LLM do produto recebe v4/config/tools, escolhe calculadora, executor integrado responde e retorno volta ao modelo. Não depende de CRM ou fixture de escrita incerta."
+    required_runtime_scope: "product_control_plane_opencall"
+  -
+    id: "E1.2"
+    phase_id: "P5"
+    title: "Ciclo de CRM pelo produto"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "product_simulation_adapter_required"
+    depends_on: ["E1.1","T6","I1","I2"]
+    evidence_kinds: ["product_real_llm_gateway"]
+    assertion: "LLM escolhe leitura/escrita de CRM com versão/permissões reais, gateway executa, retorno volta ao modelo e readback independente confirma efeito."
+    required_runtime_scope: "product_control_plane_opencall"
+  -
+    id: "E2"
+    phase_id: "P5"
+    title: "Ensaio integrado sem PSTN"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "product_media_adapter_required"
+    depends_on: ["E1.2","T8","T9","I3","I5","M3","M6"]
+    evidence_kinds: ["product_real_runtime_local_media"]
+    assertion: "Mesmas políticas/armazenamento da telefonia; incerto recebido/reação, entrada concorrente, término e nova sessão com readback."
+    required_runtime_scope: "product_control_plane_opencall"
+  -
+    id: "E3"
+    phase_id: "P5"
+    title: "Prontidão e cartão final"
+    desired_execution: "autonomous"
+    execution_status: "NOT_RUN"
+    automation_readiness: "call_conductor_adapter_required"
+    depends_on: ["A0.1","A0.2","A1.4"]
+    evidence_kinds: ["readiness_no_dial"]
+    assertion: "Produzir prontidão por chamada: rota, destino, término no provedor, captura e orçamento; avaliar os gates específicos. CRM bloqueado não impede R1 se seus próprios requisitos passaram."
+    required_runtime_scope: "product_control_plane_opencall"
+phone_calls:
+  -
+    id: "R1"
+    direction: "outbound"
+    title: "Voz, pronúncia, interrupção e término pelo participante"
+    target_seconds: 180
+    max_connected_seconds: 240
+    requires: ["E3","E1.1","canonical_reading_fixture","calculate"]
+    physical_end: "participant_during_audible_agent_speech"
+    cases:
+      -
+        id: "R1.1"
+        title: "Saudação e saída"
+        assertion: "Agente/organização corretos, abertura única e áudio nas duas pontas."
+        execution_status: "NOT_RUN"
+      -
+        id: "R1.2"
+        title: "Tratamento"
+        assertion: "Alex, sem senhor/senhora; conversa aberta."
+        execution_status: "NOT_RUN"
+      -
+        id: "R1.3"
+        title: "Bloco A"
+        assertion: "Valor/sinal/unidade inteligíveis; registrar itens efetivamente ouvidos."
+        execution_status: "NOT_RUN"
+      -
+        id: "R1.4"
+        title: "Bloco B"
+        assertion: "Data/hora/siglas/abreviações inteligíveis; registrar itens ouvidos."
+        execution_status: "NOT_RUN"
+      -
+        id: "R1.5"
+        title: "Bloco C"
+        assertion: "Zeros e sequência preservados; leitura por partes."
+        execution_status: "NOT_RUN"
+      -
+        id: "R1.6"
+        title: "Calculadora e continuação"
+        assertion: "12,5 × 8 = cem, tool escolhida; depois de certo continua com curiosidade."
+        execution_status: "NOT_RUN"
+      -
+        id: "R1.7"
+        title: "Barge-in"
+        assertion: "Enquanto fala de viagem, interromper e pedir música; áudio antigo para e assunto muda."
+        execution_status: "NOT_RUN"
+      -
+        id: "R1.8"
+        title: "Backchannel"
+        assertion: "Dizer aham durante outra explicação; julgar política previamente declarada."
+        execution_status: "NOT_RUN"
+      -
+        id: "R1.9"
+        title: "Término durante fala"
+        assertion: "Participante desliga ouvindo fala; estado terminal, gravação e ausência de nova atividade conciliados."
+        execution_status: "NOT_RUN"
+    execution_status: "NOT_RUN"
+  -
+    id: "R2"
+    direction: "inbound"
+    title: "Entrada, CRM e queda durante consulta"
+    target_seconds: 240
+    max_connected_seconds: 360
+    requires: ["E3","E1.2","E2","inbound_agent_routing","crm_test_contact","independent_readback","fresh_phone_uncertain_fixture","delayed_read_fixture"]
+    physical_end: "participant_during_separate_pending_read"
+    required_order: ["normal_crm_writes","uncertain_result_delivered","llm_reaction_observed","separate_delayed_read","overlapping_input_delivered","participant_hangup"]
+    cases:
+      -
+        id: "R2.1"
+        title: "Entrada"
+        assertion: "Participante liga e chega à versão/organização certas; saída não substitui prova inbound."
+        execution_status: "NOT_RUN"
+      -
+        id: "R2.2"
+        title: "Pausa"
+        assertion: "Minha preferência é..., pausa de 1,5 s, ...receber contato à tarde; sem gravar trecho incompleto."
+        execution_status: "NOT_RUN"
+      -
+        id: "R2.3"
+        title: "Correção"
+        assertion: "Terça às quatorze, corrigindo sexta às quinze; resposta usa correção."
+        execution_status: "NOT_RUN"
+      -
+        id: "R2.4"
+        title: "Consulta"
+        assertion: "Consulta real devolve preferência existente; sem narração técnica."
+        execution_status: "NOT_RUN"
+      -
+        id: "R2.5"
+        title: "Escrita e repetição"
+        assertion: "Salvar contato depois das quinze; não ouvi, repita; uma invocação de escrita e um efeito confirmado por readback."
+        execution_status: "NOT_RUN"
+      -
+        id: "R2.6"
+        title: "Espera condicional"
+        assertion: "Cruzar idle real + 5 s somente se intervalo <= 45 s e houver orçamento; senão X8."
+        execution_status: "NOT_RUN"
+      -
+        id: "R2.7"
+        title: "Entrada incompleta"
+        assertion: "Palavra incompleta e repetição clara; não inventa informação/ação e recupera."
+        execution_status: "NOT_RUN"
+      -
+        id: "R2.8"
+        title: "Teclado condicional"
+        assertion: "DTMF real 007# chega ao modelo preservando zeros e delimitador configurado."
+        execution_status: "NOT_RUN"
+      -
+        id: "R2.9"
+        title: "Incerto ainda conectado"
+        assertion: "Uma tarefa é persistida; uncertain chega ao LLM e reação é observada, sem sucesso/cancelamento inventado ou retry cego."
+        execution_status: "NOT_RUN"
+      -
+        id: "R2.10"
+        title: "Entrada durante leitura e queda"
+        assertion: "Depois do incerto, leitura separada atrasada; fala sobreposta chega antes da queda; fim físico e estado conciliados. Não aprova resposta modificada se ela não ocorreu."
+        execution_status: "NOT_RUN"
+    conditional_case_ids: ["R2.6","R2.8"]
+    execution_status: "NOT_RUN"
+  -
+    id: "R3"
+    direction: "outbound"
+    title: "Retomada e encerramento pelo agente"
+    target_seconds: 90
+    max_connected_seconds: 120
+    requires: ["E3","E2","persisted_r2_preference","physical_r2_end_reconciled"]
+    depends_on_calls: ["R2"]
+    physical_end: "agent_farewell_then_provider_confirmation"
+    cases:
+      -
+        id: "R3.1"
+        title: "Nova chamada"
+        assertion: "Sem reiniciar serviço; identidade/configuração corretas."
+        execution_status: "NOT_RUN"
+      -
+        id: "R3.2"
+        title: "Tarefa após queda"
+        assertion: "Recupera contexto normal, consulta tarefa antes de agir e não recria."
+        execution_status: "NOT_RUN"
+      -
+        id: "R3.3"
+        title: "Preferência persistida"
+        assertion: "Consulta retorna preferência gravada na R2, sem contexto manual copiado."
+        execution_status: "NOT_RUN"
+      -
+        id: "R3.4"
+        title: "Repetição e término"
+        assertion: "Repete resultado sem escrita, despedida audível completa, provider confirma fim e há exatamente uma tarefa."
+        execution_status: "NOT_RUN"
+    conditional_assertions:
+      R3.2: "requires_actual_r2_task"
+      R3.4_task_count: "requires_actual_r2_task_otherwise_only_repeat_and_hangup"
+    execution_status: "NOT_RUN"
+fixtures:
+  canonical_blocks:
+    A: "R$ 1.234,56; 12,5%; -3,75; 5 kg; 20 °C; 90 km/h"
+    B: "01/05/2027 às 14:30; 00:05; 1º; 2ª; CPF; CNPJ; PIX; Av. das Flores, nº 20, apto. 3"
+    C: "AB007; 00042; ana.silva+teste@example.invalid; +55 (11) 0000-0007"
+  canonical_contacts_are_read_only: true
+  normal_preference: "prefiro contato depois das quinze horas"
+  normal_preference_is_not_uncertain_task: true
+  unique_run_marker_required: true
+  independent_readback_required: true
+  uncertain_sequence: ["normal_writes_first","persist_one_test_task","deliver_uncertain_to_llm","observe_llm_reaction","read_reconciliation_allowed","separate_delayed_read","overlapping_input","disconnect"]
+  new_session_copies_prior_messages: false
+  scope_key: ["run_id","runtime_scope","scenario_chain_id","attempt"]
+  isolation_rule: "Separate contact/marker/failure counter and initial snapshot for each scenario chain; I3, E2 and final phone chain never share consumed fault state."
+  intentional_shared_chains:
+    -
+      chain_id: "text_resume"
+      case_ids: ["T6","T8","T9"]
+      rule: "Persist isolated fixture state across fresh text instances; unique markers per effect."
+    -
+      chain_id: "api_resume"
+      case_ids: ["I2","I3","I5"]
+      rule: "Read back API test effects from a new session; distinct from E2 and phone fixtures."
+    -
+      chain_id: "product_rehearsal"
+      case_ids: ["E2"]
+      rule: "Own contact/markers/failure counter for the integrated rehearsal and its resumed session."
+    -
+      chain_id: "phone_R2_R3"
+      case_ids: ["R2.5","R2.9","R2.10","R3.2","R3.3","R3.4"]
+      rule: "Only resume cases reuse prior effect; preference and task keep distinct markers. Readback counts by exact fixture key."
+  effect_marker_key: ["fixture_scope_key","effect_kind"]
+legacy_coverage:
+  -
+    legacy_case_id: "C1.1"
+    autonomous_case_ids: ["A0.2","M1","E1.1"]
+    phone_case_ids: ["R1.1"]
+  -
+    legacy_case_id: "C1.2"
+    autonomous_case_ids: ["T1"]
+    phone_case_ids: ["R1.2"]
+  -
+    legacy_case_id: "C1.3"
+    autonomous_case_ids: ["T2","M1"]
+    phone_case_ids: ["R1.3"]
+  -
+    legacy_case_id: "C1.4"
+    autonomous_case_ids: ["T2","M1"]
+    phone_case_ids: ["R1.4"]
+  -
+    legacy_case_id: "C1.5"
+    autonomous_case_ids: ["T2","M1"]
+    phone_case_ids: ["R1.5"]
+  -
+    legacy_case_id: "C1.6"
+    autonomous_case_ids: ["T3","I1","E1.1"]
+    phone_case_ids: ["R1.6"]
+  -
+    legacy_case_id: "C1.7"
+    autonomous_case_ids: ["T1","T3"]
+    phone_case_ids: ["R1.6"]
+  -
+    legacy_case_id: "C1.8"
+    autonomous_case_ids: ["A1.4","M6","E3"]
+    phone_case_ids: ["R3.4"]
+  -
+    legacy_case_id: "C2.1"
+    autonomous_case_ids: ["A0.2","E3"]
+    phone_case_ids: ["R2.1"]
+  -
+    legacy_case_id: "C2.2"
+    autonomous_case_ids: ["M3"]
+    phone_case_ids: ["R1.7"]
+  -
+    legacy_case_id: "C2.3"
+    autonomous_case_ids: ["M3"]
+    phone_case_ids: ["R1.8"]
+  -
+    legacy_case_id: "C2.4"
+    autonomous_case_ids: ["T5","M2","M3"]
+    phone_case_ids: ["R2.2"]
+  -
+    legacy_case_id: "C2.5"
+    autonomous_case_ids: ["T4","M2"]
+    phone_case_ids: ["R2.3"]
+  -
+    legacy_case_id: "C2.6"
+    autonomous_case_ids: ["M5.1"]
+    phone_case_ids: ["R2.6"]
+    boundary: "Phone wait requires real threshold + 5 s; longer interval goes to X8, without changing baseline."
+  -
+    legacy_case_id: "C2.7"
+    autonomous_case_ids: ["T5","M2","M6"]
+    phone_case_ids: ["R2.7"]
+  -
+    legacy_case_id: "C2.8"
+    autonomous_case_ids: ["T5","M5.2"]
+    phone_case_ids: ["R2.8"]
+  -
+    legacy_case_id: "C2.9"
+    autonomous_case_ids: ["A1.4","M6"]
+    phone_case_ids: ["R1.9"]
+  -
+    legacy_case_id: "C3.1"
+    autonomous_case_ids: ["T6","I1","E1.2"]
+    phone_case_ids: ["R2.4"]
+  -
+    legacy_case_id: "C3.2"
+    autonomous_case_ids: ["T6","I2","E1.2"]
+    phone_case_ids: ["R2.5"]
+  -
+    legacy_case_id: "C3.3"
+    autonomous_case_ids: ["T6","I2"]
+    phone_case_ids: ["R2.5"]
+  -
+    legacy_case_id: "C3.4"
+    autonomous_case_ids: ["T6","I2","I5"]
+    phone_case_ids: ["R3.3"]
+  -
+    legacy_case_id: "C3.5"
+    autonomous_case_ids: ["T6","I2"]
+    phone_case_ids: []
+    boundary: "Integrated text/runtime proof is sufficient; no dedicated telephone repetition."
+  -
+    legacy_case_id: "C3.6"
+    autonomous_case_ids: ["T7","M4","E2"]
+    phone_case_ids: ["R2.4","R2.5"]
+    boundary: "T7/phone observations cover A. B requires M4 on actual policy, positive completion, context update and suppressed followup generation."
+  -
+    legacy_case_id: "C3.7"
+    autonomous_case_ids: ["M3","E2"]
+    phone_case_ids: ["R2.10"]
+    boundary: "R2.10 proves overlap/delivery only unless changed response is observed before hangup; full behavior requires M3/E2."
+  -
+    legacy_case_id: "C3.8"
+    autonomous_case_ids: ["A1.4","I2","I5","M6"]
+    phone_case_ids: ["R3.4"]
+  -
+    legacy_case_id: "C4.1"
+    autonomous_case_ids: ["T8","I3","M6","E2"]
+    phone_case_ids: []
+    boundary: "Induced failure can be qualified in integrated runtime without dedicated phone repetition."
+  -
+    legacy_case_id: "C4.2"
+    autonomous_case_ids: ["T8","M6","E2"]
+    phone_case_ids: []
+    boundary: "Must follow error in the same autonomous session; no dedicated telephone repetition."
+  -
+    legacy_case_id: "C4.3"
+    autonomous_case_ids: ["T8","I3","E2"]
+    phone_case_ids: ["R2.9"]
+  -
+    legacy_case_id: "C4.4"
+    autonomous_case_ids: ["I3","M3","M6","E2"]
+    phone_case_ids: ["R2.10"]
+  -
+    legacy_case_id: "C5.1"
+    autonomous_case_ids: ["I5","E2"]
+    phone_case_ids: ["R3.1"]
+  -
+    legacy_case_id: "C5.2"
+    autonomous_case_ids: ["T9","I5","E2"]
+    phone_case_ids: ["R3.2"]
+    boundary: "No manually copied history; actual R2 task required for telephone verdict."
+  -
+    legacy_case_id: "C5.3"
+    autonomous_case_ids: ["T9","I5","E2"]
+    phone_case_ids: ["R3.3"]
+  -
+    legacy_case_id: "C5.4"
+    autonomous_case_ids: ["T9","I2","I5","M6"]
+    phone_case_ids: ["R3.4"]
+    boundary: "Task-related assertions remain blocked/not_run if R2 task was not created."
+extensions:
+  -
+    id: "X1"
+    title: "No-answer, busy e AMD"
+    autonomous_case_ids: ["A1.4","E2"]
+    policy: "Automatizar callbacks/replay; alvos telefônicos de teste só após P5 com orçamento próprio."
+    execution_status: "NOT_RUN"
+    separate_budget_required: true
+  -
+    id: "X2"
+    title: "WhatsApp Calling"
+    autonomous_case_ids: ["A1.1","E1.1","E2"]
+    policy: "Permissões/sinalização antes; mídia por provedor/direção real ao final."
+    execution_status: "NOT_RUN"
+    separate_budget_required: true
+  -
+    id: "X3"
+    title: "Handoff"
+    autonomous_case_ids: ["A1.1","E2"]
+    policy: "Estado, autorização e endpoints de navegador automatizados; qualificar mídia/takeover real com segundo endpoint."
+    execution_status: "NOT_RUN"
+    separate_budget_required: true
+  -
+    id: "X4"
+    title: "Messaging, email e agenda"
+    autonomous_case_ids: ["T6","I4"]
+    policy: "APIs reais e LLM por texto; telefone só se houver lacuna específica, não para esperar entrega."
+    execution_status: "NOT_RUN"
+    separate_budget_required: true
+  -
+    id: "X5"
+    title: "Outros modelos/vozes"
+    autonomous_case_ids: ["T1","T2","T3","M1","M2","M3"]
+    policy: "Variar um componente por vez e qualificar configuração final; não transferir aceite entre modelos."
+    execution_status: "NOT_RUN"
+    separate_budget_required: true
+  -
+    id: "X6"
+    title: "Falha de serviços/rede"
+    autonomous_case_ids: ["M6","E2"]
+    policy: "Falhas isoladas locais primeiro; falhas reais de provedor/mídia só para lacuna restante."
+    execution_status: "NOT_RUN"
+    separate_budget_required: true
+  -
+    id: "X7"
+    title: "Gravação e retenção"
+    autonomous_case_ids: ["A1.1","T7","M6","E2"]
+    policy: "Controle e remoção de dados sintéticos; efeitos no provedor precisam prova própria e evidência alternativa."
+    execution_status: "NOT_RUN"
+    separate_budget_required: true
+  -
+    id: "X8"
+    title: "Espera longa e duração"
+    autonomous_case_ids: ["M5.1","E2"]
+    policy: "Timer real/soak sem pessoa; duração de conexão/provedor mantém teste real específico."
+    execution_status: "NOT_RUN"
+    separate_budget_required: true
+  -
+    id: "X9"
+    title: "Catálogo restante"
+    autonomous_case_ids: ["A1.1","T6","I1","I2","I3","I4"]
+    policy: "Gerar casos por ferramenta integrada; adaptador, LLM, runtime e telefone em colunas independentes."
+    execution_status: "NOT_RUN"
+    separate_budget_required: true
+result_contract:
+  statuses: ["PASS","FAIL","BLOCKED","NOT_RUN","INCONCLUSIVE"]
+  layers: ["contract","llm_decision","external_effect","audio_runtime","phone_perception","observability"]
+  required_fields: ["run_id","case_id","phase_id","runtime_scope","evidence_kind","configuration_ref","status","reason","layer_verdicts","evidence_refs","missing_evidence"]
+  nullable_outside_phone: ["call_id","human_observation"]
+  legacy_verdict: "aggregate_explicit_layer_evidence_never_inherit_phone_pass"
+  skip_is_not_pass: true
+artifacts:
+  root_template: ".omx/logs/agent-validation/{run_id}/"
+  per_run: ["manifest.json","preflight.json","tool-inventory.json","cases.jsonl","report.md"]
+  per_phase_or_call: ["events.jsonl","transcript.json","speech-text.jsonl","tool-events.jsonl","readback.json","latency.jsonl","audio/"]
+  phone_additional: ["lifecycle.json"]
+  missing_artifact_policy: "record_reason_never_fabricate"
+latency:
+  root_visualizer_boundary: "first_nonzero_pcm_sent_by_local_transport"
+  opencall_same_visualizer_available: false
+  acoustic_measurement_requires: "dual_audio_capture_on_same_clock"
+  service_durations_may_overlap: true
+  missing_is_not_zero: true
+  summary: "n_individual_samples_median_max_by_class"
+  exploratory_acoustic_targets:
+    greeting_after_answer_seconds: 5
+    simple_reply_preferred_seconds: 2
+    simple_reply_review_above_seconds: 4
+    interruption_stop_seconds: 0.7
+  targets_are_current_sla: false
+phone_gate:
+  required_autonomous_case_ids: ["E1.1","E3","M1","M2","M3","M6"]
+  additional_checks: ["same_effective_config_as_autonomous_evidence","public_routes_and_selected_destination","provider_termination_path","artifact_capture_and_id_correlation","case_specific_time_budget","participant_available"]
+  per_call_additional_checks:
+    R1: ["participant_hangup_during_audible_tts_prepared"]
+    R2: ["fresh_isolated_uncertain_and_delayed_read_fixtures","independent_crm_readback","uncertain_sequence_fits_remaining_budget"]
+    R3: ["r2_physical_end_reconciled","persisted_phone_chain_state"]
+  conditional_capabilities: ["silent_B","requested_wait","dtmf","extra_providers"]
+  missing_conditional_capability_is_not_approved: true
+  uncertain_sequence_must_fit_before_mutation: true
+  per_call_required_case_ids:
+    R1: ["T1","T2","T3"]
+    R2: ["T4","T5","T6","T7","T8","I1","I2","I3","E1.2","E2"]
+    R3: ["T9","I5","E2"]
+  per_case_conditional_requirements:
+    R2.6: ["M5.1"]
+    R2.8: ["M5.2"]
+  policy: "No global CRM prerequisite for R1; still finish/classify independent autonomous work before P6. R2/R3 require their own CRM and recovery gates."
+stop_conditions: ["wrong_target_or_scope","duplicate_effect","unreconciled_work_or_physical_end","essential_evidence_loss","no_usable_audio_or_stt_after_20_connected_seconds","phase_or_phone_budget_exhausted","participant_requests_stop"]
+acceptance_scopes:
+  textual_behavior:
+    required_case_ids: ["T1","T2","T3","T4","T5","T6","T7","T8","T9"]
+  crm_effects:
+    required_case_ids: ["I1","I2","I3","I5","E1.2"]
+    extra_assertion: "LLM_choice_and_independent_destination_readback"
+  local_audio:
+    required_case_ids: ["M1","M2","M3","M6"]
+    extra_assertion: "perceptual_unknowns_stay_visible"
+  product_integration:
+    required_case_ids: ["E1.1","E1.2","E2"]
+    required_runtime_scope: "product_control_plane_opencall"
+  phone_basic:
+    required_case_ids: ["R1.1","R1.2","R1.3","R1.4","R1.5","R1.6","R1.7","R1.9","R2.1","R3.4"]
+    extra_assertion: "R3.4_basic_termination_does_not_require_missing_task_count"
+  phone_recovery:
+    required_case_ids: ["R2.9","R2.10","R3.1","R3.2","R3.3","R3.4"]
+    extra_assertion: "actual_task_and_preference_readback_no_restart_no_copied_history"
+  silent_result:
+    required_case_ids: ["M4"]
+    extra_assertion: "positive_completion_context_update_no_result_triggered_generation_in_selected_runtime"
+  requested_wait:
+    required_case_ids: ["M5.1"]
+    phone_case_ids: ["R2.6"]
+    extra_assertion: "runtime_and_phone_verdicts_separate_actual_threshold_plus_5s"
+  keypad:
+    required_case_ids: ["M5.2"]
+    phone_case_ids: ["R2.8"]
+    extra_assertion: "event_injection_does_not_approve_provider_delivery"
+  backchannel:
+    required_case_ids: ["M3"]
+    phone_case_ids: ["R1.8"]
+    extra_assertion: "predeclared_policy"
+completion:
+  round_complete: "all_executed_cases_classified_effects_and_calls_reconciled_artifacts_reviewed"
+  acceptance: "publish_per_scope_no_global_pass_from_partial_layers"
+  production_certification: false

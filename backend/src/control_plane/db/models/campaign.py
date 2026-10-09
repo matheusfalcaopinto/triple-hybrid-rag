@@ -1,11 +1,12 @@
 """Campaign models."""
 
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String
+from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from control_plane.db.models.base import Base, JSONB, TimestampMixin
+from control_plane.db.models.base import JSONB, Base, TimestampMixin
 
 
 class Campaign(Base, TimestampMixin):
@@ -26,6 +27,10 @@ class Campaign(Base, TimestampMixin):
     agent_version_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("agent_versions.id", ondelete="SET NULL"), nullable=True
     )
+    provider: Mapped[str] = mapped_column(String(32), nullable=False, default="twilio")
+    channel: Mapped[str] = mapped_column(String(32), nullable=False, default="pstn")
+    profile_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    from_e164: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     # Status
     status: Mapped[str] = mapped_column(
@@ -35,17 +40,17 @@ class Campaign(Base, TimestampMixin):
     )
 
     # Lead filter criteria
-    lead_filter: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    lead_filter: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
     # Pacing
-    pace_config: Mapped[dict] = mapped_column(
+    pace_config: Mapped[dict[str, Any]] = mapped_column(
         JSONB,
         nullable=False,
-        default={"calls_per_minute": 6, "max_concurrent": 10},
+        default={"calls_per_minute": 2, "max_concurrent": 2},
     )
 
     # Schedule
-    schedule: Mapped[dict] = mapped_column(
+    schedule: Mapped[dict[str, Any]] = mapped_column(
         JSONB,
         nullable=False,
         default={
@@ -92,14 +97,76 @@ class CampaignEnrollment(Base, TimestampMixin):
         default="pending",
     )
     attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    max_attempts: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
     last_attempt_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
     next_attempt_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    locked_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True
+    )
+    lease_owner: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     last_call_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("calls.id", ondelete="SET NULL"), nullable=True
+        String(36), ForeignKey("calls.id", ondelete="SET NULL", use_alter=True), nullable=True
+    )
+    last_error: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("campaign_id", "lead_id", name="uq_campaign_enrollments_campaign_lead"),
+    )
+
+
+class CampaignAttempt(Base, TimestampMixin):
+    """Durable per-attempt lease/audit row for campaign dialing."""
+
+    __tablename__ = "campaign_attempts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    campaign_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    enrollment_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("campaign_enrollments.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    lead_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("leads.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    call_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("calls.id", ondelete="SET NULL", use_alter=True), nullable=True
+    )
+    attempt_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="leased", index=True)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False, default="twilio")
+    channel: Mapped[str] = mapped_column(String(32), nullable=False, default="pstn")
+    from_e164: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    to_e164: Mapped[str] = mapped_column(String(20), nullable=False)
+    lease_owner: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    locked_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True
+    )
+    next_attempt_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True
+    )
+    idempotency_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    last_error: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "campaign_id",
+            "enrollment_id",
+            "attempt_number",
+            name="uq_campaign_attempts_campaign_enrollment_attempt",
+        ),
+        UniqueConstraint(
+            "campaign_id",
+            "idempotency_key",
+            name="uq_campaign_attempts_campaign_idempotency_key",
+        ),
     )
 
 

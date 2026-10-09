@@ -40,11 +40,25 @@ export const campaignsApi = {
    * List campaigns
    */
   list: async (params?: {
+    establishment_id?: string;
     status?: CampaignStatus;
     page?: number;
     page_size?: number;
   }): Promise<PaginatedResponse<Campaign>> => {
-    return apiClient.get<PaginatedResponse<Campaign>>('/campaigns', { params });
+    const page = params?.page ?? 1;
+    const pageSize = params?.page_size ?? 50;
+    const response = await apiClient.get<Partial<PaginatedResponse<Campaign>> & { items: Campaign[] }>(
+      '/campaigns',
+      { params }
+    );
+    const total = response.total ?? response.items.length;
+    return {
+      items: response.items,
+      total,
+      page: response.page ?? page,
+      page_size: response.page_size ?? pageSize,
+      pages: response.pages ?? Math.max(1, Math.ceil(total / pageSize)),
+    };
   },
 
   /**
@@ -58,7 +72,12 @@ export const campaignsApi = {
    * Create new campaign
    */
   create: async (data: CampaignCreate): Promise<Campaign> => {
-    return apiClient.post<Campaign>('/campaigns', data);
+    const establishmentId = (data as CampaignCreate & { establishment_id?: string }).establishment_id;
+    const payload = { ...data };
+    delete (payload as CampaignCreate & { establishment_id?: string }).establishment_id;
+    return apiClient.post<Campaign>('/campaigns', payload, {
+      params: establishmentId ? { establishment_id: establishmentId } : undefined,
+    });
   },
 
   /**
@@ -105,52 +124,14 @@ export const campaignsApi = {
     return apiClient.post<Campaign>(`/campaigns/${id}/cancel`);
   },
 
-  // ============ Enrollments ============
-
-  /**
-   * Get campaign enrollments
-   */
-  getEnrollments: async (
-    id: string,
-    params?: { status?: string; page?: number; page_size?: number }
-  ): Promise<PaginatedResponse<CampaignEnrollment>> => {
-    return apiClient.get<PaginatedResponse<CampaignEnrollment>>(
-      `/campaigns/${id}/enrollments`,
-      { params }
-    );
-  },
-
-  /**
-   * Add leads to campaign
-   */
-  enrollLeads: async (id: string, leadIds: string[]): Promise<{ enrolled: number }> => {
-    return apiClient.post<{ enrolled: number }>(`/campaigns/${id}/enroll`, {
-      lead_ids: leadIds,
-    });
-  },
-
-  /**
-   * Remove lead from campaign
-   */
-  unenrollLead: async (campaignId: string, enrollmentId: string): Promise<MessageResponse> => {
-    return apiClient.delete<MessageResponse>(
-      `/campaigns/${campaignId}/enrollments/${enrollmentId}`
-    );
-  },
-
-  // ============ Statistics ============
-
-  /**
-   * Get campaign statistics
-   */
   getStats: async (id: string): Promise<CampaignStats> => {
-    return apiClient.get<CampaignStats>(`/campaigns/${id}/stats`);
-  },
-
-  /**
-   * Get campaign runs history
-   */
-  getRuns: async (id: string): Promise<CampaignRun[]> => {
-    return apiClient.get<CampaignRun[]>(`/campaigns/${id}/runs`);
+    const campaign = await campaignsApi.get(id);
+    const total = campaign.total_leads || 0;
+    return {
+      total_leads: total,
+      leads_contacted: campaign.leads_contacted || 0,
+      leads_completed: campaign.leads_completed || 0,
+      success_rate: total ? (campaign.leads_completed || 0) / total : 0,
+    };
   },
 };

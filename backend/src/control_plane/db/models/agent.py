@@ -1,12 +1,12 @@
 """Agent and version models."""
 
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from control_plane.db.models.base import Base, JSONB, TimestampMixin
+from control_plane.db.models.base import JSONB, Base, TimestampMixin
 
 if TYPE_CHECKING:
     from control_plane.db.models.establishment import Establishment
@@ -25,7 +25,9 @@ class Agent(Base, TimestampMixin):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     active_version_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("agent_versions.id", ondelete="SET NULL"), nullable=True
+        String(36),
+        ForeignKey("agent_versions.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
     )
 
     # Relationships
@@ -56,7 +58,7 @@ class AgentVersion(Base, TimestampMixin):
 
     # Brain configuration
     prompt: Mapped[str] = mapped_column(Text, nullable=False)
-    model_config: Mapped[dict] = mapped_column(
+    model_config: Mapped[dict[str, Any]] = mapped_column(
         JSONB,
         nullable=False,
         default={
@@ -66,7 +68,7 @@ class AgentVersion(Base, TimestampMixin):
             "max_tokens": 1024,
         },
     )
-    tools_config: Mapped[dict] = mapped_column(
+    tools_config: Mapped[dict[str, Any]] = mapped_column(
         JSONB,
         nullable=False,
         default={

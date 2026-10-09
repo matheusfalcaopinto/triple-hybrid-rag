@@ -1,0 +1,25 @@
+{
+  "email": {
+    "welcome": {
+      "subject": "Bem-vindo(a) à {company}!",
+      "body": "Olá {name},\n\nSeja bem-vindo(a) à {company}! Estamos animados em tê-lo(a) conosco.\nSe precisar de algo, é só responder este email.\n\nAbraços,\nEquipe {company}"
+    },
+    "order_confirmation": {
+      "subject": "Confirmação do Pedido #{order_id}",
+      "body": "Olá {name},\n\nRecebemos seu pedido #{order_id}. Assim que despachar, avisaremos.\n\nObrigado pela confiança!"
+    },
+    "appointment_reminder": {
+      "subject": "Lembrete de compromisso em {date}",
+      "body": "Olá {name},\n\nLembrando do seu compromisso:\nData: {date}\nHora: {time}\nLocal: {location}\n\nAté breve!"
+    },
+    "invoice": {
+      "subject": "Fatura #{invoice_id} - {company}",
+      "body": "Olá {name},\n\nSegue sua fatura:\nID: {invoice_id}\nValor: {amount}\nVencimento: {due_date}\n\nObrigado!"
+    }
+  },
+  "calendar": {
+    "confirmation": "✅ *Agendamento Confirmado*\n\n📅 *Data:* {date}\n🕐 *Horário:* {time}\n👨‍⚕️ *Profissional:* {attendee_name}\n📍 *Local:* {location}\n\n{meet_link_section}\n\nPara cancelar ou reagendar, responda esta mensagem.",
+    "reschedule": "🔄 *Agendamento Alterado*\n\nOlá {name}, seu agendamento com *{attendee_name}* foi alterado.\n\n📅 *Nova Data:* {date}\n🕐 *Novo Horário:* {time}\n📍 *Local:* {location}\n\n{meet_link_section}\n\nDúvidas? Responda esta mensagem.",
+    "cancellation": "❌ *Agendamento Cancelado*\n\nOlá {name}, sua consulta de *{date} às {time}* com *{attendee_name}* foi cancelada.\n\nCaso deseje remarcar, responda esta mensagem."
+  }
+}

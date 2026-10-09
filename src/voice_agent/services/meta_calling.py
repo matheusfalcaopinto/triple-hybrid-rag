@@ -11,7 +11,7 @@ import hmac
 import logging
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Dict, Optional
+from typing import Optional
 
 import httpx
 
@@ -51,7 +51,7 @@ class MetaCallingClient:
 
     BASE_URL = "https://graph.facebook.com/v19.0"
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._client: Optional[httpx.AsyncClient] = None
 
     async def _get_client(self) -> httpx.AsyncClient:
@@ -197,7 +197,7 @@ class MetaCallingClient:
             logger.error("Error sending ICE candidate: %s", e)
             return False
 
-    async def close(self):
+    async def close(self) -> None:
         """Close the HTTP client."""
         if self._client:
             await self._client.aclose()
@@ -216,8 +216,8 @@ class MetaCallingClient:
             True if signature is valid
         """
         if not SETTINGS.meta_app_secret:
-            logger.warning("META_APP_SECRET not configured, skipping signature verification")
-            return True
+            logger.warning("META_APP_SECRET not configured; rejecting unsigned Meta webhook")
+            return False
 
         if not signature or not signature.startswith("sha256="):
             return False

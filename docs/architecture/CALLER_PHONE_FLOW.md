@@ -374,7 +374,7 @@ To: +14155551234      ← Your Twilio number
 Direction: inbound
 ```
 
-**OUTBOUND CALL** (you call customer using `scripts/make_call_v4.py`):
+**OUTBOUND CALL** (you call customer through the outbound-call API):
 ```
 From: +14155551234      ← Your Twilio number
 To: +5517997019739      ← Customer's phone
@@ -482,7 +482,9 @@ SELECT * FROM customers WHERE phone LIKE '%5517997019739%'
 
 **Step 1: Make Outbound Call**
 ```bash
-python scripts/make_call_v4.py +5521999887766 https://your-domain.com/incoming-call
+curl -X POST https://your-domain.com/api/outbound-call \
+  -H "Content-Type: application/json" \
+  -d '{"to_number": "+5521999887766"}'
 ```
 
 **Step 2: Twilio Creates Call**
@@ -608,7 +610,9 @@ curl -X POST http://localhost:5050/incoming-call \
 ### Real Outbound Test
 ```bash
 # Make real outbound call
-python scripts/make_call_v4.py +5517997019739 https://your-domain.com/incoming-call
+curl -X POST https://your-domain.com/api/outbound-call \
+  -H "Content-Type: application/json" \
+  -d '{"to_number": "+5517997019739"}'
 
 # Twilio will call the customer and webhook to your server
 # Verify customer phone is correctly extracted from "To" parameter

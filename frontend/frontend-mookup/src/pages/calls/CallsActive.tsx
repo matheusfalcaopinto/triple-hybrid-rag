@@ -2,16 +2,13 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCalls } from '../../api/hooks/useCalls';
 import { useSSE } from '../../api/hooks/useSSE';
-import { usePreviewStore } from '../../stores/usePreviewStore';
 import { Button } from '../../components/ui/button';
 import { Loader2, AlertCircle, Phone, Radio } from 'lucide-react';
-import type { Call, CallStartedEvent, CallEndedEvent, TranscriptEvent } from '../../api/types';
+import type { Call, CallStartedEvent, CallEndedEvent } from '../../api/types';
 
 const CallsActive = () => {
   const navigate = useNavigate();
-  const openPreview = usePreviewStore((state) => state.open);
-  const [selectedCall, setSelectedCall] = useState<Call | null>(null);
-  const [liveTranscript, setLiveTranscript] = useState<Array<{ role: string; text: string }>>([]);
+  const [selectedCallId, setSelectedCallId] = useState<string | null>(null);
 
   // Fetch active calls (in_progress status)
   const { data, isLoading, error, refetch } = useCalls({
@@ -21,6 +18,7 @@ const CallsActive = () => {
   });
 
   const activeCalls = data?.items ?? [];
+  const selectedCall = activeCalls.find((call) => call.id === selectedCallId) ?? null;
 
   // Handle SSE callbacks
   const handleCallStarted = (event: CallStartedEvent) => {
@@ -31,32 +29,26 @@ const CallsActive = () => {
     refetch();
   };
 
-  const handleTranscript = (event: TranscriptEvent) => {
-    if (selectedCall && event.call_id === selectedCall.id) {
-      setLiveTranscript((prev) => [
-        ...prev,
-        { role: event.segment.speaker, text: event.segment.text },
-      ]);
-    }
-  };
-
   // Subscribe to SSE for real-time updates
   const { status: sseStatus } = useSSE({
     channels: ['calls'],
     onCallStarted: handleCallStarted,
     onCallEnded: handleCallEnded,
-    onTranscript: handleTranscript,
     enabled: true,
   });
 
   const isConnected = sseStatus === 'connected';
 
-  // Auto-select first call
+  // Keep selection tied to the authoritative active-call list.
   useEffect(() => {
-    if (activeCalls.length > 0 && !selectedCall) {
-      setSelectedCall(activeCalls[0]);
+    if (activeCalls.length === 0) {
+      setSelectedCallId(null);
+      return;
     }
-  }, [activeCalls, selectedCall]);
+    if (!selectedCallId || !activeCalls.some((call) => call.id === selectedCallId)) {
+      setSelectedCallId(activeCalls[0].id);
+    }
+  }, [activeCalls, selectedCallId]);
 
   // Format duration from seconds
   const formatDuration = (startedAt: string) => {
@@ -108,14 +100,6 @@ const CallsActive = () => {
             <span className="tag tag-success" style={{ marginLeft: 8 }}>{activeCalls.length} active</span>
           )}
         </h2>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => openPreview('calls-intervene')}
-          disabled={!selectedCall}
-        >
-          Intervene
-        </Button>
       </div>
 
       {activeCalls.length === 0 ? (
@@ -134,11 +118,10 @@ const CallsActive = () => {
                 style={{
                   borderRadius: 16,
                   cursor: 'pointer',
-                  border: selectedCall?.id === call.id ? '2px solid var(--primary)' : undefined,
+                  border: selectedCallId === call.id ? '2px solid var(--primary)' : undefined,
                 }}
                 onClick={() => {
-                  setSelectedCall(call);
-                  setLiveTranscript([]);
+                  setSelectedCallId(call.id);
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -168,23 +151,7 @@ const CallsActive = () => {
           </div>
 
           {selectedCall && (
-            <div className="card" style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: 16 }}>
-              <div>
-                <h3>Live transcript</h3>
-                <div className="transcript" style={{ maxHeight: 300, overflowY: 'auto' }}>
-                  {liveTranscript.length === 0 ? (
-                    <div style={{ color: 'var(--muted)', fontStyle: 'italic' }}>
-                      Waiting for transcript data...
-                    </div>
-                  ) : (
-                    liveTranscript.map((entry, idx) => (
-                      <div key={idx}>
-                        <strong>{entry.role === 'agent' ? 'Agent' : 'Customer'}:</strong> {entry.text}
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
+            <div className="card">
               <div>
                 <h3>Call info</h3>
                 <div className="card" style={{ borderRadius: 12 }}>
@@ -192,22 +159,14 @@ const CallsActive = () => {
                     <span>Sentiment</span>
                     <span
                       className={`tag ${
-                        selectedCall.sentiment_score !== undefined
-                          ? selectedCall.sentiment_score > 0.3
-                            ? 'tag-success'
-                            : selectedCall.sentiment_score < -0.3
-                            ? 'tag-danger'
-                            : ''
+                        selectedCall.sentiment_label === 'positive'
+                          ? 'tag-success'
+                          : selectedCall.sentiment_label === 'negative'
+                          ? 'tag-danger'
                           : ''
                       }`}
                     >
-                      {selectedCall.sentiment_score !== undefined
-                        ? selectedCall.sentiment_score > 0.3
-                          ? 'Positive'
-                          : selectedCall.sentiment_score < -0.3
-                          ? 'Negative'
-                          : 'Neutral'
-                        : 'Analyzing...'}
+                      {selectedCall.sentiment_label ?? 'Pending'}
                     </span>
                   </div>
                   <div style={{ color: 'var(--muted)', fontSize: 13 }}>

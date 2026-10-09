@@ -1,5 +1,7 @@
 """Authentication dependencies."""
 
+import secrets
+from collections.abc import Awaitable, Callable
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
@@ -9,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from control_plane.auth.jwt import TokenData, decode_access_token
+from control_plane.config import settings
 from control_plane.db.models.user import EstablishmentUser, User
 from control_plane.db.session import get_session
 
@@ -30,7 +33,7 @@ async def get_current_user(
 
     token = credentials.credentials
     payload = decode_access_token(token)
-    
+
     if not payload:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -48,7 +51,7 @@ async def get_current_user(
     # Fetch user from database
     result = await session.execute(
         select(User)
-        .options(selectinload(User.memberships))
+        .options(selectinload(User.memberships).selectinload(EstablishmentUser.establishment))
         .where(User.id == user_id)
     )
     user = result.scalar_one_or_none()
@@ -80,7 +83,7 @@ async def get_token_data(
         )
 
     payload = decode_access_token(credentials.credentials)
-    
+
     if not payload:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -91,9 +94,78 @@ async def get_token_data(
     return TokenData.from_payload(payload)
 
 
-def require_role(*allowed_roles: str):
+async def require_service_bearer(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(security)],
+) -> None:
+    """Accept one of the configured internal service credentials."""
+    expected_tokens = tuple(
+        token
+        for token in (
+            settings.call_engine_service_bearer_token,
+            settings.runtime_service_bearer_token,
+        )
+        if token
+    )
+    if not expected_tokens:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Service bearer token is not configured",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if not credentials or not any(
+        secrets.compare_digest(credentials.credentials, expected)
+        for expected in expected_tokens
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid service bearer token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+async def require_call_engine_bearer(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(security)],
+) -> None:
+    """Require the dedicated call-engine credential for ingest and replay."""
+    expected = settings.call_engine_service_bearer_token
+    if not expected:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Call-engine bearer token is not configured",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if not credentials or not secrets.compare_digest(credentials.credentials, expected):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid call-engine bearer token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+async def require_tool_gateway_bearer(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(security)],
+) -> None:
+    """Require the dedicated OpenCall runtime-tool gateway credential."""
+    expected_secret = settings.tool_gateway_service_token
+    expected = expected_secret.get_secret_value() if expected_secret is not None else ""
+    if not expected:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Tool-gateway bearer token is not configured",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if not credentials or not secrets.compare_digest(credentials.credentials, expected):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid tool-gateway bearer token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+def require_role(*allowed_roles: str) -> Callable[..., Awaitable[User]]:
     """Create a dependency that requires specific roles for an establishment."""
-    
+
     async def check_role(
         user: Annotated[User, Depends(get_current_user)],
         establishment_id: str,
@@ -175,7 +247,7 @@ async def get_current_user_establishment(
     establishment_id: str | None = None,
 ) -> tuple[User, str]:
     """Get the current user and their active establishment ID.
-    
+
     Returns a tuple of (user, establishment_id) for use in routes that need both.
     If establishment_id is not provided, uses the user's first establishment.
     """
@@ -191,12 +263,24 @@ async def get_current_user_establishment(
                 detail="No access to this establishment",
             )
         return user, establishment_id
-    
-    # Use user's first/default establishment
+
+    # Use user's default establishment when it is still one of their memberships.
     if not user.memberships:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="User has no establishments",
         )
-    
+
+    if user.default_establishment_id:
+        default_membership = next(
+            (
+                m
+                for m in user.memberships
+                if str(m.establishment_id) == str(user.default_establishment_id)
+            ),
+            None,
+        )
+        if default_membership:
+            return user, str(default_membership.establishment_id)
+
     return user, str(user.memberships[0].establishment_id)

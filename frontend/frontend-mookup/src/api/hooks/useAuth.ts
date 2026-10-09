@@ -4,7 +4,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authApi } from '../services/auth';
-import type { UserLogin, UserCreate } from '../types';
+import type { UserLogin } from '../types';
 
 export const authKeys = {
   all: ['auth'] as const,
@@ -39,15 +39,6 @@ export function useLogin() {
 }
 
 /**
- * Hook for registration
- */
-export function useRegister() {
-  return useMutation({
-    mutationFn: (data: UserCreate) => authApi.register(data),
-  });
-}
-
-/**
  * Hook for logout
  */
 export function useLogout() {
@@ -60,39 +51,6 @@ export function useLogout() {
     onSuccess: () => {
       // Clear all queries
       queryClient.clear();
-    },
-  });
-}
-
-/**
- * Hook for forgot password
- */
-export function useForgotPassword() {
-  return useMutation({
-    mutationFn: (email: string) => authApi.forgotPassword(email),
-  });
-}
-
-/**
- * Hook for password change
- */
-export function useChangePassword() {
-  return useMutation({
-    mutationFn: ({ currentPassword, newPassword }: { currentPassword: string; newPassword: string }) =>
-      authApi.changePassword(currentPassword, newPassword),
-  });
-}
-
-/**
- * Hook to update user profile
- */
-export function useUpdateProfile() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: authApi.updateMe,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: authKeys.me() });
     },
   });
 }

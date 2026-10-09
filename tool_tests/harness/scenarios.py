@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Set
 
-from .context import HarnessContext, ToolExecutionResult, ToolTestCase, SampleData
+from .context import HarnessContext, SampleData, ToolExecutionResult, ToolTestCase
 
 
 def _payload_from_raw(raw: Dict) -> object:
@@ -73,7 +73,9 @@ def build_tool_test_cases(
     async def _setup_resolve_customer_id(ctx: HarnessContext) -> None:
         """Resolve customer_id via phone lookup and store for subsequent tests."""
         sample = ctx.fetch("sample_data")
-        result = await ctx.call_tool("get_customer_by_phone", {"phone": sample.primary_customer_phone})
+        result = await ctx.call_tool(
+            "get_customer_by_phone", {"phone": sample.primary_customer_phone}
+        )
         if result.get("success") and result.get("result", {}).get("id"):
             ctx.store("resolved_customer_id", result["result"]["id"])
 
@@ -155,7 +157,7 @@ def build_tool_test_cases(
     # Email (expected configuration errors)
     # ─────────────────────────────────────────────────────────────────────────
     
-    email_error_tokens = ("smtp", "not configured", "stub")
+    email_error_tokens: tuple[str, ...] = ("smtp", "not configured", "stub")
     email_error_tokens = ("smtp", "not configured", "stub", "template")
     crm_error_tokens = (
         "Database error", "not found", "connection", "No task found",
@@ -484,7 +486,9 @@ def build_tool_test_cases(
         description="Retrieve call history for customer",
         setup=_setup_resolve_customer_id,
         arguments_factory=lambda ctx: {
-            "customer_id": ctx.fetch("resolved_customer_id") or ctx.fetch("sample_data").primary_customer_id,
+            "customer_id": (
+                ctx.fetch("resolved_customer_id") or ctx.fetch("sample_data").primary_customer_id
+            ),
             "limit": 3,
         },
     ))
@@ -493,7 +497,9 @@ def build_tool_test_cases(
         tool_name="save_call_summary",
         description="Insert synthetic call summary",
         arguments_factory=lambda ctx: {
-            "customer_id": ctx.fetch("resolved_customer_id") or ctx.fetch("sample_data").primary_customer_id,
+            "customer_id": (
+                ctx.fetch("resolved_customer_id") or ctx.fetch("sample_data").primary_customer_id
+            ),
             "summary": "Harness test summary",
             "outcome": "interested",
             "call_type": "outbound_followup",

@@ -1,0 +1,264 @@
+name: voice-agent-p0-staging
+
+services:
+  control-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: control_plane
+      POSTGRES_USER: control_plane
+      POSTGRES_PASSWORD: ${CONTROL_PLANE_DB_PASSWORD:?set CONTROL_PLANE_DB_PASSWORD outside git}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U control_plane -d control_plane"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - control_plane_postgres:/var/lib/postgresql/data
+
+  engine-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: opencall
+      POSTGRES_USER: opencall
+      POSTGRES_PASSWORD: ${CALL_ENGINE_DB_PASSWORD:?set CALL_ENGINE_DB_PASSWORD outside git}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opencall -d opencall"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - call_engine_postgres:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - redis_data:/data
+
+  coturn:
+    image: coturn/coturn:4.17.2-r0-alpine
+    environment:
+      TURN_SHARED_SECRET: ${TURN_SHARED_SECRET:?set a dedicated Coturn REST auth secret}
+      TURN_REALM: ${TURN_REALM:?set the public TURN realm}
+      TURN_EXTERNAL_IP: ${TURN_EXTERNAL_IP:?set the public relay IP}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - >-
+        exec turnserver -c /etc/coturn/turnserver.conf
+        --static-auth-secret "$${TURN_SHARED_SECRET}"
+        --realm "$${TURN_REALM}"
+        --server-name "$${TURN_REALM}"
+        --external-ip "$${TURN_EXTERNAL_IP}"
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+      - "5349:5349/tcp"
+      - "49160-49200:49160-49200/udp"
+    volumes:
+      - ./coturn.conf:/etc/coturn/turnserver.conf:ro
+      - ${TURN_TLS_CERT_FILE:?set the TURN TLS certificate path}:/etc/coturn/certs/tls.crt:ro
+      - ${TURN_TLS_KEY_FILE:?set the TURN TLS key path}:/etc/coturn/certs/tls.key:ro
+    restart: unless-stopped
+
+  control-plane-migrate:
+    image: ${CONTROL_PLANE_IMAGE:?set CONTROL_PLANE_IMAGE}
+    environment:
+      APP_ENV: staging
+      DATABASE_URL: postgresql+asyncpg://control_plane:${CONTROL_PLANE_DB_PASSWORD}@control-db:5432/control_plane
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      control-db:
+        condition: service_healthy
+    restart: "no"
+
+  call-engine-migrate:
+    image: ${CALL_ENGINE_IMAGE:?set CALL_ENGINE_IMAGE}
+    environment:
+      APP_ENV: staging
+      DATABASE_URL: postgresql+asyncpg://opencall:${CALL_ENGINE_DB_PASSWORD}@engine-db:5432/opencall
+      API_BEARER_TOKEN: ${CALL_ENGINE_SERVICE_BEARER_TOKEN:?set service token}
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      engine-db:
+        condition: service_healthy
+    restart: "no"
+
+  call-engine:
+    image: ${CALL_ENGINE_IMAGE:?set CALL_ENGINE_IMAGE}
+    environment:
+      APP_ENV: staging
+      HTTP_HOST: 0.0.0.0
+      HTTP_PORT: 8000
+      DATABASE_URL: postgresql+asyncpg://opencall:${CALL_ENGINE_DB_PASSWORD}@engine-db:5432/opencall
+      API_BEARER_TOKEN: ${CALL_ENGINE_SERVICE_BEARER_TOKEN:?set service token}
+      PUBLIC_BASE_URL: ${CALL_ENGINE_PUBLIC_BASE_URL:?set public call-engine URL}
+      CONTROL_PLANE_INGEST_URL: http://control-plane:8000/api/v1/ingest/call-events
+      CONTROL_PLANE_SERVICE_TOKEN: ${CALL_ENGINE_SERVICE_BEARER_TOKEN:?set service token}
+      CONTROL_PLANE_TOOL_GATEWAY_BASE_URL: http://control-plane:8000
+      CONTROL_PLANE_TOOL_GATEWAY_TOKEN: ${TOOL_GATEWAY_SERVICE_TOKEN:?set tool gateway token}
+      TURN_URLS: ${TURN_URLS:?set public TURN URLs}
+      TURN_SHARED_SECRET: ${TURN_SHARED_SECRET:?set Coturn REST auth secret}
+      TURN_CREDENTIAL_TTL_SECONDS: ${TURN_CREDENTIAL_TTL_SECONDS:-300}
+      TURN_USERNAME_SCOPE: ${TURN_USERNAME_SCOPE:-opencall-staging}
+      WEBRTC_SERVER_ICE_REQUIRED: ${WEBRTC_SERVER_ICE_REQUIRED:-true}
+      OUTBOUND_CALLS_ENABLED: ${OUTBOUND_CALLS_ENABLED:-false}
+      EMERGENCY_KILL_SWITCH_ENABLED: ${EMERGENCY_KILL_SWITCH_ENABLED:-true}
+      ABUSE_LIVE_CALL_APPROVAL_REQUIRED: "true"
+      ABUSE_LIVE_CALL_APPROVED: ${ABUSE_LIVE_CALL_APPROVED:-false}
+      ABUSE_MAX_CONCURRENT_OUTBOUND_CALLS: ${ABUSE_MAX_CONCURRENT_OUTBOUND_CALLS:-1}
+      ABUSE_MAX_CALL_DURATION_SECONDS: ${ABUSE_MAX_CALL_DURATION_SECONDS:-900}
+      CONVERSATION_AGENT_PROVIDER: ${CONVERSATION_AGENT_PROVIDER:-local}
+      PIPECAT_ENABLED: ${PIPECAT_ENABLED:-false}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      CARTESIA_API_KEY: ${CARTESIA_API_KEY:-}
+      CARTESIA_VOICE_ID: ${CARTESIA_VOICE_ID:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+      META_WHATSAPP_CALLING_ENABLED: ${META_WHATSAPP_CALLING_ENABLED:-false}
+      META_PHONE_NUMBER_ID: ${META_PHONE_NUMBER_ID:-}
+      META_FROM_NUMBER: ${META_FROM_NUMBER:-}
+      META_ACCESS_TOKEN: ${META_ACCESS_TOKEN:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_WEBHOOK_VERIFY_TOKEN: ${META_WEBHOOK_VERIFY_TOKEN:-}
+      META_GRAPH_BASE_URL: ${META_GRAPH_BASE_URL:-https://graph.facebook.com/v23.0}
+      RECORDING_ENABLED: ${RECORDING_ENABLED:-false}
+      AUTO_DOWNLOAD_RECORDINGS: ${AUTO_DOWNLOAD_RECORDINGS:-false}
+      RECORDINGS_PATH: /app/data/recordings
+    ports:
+      - "8081:8000"
+    volumes:
+      - call_engine_recordings:/app/data/recordings
+    depends_on:
+      call-engine-migrate:
+        condition: service_completed_successfully
+      coturn:
+        condition: service_started
+    restart: unless-stopped
+
+  control-plane:
+    image: ${CONTROL_PLANE_IMAGE:?set CONTROL_PLANE_IMAGE}
+    environment:
+      APP_ENV: staging
+      DATABASE_URL: postgresql+asyncpg://control_plane:${CONTROL_PLANE_DB_PASSWORD}@control-db:5432/control_plane
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: ${CONTROL_PLANE_SECRET_KEY:?set control-plane secret}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set JWT secret}
+      CALL_ENGINE_MODE: ${CALL_ENGINE_MODE:-fake}
+      CALL_ENGINE_BASE_URL: http://call-engine:8000
+      CALL_ENGINE_SERVICE_BEARER_TOKEN: ${CALL_ENGINE_SERVICE_BEARER_TOKEN:?set service token}
+      RUNTIME_SERVICE_BEARER_TOKEN: ${RUNTIME_SERVICE_BEARER_TOKEN:?set runtime token}
+      TOOL_GATEWAY_SERVICE_TOKEN: ${TOOL_GATEWAY_SERVICE_TOKEN:?set tool gateway token}
+      CRM_TOOLS_READ_ENABLED: ${CRM_TOOLS_READ_ENABLED:-false}
+      CRM_TOOLS_WRITE_ENABLED: ${CRM_TOOLS_WRITE_ENABLED:-false}
+      POST_CALL_MODE: ${POST_CALL_MODE:-disabled}
+      CONTROL_PLANE_PUBLIC_BASE_URL: ${CONTROL_PLANE_PUBLIC_BASE_URL:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:?set explicit control-plane CORS origins}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_VALIDATE_SIGNATURE: "true"
+      TWILIO_SIGNATURE_BYPASS: "false"
+      LEGACY_TWILIO_WEBHOOKS_ENABLED: "false"
+      OPERATOR_HANDOFF_ENABLED: ${OPERATOR_HANDOFF_ENABLED:-false}
+      HANDOFF_QUEUE_TIMEOUT_SECONDS: ${HANDOFF_QUEUE_TIMEOUT_SECONDS:-45}
+      HANDOFF_CLAIM_LEASE_SECONDS: ${HANDOFF_CLAIM_LEASE_SECONDS:-30}
+      HANDOFF_CONNECT_TIMEOUT_SECONDS: ${HANDOFF_CONNECT_TIMEOUT_SECONDS:-20}
+      HANDOFF_INTRO_TIMEOUT_SECONDS: ${HANDOFF_INTRO_TIMEOUT_SECONDS:-15}
+      HANDOFF_FALLBACK_MAX_ATTEMPTS: ${HANDOFF_FALLBACK_MAX_ATTEMPTS:-3}
+      HANDOFF_FALLBACK_RETRY_SECONDS: ${HANDOFF_FALLBACK_RETRY_SECONDS:-60}
+      HANDOFF_FALLBACK_LEASE_SECONDS: ${HANDOFF_FALLBACK_LEASE_SECONDS:-60}
+      TURN_URLS: ${TURN_URLS:?set public TURN URLs}
+      TURN_SHARED_SECRET: ${TURN_SHARED_SECRET:?set Coturn REST auth secret}
+      TURN_CREDENTIAL_TTL_SECONDS: ${TURN_CREDENTIAL_TTL_SECONDS:-300}
+      WHATSAPP_PERMISSION_REQUESTS_ENABLED: ${WHATSAPP_PERMISSION_REQUESTS_ENABLED:-false}
+      CAMPAIGN_DIALER_ENABLED: ${CAMPAIGN_DIALER_ENABLED:-false}
+      CAMPAIGN_LIVE_APPROVED: ${CAMPAIGN_LIVE_APPROVED:-false}
+      CAMPAIGN_ESTABLISHMENT_ALLOWLIST: ${CAMPAIGN_ESTABLISHMENT_ALLOWLIST:-}
+      CAMPAIGN_DESTINATION_ALLOWLIST: ${CAMPAIGN_DESTINATION_ALLOWLIST:-}
+      CAMPAIGN_DEFAULT_CALLS_PER_MINUTE: ${CAMPAIGN_DEFAULT_CALLS_PER_MINUTE:-2}
+      CAMPAIGN_DEFAULT_MAX_CONCURRENT: ${CAMPAIGN_DEFAULT_MAX_CONCURRENT:-2}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      FORWARDED_ALLOW_IPS: 172.30.10.10
+    ports:
+      - "8000:8000"
+    networks:
+      default:
+      control-plane-edge:
+    depends_on:
+      control-plane-migrate:
+        condition: service_completed_successfully
+      call-engine:
+        condition: service_started
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  control-plane-worker:
+    image: ${CONTROL_PLANE_IMAGE:?set CONTROL_PLANE_IMAGE}
+    environment:
+      APP_ENV: staging
+      DATABASE_URL: postgresql+asyncpg://control_plane:${CONTROL_PLANE_DB_PASSWORD}@control-db:5432/control_plane
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: ${CONTROL_PLANE_SECRET_KEY:?set control-plane secret}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set JWT secret}
+      CALL_ENGINE_MODE: ${CALL_ENGINE_MODE:-fake}
+      CALL_ENGINE_BASE_URL: http://call-engine:8000
+      CALL_ENGINE_SERVICE_BEARER_TOKEN: ${CALL_ENGINE_SERVICE_BEARER_TOKEN:?set service token}
+      RUNTIME_SERVICE_BEARER_TOKEN: ${RUNTIME_SERVICE_BEARER_TOKEN:?set runtime token}
+      TOOL_GATEWAY_SERVICE_TOKEN: ${TOOL_GATEWAY_SERVICE_TOKEN:?set tool gateway token}
+      CRM_TOOLS_READ_ENABLED: ${CRM_TOOLS_READ_ENABLED:-false}
+      CRM_TOOLS_WRITE_ENABLED: ${CRM_TOOLS_WRITE_ENABLED:-false}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      POST_CALL_MODE: ${POST_CALL_MODE:-disabled}
+      CORS_ORIGINS: ${CORS_ORIGINS:?set explicit control-plane CORS origins}
+      CAMPAIGN_DIALER_ENABLED: ${CAMPAIGN_DIALER_ENABLED:-false}
+      CAMPAIGN_LIVE_APPROVED: ${CAMPAIGN_LIVE_APPROVED:-false}
+      CAMPAIGN_ESTABLISHMENT_ALLOWLIST: ${CAMPAIGN_ESTABLISHMENT_ALLOWLIST:-}
+      CAMPAIGN_DESTINATION_ALLOWLIST: ${CAMPAIGN_DESTINATION_ALLOWLIST:-}
+      CAMPAIGN_DEFAULT_CALLS_PER_MINUTE: ${CAMPAIGN_DEFAULT_CALLS_PER_MINUTE:-2}
+      CAMPAIGN_DEFAULT_MAX_CONCURRENT: ${CAMPAIGN_DEFAULT_MAX_CONCURRENT:-2}
+      CAMPAIGN_LEASE_SECONDS: ${CAMPAIGN_LEASE_SECONDS:-60}
+      CAMPAIGN_LEASE_HEARTBEAT_SECONDS: ${CAMPAIGN_LEASE_HEARTBEAT_SECONDS:-20}
+      HANDOFF_FALLBACK_MAX_ATTEMPTS: ${HANDOFF_FALLBACK_MAX_ATTEMPTS:-3}
+      HANDOFF_FALLBACK_RETRY_SECONDS: ${HANDOFF_FALLBACK_RETRY_SECONDS:-60}
+      HANDOFF_FALLBACK_LEASE_SECONDS: ${HANDOFF_FALLBACK_LEASE_SECONDS:-60}
+      HANDOFF_FALLBACK_WORKER_INTERVAL_SECONDS: ${HANDOFF_FALLBACK_WORKER_INTERVAL_SECONDS:-10}
+    command: ["python", "-m", "control_plane.workers.worker"]
+    depends_on:
+      control-plane-migrate:
+        condition: service_completed_successfully
+      control-plane:
+        condition: service_started
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    image: ${FRONTEND_IMAGE:?set FRONTEND_IMAGE}
+    ports:
+      - "8080:80"
+    depends_on:
+      control-plane:
+        condition: service_started
+    networks:
+      control-plane-edge:
+        ipv4_address: 172.30.10.10
+    restart: unless-stopped
+
+volumes:
+  control_plane_postgres:
+  call_engine_postgres:
+  call_engine_recordings:
+  redis_data:
+
+networks:
+  control-plane-edge:
+    ipam:
+      config:
+        - subnet: 172.30.10.0/24

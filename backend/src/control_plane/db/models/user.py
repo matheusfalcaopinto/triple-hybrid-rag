@@ -3,10 +3,20 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, String, Text, func
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from control_plane.db.models.base import Base, TimestampMixin
+from control_plane.db.models.base import JSONB, Base, TimestampMixin
 
 if TYPE_CHECKING:
     from control_plane.db.models.establishment import Establishment
@@ -58,6 +68,14 @@ class EstablishmentUser(Base, TimestampMixin):
         "Establishment", back_populates="members"
     )
 
+    __table_args__ = (
+        UniqueConstraint(
+            "establishment_id",
+            "user_id",
+            name="uq_establishment_users_establishment_user",
+        ),
+    )
+
 
 class UserInvitation(Base, TimestampMixin):
     """User invitation to join an establishment."""
@@ -87,4 +105,31 @@ class UserInvitation(Base, TimestampMixin):
         DateTime(timezone=True),
         default=lambda: func.now() + func.make_interval(0, 0, 0, 7),  # 7 days
         nullable=False,
+    )
+
+
+class ApiKey(Base, TimestampMixin):
+    """Hashed service API key for tenant-scoped automation."""
+
+    __tablename__ = "api_keys"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    establishment_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("establishments.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_by_user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    key_prefix: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    key_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="active", index=True)
+    rate_limit_per_minute: Mapped[int] = mapped_column(Integer, nullable=False, default=60)
+    scopes: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("key_hash", name="uq_api_keys_key_hash"),
     )

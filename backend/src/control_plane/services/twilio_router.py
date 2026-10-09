@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from control_plane.db.models.agent import Agent
 from control_plane.db.models.establishment import Establishment, PhoneNumber
 from control_plane.db.models.runtime import Runtime
+from control_plane.services.runtime_manager import runtime_policy_issues
 
 logger = logging.getLogger(__name__)
 
@@ -30,12 +31,12 @@ class TwilioRouter:
         from_e164 = self._normalize_e164(caller_number)
 
         # Look up the phone number to find establishment and agent
-        result = await session.execute(
+        phone_result = await session.execute(
             select(PhoneNumber)
             .where(PhoneNumber.e164 == to_e164)
-            .where(PhoneNumber.is_active == True)
+            .where(PhoneNumber.is_active.is_(True))
         )
-        phone_number = result.scalar_one_or_none()
+        phone_number = phone_result.scalar_one_or_none()
 
         if not phone_number:
             logger.warning(f"No phone number mapping found for {to_e164}")
@@ -45,12 +46,12 @@ class TwilioRouter:
             }
 
         # Get establishment and runtime
-        result = await session.execute(
+        establishment_result = await session.execute(
             select(Establishment)
             .where(Establishment.id == phone_number.establishment_id)
-            .where(Establishment.is_active == True)
+            .where(Establishment.is_active.is_(True))
         )
-        establishment = result.scalar_one_or_none()
+        establishment = establishment_result.scalar_one_or_none()
 
         if not establishment:
             logger.warning(f"Establishment not found for phone {to_e164}")
@@ -60,14 +61,14 @@ class TwilioRouter:
             }
 
         # Get runtime for this establishment
-        result = await session.execute(
+        runtime_result = await session.execute(
             select(Runtime)
             .where(Runtime.establishment_id == establishment.id)
             .where(Runtime.status == "running")
         )
-        runtime = result.scalar_one_or_none()
+        runtime = runtime_result.scalar_one_or_none()
 
-        if not runtime:
+        if not runtime or runtime_policy_issues(runtime):
             logger.warning(f"No running runtime for establishment {establishment.id}")
             return {
                 "found": False,
@@ -78,10 +79,10 @@ class TwilioRouter:
         agent_id = phone_number.routing_agent_id
         agent = None
         if agent_id:
-            result = await session.execute(
+            agent_result = await session.execute(
                 select(Agent).where(Agent.id == agent_id)
             )
-            agent = result.scalar_one_or_none()
+            agent = agent_result.scalar_one_or_none()
 
         # Generate TwiML pointing to the runtime's WebSocket
         twiml = self._generate_connect_twiml(
@@ -122,7 +123,7 @@ class TwilioRouter:
         """Generate TwiML to connect call to agent runtime WebSocket."""
         # Build WebSocket URL with query parameters
         ws_base = runtime_base_url.replace("http://", "ws://").replace("https://", "wss://")
-        
+
         params = {
             "call_sid": call_sid,
             "from": from_e164,
@@ -135,9 +136,6 @@ class TwilioRouter:
             params["agent_version_id"] = agent_version_id
 
         ws_url = f"{ws_base}/ws/twilio?{urlencode(params)}"
-
-        # Status callback URL (back to control plane)
-        status_callback = "/webhooks/twilio/call-status"
 
         return f"""<?xml version="1.0" encoding="UTF-8"?>
 <Response>

@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://voice-agent.local/contracts/call-engine/v1/events/envelope.schema.json",
+  "title": "Call engine event envelope v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "schema_version",
+    "event_type",
+    "occurred_at",
+    "sequence",
+    "product_call_id",
+    "engine_call_id",
+    "provider",
+    "tenant_id",
+    "trace_id",
+    "payload"
+  ],
+  "properties": {
+    "event_id": {"type": "string", "format": "uuid"},
+    "schema_version": {"const": 1},
+    "event_type": {
+      "enum": [
+        "call.created",
+        "call.ringing",
+        "call.in_progress",
+        "call.answered",
+        "call.ended",
+        "call.failed",
+        "amd.classified",
+        "transcript.segment",
+        "tool.started",
+        "tool.completed",
+        "recording.available",
+        "runtime.error"
+      ]
+    },
+    "occurred_at": {"type": "string", "format": "date-time"},
+    "sequence": {"type": "integer", "minimum": 1},
+    "product_call_id": {"type": "string", "format": "uuid"},
+    "engine_call_id": {"type": "string", "format": "uuid"},
+    "provider": {"enum": ["twilio", "fake"]},
+    "provider_call_sid": {"type": ["string", "null"], "minLength": 1, "maxLength": 128},
+    "tenant_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "trace_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "payload": {"type": "object"}
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "event_type": {"const": "call.created"},
+        "payload": {"$ref": "call.created.schema.json"}
+      }
+    },
+    {
+      "properties": {
+        "event_type": {"const": "call.ringing"},
+        "payload": {"$ref": "call.ringing.schema.json"}
+      }
+    },
+    {
+      "properties": {
+        "event_type": {"const": "call.in_progress"},
+        "payload": {"$ref": "call.in_progress.schema.json"}
+      }
+    },
+    {
+      "properties": {
+        "event_type": {"const": "call.answered"},
+        "payload": {"$ref": "call.answered.schema.json"}
+      }
+    },
+    {
+      "properties": {
+        "event_type": {"const": "call.ended"},
+        "payload": {"$ref": "call.ended.schema.json"}
+      }
+    },
+    {
+      "properties": {
+        "event_type": {"const": "call.failed"},
+        "payload": {"$ref": "call.failed.schema.json"}
+      }
+    },
+    {
+      "properties": {
+        "event_type": {"const": "amd.classified"},
+        "payload": {"$ref": "amd.classified.schema.json"}
+      }
+    },
+    {
+      "properties": {
+        "event_type": {"const": "transcript.segment"},
+        "payload": {"$ref": "transcript.segment.schema.json"}
+      }
+    },
+    {
+      "properties": {
+        "event_type": {"const": "tool.started"},
+        "payload": {"$ref": "tool.started.schema.json"}
+      }
+    },
+    {
+      "properties": {
+        "event_type": {"const": "tool.completed"},
+        "payload": {"$ref": "tool.completed.schema.json"}
+      }
+    },
+    {
+      "properties": {
+        "event_type": {"const": "recording.available"},
+        "payload": {"$ref": "recording.available.schema.json"}
+      }
+    },
+    {
+      "properties": {
+        "event_type": {"const": "runtime.error"},
+        "payload": {"$ref": "runtime.error.schema.json"}
+      }
+    }
+  ]
+}

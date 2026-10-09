@@ -1,48 +1,114 @@
-import { Crown, DollarSign } from 'lucide-react';
+import { FormEvent, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useCreateAgent } from '../../api/hooks/useAgents';
+import { useAuth, useEstablishmentId } from '../../contexts/AuthContext';
+import { Button } from '../../components/ui/button';
+import { Input } from '../../components/ui/input';
+import { Label } from '../../components/ui/label';
+import { Textarea } from '../../components/ui/textarea';
 
 const AgentCreate = () => {
-  return (
-    <div className="section">
-      <div className="card">
-        <div className="section-title">
-          <h2>Create AI agent</h2>
-          <span className="tag">6 sections</span>
-        </div>
-        <div className="section">
-          <div className="card" style={{ borderRadius: 12 }}>
-            <h3>1. Basic info</h3>
-            <p style={{ color: 'var(--muted)' }}>Name, description, agent type, avatar</p>
-          </div>
-          <div className="card" style={{ borderRadius: 12 }}>
-            <h3>2. Voice config</h3>
-            <p style={{ color: 'var(--muted)' }}>Tier selector, preview, language, speed</p>
-            <div style={{ display: 'flex', gap: 12 }}>
-              <span className="tag" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Crown size={12} /> Premium $0.13-0.17
-              </span>
-              <span className="tag" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <DollarSign size={12} /> Economic $0.11-0.14
-              </span>
-            </div>
-          </div>
-          <div className="card" style={{ borderRadius: 12 }}>
-            <h3>3. System prompt</h3>
-            <p style={{ color: 'var(--muted)' }}>4000 chars with templates and guardrails</p>
-          </div>
-          <div className="card" style={{ borderRadius: 12 }}>
-            <h3>4. LLM parameters</h3>
-            <p style={{ color: 'var(--muted)' }}>Temperature, max tokens, timeout</p>
-          </div>
-          <div className="card" style={{ borderRadius: 12 }}>
-            <h3>5. Call settings</h3>
-            <p style={{ color: 'var(--muted)' }}>Duration limits, schedule, blacklist</p>
-          </div>
-          <div className="card" style={{ borderRadius: 12 }}>
-            <h3>6. Twilio number</h3>
-            <p style={{ color: 'var(--muted)' }}>Number provisioning and SIP routing</p>
-          </div>
+  const navigate = useNavigate();
+  const establishmentId = useEstablishmentId();
+  const { user, currentEstablishment } = useAuth();
+  const canCreate = !!user?.is_superuser || currentEstablishment?.role === 'admin';
+  const createAgent = useCreateAgent();
+  const [form, setForm] = useState({
+    name: '',
+    description: '',
+  });
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canCreate || !establishmentId || !form.name.trim() || createAgent.isPending) return;
+
+    setError(null);
+    try {
+      const agent = await createAgent.mutateAsync({
+        establishment_id: establishmentId,
+        name: form.name.trim(),
+        description: form.description.trim() || undefined,
+      });
+      navigate(`/agents/${agent.id}/config`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Failed to create agent.');
+    }
+  };
+
+  if (!establishmentId) {
+    return (
+      <div className="section">
+        <div className="card">Select an establishment before creating an agent.</div>
+      </div>
+    );
+  }
+
+  if (!canCreate) {
+    return (
+      <div className="section">
+        <div className="card">
+          <h2>Read-only access</h2>
+          <p>Only establishment administrators can create agents.</p>
         </div>
       </div>
+    );
+  }
+
+  return (
+    <div className="section">
+      <form className="card" onSubmit={handleSubmit}>
+        <div className="section-title">
+          <h2>Create AI agent</h2>
+          <span className="tag">API-backed</span>
+        </div>
+        <p style={{ color: 'var(--muted)', margin: '8px 0 24px' }}>
+          Creates the agent shell in the selected establishment. Prompt, model and tool policy
+          drafts are configured on the agent detail screen after creation.
+        </p>
+
+        <div style={{ display: 'grid', gap: 16, maxWidth: 640 }}>
+          <div>
+            <Label htmlFor="agent-name">Name</Label>
+            <Input
+              id="agent-name"
+              value={form.name}
+              onChange={(event) => setForm({ ...form, name: event.target.value })}
+              placeholder="Outbound qualification agent"
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="agent-description">Description</Label>
+            <Textarea
+              id="agent-description"
+              value={form.description}
+              onChange={(event) => setForm({ ...form, description: event.target.value })}
+              placeholder="Summarize this agent's operational responsibility."
+              style={{ minHeight: 120 }}
+            />
+          </div>
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="card"
+            style={{ color: 'var(--error)', marginTop: 16, borderRadius: 12 }}
+          >
+            {error}
+          </div>
+        )}
+
+        <div style={{ display: 'flex', gap: 12, marginTop: 24 }}>
+          <Button type="submit" disabled={createAgent.isPending || !form.name.trim()}>
+            {createAgent.isPending ? 'Creating...' : 'Create agent'}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => navigate('/agents')}>
+            Cancel
+          </Button>
+        </div>
+      </form>
     </div>
   );
 };

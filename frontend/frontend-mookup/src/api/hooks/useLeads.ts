@@ -5,45 +5,27 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { leadsApi, type LeadFilters } from '../services/leads';
 import type { LeadCreate, LeadUpdate, LeadStatus } from '../types';
+import { useEstablishmentId } from '../../contexts/AuthContext';
 
 export const leadKeys = {
   all: ['leads'] as const,
   lists: () => [...leadKeys.all, 'list'] as const,
-  list: (filters?: LeadFilters) => [...leadKeys.lists(), filters] as const,
-  byStatus: () => [...leadKeys.all, 'by-status'] as const,
+  list: (establishmentId?: string | null, filters?: LeadFilters) =>
+    [...leadKeys.lists(), establishmentId, filters] as const,
   details: () => [...leadKeys.all, 'detail'] as const,
   detail: (id: string) => [...leadKeys.details(), id] as const,
-  callHistory: (id: string) => [...leadKeys.detail(id), 'calls'] as const,
 };
 
 /**
  * Hook to list leads
  */
-export function useLeads(filters?: LeadFilters & { page?: number; page_size?: number }) {
-  return useQuery({
-    queryKey: leadKeys.list(filters),
-    queryFn: () => leadsApi.list(filters),
-  });
-}
+export function useLeads(filters?: LeadFilters) {
+  const establishmentId = useEstablishmentId();
 
-/**
- * Hook to get leads grouped by status (Kanban)
- */
-export function useLeadsByStatus() {
   return useQuery({
-    queryKey: leadKeys.byStatus(),
-    queryFn: () => leadsApi.getByStatus(),
-  });
-}
-
-/**
- * Hook to get lead by ID
- */
-export function useLead(id: string) {
-  return useQuery({
-    queryKey: leadKeys.detail(id),
-    queryFn: () => leadsApi.get(id),
-    enabled: !!id,
+    queryKey: leadKeys.list(establishmentId, filters),
+    queryFn: () => leadsApi.list(establishmentId as string, filters),
+    enabled: !!establishmentId,
   });
 }
 
@@ -52,12 +34,17 @@ export function useLead(id: string) {
  */
 export function useCreateLead() {
   const queryClient = useQueryClient();
+  const establishmentId = useEstablishmentId();
 
   return useMutation({
-    mutationFn: (data: LeadCreate) => leadsApi.create(data),
+    mutationFn: (data: LeadCreate) => {
+      if (!establishmentId) {
+        throw new Error('Select an establishment before creating a lead.');
+      }
+      return leadsApi.create(establishmentId, data);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: leadKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: leadKeys.byStatus() });
     },
   });
 }
@@ -74,7 +61,6 @@ export function useUpdateLead() {
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: leadKeys.detail(id) });
       queryClient.invalidateQueries({ queryKey: leadKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: leadKeys.byStatus() });
     },
   });
 }
@@ -90,22 +76,6 @@ export function useUpdateLeadStatus() {
       leadsApi.updateStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: leadKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: leadKeys.byStatus() });
-    },
-  });
-}
-
-/**
- * Hook to delete lead
- */
-export function useDeleteLead() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (id: string) => leadsApi.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: leadKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: leadKeys.byStatus() });
     },
   });
 }
@@ -115,23 +85,17 @@ export function useDeleteLead() {
  */
 export function useImportLeads() {
   const queryClient = useQueryClient();
+  const establishmentId = useEstablishmentId();
 
   return useMutation({
-    mutationFn: (file: File) => leadsApi.importCsv(file),
+    mutationFn: (file: File) => {
+      if (!establishmentId) {
+        throw new Error('Select an establishment before importing leads.');
+      }
+      return leadsApi.importCsv(establishmentId, file);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: leadKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: leadKeys.byStatus() });
     },
-  });
-}
-
-/**
- * Hook to get lead call history
- */
-export function useLeadCallHistory(id: string) {
-  return useQuery({
-    queryKey: leadKeys.callHistory(id),
-    queryFn: () => leadsApi.getCallHistory(id),
-    enabled: !!id,
   });
 }

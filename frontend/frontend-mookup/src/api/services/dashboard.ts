@@ -1,16 +1,47 @@
 /**
- * Dashboard API service
+ * Dashboard API service contract for the mock UI; endpoints may be absent until the control plane grows this surface.
  */
 
 import { apiClient } from '../client';
 import type {
   DashboardKPI,
   DashboardMetrics,
+  DashboardKPIsResponse,
   TimeSeriesPoint,
   AgentUtilization,
   ActivityItem,
   Alert,
 } from '../types';
+
+function formatTrendLabel(change?: number | null): string {
+  if (change === null || change === undefined) return 'No comparison';
+  if (change === 0) return 'No change';
+  const sign = change > 0 ? '+' : '';
+  return `${sign}${change.toFixed(1)}%`;
+}
+
+function toDashboardKPI(label: string, metric: DashboardKPIsResponse[keyof DashboardKPIsResponse] | null | undefined): DashboardKPI | null {
+  if (!metric || typeof metric !== 'object' || !('value' in metric)) return null;
+  const trend = metric.trend ?? 'stable';
+  return {
+    label,
+    value: metric.value,
+    trend,
+    trend_label: formatTrendLabel(metric.change),
+    trend_direction: trend === 'up' ? 'up' : trend === 'down' ? 'down' : 'neutral',
+  };
+}
+
+function normalizeKPIs(response: DashboardKPIsResponse): DashboardKPI[] {
+  return [
+    toDashboardKPI('Total calls', response.total_calls),
+    toDashboardKPI('Active calls', response.active_calls),
+    toDashboardKPI('Avg duration', response.avg_call_duration),
+    toDashboardKPI('Calls/day', response.calls_per_day),
+    toDashboardKPI('Conversion', response.conversion_rate),
+    toDashboardKPI('Sentiment', response.sentiment_score),
+  ].filter((item): item is DashboardKPI => Boolean(item));
+}
 
 export const dashboardApi = {
   /**
@@ -23,16 +54,19 @@ export const dashboardApi = {
   /**
    * Get KPIs only
    */
-  getKPIs: async (): Promise<DashboardKPI[]> => {
-    return apiClient.get<DashboardKPI[]>('/dashboard/kpis');
+  getKPIs: async (establishmentId: string): Promise<DashboardKPI[]> => {
+    const response = await apiClient.get<DashboardKPIsResponse>('/dashboard/kpis', {
+      params: { establishment_id: establishmentId },
+    });
+    return normalizeKPIs(response);
   },
 
   /**
    * Get call volume chart data
    */
-  getCallVolume: async (range: '24h' | '7d' | '30d' = '24h'): Promise<TimeSeriesPoint[]> => {
+  getCallVolume: async (establishmentId: string, range: '24h' | '7d' | '30d' = '24h'): Promise<TimeSeriesPoint[]> => {
     return apiClient.get<TimeSeriesPoint[]>('/dashboard/call-volume', {
-      params: { range },
+      params: { establishment_id: establishmentId, range },
     });
   },
 

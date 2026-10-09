@@ -1,0 +1,64 @@
+# Independent LAN edge stack. Start the product first to create its external network.
+name: voice-agent-edge
+
+services:
+  edge:
+    image: caddy:2.10.2-alpine
+    environment:
+      EDGE_HOST_IP: ${EDGE_HOST_IP:-192.168.20.124}
+    ports:
+      - '${EDGE_HOST_IP:-192.168.20.124}:443:443/tcp'
+    volumes:
+      - ./EdgeCaddyfile:/etc/caddy/Caddyfile:ro
+      - edge_caddy_data:/data
+      - edge_caddy_config:/config
+    networks:
+      product-edge:
+        ipv4_address: ${EDGE_PROXY_IP:-172.30.20.11}
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1:8080/healthz']
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+  coturn:
+    image: coturn/coturn:4.17.2-r0-alpine
+    # Binding/advertising the real LAN interface avoids container relay NAT.
+    # Listening and relay IPs are restricted explicitly below.
+    network_mode: host
+    environment:
+      TURN_SHARED_SECRET: ${TURN_SHARED_SECRET:?set a new dedicated secret outside git}
+      TURN_REALM: ${TURN_REALM:-voice-agent.lan}
+      TURN_LAN_IP: ${EDGE_HOST_IP:-192.168.20.124}
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - >-
+        exec turnserver -c /etc/coturn/turnserver.conf
+        --static-auth-secret "$${TURN_SHARED_SECRET}"
+        --realm "$${TURN_REALM}"
+        --server-name "$${TURN_REALM}"
+        --listening-ip "$${TURN_LAN_IP}"
+        --relay-ip "$${TURN_LAN_IP}"
+    volumes:
+      - ./coturn.conf:/etc/coturn/turnserver.conf:ro
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+volumes:
+  edge_caddy_data:
+  edge_caddy_config:
+
+networks:
+  product-edge:
+    external: true
+    name: ${PRODUCT_EDGE_NETWORK:-voice-agent-server_control-plane-edge}

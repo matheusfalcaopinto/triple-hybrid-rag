@@ -1,13 +1,14 @@
 """Base model and mixins."""
 
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
-from sqlalchemy import DateTime, JSON, MetaData, String, Text, func
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy.types import TypeDecorator
-from sqlalchemy.dialects.postgresql import JSONB as PG_JSONB
+from sqlalchemy import JSON, DateTime, MetaData, String, func
 from sqlalchemy.dialects.postgresql import ARRAY as PG_ARRAY
+from sqlalchemy.dialects.postgresql import JSONB as PG_JSONB
+from sqlalchemy.engine.interfaces import Dialect
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.types import TypeDecorator, TypeEngine
 
 # Naming convention for constraints
 convention = {
@@ -19,40 +20,54 @@ convention = {
 }
 
 
-class JSONB(TypeDecorator):
+JsonValue = dict[str, Any] | list[Any] | str | int | float | bool | None
+
+
+class JSONB(TypeDecorator[JsonValue]):
     """JSONB type that falls back to JSON for SQLite."""
-    
+
     impl = JSON
     cache_ok = True
-    
-    def load_dialect_impl(self, dialect):
-        if dialect.name == 'postgresql':
+
+    def load_dialect_impl(self, dialect: Dialect) -> TypeEngine[JsonValue]:
+        if dialect.name == "postgresql":
             return dialect.type_descriptor(PG_JSONB())
-        else:
-            return dialect.type_descriptor(JSON())
+        return dialect.type_descriptor(JSON())
 
 
-class StringArray(TypeDecorator):
+class StringArray(TypeDecorator[list[str]]):
     """String array type that falls back to JSON for SQLite."""
-    
+
     impl = JSON
     cache_ok = True
-    
-    def load_dialect_impl(self, dialect):
-        if dialect.name == 'postgresql':
-            return dialect.type_descriptor(PG_ARRAY(String(255)))
-        else:
-            return dialect.type_descriptor(JSON())
-    
-    def process_bind_param(self, value, dialect):
+
+    def load_dialect_impl(self, dialect: Dialect) -> TypeEngine[list[str]]:
+        if dialect.name == "postgresql":
+            return cast(
+                TypeEngine[list[str]],
+                dialect.type_descriptor(PG_ARRAY(String(255))),
+            )
+        return dialect.type_descriptor(JSON())
+
+    def process_bind_param(
+        self,
+        value: list[str] | None,
+        dialect: Dialect,
+    ) -> list[str] | None:
         if value is None:
             return None
         return list(value)
-    
-    def process_result_value(self, value, dialect):
+
+    def process_result_value(
+        self,
+        value: object,
+        dialect: Dialect,
+    ) -> list[str] | None:
         if value is None:
             return None
-        return list(value)
+        if isinstance(value, list):
+            return [str(item) for item in value]
+        return None
 
 
 class Base(DeclarativeBase):

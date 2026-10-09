@@ -8,20 +8,24 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from pipecat.frames.frames import (
+    BotSpeakingFrame,
+    BotStartedSpeakingFrame,
+    BotStoppedSpeakingFrame,
+    CancelFrame,
+    EndFrame,
     Frame,
+    FunctionCallCancelFrame,
+    FunctionCallInProgressFrame,
+    FunctionCallResultFrame,
+    FunctionCallsStartedFrame,
     TextFrame,
     UserStartedSpeakingFrame,
     UserStoppedSpeakingFrame,
-    EndFrame,
-    FunctionCallInProgressFrame,
-    FunctionCallResultFrame,
 )
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
-
-from ..config import SETTINGS
 
 logger = logging.getLogger("voice_agent.processors.idle_handler")
 
@@ -43,8 +47,8 @@ class IdleHandlerProcessor(FrameProcessor):
         max_warnings: int = 2,
         warning_message: str = "Você ainda está aí? Posso ajudar em algo mais?",
         goodbye_message: str = "Como não recebi resposta, vou encerrar a ligação. Até logo!",
-        on_timeout: Optional[Callable] = None,
-    ):
+        on_timeout: Optional[Callable[[], Any]] = None,
+    ) -> None:
         super().__init__()
         self._warning_seconds = warning_seconds
         self._timeout_seconds = timeout_seconds
@@ -54,98 +58,217 @@ class IdleHandlerProcessor(FrameProcessor):
         self._on_timeout = on_timeout
 
         self._warning_count = 0
-        self._idle_task: Optional[asyncio.Task] = None
+        self._idle_task: Optional[asyncio.Task[None]] = None
         self._user_speaking = False
         self._call_active = True
         self._bot_has_spoken = False
-        self._tool_in_progress = False  # Suspend idle timer during tool execution
-        self._active_tool_calls: int = 0  # Track concurrent tool calls
+        self._bot_speaking = False
+        self._awaiting_bot_response = False
+        self._ending_call = False
+        self._tool_in_progress = False
+        self._active_tool_calls = 0
+        self._active_tool_call_ids: set[str] = set()
+        self._anonymous_tool_calls = 0
+        self._explicit_wait_active = False
 
-    async def process_frame(self, frame: Frame, direction: FrameDirection):
+    async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         """Process frames and track user activity."""
         await super().process_frame(frame, direction)
 
-        # Track tool call start - suspend idle timer during tool execution
-        if isinstance(frame, FunctionCallInProgressFrame):
-            self._active_tool_calls += 1
-            self._tool_in_progress = True
+        # Pipecat emits the batch-level system frame across the pipeline. The
+        # per-call frame is retained for compatibility and deduplicated by ID.
+        if isinstance(frame, FunctionCallsStartedFrame):
+            for function_call in frame.function_calls:
+                self._track_tool_started(getattr(function_call, "tool_call_id", ""))
+            self._awaiting_bot_response = True
             self._cancel_idle_timer()
             logger.debug(
                 "Tool call started (active=%d), suspended idle timer",
-                self._active_tool_calls
+                self._active_tool_calls,
             )
-        
-        # Track tool call completion - resume idle timer when all tools complete
+
+        elif isinstance(frame, FunctionCallInProgressFrame):
+            self._track_tool_started(frame.tool_call_id)
+            self._awaiting_bot_response = True
+            self._cancel_idle_timer()
+            logger.debug(
+                "Tool call in progress (active=%d), suspended idle timer",
+                self._active_tool_calls,
+            )
+
+        # A tool result normally triggers another LLM response, so finishing a
+        # tool must not start the user-idle clock.
         elif isinstance(frame, FunctionCallResultFrame):
-            self._active_tool_calls = max(0, self._active_tool_calls - 1)
+            properties = getattr(frame, "properties", None)
+            if properties is not None and getattr(properties, "is_final", True) is False:
+                logger.debug("Intermediate tool result received, keeping idle suspended")
+            else:
+                self._track_tool_finished(frame.tool_call_id)
+                if self._active_tool_calls == 0:
+                    self._awaiting_bot_response = True
+                    logger.debug("All tool calls complete, waiting for bot response")
+                else:
+                    logger.debug(
+                        "Tool call complete (active=%d remaining)",
+                        self._active_tool_calls,
+                    )
+
+        elif isinstance(frame, FunctionCallCancelFrame):
+            self._track_tool_finished(frame.tool_call_id)
             if self._active_tool_calls == 0:
-                self._tool_in_progress = False
-                # Restart idle timer now that tool is done
-                if self._bot_has_spoken and not self._user_speaking:
-                    self._start_idle_timer()
-                logger.debug("All tool calls complete, resumed idle timer")
+                self._awaiting_bot_response = True
+                logger.debug("All tool calls complete, waiting for bot response")
             else:
                 logger.debug(
                     "Tool call complete (active=%d remaining)",
-                    self._active_tool_calls
+                    self._active_tool_calls,
                 )
 
         elif isinstance(frame, UserStartedSpeakingFrame):
             self._user_speaking = True
+            self._awaiting_bot_response = False
+            self._explicit_wait_active = False
             self._reset_idle_timer()
             logger.debug("User started speaking, reset idle timer")
 
         elif isinstance(frame, UserStoppedSpeakingFrame):
             self._user_speaking = False
-            # Only start idle timer after bot has had a chance to speak
-            # and when no tool is in progress
-            if self._bot_has_spoken and not self._tool_in_progress:
-                self._start_idle_timer()
-                logger.debug("User stopped speaking, started idle timer")
-            elif self._tool_in_progress:
-                logger.debug("User stopped speaking, but tool in progress - timer suspended")
-            else:
-                logger.debug("User stopped speaking, waiting for first bot response")
-
-        elif isinstance(frame, EndFrame):
-            self._call_active = False
+            self._awaiting_bot_response = True
             self._cancel_idle_timer()
-            logger.debug("Call ended, cancelled idle timer")
+            logger.debug("User stopped speaking, waiting for bot response")
 
-        # Track when bot speaks (TextFrame going to TTS)
-        elif isinstance(frame, TextFrame) and direction == FrameDirection.DOWNSTREAM:
+        elif isinstance(frame, (BotStartedSpeakingFrame, BotSpeakingFrame)):
+            self._bot_speaking = True
+            self._awaiting_bot_response = False
             self._bot_has_spoken = True
-            # Reset timer when bot speaks - user might need time to process
-            self._reset_idle_timer()
+            self._cancel_idle_timer()
+            logger.debug("Bot is speaking, suspended idle timer")
+
+        elif isinstance(frame, BotStoppedSpeakingFrame):
+            self._bot_speaking = False
+            self._awaiting_bot_response = False
+            self._bot_has_spoken = True
+            if self._can_wait_for_user():
+                self._start_idle_timer()
+                logger.debug("Bot stopped speaking, started user idle timer")
+            else:
+                logger.debug("Bot stopped speaking, idle timer remains suspended")
+
+        elif isinstance(frame, (EndFrame, CancelFrame)):
+            self._deactivate_call()
+            logger.debug("Call finished, cancelled idle timer")
 
         await self.push_frame(frame, direction)
 
-    def _reset_idle_timer(self):
+    def _track_tool_started(self, tool_call_id: str) -> None:
+        """Track a tool without double-counting Pipecat's two start frames."""
+        if tool_call_id:
+            self._active_tool_call_ids.add(tool_call_id)
+        else:
+            self._anonymous_tool_calls += 1
+        self._refresh_tool_state()
+
+    def _track_tool_finished(self, tool_call_id: str) -> None:
+        """Mark one tool call as complete."""
+        if tool_call_id:
+            self._active_tool_call_ids.discard(tool_call_id)
+        elif self._anonymous_tool_calls:
+            self._anonymous_tool_calls -= 1
+        self._refresh_tool_state()
+
+    def _refresh_tool_state(self) -> None:
+        self._active_tool_calls = len(self._active_tool_call_ids) + self._anonymous_tool_calls
+        self._tool_in_progress = self._active_tool_calls > 0
+
+    def _can_wait_for_user(self) -> bool:
+        """Return whether the conversation is genuinely waiting for user input."""
+        return (
+            self._call_active
+            and self._bot_has_spoken
+            and not self._ending_call
+            and not self._user_speaking
+            and not self._bot_speaking
+            and not self._awaiting_bot_response
+            and not self._tool_in_progress
+            and not self._explicit_wait_active
+        )
+
+    async def deactivate(self) -> None:
+        """Public hook for transports to disarm idle handling before pipeline cancel finishes."""
+        self._deactivate_call()
+
+    def _deactivate_call(self) -> None:
+        """Disarm idle handling after the call is ending or has ended."""
+        self._call_active = False
+        self._ending_call = True
+        self._user_speaking = False
+        self._bot_speaking = False
+        self._awaiting_bot_response = False
+        self._active_tool_call_ids.clear()
+        self._anonymous_tool_calls = 0
+        self._explicit_wait_active = False
+        self._refresh_tool_state()
+        self._cancel_idle_timer()
+
+    def explicit_wait_started(self) -> None:
+        """Pause idle while a local wait_for_user control is armed."""
+        if not self._call_active:
+            return
+        self._explicit_wait_active = True
+        self._awaiting_bot_response = False
+        self._cancel_idle_timer()
+
+    def explicit_wait_finished(self) -> None:
+        """Resume normal idle eligibility after an explicit wait ends."""
+        if not self._call_active:
+            return
+        self._explicit_wait_active = False
+
+    def notify_activity(self, _source: str = "manual") -> None:
+        """Reset warnings and arm the normal user-idle window after external activity."""
+        if not self._call_active:
+            return
+        self._explicit_wait_active = False
+        self._warning_count = 0
+        if self._can_wait_for_user():
+            self._start_idle_timer()
+
+    def silent_completion(self) -> None:
+        """Re-arm idle after a deliberately silent successful operation."""
+        if not self._call_active:
+            return
+        self._awaiting_bot_response = False
+        if self._can_wait_for_user():
+            self._start_idle_timer()
+
+    def _reset_idle_timer(self) -> None:
         """Reset idle timer and warning count."""
         self._cancel_idle_timer()
         self._warning_count = 0
 
-    def _cancel_idle_timer(self):
+    def _cancel_idle_timer(self) -> None:
         """Cancel any running idle timer."""
-        if self._idle_task and not self._idle_task.done():
-            self._idle_task.cancel()
-            self._idle_task = None
+        idle_task = self._idle_task
+        self._idle_task = None
+        if idle_task and not idle_task.done():
+            idle_task.cancel()
 
-    def _start_idle_timer(self):
+    def _start_idle_timer(self) -> None:
         """Start the idle monitoring timer."""
         self._cancel_idle_timer()
-        self._idle_task = asyncio.create_task(self._idle_monitor())
+        if self._can_wait_for_user():
+            self._idle_task = asyncio.create_task(self._idle_monitor())
 
-    async def _idle_monitor(self):
+    async def _idle_monitor(self) -> None:
         """Monitor for user inactivity."""
         try:
             # Wait for warning threshold
             await asyncio.sleep(self._warning_seconds)
 
-            # Don't issue warnings if call ended, user is speaking, or tool is in progress
-            if not self._call_active or self._user_speaking or self._tool_in_progress:
-                if self._tool_in_progress:
-                    logger.debug("Idle timer expired but tool in progress, skipping warning")
+            # State may have changed while the timer slept.
+            if not self._can_wait_for_user():
+                self._idle_task = None
+                logger.debug("Idle timer expired outside a user-waiting window")
                 return
 
             # Issue warning
@@ -158,6 +281,9 @@ class IdleHandlerProcessor(FrameProcessor):
             if self._warning_count >= self._max_warnings:
                 # Max warnings reached, end call
                 logger.info("Max idle warnings reached, ending call")
+                self._ending_call = True
+                if not self._call_active:
+                    return
                 await self.push_frame(TextFrame(text=self._goodbye_message))
                 
                 if self._on_timeout:
@@ -168,21 +294,33 @@ class IdleHandlerProcessor(FrameProcessor):
                     except Exception as e:
                         logger.error("Error in timeout callback: %s", e)
                 
+                if not self._call_active:
+                    return
+
                 # Give TTS time to speak goodbye before ending
                 await asyncio.sleep(3.0)
+                if not self._call_active:
+                    return
                 await self.push_frame(EndFrame())
             else:
-                # Push warning message to LLM to prompt the user
+                # Wait for BotStoppedSpeakingFrame before arming the next idle
+                # window. Rearming here would overlap the warning's own audio.
+                self._awaiting_bot_response = True
+                self._idle_task = None
+                if not self._call_active:
+                    return
                 await self.push_frame(TextFrame(text=self._warning_message))
-                # Restart timer for next warning
-                self._idle_task = asyncio.create_task(self._idle_monitor())
 
         except asyncio.CancelledError:
             pass
         except Exception as e:
             logger.exception("Error in idle monitor: %s", e)
+        finally:
+            current_task = asyncio.current_task()
+            if self._idle_task is current_task:
+                self._idle_task = None
 
-    async def cleanup(self):
+    async def cleanup(self) -> None:
         """Clean up resources."""
-        self._cancel_idle_timer()
+        self._deactivate_call()
         await super().cleanup()

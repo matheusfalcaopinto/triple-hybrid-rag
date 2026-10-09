@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://voice-agent.local/contracts/call-engine/v1/events/amd.classified.schema.json",
+  "title": "amd.classified payload v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["classification"],
+  "properties": {
+    "classification": {"enum": ["human", "machine", "fax", "unknown", "timeout", "error"]},
+    "raw_result": {"type": ["string", "null"], "maxLength": 128},
+    "confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+    "metadata": {"type": "object", "additionalProperties": true}
+  }
+}

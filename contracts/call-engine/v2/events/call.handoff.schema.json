@@ -1,0 +1,144 @@
+{
+  "$defs": {
+    "FallbackHandoffRequestedPayloadV2": {
+      "additionalProperties": false,
+      "description": "Audit a requested PSTN transfer without declaring the call complete.",
+      "properties": {
+        "source_event_type": {
+          "const": "handoff.fallback.transfer_requested",
+          "title": "Source Event Type",
+          "type": "string"
+        },
+        "handoff_e164": {
+          "maxLength": 32,
+          "pattern": "^\\+[1-9]\\d{7,14}$",
+          "title": "Handoff E164",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 255,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        }
+      },
+      "required": [
+        "source_event_type",
+        "handoff_e164"
+      ],
+      "title": "FallbackHandoffRequestedPayloadV2",
+      "type": "object"
+    },
+    "WarmHandoffRequestedPayloadV2": {
+      "additionalProperties": false,
+      "description": "Audit the persisted warm-bridge request, not successful takeover.",
+      "properties": {
+        "source_event_type": {
+          "const": "handoff.requested",
+          "title": "Source Event Type",
+          "type": "string"
+        },
+        "handoff_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Handoff Id",
+          "type": "string"
+        },
+        "engine_handoff_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Engine Handoff Id",
+          "type": "string"
+        },
+        "media_session_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Media Session Id",
+          "type": "string"
+        },
+        "operator_user_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Operator User Id",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "state": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "State",
+          "type": "string"
+        },
+        "fallback_mode": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Fallback Mode",
+          "type": "string"
+        },
+        "handoff_e164": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Handoff E164"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        }
+      },
+      "required": [
+        "source_event_type",
+        "handoff_id",
+        "engine_handoff_id",
+        "media_session_id",
+        "operator_user_id",
+        "expires_at",
+        "state",
+        "fallback_mode"
+      ],
+      "title": "WarmHandoffRequestedPayloadV2",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "handoff.fallback.transfer_requested": "#/$defs/FallbackHandoffRequestedPayloadV2",
+      "handoff.requested": "#/$defs/WarmHandoffRequestedPayloadV2"
+    },
+    "propertyName": "source_event_type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/WarmHandoffRequestedPayloadV2"
+    },
+    {
+      "$ref": "#/$defs/FallbackHandoffRequestedPayloadV2"
+    }
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://voice-agent.local/contracts/call-engine/v2/events/call.handoff.schema.json"
+}

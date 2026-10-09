@@ -1,0 +1,327 @@
+openapi: 3.1.0
+info:
+  title: Voice Agent Call Engine Contract
+  version: 1.0.0
+  description: |
+    Canonical service-to-service contract between the voice-agent-v5 control-plane and
+    OpenCall. End-user authentication is intentionally outside this specification.
+servers:
+  - url: http://call-engine:8081
+    description: Integrated development network
+tags:
+  - name: engine-commands
+  - name: engine-queries
+  - name: control-plane-ingest
+security:
+  - serviceBearer: []
+paths:
+  /v1/calls/outbound:
+    post:
+      tags: [engine-commands]
+      operationId: startOutboundCall
+      summary: Start one outbound call
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartOutboundCallCommand'
+      responses:
+        '201':
+          description: Provider accepted the call or fake mode created an explicit fake call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallCommandResult'
+        '200':
+          description: Idempotent replay of the same command
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallCommandResult'
+        '202':
+          description: Durable command reservation accepted while provider placement is being reconciled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallCommandResult'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/calls/{engine_call_id}:
+    get:
+      tags: [engine-queries]
+      operationId: getEngineCall
+      summary: Read the engine-owned call state
+      parameters:
+        - $ref: '#/components/parameters/EngineCallId'
+      responses:
+        '200':
+          description: Current engine call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallResource'
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /v1/calls/{engine_call_id}/end:
+    post:
+      tags: [engine-commands]
+      operationId: endEngineCall
+      summary: End a call idempotently
+      parameters:
+        - $ref: '#/components/parameters/EngineCallId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EndCallCommand'
+      responses:
+        '200':
+          description: End accepted or call already terminal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallCommandResult'
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/calls/{engine_call_id}/events:
+    get:
+      tags: [engine-queries]
+      operationId: listEngineCallEvents
+      summary: Return the deterministic engine event timeline
+      parameters:
+        - $ref: '#/components/parameters/EngineCallId'
+        - name: after_sequence
+          in: query
+          required: false
+          schema: {type: integer, minimum: 0, default: 0}
+        - name: limit
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1, maximum: 500, default: 100}
+      responses:
+        '200':
+          description: Events ordered by sequence ascending
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/v1/ingest/call-events:
+    post:
+      tags: [control-plane-ingest]
+      operationId: ingestCallEngineEvent
+      summary: Persist an engine event and advance the product projection atomically
+      x-service-owner: control-plane
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './events/envelope.schema.json'
+      responses:
+        '202':
+          description: New event accepted or identical event replayed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestResult'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+components:
+  securitySchemes:
+    serviceBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque-service-token
+      description: Dedicated service credential; user access/refresh JWTs are invalid here.
+  parameters:
+    EngineCallId:
+      name: engine_call_id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Stable UUID for one logical mutating command.
+      schema: {type: string, format: uuid}
+  schemas:
+    EngineCallStatus:
+      type: string
+      enum: [created, dialing, ringing, in_progress, completed, failed, canceled]
+    Provider:
+      type: string
+      enum: [twilio, fake]
+    StartOutboundCallCommand:
+      type: object
+      additionalProperties: false
+      required:
+        - schema_version
+        - product_call_id
+        - tenant_id
+        - agent_id
+        - to_number
+        - trace_id
+      properties:
+        schema_version: {const: 1}
+        product_call_id: {type: string, format: uuid}
+        tenant_id: {type: string, minLength: 1, maxLength: 128}
+        agent_id: {type: string, minLength: 1, maxLength: 128}
+        agent_version_id: {type: [string, 'null'], maxLength: 128}
+        to_number: {type: string, minLength: 1, maxLength: 32}
+        from_number: {type: [string, 'null'], maxLength: 32}
+        trace_id: {type: string, minLength: 1, maxLength: 128}
+        objective: {type: [string, 'null'], maxLength: 4096}
+        context: {type: [string, 'null'], maxLength: 4096}
+        greeting_text: {type: [string, 'null'], maxLength: 2048}
+        language: {type: [string, 'null'], maxLength: 32}
+        service_timezone:
+          type: [string, 'null']
+          description: Optional validated IANA timezone of the service establishment, pinned per call. Null or absent adds no timezone context and does not infer the caller's location.
+        metadata:
+          type: object
+          additionalProperties: true
+    EndCallCommand:
+      type: object
+      additionalProperties: false
+      required: [schema_version, product_call_id, tenant_id, trace_id, reason]
+      properties:
+        schema_version: {const: 1}
+        product_call_id: {type: string, format: uuid}
+        tenant_id: {type: string, minLength: 1, maxLength: 128}
+        trace_id: {type: string, minLength: 1, maxLength: 128}
+        reason:
+          type: string
+          enum: [user_request, agent_request, timeout, kill_switch, operator, error]
+        metadata:
+          type: object
+          additionalProperties: true
+    CallCommandResult:
+      type: object
+      additionalProperties: false
+      required:
+        - schema_version
+        - product_call_id
+        - engine_call_id
+        - provider
+        - direction
+        - status
+        - trace_id
+        - created_at
+      properties:
+        schema_version: {const: 1}
+        product_call_id: {type: string, format: uuid}
+        engine_call_id: {type: string, format: uuid}
+        provider: {$ref: '#/components/schemas/Provider'}
+        provider_call_sid: {type: [string, 'null'], maxLength: 128}
+        direction: {type: string, enum: [inbound, outbound]}
+        status: {$ref: '#/components/schemas/EngineCallStatus'}
+        trace_id: {type: string, minLength: 1, maxLength: 128}
+        created_at: {type: string, format: date-time}
+    CallResource:
+      allOf:
+        - $ref: '#/components/schemas/CallCommandResult'
+        - type: object
+          properties:
+            started_at: {type: [string, 'null'], format: date-time}
+            answered_at: {type: [string, 'null'], format: date-time}
+            ended_at: {type: [string, 'null'], format: date-time}
+            duration_seconds: {type: [integer, 'null'], minimum: 0}
+            failure_class:
+              type: [string, 'null']
+              enum: [busy, no_answer, provider_error, provider_timeout, internal_error, null]
+            amd_classification:
+              type: [string, 'null']
+              enum: [human, machine, fax, unknown, timeout, error, null]
+            outcome_classification:
+              type: [string, 'null']
+              enum: [answered, voicemail, fax, failed, unknown, null]
+            metadata:
+              type: object
+              additionalProperties: true
+    EventPage:
+      type: object
+      additionalProperties: false
+      required: [items, next_after_sequence]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: './events/envelope.schema.json'
+        next_after_sequence: {type: [integer, 'null'], minimum: 1}
+    IngestResult:
+      type: object
+      additionalProperties: false
+      required: [status, event_id, engine_call_id, projected_sequence]
+      properties:
+        status: {type: string, enum: [accepted, duplicate]}
+        event_id: {type: string, format: uuid}
+        engine_call_id: {type: string, format: uuid}
+        projected_sequence: {type: integer, minimum: 0}
+    ServiceError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message, retryable, trace_id]
+          properties:
+            code: {type: string, minLength: 1, maxLength: 128}
+            message: {type: string, minLength: 1, maxLength: 2048}
+            retryable: {type: boolean}
+            trace_id: {type: [string, 'null'], maxLength: 128}
+            details:
+              type: object
+              additionalProperties: true
+  responses:
+    BadRequest:
+      description: Malformed request
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/ServiceError'}}
+    Unauthorized:
+      description: Missing or invalid service credential
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/ServiceError'}}
+    NotFound:
+      description: Call does not exist
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/ServiceError'}}
+    Conflict:
+      description: Idempotency or identity conflict
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/ServiceError'}}
+    Unprocessable:
+      description: Schema or semantic validation failed
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/ServiceError'}}
+    RateLimited:
+      description: Abuse or concurrency limit rejected the command
+      headers:
+        Retry-After:
+          schema: {type: integer, minimum: 0, maximum: 5}
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/ServiceError'}}
+    Unavailable:
+      description: Required engine or control-plane dependency is unavailable
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/ServiceError'}}

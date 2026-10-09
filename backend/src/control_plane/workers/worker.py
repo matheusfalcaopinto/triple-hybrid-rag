@@ -2,19 +2,20 @@
 
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import select
 
 from control_plane.config import settings
 from control_plane.db.models.call import Call
-from control_plane.db.models.campaign import Campaign
 from control_plane.db.models.runtime import Runtime
-from control_plane.db.session import AsyncSessionLocal
+from control_plane.db.session import close_db, init_db, session_context
+from control_plane.events.broker import event_broker
 from control_plane.services.campaign_service import campaign_service
-from control_plane.services.runtime_manager import runtime_manager
-from control_plane.services.sentiment_service import sentiment_service
-from control_plane.services.summary_service import summary_service
+from control_plane.services.handoff_fallback_service import handoff_fallback_service
+from control_plane.services.post_call_service import post_call_service
+from control_plane.services.runtime_manager import runtime_manager, runtime_policy_issues
 
 logger = logging.getLogger(__name__)
 
@@ -22,11 +23,11 @@ logger = logging.getLogger(__name__)
 class Worker:
     """Background worker for scheduled tasks."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.running = False
-        self._tasks: list[asyncio.Task] = []
+        self._tasks: list[asyncio.Task[Any]] = []
 
-    async def start(self):
+    async def start(self) -> None:
         """Start background tasks."""
         self.running = True
         logger.info("Starting background worker")
@@ -35,11 +36,11 @@ class Worker:
         self._tasks = [
             asyncio.create_task(self._runtime_health_loop()),
             asyncio.create_task(self._summary_loop()),
-            asyncio.create_task(self._sentiment_loop()),
             asyncio.create_task(self._campaign_loop()),
+            asyncio.create_task(self._handoff_fallback_loop()),
         ]
 
-    async def stop(self):
+    async def stop(self) -> None:
         """Stop background tasks."""
         self.running = False
         logger.info("Stopping background worker")
@@ -50,13 +51,13 @@ class Worker:
         await asyncio.gather(*self._tasks, return_exceptions=True)
         self._tasks = []
 
-    async def _runtime_health_loop(self):
+    async def _runtime_health_loop(self) -> None:
         """Check runtime health periodically."""
         interval = 30  # seconds
-        
+
         while self.running:
             try:
-                async with AsyncSessionLocal() as session:
+                async with session_context() as session:
                     # Get all runtimes
                     result = await session.execute(select(Runtime))
                     runtimes = result.scalars().all()
@@ -65,19 +66,26 @@ class Worker:
                         if runtime.status not in ["running", "starting", "draining"]:
                             continue
 
+                        issues = runtime_policy_issues(runtime)
+                        if issues:
+                            runtime.status = "error"
+                            runtime.is_ready = False
+                            runtime.ready_issues = issues
+                            continue
+
                         try:
                             # Check container status
                             container_status = await runtime_manager.get_container_status(
                                 runtime.container_name
                             )
-                            
+
                             # Check health endpoint
                             health = await runtime_manager.check_runtime_health(
                                 runtime.base_url
                             )
 
                             # Update runtime record
-                            runtime.last_health_check_at = datetime.now(timezone.utc)
+                            runtime.last_health_check_at = datetime.now(UTC)
                             runtime.is_ready = health.get("ready", False)
                             runtime.ready_issues = health.get("issues")
 
@@ -100,18 +108,39 @@ class Worker:
 
             await asyncio.sleep(interval)
 
-    async def _summary_loop(self):
-        """Generate summaries for completed calls."""
-        interval = 30  # seconds
-        
+    async def _handoff_fallback_loop(self) -> None:
+        """Process expired/declined handoff fallback actions."""
+        interval = settings.handoff_fallback_worker_interval_seconds
+        worker_id = "control-plane-handoff-fallback-worker"
+
         while self.running:
             try:
-                async with AsyncSessionLocal() as session:
-                    # Find recently completed calls without summaries
+                async with session_context() as session:
+                    processed = await handoff_fallback_service.process_due_fallbacks(
+                        session,
+                        worker_id=worker_id,
+                        limit=10,
+                    )
+                    if processed:
+                        logger.info("Processed %s handoff fallbacks", processed)
+                    await session.commit()
+
+            except Exception as e:
+                logger.error("Handoff fallback loop error: %s", type(e).__name__)
+
+            await asyncio.sleep(interval)
+
+    async def _summary_loop(self) -> None:
+        """Generate post-call artifacts for terminal calls."""
+        interval = 30  # seconds
+
+        while self.running:
+            try:
+                async with session_context() as session:
                     result = await session.execute(
                         select(Call)
                         .where(
-                            Call.status == "completed",
+                            Call.status.in_(["completed", "failed", "busy", "no_answer", "cancelled"]),
                             Call.ended_at.isnot(None),
                         )
                         .limit(10)
@@ -119,82 +148,34 @@ class Worker:
                     calls = result.scalars().all()
 
                     for call in calls:
-                        # Check if summary exists
-                        existing = await summary_service.summary_exists(session, call.id)
-                        if existing:
-                            continue
+                        await post_call_service.ensure_job_for_terminal_call(session, call)
 
-                        try:
-                            await summary_service.generate_summary(session, call.id)
-                            await session.commit()
-                            logger.info(f"Generated summary for call {call.id}")
-                        except Exception as e:
-                            logger.error(f"Summary generation failed for {call.id}: {e}")
+                    processed = await post_call_service.process_due_jobs(session, limit=10)
+                    if processed:
+                        logger.info("Processed %s post-call jobs", processed)
+                    await session.commit()
 
             except Exception as e:
-                logger.error(f"Summary loop error: {e}")
+                logger.error("Post-call loop error: %s", type(e).__name__)
 
             await asyncio.sleep(interval)
 
-    async def _sentiment_loop(self):
-        """Compute sentiment for calls."""
-        interval = 15  # seconds
-        
-        while self.running:
-            try:
-                async with AsyncSessionLocal() as session:
-                    # Find calls needing sentiment computation
-                    result = await session.execute(
-                        select(Call)
-                        .where(
-                            Call.sentiment_label.is_(None),
-                            Call.status.in_(["in_progress", "completed"]),
-                        )
-                        .limit(10)
-                    )
-                    calls = result.scalars().all()
-
-                    for call in calls:
-                        try:
-                            await sentiment_service.compute_sentiment(session, call.id)
-                            await session.commit()
-                        except Exception as e:
-                            logger.debug(f"Sentiment computation for {call.id}: {e}")
-
-            except Exception as e:
-                logger.error(f"Sentiment loop error: {e}")
-
-            await asyncio.sleep(interval)
-
-    async def _campaign_loop(self):
+    async def _campaign_loop(self) -> None:
         """Process campaign dialing."""
         interval = 10  # seconds
-        
+
         while self.running:
             try:
-                async with AsyncSessionLocal() as session:
-                    # Get running campaigns
-                    campaigns = await campaign_service.get_campaigns(
-                        session, None, status="running"
-                    )
-
-                    for campaign in campaigns:
-                        # Check if within schedule
-                        if not campaign_service.is_within_schedule(campaign.schedule):
-                            continue
-
-                        # Get next leads to call
-                        leads = await campaign_service.get_next_leads_to_call(
-                            session, campaign.id, limit=5
+                async with session_context() as session:
+                    result = await campaign_service.process_due_campaigns(session)
+                    if result.dispatched or result.skipped or result.retried or result.failed:
+                        logger.info(
+                            "Campaign worker tick dispatched=%s skipped=%s retried=%s failed=%s",
+                            result.dispatched,
+                            result.skipped,
+                            result.retried,
+                            result.failed,
                         )
-
-                        for lead in leads:
-                            # TODO: Actually initiate outbound call
-                            # This would integrate with the calls router
-                            logger.info(
-                                f"Campaign {campaign.id}: would call lead {lead.id}"
-                            )
-
                     await session.commit()
 
             except Exception as e:
@@ -207,17 +188,21 @@ class Worker:
 worker = Worker()
 
 
-async def run_worker():
+async def run_worker() -> None:
     """Run the worker."""
-    await worker.start()
-    
+    await init_db()
     try:
+        await event_broker.start()
+        await worker.start()
+
         while worker.running:
             await asyncio.sleep(1)
     except (KeyboardInterrupt, asyncio.CancelledError):
         pass
     finally:
         await worker.stop()
+        await event_broker.stop()
+        await close_db()
 
 
 if __name__ == "__main__":

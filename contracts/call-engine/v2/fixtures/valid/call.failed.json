@@ -1,0 +1,22 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000112",
+  "schema_version": 2,
+  "event_type": "call.failed",
+  "occurred_at": "2026-08-24T12:00:12Z",
+  "sequence": 3,
+  "product_call_id": "44444444-4444-4444-8444-444444444444",
+  "engine_call_id": "55555555-5555-4555-8555-555555555555",
+  "provider": "meta",
+  "provider_call_sid": "CA00000000000000000000000000000002",
+  "tenant_id": "tenant-demo",
+  "trace_id": "trace-contract-failed-v1",
+  "payload": {
+    "status": "failed",
+    "provider_status": "busy",
+    "ended_at": "2026-08-24T12:00:12Z",
+    "failure_class": "busy",
+    "failure_reason": "destination busy",
+    "metadata": {}
+  },
+  "channel": "whatsapp"
+}
